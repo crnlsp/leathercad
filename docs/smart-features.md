@@ -333,8 +333,8 @@ minimum that proves the workflows, about 10 s more:
 
 ### CI and cost
 
-The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 10 files, 108 tests
-(three of them pin known defects) and 2 todos, about 3 s with CI's 300 property runs; the
+The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 11 files, 129 tests
+and 2 todos, about 3 s with CI's 300 property runs; the
 properties take about 8 s at 1000 runs and found no counterexample. The E2E spec adds two tests,
 about 5 s, to the existing shards; it passed three repeated runs in a row.
 
@@ -410,6 +410,19 @@ the line: `OFFSET_COLLAPSED` at the root, `SOURCE_FAILED` on its holes, and DR8 
 again once the line builds. Properties used to hide *Holds* while the line failed; since Q49 it
 keeps it, saying "Not checked until the stitch line builds", and the requirement can be taken away
 there in one undo step (SF-X1, SF-UI4).
+
+**L4 — a cut outline that turns back on itself.** DR3 reports an outline that crosses itself, not
+one that reverses without crossing. The bifold audit's PDF draws its document-pocket notch with
+both cubics' control points outside it, so each end leaves the edge backwards — 1.64 mm along it,
+0.48 mm in — a needle-thin tooth no knife or punch cuts cleanly; rebuilt as drawn, the list is
+empty ([audit](template-audit.md#a-makers-bifold-audited--sf-m), §3.1). *Direction:* a rule for a
+cusp, a tangent reversal, in an outline or cut-out. A new rule, so the maintainer's to decide.
+
+**L5 — a turned-under edge is not a pocket's opening.** DR8 reads the opening at the cut edge. The
+bifold's card pocket is cut 52 mm and turned under 4 mm at a fold line, so its opening is at 48:
+it reads 49 mm deep below the opening, not 45, and a card standing 5 mm proud, not 9 (SF-M7). It
+stands proud there, so nothing is wrong today; held fully, *too shallow* would pass 4 mm too
+generously. *Direction:* read a fold line across the pocket above its stitch ends as the opening.
 
 ### Questionable, asserted as it is until decided
 

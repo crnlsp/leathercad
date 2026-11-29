@@ -150,3 +150,124 @@ a fuller record or another template:
    record the outcome, including whether a card fits as intended.
 4. Add the dated construction result to the verification log. A software PDF export is not a
    physical pass.
+
+## A maker's bifold, audited — SF-M
+
+Not a built-in template: a maker's own bifold, audited the same way on 2026-11-22 from its 1:1
+PDF (five A4 pages: A, B, C + LC, P, T-A + T-B). Every dimension below was read from the PDF's
+vector paths (points × 25.4 / 72), not from a rendering. The pattern is rebuilt, with the fixes in
+§3.1, as [`bifold-audit.lcp`](../fixtures/projects/bifold-audit.lcp) by the recipe in
+[`bifold-audit.test.ts`](../tests/smart-features/src/scenarios/bifold-audit.test.ts), whose
+scenarios SF-M1–M7 hold it to the requirements in §1. Section numbers below are this audit's own.
+
+### 1. Requirements
+
+| # | Requirement | Checked by |
+|---|---|---|
+| R1 | A bifold: one outer folded once | Fold line at the middle of A (136 mm) and of B (130 mm) |
+| R2 | Card pockets take a payment card, ISO/IEC 7810 ID-1, 85.60 × 53.98 mm | DR8 *Holds › Credit card*, 2 mm ease, standing proud — SF-M1, SF-M4 |
+| R3 | The safety pocket takes a folded *dowód rejestracyjny*, 105 × 73 mm ([Dz.U. 2022 poz. 989](https://eli.gov.pl/eli/DU/2022/989/ogl/pol/pdf)) | DR8 *Holds › Another size* 73 × 105, 2 mm ease, **fully** — SF-M1, SF-M5 |
+| R3a | Nice to have: the *dowód* in its plastic A7 sleeve, 80 × 115 mm | Same rule, the sleeve's size — SF-M6 |
+| R4 | The outer and the shorter divider sew together hole for hole | DR7, two declared half-seams — SF-M3 |
+| R5 | Excellent quality: nothing a knife, iron or needle cannot do cleanly | §3 |
+
+### 2. What the PDF draws
+
+| Part | Cut, mm | Qty | Stitching (3 mm in unless said) |
+|---|---|---|---|
+| A Outer | 272 × 96, R6 | 1 | All round except 42 mm across the spine on the bottom edge |
+| B Divider | 260 × 96, R6, notch 24 × 4 on the bill edge at the spine | 1 | Both ends and the bottom, open 30 mm across the spine; bill edge open |
+| C Document pocket | 112 × 90, R6 on the outer bottom corner, notch 24 × 5 on the spine edge | 2, mirrored | End and top; the bottom is caught by the body seam |
+| LC Notch facing | 12 × 90, same notch | 2, mirrored | — |
+| P Card pocket, back/middle | 96 × 52, top 4 mm turned under → 48 | 3 | Bottom and spine side (the end is the body seam) |
+| P Card pocket, front | 96 × 52, R6 outer bottom corner | 2, mirrored | End, bottom, spine side |
+| T-A / T-B Facings | 272 × 16 / 260 × 16, goat 0.3–0.4 mm | 1 + 1 | Caught by A's top stitching and C's top stitching |
+
+Closed size 136 × 96 mm. Layout on B: C at 0–112 and 148–260, a 36 mm spine.
+
+### 3. Findings
+
+**Verdict: the sizing is right and the construction is sound; it is not yet "excellent" because of
+two drawing defects and five gaps a maker has to guess.** Fix §3.1 and fill §3.2, and it is.
+
+#### 3.1 Defects in the drawing
+
+1. **The document pocket's thumb notch (C and LC) is drawn with its curve turned back on itself.**
+   Both cubics have control points outside the notch, so each end of the notch leaves the edge
+   *backwards*: 1.64 mm back along the edge and 0.48 mm in, a needle-thin tooth at each end that
+   no knife or punch cuts cleanly (visible as hooks on page 3). B's and T-B's notches are drawn
+   correctly. *Fixed in the project*: the same bell as B's, leaving and rejoining the edge along it.
+2. **B's end seam stops 6 mm short of the bill opening.** It ends where the corner's curve begins,
+   so the mouth corner of the bill compartment — the most-pulled point of a bifold — is held
+   by nothing for its last 6 mm. A's stitching goes round that corner. *Fixed*: both pieces'
+   half-seams now run round the corner and end 3 mm under the opening, and pair (54 holes each).
+
+#### 3.2 Gaps a maker has to guess
+
+1. **Leather and thickness** are given only for T-A/T-B. Every other piece is unspecified, yet
+   the ends of the wallet stack A + B + C + three P (+ T-A at the top). Suggested: A 1.0–1.2 mm,
+   B and C 0.6–0.8 mm, P 0.6–0.7 mm skived at the 4 mm turn, LC 0.4 mm.
+2. **Assembly order** is not written, and one order ruins the safety pocket: if the card pockets
+   are sewn through B, their spine-side stitching (93 mm from the end) closes the document pocket
+   at 93 mm, and the *dowód* (105) no longer goes in. Order: P onto C (through C only) → T-B onto
+   B → C onto B (top stitching) → T-A onto A, sew A's bill-opening line → A onto B (the two
+   half-seams, through every layer).
+3. **Card pocket placement** is not given: five identical-height pockets must be staggered or all
+   but the front are hidden. Proposed in the project, marked on C: front at the bottom, middle
+   14 mm up, back 28 mm up. Each card then shows 9 mm, at 48–57, 62–71 and 76–85 mm; the highest
+   stays under C's top stitching (87 mm). Which half carries three pockets is also unsaid (3 + 2).
+4. **No stitch pitch and no holes**, so nothing shows that A (272) and B (260) can be sewn hole
+   for hole. They can: their half-seams are the same 202.42 mm; the project gives both a 3.85 mm
+   iron and declares the two seams.
+5. **Unlabelled line**: C carries a second dash style 2 mm inside the notch that the legend does
+   not name. Left out of the project; say whether it is stitching.
+
+#### 3.3 Judgment calls, kept as drawn
+
+- **A is 12 mm longer than B.** Round the spine the difference is π × the distance between the two
+  layers' centres. With A 1.2 and B 0.8 mm that is 3.1 mm empty, 6.3 mm with about 1 mm of notes,
+  and 12 mm only with about 2.8 mm (25–30 notes) between them. With fewer, the open wallet will
+  hump at the spine. Make a mock-up in the real leathers; if it humps, 6–8 mm is the likely
+  figure. Keep A's spine gap equal to B's plus the difference, so the half-seams stay paired.
+- **The bottom edge is open across the spine** (42 mm on A, 30 on B). Notes cannot fall out (the
+  shortest PLN note is 120 mm), but a receipt can. A common choice for a bifold; it is
+  the maker's.
+- **B's bill-edge notch is 4 mm deep.** Notes sit 14 mm or more under the opening, so it is
+  mostly for looks; 6–8 mm makes it a real thumb notch.
+- **The 4 mm turned top on the card pockets** is a premium finish; skive it, or it doubles the
+  thickness under every side stitch.
+
+#### 3.4 Fit, measured
+
+| | Room, between stitch centres | Content | Spare |
+|---|---|---|---|
+| Card pocket, across | 90.0 mm | 85.60 + 2 ease | 2.4 mm (4.4 without ease): snug, typical |
+| Card pocket, depth to bottom stitch | 45.0 mm | 53.98 | stands 9.0 mm proud — enough to pinch |
+| Document pocket, across the opening | 84.0 mm | 73 + 2 ease | 9 mm |
+| Document pocket, depth below the opening | 109.0 mm | 105 | 4 mm; at the notch 104, so 1 mm of *dowód* shows in it to pull |
+| … in an A7 sleeve, 80 × 115 | 84 × 109 | 82 × 115 | goes in across; stands 6 mm proud (11 at the notch) |
+| Bill compartment | 254 × 93 mm | EUR ≤ 160 × 82, PLN ≤ 150 × 75 | flat, fully in |
+| Half-seam, A against B | 202.42 / 202.42 mm | 54 / 54 holes at 3.85 | drift 0 |
+
+R1–R4 are met; R3 fully, R3a across but not fully in, as the maker allowed.
+
+### 4. What the LeatherCAD project holds
+
+Every piece above, with the two fixes in §3.1, the proposed card-pocket marks, the facing lines
+on A and B (16 mm), C's place on B, fold lines on A and B and the turn line on P. The two
+half-seams carry holes and are declared seams; the pockets carry stitch lines with what they
+hold, so DR8 judges them, and no holes of their own: they are punched through the stack, as the
+PDF intends. The project opens with no problems (SF-M1).
+
+### 5. What the audit found in LeatherCAD
+
+Two limits, recorded with the others in
+[Smart Features §7](smart-features.md#limits-the-model-reads-correctly-what-it-has): a cut outline
+that turns back on itself without crossing is not reported (**L4**), and a turned-under edge is not
+read as a pocket's opening (**L5**, SF-M7).
+
+### 6. Still to do in leather
+
+Nothing here is a physical pass. Print the project at 100 % and check its gauge
+([print verification](print-verification-log.md)), make a paper mock-up for the A/B difference
+(§3.3), then cut, sew and record the result there.
