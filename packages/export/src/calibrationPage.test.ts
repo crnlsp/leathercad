@@ -88,4 +88,17 @@ describe('the calibration page (7.5)', () => {
     expect(sources).toContain('Vertical line: 200 mm');
     expect(sources).toContain('2026-10-28 · LeatherCAD');
   });
+
+  it('is dated the local day, not the UTC one', () => {
+    // 22:30 in Buenos Aires is already the next day in UTC.
+    const pinned = process.env['TZ'];
+    process.env['TZ'] = 'America/Argentina/Buenos_Aires';
+    try {
+      const evening = new Date('2026-10-29T01:30:00.000Z');
+      const sources = calibrationPage(PAPER_SIZES.A4, evening).texts.map((t) => t.source);
+      expect(sources).toContain('2026-10-28 · LeatherCAD');
+    } finally {
+      process.env['TZ'] = pinned;
+    }
+  });
 });

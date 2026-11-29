@@ -233,6 +233,25 @@ describe('a sheet printed with a printer’s correction (7.5)', () => {
     );
   });
 
+  it('is dated the day it is printed where it is printed, in every time zone', () => {
+    // A late evening in Buenos Aires is already tomorrow in UTC, and a
+    // morning in Kiritimati still yesterday: the date is the local one.
+    // Vitest pins TZ to UTC; Node re-reads process.env.TZ on assignment.
+    const late = new Date('2026-09-25T01:30:00.000Z');
+    const early = new Date('2026-09-23T11:00:00.000Z');
+    const inZone = (zone: string, at: Date): string => {
+      const pinned = process.env['TZ'];
+      process.env['TZ'] = zone;
+      try {
+        return whereFrom(sheetInk(plan, 0, at).texts);
+      } finally {
+        process.env['TZ'] = pinned;
+      }
+    };
+    expect(inZone('America/Argentina/Buenos_Aires', late)).toBe('2026-09-24 · 1:1 · LeatherCAD');
+    expect(inZone('Pacific/Kiritimati', early)).toBe('2026-09-24 · 1:1 · LeatherCAD');
+  });
+
   it('is the uncorrected sheet for no correction', () => {
     expect(sheetInk(plan, 0, NOW, NO_CORRECTION)).toEqual(sheetInk(plan, 0, NOW));
   });
