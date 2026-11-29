@@ -257,6 +257,33 @@ describe('the archive itself', () => {
     expect(Array.from(a)).toEqual(Array.from(b));
   });
 
+  it('saves, and gives the same bytes, in every time zone (#347)', () => {
+    // The ZIP entry date is local wall time; an epoch fixed in UTC fell to
+    // 1979 west of Greenwich, and fflate refused to write it. Vitest pins
+    // TZ to UTC, which hid that, so the zone is changed here: Node re-reads
+    // process.env.TZ on assignment.
+    const project = sampleProject();
+    const inZone = (zone: string): number[] => {
+      const pinned = process.env['TZ'];
+      process.env['TZ'] = zone;
+      try {
+        return Array.from(saveProject(project, options));
+      } finally {
+        process.env['TZ'] = pinned;
+      }
+    };
+    const utc = inZone('UTC');
+    for (const zone of [
+      'America/Argentina/Buenos_Aires',
+      'Pacific/Pago_Pago',
+      'America/Los_Angeles',
+      'Asia/Kolkata',
+      'Pacific/Kiritimati',
+    ]) {
+      expect(inZone(zone), zone).toEqual(utc);
+    }
+  });
+
   it('records the format version in a manifest readable on its own', () => {
     const manifest = readManifest(saveProject(sampleProject(), options));
     expect(manifest.formatVersion).toBe(CURRENT_FORMAT_VERSION);
