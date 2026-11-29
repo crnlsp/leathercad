@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { InvalidProjectFileError, loadProject } from './lcp.js';
+import { InvalidProjectFileError, loadProject, zipEpoch } from './lcp.js';
 import { NewerFormatError } from './migrations/index.js';
 
 /**
@@ -80,7 +80,7 @@ function entriesOf(bytes: Uint8Array): Record<string, Uint8Array> {
 }
 
 function rezip(entries: Record<string, Uint8Array>): Uint8Array {
-  return zipSync(entries, { mtime: new Date('1980-01-01T00:00:00.000Z') });
+  return zipSync(entries, { mtime: zipEpoch() });
 }
 
 /** Loads, and reports which of the three permitted outcomes happened. */

@@ -17,8 +17,16 @@ import { ManifestSchema, ProjectSchema, type Manifest } from './schema.js';
 export const LCP_MIME = 'application/vnd.leathercad.project';
 export const LCP_EXTENSION = 'lcp';
 
-/** The earliest date the ZIP format can encode. */
-const ZIP_EPOCH = new Date('1980-01-01T00:00:00.000Z');
+/**
+ * The earliest date the ZIP format can encode, 1980-01-01 00:00, as every
+ * entry's timestamp. ZIP stores local wall time and fflate reads the Date's
+ * local fields, so this is built from local fields, on each save: a fixed
+ * UTC instant fell to 1979 west of Greenwich, and fflate refused to save
+ * (#347), and east of it gave other bytes.
+ */
+export function zipEpoch(): Date {
+  return new Date(1980, 0, 1);
+}
 
 const MIMETYPE_ENTRY = 'mimetype';
 const MANIFEST_ENTRY = 'manifest.json';
@@ -139,7 +147,7 @@ function archiveOf(document: string, options: SaveOptions): Uint8Array {
     // of an unchanged document, so .lcp files diff cleanly in git. The real
     // save time lives in the manifest, where it is readable. ZIP only encodes
     // dates from 1980, so that is the epoch used here.
-    { mtime: ZIP_EPOCH },
+    { mtime: zipEpoch() },
   );
 }
 

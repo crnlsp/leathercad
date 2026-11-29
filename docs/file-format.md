@@ -41,6 +41,14 @@ The `mimetype` entry stored uncompressed as the first archive member is the ODF 
 `file(1)` and desktop environments identify the format from the first few hundred bytes without
 unzipping.
 
+Every entry carries the same fixed timestamp, 1980-01-01 00:00, the earliest a ZIP date can hold:
+the real save time is in the manifest (§2), and a fixed one keeps an unchanged document
+byte-identical. A ZIP date is local wall time with no zone, so that date is built from local fields
+when the file is saved, and the bytes are the same in every time zone. A fixed UTC instant instead
+fell to 1979 west of Greenwich, where saving failed (#347). It is container metadata: the loader
+ignores it, and changing it needed no format version. Files saved before the fix may carry another
+hour, and they open as before.
+
 ## 2. `manifest.json`
 
 Deliberately tiny, and readable without touching `document.json`, so that a version check is cheap
