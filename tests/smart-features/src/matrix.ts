@@ -45,15 +45,15 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
   // ——— DR8: a pocket holds what the maker says it is for ———
   POCKET_TOO_NARROW: {
     positive: ['SF-B2', 'SF-B4', 'SF-B5', 'SF-B6', 'SF-I4', 'SF-E5'],
-    negative: ['SF-B1', 'SF-B4', 'SF-I3', 'SF-I5'],
+    negative: ['SF-B1', 'SF-B4', 'SF-I3', 'SF-I5', 'SF-M1'],
     notApplicable: ['SF-C1', 'SF-D1', 'SF-D3'],
     transition: ['SF-B3', 'SF-B5', 'SF-C2', 'SF-H7', 'SF-X1'],
   },
   POCKET_TOO_SHALLOW: {
-    positive: ['SF-F2', 'SF-F4', 'SF-I3', 'SF-E6'],
-    negative: ['SF-F3', 'SF-F4'],
+    positive: ['SF-F2', 'SF-F4', 'SF-I3', 'SF-E6', 'SF-M6'],
+    negative: ['SF-F3', 'SF-F4', 'SF-M1'],
     notApplicable: ['SF-F1', 'SF-C1'],
-    transition: ['SF-F2', 'SF-H7'],
+    transition: ['SF-F2', 'SF-H7', 'SF-M6'],
   },
   POCKET_NOT_MEASURABLE: {
     positive: ['SF-E1', 'SF-E2', 'SF-E3'],
@@ -64,13 +64,13 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
   // ——— DR7: sewn stretches have paired holes ———
   SEAM_HOLE_COUNT_MISMATCH: {
     positive: ['SF-G2', 'SF-G9', 'SF-G10', 'SF-I5'],
-    negative: ['SF-G1'],
+    negative: ['SF-G1', 'SF-M1'],
     notApplicable: ['SF-D2'],
     transition: ['SF-G6', 'SF-G9', 'SF-G10'],
   },
   SEAM_HOLES_DRIFT: {
     positive: ['SF-G3', 'SF-G4', 'SF-G5'],
-    negative: ['SF-G1', 'SF-G4'],
+    negative: ['SF-G1', 'SF-G4', 'SF-M1'],
     notApplicable: ['SF-D2'],
     transition: ['SF-G3'],
   },
