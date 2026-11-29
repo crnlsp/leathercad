@@ -1,6 +1,6 @@
 # Roadmap
 
-**Released:** v1.6.1 (2026-11-14) · **Next:** 1.7 — Design & Construct · **Last updated:** 2026-11-18
+**Released:** v1.6.1 (2026-11-14) · **Next:** 1.7 — Design & Construct · **Last updated:** 2026-11-29
 
 What comes next, and everything known that is not done yet. What already shipped is in
 [`CHANGELOG.md`](../CHANGELOG.md). The full record of how 1.0 was built — every slice from 0.1 to
@@ -80,8 +80,8 @@ and [the UX audit](superpowers/specs/2026-11-03-1.7-ux-audit.md). Each line is o
 pull request, ticked by the pull request that finishes it.
 
 **P1** items are in the release. A **conditional** item is started only when its condition holds;
-at the release candidate, one whose condition has not held moves to *Later* in a change of its own,
-as any item that will not make it does.
+at the release candidate, one whose condition has not held moves to the release after, or to
+*Later*, in a change of its own, as any item that will not make it does: 9.11 and 7.6c went to 1.8.
 
 ### Stage 1 — Foundation ([plan](superpowers/plans/2026-11-03-release-1.7.md#stage-1--foundation))
 
@@ -138,7 +138,6 @@ as any item that will not make it does.
 - ✅ **9.20b SVG import: roles and preview** (P1) — closed paths cut and nested by containment (outline, cut-out, a piece in the window), open ones markings, layers named `cut`, `stitch` or `fold` deciding over the shape; rows of small circles reported as likely holes, not imported; a preview of the pieces, their size, the scale and what was left out; *Import* one undo step, into the open project or a new one.
 - ✅ **9.20c SVG import: untrusted files** (P1) — text, images, clones, embedded content, scripts, filters, clips and masks listed as left out by kind, never run or fetched; bytes bounded at 32 MiB, entities checked before parsing (external, parameter, recursive or expanding past 32 MiB refused: the 50,000-reference file froze Electron's parser 7.9 s), the sorting into pieces bounded; the hostile corpus refused or reduced, against the shipped parser.
 - ✅ **9.7 The part library, through templates** (P1) — *Save piece as template…* on a piece's right-click: only the selected pieces, as Copy takes them, into the maker's templates tagged `piece`; *Insert pieces from template…* in the Project menu: the picker ticks a template's pieces, the maker's or built in, and inserts them through 8.8b's paste — new ids, references re-pointed, seams kept, one undo step.
-- ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
 
 ### Stage 5 — The interface and distribution ([plan](superpowers/plans/2026-11-03-release-1.7.md#stage-5--the-interface-and-distribution))
 
@@ -156,7 +155,6 @@ as any item that will not make it does.
 - ✅ **R14 Windows pins, the installer's description, and an icon for `.lcp` files** — the app sets the installer's AppUserModelID; the installer says what the app is; a project file shows its own document icon on Windows, macOS, the `.deb` and the Flatpak; the Windows installer job asserts the icon, the description and the shortcuts' id.
 - ✅ **R12 The assisted Windows installer** — asks for whom (only me by default, no administrator) and where; one install per account, no folder that holds anything but LeatherCAD, upgrades in place; CI refuses an unsafe folder and a second scope, and keeps the maker's data through upgrade and uninstall.
 - ✅ **B5 Microsoft Store readiness** (P1) — an MSIX whose templates survive reinstalling; the listing itself is the maintainer's.
-- ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
 
 ### Stage 6 — Qualification ([plan](superpowers/plans/2026-11-03-release-1.7.md#stage-6--qualification))
 
@@ -185,6 +183,19 @@ and U14.
 - ✅ **QA11 Panels at 1440 and 860** — rows that do not wrap; a folded panel's chip that does not look on (U18, U21).
 - ✅ **QA12 One position editor; Escape leaves an idle drawing tool** — the maintainer's decisions on U9 and U11 (U14 moved to Later).
 
+### Stage 8 — The main screen ([plan](superpowers/plans/2026-11-23-main-screen.md))
+
+Three rows with one job each. Decided on 2026-11-23
+([spec](superpowers/specs/2026-11-23-main-screen-design.md)), and taken into 1.7 on 2026-11-29.
+
+- ✅ **MS.1 Print earns its green** — green only when there is nothing to fix; a status, never a menu, in its second half.
+- ✅ **MS.2 Row 1 holds the document** — Undo and Redo beside the project tabs; no Save button, Ctrl+S and the tab's dot instead.
+- ✅ **MS.3 Settings into ☰, Help into the corner** — Settings… in the project menu with Ctrl+, and the update mark; Help and Keyboard shortcuts at the status bar's right, on the start screen too.
+- ✅ **MS.4 Design and Sheets as tabs; Paper as a field** — icon and word, underlined when selected; "Paper 2 × A4 landscape ▾".
+- ✅ **MS.5 Row 3: the tool, and Draw as by workshop step** — the rail's head names the tool; Cut · Stitch · Mark, each choice with its line; the hint in the status bar.
+- ✅ **MS.6 The panels' titles and the status bar** — the selection leads beside the drawing; the status bar says what is happening now.
+- ✅ **MS.7 Narrow windows, pixels and the record** — a fixed give-way order down to 860 px, in English and German; baselines, README media and docs.
+
 ### Collected from makers, and decided
 
 Rows that hold no release, carried from 1.6's *Release engineering* until a maker's report or a
@@ -203,6 +214,17 @@ process kill; `pnpm test:visual` and `pnpm test:packaged`; HiDPI, Windows and ma
 
 ---
 
+## 1.8 — the release after
+
+Not yet named or planned: what it holds beyond these two is decided when 1.7 ships. On 2026-11-29
+the maintainer moved 1.7's two conditional items here, since neither condition held at the release
+candidate.
+
+- ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
+- ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
+
+---
+
 ## Later
 
 Candidate milestones, each a theme, in the order suggested for the work after 1.7. A milestone
@@ -213,20 +235,8 @@ why this order, and what depends on what are drawn in [`product-roadmap.md`](pro
 The numbers are Phase 9's from the 1.0 record, continued from 9.12 on 2026-10-17. The gaps are items
 that moved: DXF (9.4) into 1.1 as 6.5, Windows and macOS (9.8) into 1.0, and nesting (9.9) to *Not
 planned*. *Pieces that fit* and *Problems that explain themselves* moved into 1.7 whole on
-2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21.
-
-### The main screen, three rows with one job each
-
-Decided on 2026-11-23 ([spec](superpowers/specs/2026-11-23-main-screen-design.md),
-[plan](superpowers/plans/2026-11-23-main-screen.md)); kept out of 1.7 so it does not hold the release.
-
-- ✅ **MS.1 Print earns its green** — green only when there is nothing to fix; a status, never a menu, in its second half.
-- ✅ **MS.2 Row 1 holds the document** — Undo and Redo beside the project tabs; no Save button, Ctrl+S and the tab's dot instead.
-- ✅ **MS.3 Settings into ☰, Help into the corner** — Settings… in the project menu with Ctrl+, and the update mark; Help and Keyboard shortcuts at the status bar's right, on the start screen too.
-- ✅ **MS.4 Design and Sheets as tabs; Paper as a field** — icon and word, underlined when selected; "Paper 2 × A4 landscape ▾".
-- ✅ **MS.5 Row 3: the tool, and Draw as by workshop step** — the rail's head names the tool; Cut · Stitch · Mark, each choice with its line; the hint in the status bar.
-- ✅ **MS.6 The panels' titles and the status bar** — the selection leads beside the drawing; the status bar says what is happening now.
-- ✅ **MS.7 Narrow windows, pixels and the record** — a fixed give-way order down to 860 px, in English and German; baselines, README media and docs.
+2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21; 9.11 and 7.6c
+went on to 1.8 on 2026-11-29.
 
 ### Start from something
 
@@ -309,7 +319,7 @@ layers, which needs layers (*Exploring*).
 Alongside the others: pure geometry that nothing here waits on, and that *Bring patterns in* gains
 most from.
 
-- **9.5 Boolean operations** — built together with 9.11 (in 1.7, conditional), since both have to
+- **9.5 Boolean operations** — built together with 9.11 (in 1.8, conditional), since both have to
   find and remove the loops an operation creates.
 
 **Done when:** [geometry](geometry.md) §6.3's rules hold — integers at the quantum, `offsetPath`
