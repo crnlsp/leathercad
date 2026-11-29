@@ -56,7 +56,7 @@ Any one of these is a blocker:
   Windows: from the viewer at 100 % / Actual size).
 - The Print Preview offering any scale choice, or showing sheets that differ from the Sheets view.
 - The sheet count, the numbering or what is on a sheet differs between:
-  - the paper button and the Sheets tab;
+  - the paper field and the Sheets tab;
   - the Sheets view;
   - the PDF.
 - Anything magenta on paper. Magenta is screen-only furniture.
@@ -107,8 +107,8 @@ ones (`gh issue list --label known-issue`).
 ### 1. Start-up
 
 1. The window title reads **Untitled — LeatherCAD**.
-2. The window has three rows. The first is the tab strip: **☰** (with *Settings…* last), the
-   project's tab, *Undo* and *Redo*. The second holds the *Design | Sheets* tabs, then the paper
+2. The window has three rows. The first is the tab strip: **☰** (with *Settings…* last),
+   *Undo*, *Redo* and the project's tab. The second holds the *Design | Sheets* tabs, then the paper
    field, *Export PDF* and *Print* — green only while nothing needs fixing, its second half a
    check. The third is the tool row: the active tool and *Draw as*. Help is the **?** at the
    status bar's right, and the panel chips *Parts*, *Focus*, *Properties* lead its left.
@@ -151,7 +151,7 @@ Follow the procedure in [`print-verification-log.md`](print-verification-log.md)
 
 ### 4. Every paper, on the print test
 
-For each paper, check three things agree: the paper button's count, the Sheets view's summary, and
+For each paper, check three things agree: the paper field's count, the Sheets view's summary, and
 the PDF's page count.
 
 | Paper | Portrait | Landscape |
@@ -179,7 +179,7 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    190 mm A4 prints across, so they print a quarter turned, whole, on two sheets. On A4 landscape
    they are as drawn.
 2. **On the paper you really print on:**
-   - the number on the paper button and the Sheets tab;
+   - the number in the paper field and on the Sheets tab;
    - the number of sheets in the Sheets view;
    - the PDF's page count.
 
@@ -228,8 +228,8 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    paper, and the other way round.
    - The viewer may scale it; the gauge must show that it did.
    - Record the viewer's behaviour. This is a procedure finding, not a software blocker.
-2. **Long names.** Long part and project names never hide the project menu, *Save*, *Design |
-   Sheets*, the paper button, *Export PDF* or *Print* at any window size: a long name gives way,
+2. **Long names.** Long part and project names never hide **☰**, *Undo*, *Redo*, *Design |
+   Sheets*, the paper field, *Export PDF* or *Print* at any window size: a long name gives way,
    and its tooltip says it whole.
 3. **Undo.** Undo after a paper change brings back the previous paper, in one step.
 4. **Unsaved work.** Closing with unsaved changes asks first. Save, reopen, and everything —
@@ -340,11 +340,8 @@ Since 8.11–8.14, on each platform, with the packaged app.
 13. Turn on Settings › General › *Keep unsaved projects when closing*, make an untitled project
     with a drawing, and close the window: nothing is asked. Start again: it is back, unsaved, and
     each tab is on its view and zoom.
-14. *New project › from template…*: the card holder opens *Untitled*, unchanged, with no problems;
-    *Save* asks where. *Save as template…* the project under a name already used: it asks before
-    replacing. The maker's template is in the picker, and removing it there takes it off.
 14. *New project from template…*: each template that ships opens, untitled, with nothing to fix in
-    Problems. *Save as template…* on a project of yours: it is listed under *Mine*, and a
+    Problems, and *Save* asks where. *Save as template…* on a project of yours: it is listed under *Mine*, and a
     second save under the same name asks before replacing it. In the picker, search, *Show*
     and *Sort* narrow and order the list, and open the same way next time; describe and tag one of
     yours through *Edit description and tags…*, beside its drawing; rename, pin, duplicate, export
@@ -390,5 +387,5 @@ Note each platform's result beside its row in the log, or say which check could 
   release* line in the notes that says which. The notes also list the open `known-issue` issues:
   the release workflow adds both, between two comment markers, and takes them out and writes them
   again when a build is re-run.
-- The installers are not code-signed, by decision ([`roadmap.md`](roadmap.md), *Release
-  engineering*); [`getting-started.md`](getting-started.md) tells makers how to open them.
+- The installers are not code-signed, by decision ([`roadmap.md`](roadmap.md), *Collected
+  from makers, and decided*); [`getting-started.md`](getting-started.md) tells makers how to open them.

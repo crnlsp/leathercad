@@ -69,7 +69,7 @@ Two things carry over as *technique* rather than code:
 
 - The approach to defeating "fit to page" and generating exact-scale output, already proven there.
 - Its `calibrationScale` test, which rasterises the output PDF with `pdftoppm` and verifies scale in
-  pixels. Adopt this in `packages/print` — it is a stronger check than parsing the PDF's own
+  pixels. Adopted in `packages/export` (`src/pdf/writer.test.ts`) — it is a stronger check than parsing the PDF's own
   numbers, because it measures what a renderer actually produces.
 
 A deliberate difference in emphasis: **LeatherCAD's UI must be clearer and more responsive.** The
@@ -209,9 +209,9 @@ column says where each item stands in the roadmap, which is where its status liv
 | Hardware library (snaps, rivets, zips, D-rings) | Mostly data entry; needs a reference-geometry model | 9.3, *Hardware that fits* |
 | Tracing from a scanned image | Needs image import, scale calibration, and a trace UX | 9.2, *Bring patterns in* |
 | DXF export | Second export backend; SVG covers most of the need | Shipped in 1.3.5 (6.5) |
-| Part templates with exposed parameters | Needs a stable domain model first | A part library is 9.7; parameters are *Exploring* |
+| Part templates with exposed parameters | Needs a stable domain model first | A part library is 9.7, in 1.7; parameters are *Exploring* |
 | Boolean operations (union / subtract / intersect) | Shares its hard part with robust offsetting, which is written here rather than bought (ADR 0008), and a big UX surface | 9.5 with 9.11, *Robust shapes* |
-| Seam pairing and hole-count parity validation | Needs an assembly model | 9.6, *Pieces that fit* |
+| Seam pairing and hole-count parity validation | Needs an assembly model | 9.6, in 1.7 |
 | Stitch appearance simulation | Cosmetic | *Not planned* |
 | Nesting / hide-yield optimisation | Genuinely hard; needs boolean ops | *Not planned* (9.9); the leather a project takes is 9.12 |
 | Full constraint solver | Months of work; the derivation graph covers most real cases | *Exploring*, only on evidence (9.10) |
@@ -304,7 +304,8 @@ new checks possible:
 | What the leather does: its thickness, skiving, grain | The extra length a fold or a wrap needs; a gusset that matches its panel |
 | What the maker wants: what a pocket must hold | A pocket too small for its card or notes; a strap too wide for its ring |
 
-The first layer is built (domain-model.md §8); the others are candidates, ordered in
+The first layer is built (domain-model.md §8). 1.7 builds the second — seams, alignment marks and
+thread (9.6, 9.12, 9.13) — and the fourth's pocket (9.14); the rest are candidates, ordered in
 product-roadmap.md. Every check is a design rule: deterministic, run again on every change, never
 stored, and never a guarantee (domain-model.md §8.4). Some questions no flat outline can answer —
 whether a post is long enough for the layers it passes through, how much a pocket gives for six
@@ -318,10 +319,10 @@ subsystem: rules a maker can read come first, and anything later would offer the
 
 ### 9.4 Functional requirements
 
-A maker will be able to say what a part must do — hold an ID-1 card, take a 25 mm D-ring — and the
-app will check it on every change. A requirement is the maker's statement, stored as metadata, since
+A maker says what a part must do — hold an ID-1 card, take a 25 mm D-ring — and the app checks it
+on every change. A requirement is the maker's statement, stored as metadata, since
 it changes nothing drawn, cut or printed (file-format.md §4.5, rule 3), and checked by an ordinary
-design rule. The first is a pocket that holds what it must (roadmap 9.14). A general requirements
+design rule. The first, in 1.7, is a pocket that holds what it must (roadmap 9.14). A general requirements
 engine waits until several kinds of requirement have shown what one would need.
 
 ### 9.5 Firm boundaries

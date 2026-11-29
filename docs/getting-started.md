@@ -177,7 +177,7 @@ outline keeps the stitching attached. Where the run ends at a square corner it m
 leaves open, so its holes' *Start offset* and *End offset* become the edge margin: the end holes
 start clear of that edge, and Problems has nothing to say about them.
 For endpoints that do not lie at those corners, draw the stitch line yourself with
-*Draw as: Stitch* and the Polyline tool, along the sides to be sewn.
+*Draw as: Stitch line* and the Polyline tool, along the sides to be sewn.
 
 **Measure** (**M**) puts a dimension on the drawing: click two corners. It prints.
 
@@ -226,18 +226,18 @@ SVG and the DXF, to line the pieces up while gluing.
 
 ## 4. Save
 
-**Save** (**Ctrl+S**, **⌘S** on macOS) writes a `.lcp` file; so does **Save** in the project menu (**☰**). The project's tab wears a dot while
-there is unsaved work, and a screen reader hears *Unsaved changes* or *Saved*. If LeatherCAD or the computer
+**Ctrl+S** (**⌘S** on macOS) saves the project as a `.lcp` file, as **Save** in the project menu
+(**☰**) does; there is no Save button. The project's tab wears a dot while there is unsaved work, and a screen reader hears *Unsaved changes* or *Saved*. If LeatherCAD or the computer
 stops unexpectedly, it offers your unsaved work back the next time it starts; if you close with
 unsaved changes, it asks first.
 
-The project's name is the file's and the PDF footer's. To change it, open the project menu — its
-button is the name — and choose **Rename…**; **Enter** keeps the new name, **Esc** puts the old one
+The project's name is the file's and the PDF footer's. To change it, open the project menu, **☰**,
+and choose **Rename…**, or right-click its tab; **Enter** keeps the new name, **Esc** puts the old one
 back.
 
 ## 5. Print, and check the print
 
-1. Choose the paper in your printer with the paper button beside **Export PDF** — it reads, for
+1. Choose the paper in your printer with the **Paper** field before **Export PDF** — it reads, for
    example, *Paper 3 × A4 portrait*. Each paper in its list says how many sheets it takes, the
    tooltip of **Portrait** and **Landscape** what the other way up would take, and the line under
    them what is taped across sheets, so you can pick the one that uses the fewest sheets.
@@ -249,7 +249,7 @@ back.
    several, taped together on a dashed join line with crosses on it; its joins also show on the
    board, labelled *Tape join*. Anything drawn in magenta is only on screen, never on paper.
    **Design** (**Ctrl+1**) takes you back to the board, where you left it.
-3. **Print** (**Ctrl+P**), the light button. Its Print Preview lists the problems first, if there
+3. **Print** (**Ctrl+P**), green when there is nothing to fix. Its Print Preview lists the problems first, if there
    are any — the same list as the drawer; choose one to go to it — and nothing stops you printing
    with them. It shows the PDF it will send, sheet for sheet — numbered *Sheet 1 of 3* like the Sheets view. Choose the printer, the
    sheets and how many copies; the scale is fixed at 100 %. **Print 3 sheets** sends them to the
@@ -298,8 +298,8 @@ not cut through both: move them apart, or *Export anyway*.
 ## Where things are
 
 - **The top rows:** the first is the document: the project menu **☰** (*New project*, *Open…*,
-  *Save*, *Save as…*, *Rename…*, your recent projects and *Settings…*), then the project tabs with
-  Undo and Redo. The second is the view and the output: the **Design | Sheets** tabs, then the
+  *Save*, *Save as…*, *Rename…*, your recent projects and *Settings…*), then Undo and Redo, then the
+  project tabs. The second is the view and the output: the **Design | Sheets** tabs, then the
   paper, **Export PDF** (with **▾** for SVG and DXF) and **Print** (with the problems). The third
   holds the active tool's options. **?** Help (**F1**) is at the status bar's right.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow

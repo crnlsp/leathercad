@@ -64,8 +64,8 @@ them with `UPDATE_FIXTURES=1 pnpm test`): `paper-check-print-test.lcp` for A–H
 already cut as a mirrored pair.
 
 1. **Open** `fixtures/projects/print-test.lcp` in the LeatherCAD build under test. Note the version
-   in Help › *About LeatherCAD*. The project is on A4 portrait, and the paper button beside *Export PDF* says
-   *3 × A4 portrait* (before 1.5, the paper list said *3 sheets of A4, portrait (Strap taped)*).
+   in Help › *About LeatherCAD*. The project is on A4 portrait, and the paper field before *Export PDF* says
+   *Paper 3 × A4 portrait* (before 1.5, the paper list said *3 sheets of A4, portrait (Strap taped)*).
    If the printer holds Letter, choose *Letter* in its popover first — the layout changes, the
    measurements do not.
 2. **Look at the Sheets view** (*Sheets*, or Ctrl+2) and note what it shows: three sheets, the
