@@ -2,7 +2,7 @@ import { existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test, type ElectronApplication } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { drawAPanel, openApp } from './launchApp.js';
@@ -50,6 +50,27 @@ async function closed(app: ElectronApplication): Promise<boolean> {
   });
 }
 
+/**
+ * Clicks an answer that lets the window go, and resolves once the close went
+ * through. The page closes while the click is still being delivered, so
+ * Playwright may reject the click itself with "Target page, context or
+ * browser has been closed" — a race the click loses at random, not a fault.
+ * The close is the signal; the click's own error counts only when the window
+ * stayed. The answer is on screen first, so a window that went without
+ * asking still fails.
+ */
+async function clickToClose(app: ElectronApplication, answer: Locator): Promise<boolean> {
+  await expect(answer).toBeVisible();
+  const clicked = answer.click().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  const went = await closed(app);
+  const failure = await clicked;
+  if (!went && failure !== undefined) throw failure;
+  return went;
+}
+
 test('an untouched project is not unsaved, and closes without asking', async () => {
   const { app, window } = await openApp();
   try {
@@ -91,8 +112,7 @@ test('closing with unsaved work asks, and Cancel keeps the work', async () => {
 
     // And the maker can still choose to throw it away.
     await requestClose(app);
-    await dialog.getByTestId('unsaved-discard').click();
-    expect(await closed(app)).toBe(true);
+    expect(await clickToClose(app, dialog.getByTestId('unsaved-discard'))).toBe(true);
   } finally {
     await closeApp(app);
   }
@@ -210,8 +230,7 @@ test('closing the window with several unsaved projects asks once, about them all
 
     // Don't save lets them all go.
     await requestClose(app);
-    await dialog.getByTestId('unsaved-projects-discard').click();
-    expect(await closed(app)).toBe(true);
+    expect(await clickToClose(app, dialog.getByTestId('unsaved-projects-discard'))).toBe(true);
   } finally {
     await closeApp(app);
   }
