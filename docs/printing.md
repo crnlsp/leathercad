@@ -386,8 +386,8 @@ exactly what they were.
 5. Draw registration marks (§7) outside the clip.
 6. Draw the verification strip (§8.1) at the foot of the printable area: the gauge with the
    instruction to print at 100 % in it, and beside it the project name, the sheet label ("Sheet 2
-   of 3", from 7.4a; the word is "sheet" on screen and on paper), `1:1`, the date and the
-   application's name. Inside the margins, like everything else printed (7.8, Q17).
+   of 3", from 7.4a; the word is "sheet" on screen and on paper), `1:1`, the local date (not the
+   UTC one) and the application's name. Inside the margins, like everything else printed (7.8, Q17).
 
 ### 6.2a Where it is written (PERF-002)
 
