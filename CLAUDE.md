@@ -24,7 +24,7 @@ Violating any of these is a bug, even if tests pass.
 5. **Only commands mutate the document.** Tools dispatch; React components read. No component and no
    tool writes to the document store directly.
 6. **Never print through the webview.** No `window.print()`, no CSS `@page`. PDFs are generated as
-   vector content by `packages/export/pdf`. See `docs/printing.md` §2.
+   vector content by `packages/export/src/pdf`. See `docs/printing.md` §2.
 7. **No float equality.** Use `approxEq` and the epsilons from `packages/core/src/epsilon.ts`. Never
    define a local epsilon.
 8. **Quantise user input** to 1e-4 mm via `quantise()` before storing it.
@@ -36,7 +36,7 @@ Violating any of these is a bug, even if tests pass.
 
 ```bash
 pnpm dev              # run the app (electron-vite, with HMR)
-pnpm check            # typecheck + lint + format:check + depcruise + knip + test:coverage + test:perf — before a slice is done
+pnpm check            # typecheck + lint + format:check + depcruise + knip + test:tools + test:coverage + test:perf — before a slice is done
 pnpm test             # unit + property + export + SVG snapshot + format fixtures
 pnpm test locales     # structural integrity: keys, placeholders, plural forms (ADR 0018)
 pnpm test:smart       # the Smart Features scenarios alone: whole diagnostic lists for real designs (docs/smart-features.md)

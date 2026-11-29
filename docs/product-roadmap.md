@@ -18,11 +18,11 @@ What it is for, in the order a maker meets each problem:
 
 | The maker's problem | Today | Where it is going |
 |---|---|---|
-| **Starting** — a blank page is the hardest part | A blank project, or the worked sample wallet | Start from a template; reuse your own good parts |
-| **Drawing exactly** — real millimetres, typed | Lines, arcs, rectangles, circles, points; sizes typed on the board | Curves that can still be stitched; guides |
+| **Starting** — a blank page is the hardest part | A blank project, or one of four built-in templates | Reuse your own good parts |
+| **Drawing exactly** — real millimetres, typed | Lines, arcs, rectangles, circles, points; sizes typed on the board; guides | Curves that can still be stitched |
 | **Knowing it will go together** — before the leather is cut | Each piece checked on its own | Pieces checked against each other, and against what they must hold |
 | **Understanding what is wrong** | Every problem listed, named and shown | Each says why it matters, and offers a fix to preview and undo |
-| **Making it** — a template that measures true | 1:1 PDF, printing, SVG and DXF | Calibration; the thread and leather a project takes |
+| **Making it** — a template that measures true | 1:1 PDF, printing calibrated to its printer, SVG and DXF | The thread and leather a project takes |
 
 The third and fourth rows are the difference between LeatherCAD and a drawing program: a pattern
 that understands its own construction (§4). It grows in layers, each made of rules a maker can read

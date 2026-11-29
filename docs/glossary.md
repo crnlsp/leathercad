@@ -94,8 +94,8 @@ line and pricked by an iron. Its pitch is the maker's, not an iron's; what it ac
 **Alignment mark** — A mark at the same place on two pieces that are sewn together — at a hole, a
 corner or a point along the seam — so they line up when glued and stitched. Printed on the template
 and transferred to the leather, never cut: a notch in an edge that will be finished is a flaw. About
-leather pieces; compare **registration mark**, which is about paper. Drawn by hand today, as a
-marking line whose purpose is *Alignment*; marks derived from a seam are roadmap 9.13.
+leather pieces; compare **registration mark**, which is about paper. Drawn by hand as a marking
+line whose purpose is *Alignment*, or derived from a seam's paired holes (9.13).
 
 **Gusset** — A side panel that gives a bag or case its depth. The classic source of thickness-math
 errors, because its length must account for the material thickness it wraps around.

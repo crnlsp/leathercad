@@ -30,10 +30,13 @@ CI on every Windows build; making the listing live is the maintainer's, and not 
 - **Age rating (IARC questionnaire):** a productivity tool; no violence, no user-generated content
   shared with others, no communication between users, no purchases, no location. Expect *3+* /
   *Everyone*.
-- **Description:** the README's first paragraph — *Design leathercraft patterns — parts, stitch
-  lines, holes — that print at exact 1:1 scale.* — and its feature list.
-- **Screenshots:** `docs/images/design.png`, `docs/images/sheets.png` and `docs/images/print.png`,
-  retaken with `pnpm docs:media` for the release (1366 × 768 or larger is accepted).
+- **Description:** the README's opening — *Leathercraft patterns that print at exactly 1:1. Draw
+  in real millimetres, stitch along the edge, and print a template you can cut out.* — and its
+  feature list.
+- **Screenshots:** the scenes of `docs/images/design.png`, `docs/images/sheets.png` and
+  `docs/images/print.png`, from `pnpm docs:media`. Partner Center takes 1366 × 768 or larger, and
+  those files are smaller — the window is taken at 1280 × 800 (`e2e/media/readme.spec.ts`) — so
+  take each scene again at 1366 × 768 or more for the listing.
 - **Support contact:** the repository's issues page.
 
 ### Restricted capabilities: why `unvirtualizedResources`
