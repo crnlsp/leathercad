@@ -159,6 +159,8 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
       'print-scaling=none',
       '-o',
       'fit-to-page=false',
+      '-o',
+      'print-color-mode=monochrome',
     ]);
 
     // What lp was sent is the whole PDF the preview drew, true to size. The
@@ -229,6 +231,8 @@ test('a landscape sheet goes to lp upright, turned a quarter on its paper, at 1:
       'print-scaling=none',
       '-o',
       'fit-to-page=false',
+      '-o',
+      'print-color-mode=monochrome',
     ]);
 
     // lp was sent an A4 page, upright and unrotated, with the sheet turned a

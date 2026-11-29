@@ -870,12 +870,14 @@ Scale is shown as *100 % — locked*: there is no fit, shrink or percentage anyw
 
 ```bash
 lp -d <printer> -t <project> -n <copies> -P <sheets> \
-   -o media=<paper> -o print-scaling=none -o fit-to-page=false        # the PDF on stdin
+   -o media=<paper> -o print-scaling=none -o fit-to-page=false \
+   -o print-color-mode=monochrome                                      # the PDF on stdin
 ```
 
 `print-scaling=none` is the IPP attribute CUPS 2.x and cups-filters' `pdftopdf` honour. Without it,
 libcupsfilters defaults to `auto`, which fits the page into the printable area: 96 % on an A4 laser
-with 4.23 mm margins. `fit-to-page=false` covers older CUPS. Printers and their paper sizes come
+with 4.23 mm margins. `fit-to-page=false` covers older CUPS. `print-color-mode=monochrome` tells a
+colour printer to use black ink only, as the PDF draws in greys; a printer without the attribute ignores it. Printers and their paper sizes come
 from `lpstat -e`, `lpstat -d` and `lpoptions -p <printer> -l`. These only read: the app never
 changes a printer's settings. A printer that lists its paper and lacks the chosen size is not
 sent the job. The main process checks every job (`apps/desktop/src/main/printing.ts`): the printer
@@ -947,6 +949,6 @@ Full strategy in [testing.md](testing.md) §6; the obligations specific to this 
 | Export round trip | Random lines, arcs and cubics exported to SVG and DXF and read back by hand are the model's curves, moved (and flipped, for SVG), within 0.5 µm — within 0.0055 mm for a flattened cubic; everything is inside the declared page (`svg/writer.test.ts`, `dxf/writer.test.ts`). The print test exported through the app measures 100.0 mm, 25 holes 3.875 mm apart and 275.0 mm in both files (`e2e/vector-export.spec.ts`) |
 | DXF dialect and units | R12 with `$INSUNITS = 4` and `$MEASUREMENT = 1`; a counter-clockwise arc keeps its angles and a clockwise one is written from its far end; every layer is a role's name; a dash is its true millimetre rhythm; `\r\n` and ASCII only (`dxf/writer.test.ts`) |
 | Layer presets | A laser-cut export contains cut and hardware items and no stitch-line or annotation items, in the scene, the SVG and the DXF (`presets.test.ts`, `e2e/export-dialog.spec.ts`) |
-| The print job | `lp`'s arguments for any paper, copies and sheets ask for `print-scaling=none` and `fit-to-page=false` and nothing else that scales; a printer CUPS does not list, a paper it lists its sizes without, or a job no one could have chosen, never reaches `lp` (`printing.test.ts`) |
+| The print job | `lp`'s arguments for any paper, copies and sheets ask for `print-scaling=none` and `fit-to-page=false` and nothing else that scales, and for `print-color-mode=monochrome`; a printer CUPS does not list, a paper it lists its sizes without, or a job no one could have chosen, never reaches `lp` (`printing.test.ts`) |
 | Preview equals what is sent | Print previews the print test, and what the fake `lp` receives measures true like an exported PDF; where `pdftopdf` is installed, it measures true after that filter too, with the job's options (`e2e/print-preview.spec.ts`) |
 | Landscape, sent upright | Print sends the print test on A4 landscape with the portrait job's options; `lp` receives one upright, unrotated A4 page that, turned back, measures true — gauge, panel, holes, and the strap whole at 275 mm — before and after `pdftopdf` (`e2e/print-preview.spec.ts`) |

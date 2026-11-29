@@ -100,6 +100,8 @@ test('a printer calibrated in the preview prints corrected, and says so, until t
       'print-scaling=none',
       '-o',
       'fit-to-page=false',
+      '-o',
+      'print-color-mode=monochrome',
     ]);
     expect(pagesOf(cups.job)).toEqual(['595.276 x 841.89 pt, rotated 0']);
 

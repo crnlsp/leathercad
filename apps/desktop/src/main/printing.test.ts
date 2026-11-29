@@ -101,6 +101,8 @@ describe('sending a job', () => {
       'print-scaling=none',
       '-o',
       'fit-to-page=false',
+      '-o',
+      'print-color-mode=monochrome',
     ]);
   });
 
@@ -115,6 +117,7 @@ describe('sending a job', () => {
           const options = args.filter((_, i) => args[i - 1] === '-o');
           expect(options).toContain('print-scaling=none');
           expect(options).toContain('fit-to-page=false');
+          expect(options).toContain('print-color-mode=monochrome');
           expect(options).toContain(`media=${paper}`);
           expect(options.filter((option) => /scal|fit|zoom|percent/.test(option))).toEqual([
             'print-scaling=none',
