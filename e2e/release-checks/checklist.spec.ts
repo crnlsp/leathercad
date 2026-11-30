@@ -35,6 +35,7 @@ import { piecesInPdf } from '../pdfPieces.js';
 import { gaugeOn, openPrintTest, pageCount, PRINT_TEST, render } from '../printTest.js';
 import { activeTab, choosePaper, renameProject } from '../projectMenu.js';
 import { resizeWindow } from '../windowSize.js';
+import { record } from './record.js';
 
 /**
  * The release checklist (`docs/release-checklist.md`), scripted for R17: each
@@ -576,10 +577,7 @@ test('§11 opened from the file manager: Save writes back, a second file opens b
     await openFromFileManager(app, second);
     if (canMinimise) await expect.poll(minimised).toBe(false);
     else {
-      test.info().annotations.push({
-        type: 'not run',
-        description: 'minimise: no window manager on this display (Xvfb)',
-      });
+      record('not run', 'minimise: no window manager on this display (Xvfb)');
     }
     await expect.poll(title).toMatch(/Coaster from Files/);
 
@@ -632,10 +630,7 @@ test('§15.5 Move file to Trash… asks, and the file is in the system’s Trash
         expect(info).toContain(`Path=${encodeURI(file)}`);
       }
     } else {
-      test.info().annotations.push({
-        type: 'not checked',
-        description: 'the Recycle Bin’s contents: the file left its folder',
-      });
+      record('not checked', 'the Recycle Bin’s contents: the file left its folder');
     }
   } finally {
     await closeApp(app);

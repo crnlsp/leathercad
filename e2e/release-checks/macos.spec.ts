@@ -11,6 +11,7 @@ import { expectPieces } from '../counts.js';
 import { freshStateHome, openApp, openSample, recoveryCopies } from '../launchApp.js';
 import { e2eExecutable } from '../packagedApp.js';
 import { activeTab } from '../projectMenu.js';
+import { record } from './record.js';
 
 /**
  * The release checklist's macOS checks (12–14, and 15.8), on the packaged app
@@ -138,10 +139,7 @@ test('§13 ⌘A outside a text field highlights nothing; in a field it selects t
         item?.click(undefined, BrowserWindow.getAllWindows()[0], undefined);
       });
       const selected = await window.evaluate(() => String(getSelection()).length);
-      test.info().annotations.push({
-        type: 'Edit › Select All',
-        description: `${where}: ${selected} characters selected in the page`,
-      });
+      record('Edit › Select All', `${where}: ${selected} characters selected in the page`);
     };
     await fromMenu('in the Width field');
     await window.getByTestId('editor-canvas').click({ position: { x: 30, y: 30 } });

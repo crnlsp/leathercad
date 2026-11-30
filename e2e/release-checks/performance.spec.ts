@@ -9,6 +9,7 @@ import { expectPieces } from '../counts.js';
 import { exportPdfTo, panel } from '../journeys.js';
 import { freshStateHome, openApp, recoveryCopies } from '../launchApp.js';
 import { gaugeOn, pageCount, render } from '../printTest.js';
+import { record } from './record.js';
 
 /**
  * The release checklist's §16 on the packaged app, with
@@ -78,10 +79,7 @@ test('§16.1–16.2 the strap’s 33 sheets pan and zoom without a freeze, and e
       });
       await window.mouse.up({ button: 'middle' });
     });
-    test.info().annotations.push({
-      type: '16.1 Sheets pan and zoom',
-      description: `longest gap between frames ${gap.toFixed(0)} ms`,
-    });
+    record('16.1 Sheets pan and zoom', `longest gap between frames ${gap.toFixed(0)} ms`);
     expect(gap, 'a frame at least every second').toBeLessThan(1000);
 
     const pdf = join(dir, 'Strap.pdf');
@@ -114,10 +112,10 @@ test('§16.4 the strap renamed twenty times and all undone: its name back, the m
     // A moment for the renderer to let go of what it drew, then read again.
     await window.evaluate(() => new Promise((done) => setTimeout(done, 3000)));
     const after = await memoryMb(app);
-    test.info().annotations.push({
-      type: '16.4 memory, every process',
-      description: `${before} MB before, ${renamed} MB after 20 renames, ${after} MB after undoing them`,
-    });
+    record(
+      '16.4 memory, every process',
+      `${before} MB before, ${renamed} MB after 20 renames, ${after} MB after undoing them`,
+    );
     // Near where it started: a leak of each rename's drawing would double it.
     expect(after, 'MB after undoing').toBeLessThan(before * 1.5);
   } finally {
