@@ -360,6 +360,11 @@ exception by design: a project dropped on the window (8.12) is granted on the re
 its path, since the main process cannot see a drop, so only a `.lcp` that exists is, and each is
 logged.
 
+A path is granted, and handed to the renderer, as the file's real path: links followed, and the
+case the disk keeps. The renderer finds a project open already by its path, so one file must have
+one: through a linked folder — or on macOS anywhere under `/var`, which Finder names by
+`/private/var` — the same project otherwise opened twice, two tabs to save over one file (R17).
+
 Electron security posture, non-negotiable: `contextIsolation: true`, `nodeIntegration: false`,
 `sandbox: true`, a preload exposing only the typed `PlatformHost` channel, and a strict CSP with no
 remote content loaded anywhere. The renderer makes no network request: the app's one, the update

@@ -153,21 +153,23 @@ app.on('will-quit', () => projectWatch.close());
  * double-clicked on Linux or Windows arrives on the command line, one opened
  * before the app was ready on macOS arrives as *open-file*. Granted — the
  * maker chose it in their file manager, which is a dialog of its own — and
- * held until the renderer asks for it.
+ * held, by its real path, until the renderer asks for it.
  */
 let launchFile: string | null = projectPathFromArgs(process.argv.slice(1), process.cwd());
-if (launchFile !== null) grants.grant(launchFile);
+if (launchFile !== null) launchFile = grants.grant(launchFile);
 
 /**
  * A project the operating system handed to the running app: granted, as the
- * launch file is. One that arrives before the window is up waits with the
- * launch file; after, it goes to the renderer, which asks about unsaved work
- * first, as for Open.
+ * launch file is, and named by its real path — so one already open, by
+ * another path, is found in its tab (R17). One that arrives before the window
+ * is up waits with the launch file; after, it goes to the renderer, which
+ * asks about unsaved work first, as for Open.
  */
 function openFromSystem(path: string): void {
-  grants.grant(path);
-  if (mainWindow === null) launchFile = path;
-  else mainWindow.webContents.send(IPC.openFile, path);
+  const granted = grants.grant(path);
+  if (granted === null) return;
+  if (mainWindow === null) launchFile = granted;
+  else mainWindow.webContents.send(IPC.openFile, granted);
 }
 
 // macOS hands a project to the running app rather than starting another.
@@ -331,10 +333,9 @@ async function takeSession(): Promise<OpenSession> {
   const handed: OpenSessionTab[] = [];
   let front: number | null = null;
   for (const [index, tab] of tabs.entries()) {
-    const path = tab.path !== null && existsSync(tab.path) ? tab.path : null;
+    const path = tab.path !== null && existsSync(tab.path) ? grants.grant(tab.path) : null;
     const data = tab.kept === null ? null : await kept.read(tab.kept);
     if (path === null && data === null) continue;
-    if (path !== null) grants.grant(path);
     if (index === active) front = handed.length;
     handed.push({ path, data, view: tab.view, camera: tab.camera });
   }
@@ -348,8 +349,8 @@ async function openRecent(path: string): Promise<RecentOutcome> {
     await preferences.forgetRecent(path);
     return 'gone';
   }
-  grants.grant(path);
-  mainWindow?.webContents.send(IPC.openFile, path);
+  const granted = grants.grant(path);
+  if (granted !== null) mainWindow?.webContents.send(IPC.openFile, granted);
   return 'opening';
 }
 

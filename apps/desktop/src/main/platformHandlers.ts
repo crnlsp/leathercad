@@ -89,9 +89,10 @@ export function registerPlatformHandlers(
     const granted: string[] = [];
     for (const path of paths.slice(0, 20)) {
       if (!isProjectPath(path) || !existsSync(path)) continue;
-      grants.grant(path);
-      granted.push(path);
-      log.info(`granted a dropped project: ${JSON.stringify(path)}`);
+      const real = grants.grant(path);
+      if (real === null) continue;
+      granted.push(real);
+      log.info(`granted a dropped project: ${JSON.stringify(real)}`);
     }
     return granted;
   });
@@ -132,8 +133,7 @@ export function registerPlatformHandlers(
         ? await dialog.showOpenDialog(window, { ...options, properties: ['openFile'] })
         : await dialog.showOpenDialog({ ...options, properties: ['openFile'] });
       const chosen = result.canceled ? null : (result.filePaths[0] ?? null);
-      if (chosen !== null) grants.grant(chosen);
-      return chosen;
+      return chosen === null ? null : grants.grant(chosen);
     }),
   );
 
@@ -191,8 +191,7 @@ export function registerPlatformHandlers(
   );
   ipcMain.handle(IPC.editTemplate, (_event, id: unknown) => {
     const path = typeof id === 'string' ? templates.fileOf(id) : null;
-    if (path !== null) grants.grant(path);
-    return path;
+    return path === null ? null : grants.grant(path);
   });
   ipcMain.handle(IPC.showTemplate, (_event, id: unknown) => {
     const path = typeof id === 'string' ? templates.fileOf(id) : null;
@@ -209,13 +208,12 @@ export function registerPlatformHandlers(
       ? await dialog.showSaveDialog(window, options)
       : await dialog.showSaveDialog(options);
     const chosen = result.canceled ? null : (result.filePath ?? null);
-    if (chosen !== null) {
-      grants.grant(
-        chosen,
-        (options.filters ?? []).flatMap((filter) => filter.extensions),
-      );
-    }
-    return chosen;
+    return chosen === null
+      ? null
+      : grants.grant(
+          chosen,
+          (options.filters ?? []).flatMap((filter) => filter.extensions),
+        );
   }
 
   ipcMain.handle(IPC.openInExternalViewer, async (_event, path: unknown) => {
