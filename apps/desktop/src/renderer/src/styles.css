@@ -465,9 +465,10 @@ body {
 }
 
 .rail .tool {
-  justify-content: space-between;
   width: 100%;
-  padding: 0 7px;
+  /* 3 px: a name on two lines has the room a compact row gives one. A row of
+     one line is the control's height, as before. */
+  padding: 3px 7px;
 }
 
 .rail .tooltip-anchor {
@@ -1974,7 +1975,6 @@ body {
   flex: none;
   align-self: stretch;
   align-items: center;
-  justify-content: space-between;
   width: var(--rail-w);
   margin-bottom: -1px;
   padding: 0 12px;
@@ -5073,6 +5073,31 @@ button.problem-row,
   align-items: center;
 }
 
+/* A tool's name and key at the rail's width, on the rail and in its head
+   (R17): a name too long for one line wraps at a space, and its key follows
+   it — at the right of the last line, or under it when that line is full, as
+   a single long word leaves it. So every name and key fits in every language
+   without shortening either, and without the board giving up width; a name
+   that fits keeps its one line. The icon stays with the first line. */
+.rail:not(.collapsed) .tool-face,
+.work-head .tool-face {
+  flex: 1;
+  align-items: flex-start;
+}
+
+.tool-name {
+  flex: 1;
+  text-align: start;
+  white-space: normal;
+}
+
+/* 0.5 px: the 15 px cap centred on the name's 16 px line, where the row
+   centred it before it followed the name. */
+.tool-name kbd {
+  float: right;
+  margin: 0.5px 0 0 6px;
+}
+
 .chip {
   display: inline-flex;
   gap: 4px;
@@ -5175,27 +5200,31 @@ button.problem-row,
   border-color: var(--tan);
 }
 
-/* The thirteenth tool still fits the rail at the 600 px minimum height, under
-   the tab strip (8.12) too: less space between groups, and an expanded rail's
+/* The tight rail, where its own layout does not fit its height (`useRailFit`):
+   the thirteenth tool still fits at the 600 px minimum height, under the tab
+   strip (8.12) too. Less space between groups, and an expanded rail's
    headings drawn as the collapsed rail's rules — still headings to a screen
-   reader. Every control keeps its target size. */
-@media (max-height: 650px) {
-  .rail,
-  .rail.collapsed {
-    padding-block: var(--space-1);
-  }
+   reader. An expanded rail's tools take the compact density's 24 px, still
+   the target size; the collapsed rail keeps 28 for its badges. At 600 px
+   English had 3 px to spare, and a name on two lines in German, French or
+   Russian needs more (R17). These rules come last, so they win. */
+.rail.tight {
+  padding-block: var(--space-1);
+}
 
-  .rail .rail-group + .rail-group,
-  .rail.collapsed .rail-group + .rail-group {
-    margin-top: var(--space-1);
-  }
+.rail.tight:not(.collapsed) .tool {
+  min-height: 24px;
+}
 
-  .rail:not(.collapsed) .rail-heading {
-    height: 0;
-    margin: 0 0 4px;
-    overflow: hidden;
-    border-top: 1px solid var(--shell-line);
-  }
+.rail.tight .rail-group + .rail-group {
+  margin-top: var(--space-1);
+}
+
+.rail.tight:not(.collapsed) .rail-heading {
+  height: 0;
+  margin: 0 0 4px;
+  overflow: hidden;
+  border-top: 1px solid var(--shell-line);
 }
 
 /* Stitch-centre dimensions: paired labels and values stay legible in the narrow panel. */

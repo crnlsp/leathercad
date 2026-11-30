@@ -172,6 +172,90 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
   });
 }
 
+/**
+ * What of a tool's name and key cap is drawn outside where it belongs: each
+ * rail button's outside the button or the rail, and the tool row's head's
+ * outside the head; a box that scrolls its contents; a rail that scrolls.
+ * R17 found the key cap past the rail's edge in French and German, and the
+ * name cut in Russian.
+ */
+async function toolNamesOutside(window: Page): Promise<string[]> {
+  return window.evaluate(() => {
+    const within = (inner: DOMRect, outer: DOMRect): boolean =>
+      inner.left >= outer.left - 0.5 &&
+      inner.right <= outer.right + 0.5 &&
+      inner.top >= outer.top - 0.5 &&
+      inner.bottom <= outer.bottom + 0.5;
+    const drawn = (element: Element): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect();
+    };
+    const outside = (box: HTMLElement, edges: readonly HTMLElement[]): string[] => {
+      const id = box.dataset['testid'] ?? '';
+      const found = box.scrollWidth > box.clientWidth ? [`${id} scrolls`] : [];
+      for (const part of box.querySelectorAll('.tool-face, kbd')) {
+        const text = drawn(part);
+        if (!edges.every((edge) => within(text, edge.getBoundingClientRect()))) {
+          found.push(`${id} ${part.tagName === 'KBD' ? 'key' : 'name'} outside`);
+        }
+      }
+      return found;
+    };
+    const rail = document.querySelector<HTMLElement>('[data-testid="tool-rail"]');
+    const head = document.querySelector<HTMLElement>('[data-testid="work-head"]');
+    if (rail === null || head === null) return ['no rail or head'];
+    return [
+      ...[...rail.querySelectorAll<HTMLElement>('button[data-testid^="tool-"]')].flatMap((button) =>
+        outside(button, [button, rail]),
+      ),
+      ...outside(head, [head]),
+      ...(rail.scrollWidth > rail.clientWidth ? ['rail scrolls across'] : []),
+      ...(rail.scrollHeight > rail.clientHeight ? ['rail scrolls down'] : []),
+    ];
+  });
+}
+
+for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
+  test(`${tag} tool names and keys fit the rail and its head wherever they show names`, async () => {
+    const { app, window } = await openApp({ size: [1920, 1080], env: ENGLISH_SYSTEM });
+    try {
+      await switchLanguage(window, tag);
+      const rail = window.getByTestId('tool-rail');
+      const tools = rail.locator('button[data-testid^="tool-"]');
+      // The rail shows names from 1280 px; below, only when the maker opens it
+      // (U.5). 690 px is a 1366 × 768 laptop's window, and 660 where the rail
+      // ran out of room in English.
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 840],
+        [1280, 690],
+        [1280, 660],
+        [860, 600],
+      ] as const) {
+        await resizeWindow(app, window, width, height);
+        if (width < 1280) await window.getByTestId('rail-toggle').click();
+        await expect(rail).not.toHaveClass(/collapsed/);
+        await expect(rail.getByTestId('tool-points')).toContainText(
+          CATALOGUES[tag].tools.points.name,
+        );
+        // The head names the tool in use, so each takes its turn there.
+        const outside: string[] = [];
+        for (const tool of await tools.all()) {
+          await tool.click();
+          await expect(tool).toHaveClass(/active/);
+          outside.push(...(await toolNamesOutside(window)));
+        }
+        await rail.getByTestId('tool-points').click();
+        await capture(window, `${tag}-rail-${width}x${height}`);
+        expect([...new Set(outside)], `${tag} at ${width} × ${height}`).toEqual([]);
+      }
+    } finally {
+      await closeApp(app);
+    }
+  });
+}
+
 for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
   test(`${tag} survives a restart and system detection resolves it`, async () => {
     const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
