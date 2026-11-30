@@ -1,5 +1,13 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
@@ -7,7 +15,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 
 import { loadProject } from '../../packages/persist/src/index.js';
 import { boardMap } from '../boardMap.js';
-import { closeApp } from '../closeApp.js';
+import { closeApp, crashApp } from '../closeApp.js';
 import { expectPieces } from '../counts.js';
 import { fakeCups, ONE_PRINTER } from '../fakeCups.js';
 import {
@@ -21,7 +29,7 @@ import {
   stitchAndPunch,
   enter,
 } from '../journeys.js';
-import { openApp, positionField } from '../launchApp.js';
+import { freshStateHome, openApp, positionField, recoveryCopies } from '../launchApp.js';
 import { e2eExecutable } from '../packagedApp.js';
 import { piecesInPdf } from '../pdfPieces.js';
 import { gaugeOn, openPrintTest, pageCount, PRINT_TEST, render } from '../printTest.js';
@@ -574,5 +582,99 @@ test('§11 opened from the file manager: Save writes back, a second file opens b
     expect(existsSync(first) && existsSync(second)).toBe(true);
   } finally {
     await closeApp(app);
+  }
+});
+
+test('§15.5 Move file to Trash… asks, and the file is in the system’s Trash, where it can be restored', async () => {
+  // The suite's tab test catches the call; this one lets it reach the system.
+  // On the disk, not in a tmpfs temp folder, which gio will not trash from. On
+  // Linux the Trash is the test's own, through gio, which reads XDG_DATA_HOME
+  // (a KDE desktop's kioclient is not exercised); off Linux it is the
+  // runner's, and the file is looked for where the platform keeps it.
+  const where = test.info().outputPath('trash');
+  mkdirSync(where, { recursive: true });
+  const file = join(where, 'Coaster to trash.lcp');
+  copyFileSync(resolve(PRINT_TEST, '../coaster.lcp'), file);
+  const data = join(where, 'data');
+  const { app, window } = await openApp({
+    args: [file],
+    env: { XDG_DATA_HOME: data, XDG_CURRENT_DESKTOP: 'GNOME' },
+  });
+  try {
+    await expectPieces(window, '1');
+    await activeTab(window).click({ button: 'right' });
+    await window.getByTestId('tab-trash').click();
+    const dialog = window.getByTestId('trash-dialog');
+    await expect(dialog).toContainText('Coaster to trash.lcp');
+    await dialog.getByTestId('trash-dialog-confirm').click();
+    await expect(window.getByTestId('project-tab')).toHaveCount(0);
+    await expect.poll(() => existsSync(file)).toBe(false);
+    const trashed =
+      process.platform === 'linux'
+        ? join(data, 'Trash', 'files', 'Coaster to trash.lcp')
+        : process.platform === 'darwin'
+          ? join(process.env['HOME'] ?? '', '.Trash', 'Coaster to trash.lcp')
+          : undefined;
+    if (trashed !== undefined) {
+      expect(existsSync(trashed), trashed).toBe(true);
+      if (process.platform === 'linux') {
+        // What a file manager restores it from: where it came from.
+        const info = readFileSync(`${trashed.replace('/files/', '/info/')}.trashinfo`, 'utf8');
+        expect(info).toContain(`Path=${encodeURI(file)}`);
+      }
+    } else {
+      test.info().annotations.push({
+        type: 'not checked',
+        description: 'the Recycle Bin’s contents: the file left its folder',
+      });
+    }
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('§15.6 two projects’ unsaved work, the app killed: both offered, one after the other, each into a tab', async () => {
+  const state = freshStateHome();
+  const env = { LEATHERCAD_RECOVERY_INTERVAL_MS: '500' };
+  const wallet = copyOf(resolve(PRINT_TEST, '../bifold-wallet.lcp'), 'Wallet.lcp');
+  const coaster = copyOf(resolve(PRINT_TEST, '../coaster.lcp'), 'Coaster.lcp');
+  const first = await openApp({ args: [wallet], state, env });
+  try {
+    await expectPieces(first.window, '3');
+    await first.app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+    }, coaster);
+    for (const [name, pieces] of [
+      ['Wallet', '3'],
+      ['Coaster', '1'],
+    ] as const) {
+      if (name === 'Coaster') {
+        await first.window.getByTestId('project-menu').click();
+        await first.window.getByTestId('open').click();
+      }
+      await expectPieces(first.window, pieces);
+      await first.window.locator('[data-testid^="part-heading-"]').first().click();
+      await first.window.getByTestId('editor-canvas').focus();
+      await first.window.keyboard.press('ArrowRight');
+      await expect(activeTab(first.window)).toHaveClass(/\bunsaved\b/);
+    }
+    await expect.poll(() => recoveryCopies(state).length).toBe(2);
+    await crashApp(first.app);
+
+    const second = await openApp({ state, env, startScreen: true });
+    try {
+      for (let offered = 0; offered < 2; offered++) {
+        const offer = second.window.getByTestId('recovery-dialog');
+        await expect(offer).toBeVisible();
+        await offer.getByTestId('recovery-recover').click();
+      }
+      await expect(second.window.getByTestId('recovery-dialog')).toHaveCount(0);
+      await expect(second.window.getByTestId('project-tab')).toHaveCount(2);
+    } finally {
+      await closeApp(second.app);
+    }
+  } finally {
+    await closeApp(first.app);
+    rmSync(state, { recursive: true, force: true });
   }
 });
