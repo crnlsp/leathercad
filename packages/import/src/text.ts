@@ -42,12 +42,8 @@ function encodingOf(bytes: Uint8Array): string {
 const REFERENCE = /&([^\s#&;<>"'%=]+);/g;
 const CHARACTER = /&#(?:(\d+)|x([\da-fA-F]+));/g;
 const SPACE = /\s*/y;
-/**
- * `<!ENTITY` is followed by its name, and a parameter entity's `%` before it.
- * Each run of space has one place to match, so a long one is read once, never
- * backtracked over: `\s+(%\s)?\s*` was quadratic in it (CodeQL js/polynomial-redos).
- */
-const ENTITY_HEAD = /\s+(?:(%)\s+)?([^\s"'<>%&;]+)\s+/y;
+/** What may not be in an entity's name, besides space. */
+const NOT_IN_NAME = new Set(['"', "'", '<', '>', '%', '&', ';']);
 
 /**
  * The document's length with every declared entity reference replaced by
@@ -166,12 +162,20 @@ function documentType(text: string): DocumentType | null {
 
 /** Reads one entity declaration into `entities`; returns where it ends. */
 function entity(text: string, from: number, entities: Map<string, string>): number {
-  ENTITY_HEAD.lastIndex = from;
-  const head = ENTITY_HEAD.exec(text);
-  if (head === null) throw new SvgImportError('INVALID_SVG');
-  if (head[1] !== undefined) throw new SvgImportError('UNSAFE_SVG');
-  const name = head[2] ?? '';
-  let i = from + head[0].length;
+  // Scanned by hand, each character once: a regex here was flagged by CodeQL as
+  // polynomial (js/polynomial-redos) though sticky, so it is not written as one.
+  const isSpace = (at: number): boolean => /\s/.test(text[at] ?? '');
+  let i = from;
+  if (!isSpace(i)) throw new SvgImportError('INVALID_SVG');
+  while (isSpace(i)) i++;
+  const parameter = text[i] === '%' && isSpace(i + 1);
+  if (parameter) while (isSpace(++i));
+  const start = i;
+  while (i < text.length && !isSpace(i) && !NOT_IN_NAME.has(text[i] ?? '')) i++;
+  const name = text.slice(start, i);
+  if (name === '' || !isSpace(i)) throw new SvgImportError('INVALID_SVG');
+  while (isSpace(i)) i++;
+  if (parameter) throw new SvgImportError('UNSAFE_SVG');
   const quote = text[i];
   if (quote !== '"' && quote !== "'") {
     if (/^(?:SYSTEM|PUBLIC)\s/.test(text.slice(i, i + 7))) throw new SvgImportError('UNSAFE_SVG');
