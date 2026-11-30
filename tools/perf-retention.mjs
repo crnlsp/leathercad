@@ -108,7 +108,7 @@ await app.evaluate(({ dialog }, path) => {
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
 }, project);
 await window.keyboard.press('Control+o');
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await window.waitForTimeout(500);
 await useEveryView();
 result.open = await heap();
@@ -134,7 +134,7 @@ await useEveryView();
 result.reloadReachableAfterUse = await reachable();
 await watchProject();
 await window.keyboard.press('Control+w');
-await window.getByTestId('part-count').waitFor({ state: 'detached' });
+await window.getByTestId('parts-count').waitFor({ state: 'detached' });
 await window.waitForTimeout(500);
 result.close = await heap();
 result.closeReachable = await reachable();
