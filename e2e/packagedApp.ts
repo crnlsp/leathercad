@@ -49,7 +49,8 @@ export function adoptProfile(config: string, state: string): void {
         'run the release checks on CI only, or on Linux.',
     );
   }
-  rmSync(folder, { recursive: true, force: true });
+  // The last test's app may still be letting go of it on Windows.
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
 /**
