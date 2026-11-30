@@ -223,10 +223,14 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
       await switchLanguage(window, tag);
       const rail = window.getByTestId('tool-rail');
       const tools = rail.locator('button[data-testid^="tool-"]');
-      // The rail shows names from 1280 px; below, only when the maker opens it (U.5).
+      // The rail shows names from 1280 px; below, only when the maker opens it
+      // (U.5). 690 px is a 1366 × 768 laptop's window, and 660 where the rail
+      // ran out of room in English.
       for (const [width, height] of [
         [1920, 1080],
         [1280, 840],
+        [1280, 690],
+        [1280, 660],
         [860, 600],
       ] as const) {
         await resizeWindow(app, window, width, height);
@@ -243,7 +247,7 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
           outside.push(...(await toolNamesOutside(window)));
         }
         await rail.getByTestId('tool-points').click();
-        await capture(window, `${tag}-rail-${width}`);
+        await capture(window, `${tag}-rail-${width}x${height}`);
         expect([...new Set(outside)], `${tag} at ${width} × ${height}`).toEqual([]);
       }
     } finally {
