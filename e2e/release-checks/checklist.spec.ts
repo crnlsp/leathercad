@@ -495,7 +495,16 @@ async function openFromFileManager(app: ElectronApplication, file?: string): Pro
           bin: 'open',
           args: ['-a', resolve(dirname(executable), '..', '..'), ...(file ? [file] : [])],
         }
-      : { bin: executable, args: file ? [file] : [] };
+      : {
+          bin: executable,
+          // As the first launch was started (Playwright's default): the
+          // unpacked app's chrome-sandbox is not setuid, and on Ubuntu a launch
+          // without this hangs rather than handing its line over.
+          args: [
+            ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+            ...(file ? [file] : []),
+          ],
+        };
   const env = await app.evaluate(() => ({
     XDG_CONFIG_HOME: process.env['XDG_CONFIG_HOME'] ?? '',
     XDG_STATE_HOME: process.env['XDG_STATE_HOME'] ?? '',
