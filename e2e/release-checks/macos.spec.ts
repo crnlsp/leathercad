@@ -229,7 +229,14 @@ test('§15.8 ⌘W closes the tab, not the window, and the Window menu has no Clo
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(2);
     const arrived = await countCommandKeys(window, 'w');
     const sent = await nativeCommandKey(app, 'w');
-    if (!sent || (await arrived()) === 0) {
+    // It arrives a moment after osascript returns: waited for, so the page's
+    // own key is pressed only when the keyboard's never came.
+    const came = await expect
+      .poll(arrived, { timeout: 3000 })
+      .toBeGreaterThan(0)
+      .then(() => true)
+      .catch(() => false);
+    if (!sent || !came) {
       // The keyboard's ⌘W could not be sent: the page's own, as the menu
       // above leaves it nothing to take.
       await window.keyboard.press('Meta+W');
