@@ -261,9 +261,13 @@ export function problemExplanation(
 } {
   // The union of entries cannot be narrowed by `p.code` alone; the catalogue's
   // mapped type is what guarantees this entry takes these facts.
+  // A code that is no own key (`toString`, `__proto__`) would call the prototype's.
+  if (!Object.hasOwn(CATALOGUE, p.code)) throw new RangeError(`Unknown problem code ${p.code}`);
   const describe = CATALOGUE[p.code] as Describe<ProblemCode>;
   const why = describe(p.facts as never, t);
-  const fix = FIXES[p.code];
+  const fix = Object.hasOwn(FIXES, p.code)
+    ? (FIXES[p.code] as MessageKey | Describe<ProblemCode>)
+    : undefined;
   if (fix === undefined) return { why, fix: null };
   return { why, fix: typeof fix === 'string' ? t(fix) : fix(p.facts as never, t) };
 }
