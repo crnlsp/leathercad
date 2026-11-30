@@ -111,7 +111,12 @@ test('§13 ⌘A outside a text field highlights nothing; in a field it selects t
     expect(await window.evaluate(() => String(getSelection()))).toBe('');
 
     // 13.2: in a size in Properties, ⌘A selects that field's text and nothing else.
-    await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
+    // The lining's outline, which has a size.
+    await window
+      .locator('[data-testid^="part-section-"]', { hasText: 'Lining' })
+      .locator('[data-testid^="feature-row-"]')
+      .first()
+      .click();
     const width = window.getByTestId('property-panel').getByLabel('Width');
     await width.click();
     await nativeCommandKey(app, 'a');
@@ -217,8 +222,10 @@ test('§15.8 ⌘W closes the tab, not the window, and the Window menu has no Clo
     });
     expect(onCommandW).toEqual([]);
 
-    // Two tabs; ⌘W closes the one in front, and the window stays.
+    // Two tabs (the sample takes the pristine Untitled's place, so a new one
+    // beside it); ⌘W closes the one in front, and the window stays.
     await openSample(window);
+    await window.keyboard.press('Meta+n');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(2);
     const arrived = await countCommandKeys(window, 'w');
     const sent = await nativeCommandKey(app, 'w');

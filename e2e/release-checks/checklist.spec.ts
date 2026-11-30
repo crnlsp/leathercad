@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
 } from 'node:fs';
@@ -65,7 +66,9 @@ function cupsEnv(): Record<string, string> {
 
 let dir: string;
 test.beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'leathercad-checklist-'));
+  // Its real path: macOS's temp folder is under /var, a link, and Finder
+  // names a file by where it really is (a known issue, single-instance.spec.ts).
+  dir = realpathSync(mkdtempSync(join(tmpdir(), 'leathercad-checklist-')));
 });
 test.afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
 
