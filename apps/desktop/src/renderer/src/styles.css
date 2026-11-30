@@ -5200,34 +5200,31 @@ button.problem-row,
   border-color: var(--tan);
 }
 
-/* The thirteenth tool still fits the rail at the 600 px minimum height, under
-   the tab strip (8.12) too: less space between groups, and an expanded rail's
+/* The tight rail, where its own layout does not fit its height (`useRailFit`):
+   the thirteenth tool still fits at the 600 px minimum height, under the tab
+   strip (8.12) too. Less space between groups, and an expanded rail's
    headings drawn as the collapsed rail's rules — still headings to a screen
    reader. An expanded rail's tools take the compact density's 24 px, still
-   the target size; the collapsed rail keeps 28 for its badges. English had
-   3 px to spare here, and a name on two lines in German, French or Russian
-   needs more (R17). */
-@media (max-height: 650px) {
-  .rail,
-  .rail.collapsed {
-    padding-block: var(--space-1);
-  }
+   the target size; the collapsed rail keeps 28 for its badges. At 600 px
+   English had 3 px to spare, and a name on two lines in German, French or
+   Russian needs more (R17). These rules come last, so they win. */
+.rail.tight {
+  padding-block: var(--space-1);
+}
 
-  .rail:not(.collapsed) .tool {
-    min-height: 24px;
-  }
+.rail.tight:not(.collapsed) .tool {
+  min-height: 24px;
+}
 
-  .rail .rail-group + .rail-group,
-  .rail.collapsed .rail-group + .rail-group {
-    margin-top: var(--space-1);
-  }
+.rail.tight .rail-group + .rail-group {
+  margin-top: var(--space-1);
+}
 
-  .rail:not(.collapsed) .rail-heading {
-    height: 0;
-    margin: 0 0 4px;
-    overflow: hidden;
-    border-top: 1px solid var(--shell-line);
-  }
+.rail.tight:not(.collapsed) .rail-heading {
+  height: 0;
+  margin: 0 0 4px;
+  overflow: hidden;
+  border-top: 1px solid var(--shell-line);
 }
 
 /* Stitch-centre dimensions: paired labels and values stay legible in the narrow panel. */

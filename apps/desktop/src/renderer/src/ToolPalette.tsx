@@ -1,3 +1,6 @@
+import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
 import { TOOL_GROUPS } from './tools.js';
@@ -38,9 +41,13 @@ export function ToolPalette({
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const toggle = collapsed ? t('tools.showNames') : t('tools.hideNames');
+  const [tight, rail] = useRailFit(view, collapsed);
   return (
     <nav
-      className={collapsed ? 'rail collapsed' : 'rail'}
+      ref={rail}
+      className={['rail', collapsed ? 'collapsed' : '', tight ? 'tight' : '']
+        .filter((name) => name !== '')
+        .join(' ')}
       data-testid="tool-rail"
       aria-label={t('tools.label')}
     >
@@ -112,4 +119,40 @@ export function ToolPalette({
       )}
     </nav>
   );
+}
+
+/**
+ * Whether the rail takes its tight layout — less space around its groups, an
+ * expanded rail's headings drawn as rules and its tools 24 px — because its
+ * own does not fit the rail's height. Measured, not set at a window height:
+ * what the rail needs depends on the language, a long name taking two lines
+ * (R17); a 650 px threshold fitted only English, and not even that from 651
+ * to 671 px. Read with the tight layout off, and applied in the frame the
+ * size changed in, before it is painted.
+ */
+function useRailFit(
+  view: 'design' | 'sheets',
+  collapsed: boolean,
+): readonly [boolean, (rail: HTMLElement | null) => void] {
+  const [tight, setTight] = useState(false);
+  const [rail, setRail] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (rail === null) return;
+    const measure = (): void => {
+      const shown = rail.classList.contains('tight');
+      rail.classList.remove('tight');
+      const overflows = rail.scrollHeight > rail.clientHeight;
+      rail.classList.toggle('tight', shown);
+      setTight(overflows);
+    };
+    measure();
+    const observer = new ResizeObserver(() => flushSync(measure));
+    // The rail as the window changes; its groups as their words do.
+    for (const element of [rail, ...rail.children]) observer.observe(element);
+    return () => observer.disconnect();
+    // The view and the names change which groups there are.
+  }, [rail, view, collapsed]);
+
+  return [tight, setRail];
 }

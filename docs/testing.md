@@ -687,7 +687,8 @@ in every production language, where the tool row fits itself by measure (MS.7): 
 its edge, no Draw as word wrapped, and what gave way gone in the spec's order (`e2e/workRow.ts`),
 including axe scans. In every production language each tool's name and key lie inside its rail
 button and the rail, and inside the tool row's head with each tool in use, at 1920 × 1080,
-1280 × 840 and 860 × 600 with the rail opened, and the rail does not scroll.
+1280 × 840, 1280 × 690, 1280 × 660 and 860 × 600 with the rail opened, and the rail does not
+scroll: it takes its tight layout where its own does not fit, by measure.
 The report lists the runtime's required plural categories and ignores whitespace-only English copies.
 In `pnpm dev`, *English (expanded)* is the overflow probe; it is
 not a production language. See [the verification record](localization-verification.md) for actual
