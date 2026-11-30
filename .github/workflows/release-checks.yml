@@ -176,9 +176,8 @@ jobs:
       # The installer spec's §6 on a Windows runner (Windows Server, not a
       # maker's Windows 11): the sibling installer with the inspector fuse on,
       # installed for this user into a folder whose name has a space and
-      # letters outside ASCII, its Apps entry read, and .lcp double-clicked
-      # through the shell with the app closed and then open.
-      - name: Installed into a folder of the maker's naming, and opened from Explorer (Windows)
+      # letters outside ASCII, and its Apps entry read.
+      - name: Installed into a folder of the maker's naming (Windows)
         if: (success() || failure()) && runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -190,17 +189,23 @@ jobs:
           ./tools/ci/windows-install.ps1 -Step Install -Installer $installer -Folder $folder
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./tools/ci/windows-install.ps1 -Step Check -Version $version -Folder $folder -Fresh
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./tools/ci/windows-install.ps1 -Step Shell
 
       # The command line and a second launch, then the checklist's §11, on the
-      # installed app. Check above set LEATHERCAD_PACKAGED_EXECUTABLE.
+      # installed app, while its folder is a fresh install's. Check above set
+      # LEATHERCAD_PACKAGED_EXECUTABLE.
       - name: Installed app, launched as Explorer launches it (Windows)
         if: (success() || failure()) && runner.os == 'Windows'
         shell: pwsh
         run: |
           $env:LEATHERCAD_E2E_EXECUTABLE = $env:LEATHERCAD_PACKAGED_EXECUTABLE
           pnpm exec playwright test --config playwright.release.config.ts e2e/release-checks/checklist.spec.ts e2e/packaged/installed.spec.ts -g '§11|command line'
+
+      # A .lcp double-clicked through the shell, with the app closed and then
+      # open: one LeatherCAD, its window titled after each project.
+      - name: Opened from Explorer (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/ci/windows-install.ps1 -Step Shell
 
       # Uninstalled and installed again: the maker's template and a key they
       # moved are still theirs (e2e/release-checks/reinstalled.spec.ts). Then for
