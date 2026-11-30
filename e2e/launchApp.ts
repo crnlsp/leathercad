@@ -6,6 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   _electron as electron,
   expect,
+  test,
   type ElectronApplication,
   type Locator,
   type Page,
@@ -14,24 +15,21 @@ import {
 import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
-import { adoptProfile, e2eExecutable, packagedDataDir } from './packagedApp.js';
+import { adoptProfile, e2eExecutable, oneAtATime } from './packagedApp.js';
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../apps/desktop');
+
+/** The apps `launchApp` started that are still running, in this worker. */
+let running = 0;
 
 /** A new, empty directory for the app to use as its XDG state home. */
 export function freshStateHome(): string {
   return mkdtempSync(join(tmpdir(), 'leathercad-e2e-state-'));
 }
 
-/**
- * Where the app keeps its crash-recovery copies (5.3b) in a state home — or,
- * for a packaged app off Linux, in its one folder (`packagedDataDir`).
- */
+/** Where the app keeps its crash-recovery copies (5.3b) in a state home. */
 export function recoveryDir(state: string): string {
-  const packaged = packagedDataDir();
-  return packaged === undefined
-    ? join(state, 'leathercad', 'recovery')
-    : join(packaged, 'recovery');
+  return join(state, 'leathercad', 'recovery');
 }
 
 /** What is in the recovery folder, by name: nothing until the app has made it. */
@@ -89,13 +87,25 @@ export async function launchApp(
   const args = options.args ?? [];
   // The development build, or the packaged one the release checks name (R17).
   const executable = e2eExecutable();
-  if (executable !== undefined) adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
+  if (executable !== undefined) {
+    // An app just closed or killed may not have said so yet.
+    for (let wait = 0; oneAtATime() && running > 0 && wait < 50; wait++) {
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    test.skip(
+      oneAtATime() && running > 0,
+      'off Linux a packaged app has one folder, so a second LeatherCAD beside the first is the first',
+    );
+    adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
+  }
   const app = await electron.launch({
     ...(executable === undefined
       ? { args: ['.', ...args], cwd: DESKTOP_DIR }
       : { executablePath: executable, args: [...args] }),
     env,
   });
+  running += 1;
+  app.once('close', () => (running -= 1));
   const namesProject = (options.args ?? []).some((arg) => arg.toLowerCase().endsWith('.lcp'));
   if (options.startScreen !== true && !namesProject) {
     // Waited for, so a test never races it: the start screen, once the app has

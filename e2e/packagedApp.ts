@@ -1,6 +1,15 @@
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  rmdirSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const RELEASE = resolve(import.meta.dirname, '../apps/desktop/release');
 
@@ -19,7 +28,7 @@ export function e2eExecutable(): string | undefined {
  * which ignores XDG there (`apps/desktop/src/main/xdg.ts`). Undefined on
  * Linux, and for the development build, which both read XDG.
  */
-export function packagedDataDir(): string | undefined {
+function packagedDataDir(): string | undefined {
   if (e2eExecutable() === undefined) return undefined;
   if (process.platform === 'win32') return join(process.env['APPDATA'] ?? '', 'leathercad');
   if (process.platform === 'darwin') {
@@ -28,30 +37,57 @@ export function packagedDataDir(): string | undefined {
   return undefined;
 }
 
-const seen = new Set<string>();
+/** What the app keeps in its state home on Linux, and in its one folder elsewhere. */
+const STATE = ['recovery', 'logs', 'crashes'];
+
+/** Removes a link, never what it points at; a junction is a directory to Windows. */
+function unlinkDir(path: string): void {
+  if (process.platform === 'win32') rmdirSync(path);
+  else unlinkSync(path);
+}
+
+/** Makes `path` a link to `target`, whatever was there: a junction on Windows. */
+function linkDir(target: string, path: string): void {
+  const there = lstatSync(path, { throwIfNoEntry: false });
+  if (there?.isSymbolicLink() === true) unlinkDir(path);
+  else if (there !== undefined) rmSync(path, { recursive: true, force: true, maxRetries: 10 });
+  symlinkSync(target, path, 'junction');
+}
 
 /**
  * Gives a packaged launch the profile its test asked for. On Linux the XDG
  * variables do it. Off Linux the packaged app has one folder whatever the
- * test passes, so a launch naming a configuration and a state no launch
- * before it named starts that folder empty, as a new directory would; one
- * naming either again — a restart — keeps it. Only on CI: anywhere else the
- * folder is a person's own settings, templates and recovery copies.
+ * environment says, so the folder is pointed at the test's configuration,
+ * and its recovery copies, log and crash dumps at the test's state, as XDG
+ * divides them: the suite's helpers read and write both where they always
+ * have. Only on CI: anywhere else the folder is a person's own settings,
+ * templates and recovery copies.
  */
 export function adoptProfile(config: string, state: string): void {
   const folder = packagedDataDir();
-  const fresh = !seen.has(config) && !seen.has(state);
-  seen.add(config).add(state);
-  if (folder === undefined || !fresh) return;
+  if (folder === undefined) return;
   if (process.env['CI'] !== 'true') {
     throw new Error(
-      `A packaged app off Linux keeps its settings in ${folder}, which a fresh profile empties: ` +
-        'run the release checks on CI only, or on Linux.',
+      `A packaged app off Linux keeps its settings in ${folder}, which the release checks replace: ` +
+        'run them on CI only, or on Linux.',
     );
   }
-  // The last test's app may still be letting go of it on Windows.
-  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  const own = join(config, 'leathercad');
+  mkdirSync(own, { recursive: true });
+  for (const kept of STATE) {
+    const there = join(state, 'leathercad', kept);
+    mkdirSync(there, { recursive: true });
+    linkDir(there, join(own, kept));
+  }
+  mkdirSync(dirname(folder), { recursive: true });
+  linkDir(own, folder);
 }
+
+/**
+ * Whether a second packaged app beside a running one would be the same app:
+ * off Linux both have one folder, and LeatherCAD runs once per folder (8.11).
+ */
+export const oneAtATime = (): boolean => packagedDataDir() !== undefined;
 
 /**
  * Where `pnpm package:dir` leaves the app on this platform (8.6a): a loose
