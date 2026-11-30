@@ -250,7 +250,10 @@ whose version has already shipped, since every item in it is done by then: the r
    entry).
 2. release-please opens or updates a *release* pull request on `main`. Its description is the
    changelog of the next version. Check it names the version the roadmap does — a section with a
-   `feat` in it is the next minor — and that no entry appears twice.
+   `feat` in it is the next minor — and that no entry appears twice. release-please also reads
+   each `feat:` or `fix:` line inside a squash commit's body as an entry of its own, linked to
+   the same commit as that pull request's entry: take those out in a commit on the release
+   branch, keeping the entry that ends in the pull request's number (1.6.0's `21360c9`).
 3. Merging it tags the release. The release workflow then smoke-tests and builds the AppImage,
    the Flatpak, the `.deb`, the Windows installer and the macOS dmg — through `installers.yml`, as
    every pull request does — attests the provenance of each that built, and attaches them with an
