@@ -61,14 +61,15 @@ const app = await electron.launch({
 });
 const window = await app.firstWindow();
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await window.waitForTimeout(1500);
 
 /** Draws a panel, which is unsaved work, beside the last, and waits until the project has it. */
 let panels = 0;
 async function edit() {
-  const count = window.getByTestId('part-count');
-  const before = Number(await count.textContent());
+  // Parts says the count as a phrase ("40 pieces"): the text changes when the count does.
+  const count = window.getByTestId('parts-count');
+  const before = await count.textContent();
   await window.getByTestId('tool-rectangle').click();
   const box = await window.getByTestId('editor-canvas').boundingBox();
   const left = box.x + 100 + 40 * (panels++ % 20);
@@ -77,10 +78,10 @@ async function edit() {
   await window.mouse.move(left + 30, box.y + 220, { steps: 3 });
   await window.mouse.up();
   await window.keyboard.press('Escape');
-  for (let n = 0; n < 200 && Number(await count.textContent()) === before; n++) {
+  for (let n = 0; n < 200 && (await count.textContent()) === before; n++) {
     await window.waitForTimeout(25);
   }
-  if (Number(await count.textContent()) === before) throw new Error('the panel was not drawn');
+  if ((await count.textContent()) === before) throw new Error('the panel was not drawn');
 }
 
 async function watch() {

@@ -58,7 +58,7 @@ await installRenderCounter(window);
 await window.getByTestId('start-screen').waitFor();
 await window.getByTestId('start-template').click();
 await window.getByTestId('template-builtin:bifold-wallet').dblclick();
-await window.getByTestId('part-count').filter({ hasText: '3' }).waitFor();
+await window.getByTestId('parts-count').filter({ hasText: '3' }).waitFor();
 await window.getByTestId('tool-select').click();
 
 const frame = () => nextFrame(window);

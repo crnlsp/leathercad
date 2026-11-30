@@ -50,7 +50,7 @@ const app = await electron.launch({
   },
 });
 const window = await app.firstWindow();
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await app.evaluate(({ dialog, shell }, target) => {
   dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
   shell.openPath = async () => '';
