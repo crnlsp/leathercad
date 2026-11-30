@@ -511,8 +511,9 @@ test('F1 opens Help, and the keyboard gets its place back (U.7)', async () => {
 test('the save state and the problems are said politely, once per change (§2)', async () => {
   const { app, window } = await launch(fresh());
   try {
-    const announcer = window.getByTestId('announcer');
-    await expect(announcer).toHaveAttribute('aria-live', 'polite');
+    for (const which of ['save', 'problems']) {
+      await expect(window.getByTestId(`announce-${which}`)).toHaveAttribute('aria-live', 'polite');
+    }
     // Count every change a screen reader would hear.
     await window.evaluate(() => {
       const counts = { save: 0, problems: 0 };

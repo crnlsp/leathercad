@@ -34,6 +34,7 @@ directory of its own — on Linux, `XDG_CONFIG_HOME=/tmp/lc-dev pnpm dev`.
 | `pnpm test:e2e` | Builds, then Playwright drives the real Electron app (with an accessibility scan). On Linux its windows open on a hidden Xvfb screen, at low CPU priority — see [Running E2E on Linux](#running-e2e-on-linux) |
 | `pnpm test:visual` | Pixel diffs in the pinned Playwright container. Needs Docker and `pnpm build` |
 | `pnpm test:packaged` | Packages the app, then smoke-tests the packaged binary |
+| `pnpm test:release` | Packages the app, then runs the whole E2E suite and the release checklist's scripted checks (`e2e/release-checks/`) against the packaged binary. For a release candidate; `release-checks.yml` runs it on Linux, Windows and macOS |
 | `pnpm package` | This platform's installer, in `apps/desktop/release/` |
 | `pnpm docs:media` | Retakes the README's screenshots and demo from the real app, in the pinned Playwright container, which it gives poppler, ffmpeg, gifsicle and pngquant for the run (needs Docker and the network) |
 | `pnpm bench` | Benchmarks; `bench:compare` against the committed baseline |

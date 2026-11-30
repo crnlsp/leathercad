@@ -49,8 +49,25 @@ test('the board says what is selected, politely (X21)', async () => {
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('ControlOrMeta+a');
     await expect(said).toHaveText(/^3 pieces selected: .+/);
-    await expect(window.getByTestId('announcer')).toHaveAttribute('aria-live', 'polite');
+    await expect(said).toHaveAttribute('aria-live', 'polite');
     await expect(window.getByTestId('parts-count')).toHaveText('3 pieces');
+  });
+});
+
+test('the save state, the problems and the selection are each said alone (R17, Orca)', async () => {
+  // Orca, listened to for R17, read the whole announcer at every change, its
+  // three parts run together: "Unsaved changesProblems: nothing to fixPanel
+  // selected", and "SavedProblems: 1 warning…" for a save. Each is a live
+  // region of its own, inside none, so a change is said by itself.
+  await withSample(async (window) => {
+    for (const id of ['announce-save', 'announce-problems', 'announce-selection']) {
+      const said = window.getByTestId(id);
+      await expect(said, id).toHaveAttribute('aria-live', 'polite');
+      expect(
+        await said.evaluate((el) => el.parentElement?.closest('[aria-live]') ?? null),
+        `${id} inside another live region`,
+      ).toBeNull();
+    }
   });
 });
 

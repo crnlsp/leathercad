@@ -1,14 +1,15 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { drawAPanel, freshStateHome, openApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { e2eExecutable } from './packagedApp.js';
 
 /**
  * Slice 8.11: one LeatherCAD at a time.
@@ -51,7 +52,9 @@ function launchAgain(args: readonly string[], config: string, state: string): Pr
   // Linux: a runner whose SUID helper is not set up aborts with SIGTRAP
   // before the app runs a line. A packaged app's sandbox is not this test's.
   const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
-  const second = spawn(ELECTRON, ['.', ...sandbox, ...args], {
+  // The same app as the first: the packaged one when the release checks run.
+  const packaged = e2eExecutable();
+  const second = spawn(packaged ?? ELECTRON, [...(packaged ? [] : ['.']), ...sandbox, ...args], {
     cwd: DESKTOP_DIR,
     env: { ...process.env, XDG_CONFIG_HOME: config, XDG_STATE_HOME: state },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -89,6 +92,32 @@ test('a second launch opens its project in the running window, and ends', async 
     );
     await expect(window.getByTestId('tool-select')).toHaveClass(/\bactive\b/);
     expect(app.windows()).toHaveLength(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('the same project by another path — through a linked folder — goes to its tab, never a second copy', async () => {
+  // Found by R17 on macOS, where /var links to /private/var: the app had a
+  // project by one path, Finder handed it the other, and it opened twice —
+  // two tabs to save over one file. A linked folder does the same anywhere.
+  // Known, not fixed yet: the open tabs are matched by the path's text.
+  test.fail(true, 'a project is matched to its tab by path text, not by the file (R17)');
+  const project = aProject();
+  const linked = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-link-')), 'Projects');
+  symlinkSync(dirname(project), linked, 'junction');
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const { app, window } = await openApp({
+    args: [join(linked, basename(project))],
+    env: { XDG_CONFIG_HOME: config },
+  });
+  try {
+    await expectPieces(window, '3');
+    expectEndedCleanly(await launchAgain([project], config, freshStateHome()));
+    await expect(window.getByTestId('already-open')).toHaveText(
+      'Wallet from Files is open already',
+    );
+    await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
   } finally {
     await closeApp(app);
   }

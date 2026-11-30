@@ -91,6 +91,26 @@ test('starts, and reports the packaged version through the bridge', async () => 
   await expect(about).toHaveCount(0);
 });
 
+test('About shows the third-party notices the package ships, not the development fallback (8.6b)', async () => {
+  // Found by R17: the main process read them from beside the renderer in
+  // app.asar, where the package has none, so About said they are "written by
+  // a production build" in every release since U.20. The development build has
+  // them there, so only the packaged app shows it.
+  const window = await app.firstWindow();
+  await window.getByTestId('help-menu').click();
+  await window.getByTestId('help-about').click();
+  const about = window.getByTestId('about-dialog');
+  await about.getByTestId('about-notices').click();
+  const notices = window.getByTestId('notices');
+  await expect(notices.getByTestId('notices-text')).toContainText(
+    'LeatherCAD — third-party notices',
+  );
+  await window.keyboard.press('Escape');
+  await expect(notices).toHaveCount(0);
+  await about.getByTestId('about-close').click();
+  await expect(about).toHaveCount(0);
+});
+
 test('loads from the app origin with the sandbox and CSP intact (R6)', async () => {
   const window = await app.firstWindow();
   expect(window.url()).toBe('app://leathercad/index.html');

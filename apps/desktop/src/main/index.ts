@@ -170,9 +170,19 @@ function openFromSystem(path: string): void {
   else mainWindow.webContents.send(IPC.openFile, path);
 }
 
-// macOS hands a project to the running app rather than starting another.
+/** The window to the front, out of the Dock or the taskbar if it was minimised. */
+function bringForward(): void {
+  if (mainWindow === null) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
+// macOS hands a project to the running app rather than starting another, and
+// activates the app — but a minimised window stays in the Dock, the project
+// opening unseen in it (found by R17 on the macOS runner): so forward first.
 app.on('open-file', (event, path) => {
   event.preventDefault();
+  bringForward();
   openFromSystem(path);
 });
 
@@ -181,10 +191,7 @@ app.on('open-file', (event, path) => {
 // a launch from the Start menu names no project, and still means "show me
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
-  if (mainWindow !== null) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  }
+  bringForward();
   const path = projectPathFromArgs(argv, workingDirectory);
   if (path !== null) openFromSystem(path);
 });
@@ -276,14 +283,16 @@ function createWindow(): void {
 }
 
 /**
- * The third-party notices (8.6b): the file the build wrote beside the
- * renderer, for About to show in the app's own dialog (U.20) — until then a
- * bare window of its own, white and in a system face. A development build
- * serves the renderer from Vite and has none: null, and About says so.
+ * The third-party notices (8.6b), for About to show in the app's own dialog
+ * (U.20): the file the build wrote beside the renderer, which a package
+ * carries beside app.asar rather than in it (`extraResources`). Read from
+ * inside the archive, every release showed About's development words instead
+ * (R17). A development build served from Vite has none: null, and About says so.
  */
 async function readNotices(): Promise<string | null> {
+  const where = app.isPackaged ? process.resourcesPath : join(__dirname, '../renderer');
   try {
-    return await readFile(join(__dirname, '../renderer', NOTICES_FILE), 'utf8');
+    return await readFile(join(where, NOTICES_FILE), 'utf8');
   } catch {
     return null;
   }

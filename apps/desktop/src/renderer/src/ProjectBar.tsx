@@ -189,10 +189,14 @@ export function ProjectBar({
         {/* Said politely, once per change (§2): the save state, the problems and
           the selection (X21).
           Text that does not change is not touched, so it is not said again;
-          during a drag the problems wait for it to end. */}
-        <div className="visually-hidden" aria-live="polite" data-testid="announcer">
-          <span data-testid="announce-save">{saveWords}</span>{' '}
-          <span data-testid="announce-problems">
+          during a drag the problems wait for it to end. Each is a live region
+          of its own: as one, Orca read all three at every change, run
+          together ("SavedProblems: 1 warning", R17). */}
+        <div className="visually-hidden" data-testid="announcer">
+          <span aria-live="polite" data-testid="announce-save">
+            {saveWords}
+          </span>{' '}
+          <span aria-live="polite" data-testid="announce-problems">
             <Settled
               value={
                 problems === null
@@ -203,6 +207,7 @@ export function ProjectBar({
             />
           </span>{' '}
           <span
+            aria-live="polite"
             data-testid="announce-selection"
             // What the words count, for a test that reads no language.
             data-of={picked.of}

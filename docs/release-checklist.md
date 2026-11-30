@@ -9,8 +9,8 @@ dialog and the paper — and whether the workflow makes sense to a leatherworker
 gets there. A release of only fixes elsewhere needs checks 1 and 3 on one platform. How a release
 is cut is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#changelog-and-releases).
 
-**Last updated:** 2026-11-02, for check 16.7, a display-density change on a real monitor
-(PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
+**Last updated:** 2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
+check 16.7, a display-density change on a real monitor (PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
 label and *The build*: what CI's packaged smoke test does not run; before that 2026-10-18, for
 check 14, recovery after a renderer dies on macOS; before that for check 13, ⌘A on macOS (U.20),
 the Flatpak among the release's files, and R10 left unverified for 1.5. First written for 1.0
@@ -35,6 +35,11 @@ the Flatpak among the release's files, and R10 left unverified for 1.5. First wr
   The `.deb` is tested one step further: a sibling `.deb` is installed with apt on the runner,
   started with Chromium's sandbox on, and removed again. Installing the file itself, and the dmg
   on an Intel Mac, are checked here and nowhere else.
+- **The scripted half.** `release-checks.yml` runs on the release pull request: every step below
+  that needs no paper and no person's eye, scripted in `e2e/release-checks/` (each test is named
+  for its check), with the whole E2E suite, on the packaged app on Linux and on GitHub's Windows
+  and macOS runners. Read its report first: a step it fails is a bug to look at before the paper.
+  It replaces no step here — a runner is not a maker's computer, and has no printer.
 - **Tools:**
   - a steel rule graduated in 0.5 mm — not a tape;
   - a pen, tape, scissors or a knife;

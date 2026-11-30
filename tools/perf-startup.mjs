@@ -13,9 +13,11 @@
  * process is started:
  *
  *   firstFrame   the renderer's first paint (`first-paint`, read after the fact, so exact)
- *   version      the status bar showing the app's version: the project open and the bridge up
- *                (polled each frame, so up to a frame late)
- *   rss          every process's resident memory 10 s after the version shows, summed, by type
+ *   opened       Parts counting the wallet's three pieces: the project, read from disk by the
+ *                main process, drawn by the renderer (polled each frame, so up to a frame late).
+ *                Before #341 this was the status bar showing the version, which a project's
+ *                window no longer has; the two moments are one effect apart
+ *   rss          every process's resident memory 10 s after the project shows, summed, by type
  *   cpu          every process's CPU time over the next `--idle` seconds, as a share of one core
  *   frames       animation callbacks and board paints in the same idle window
  *
@@ -141,10 +143,10 @@ async function instrumented(cache) {
     const window = await app.firstWindow();
     const shown = await (
       await window.waitForFunction(
-        (version) =>
-          document.querySelector('[data-testid="app-version"]')?.textContent === version &&
+        () =>
+          /^3\b/.test(document.querySelector('[data-testid="parts-count"]')?.textContent ?? '') &&
           performance.timeOrigin + performance.now(),
-        VERSION,
+        undefined,
         { polling: 'raf', timeout: 60_000 },
       )
     ).jsonValue();
@@ -162,7 +164,7 @@ async function instrumented(cache) {
     return {
       cache,
       firstFrameMs: Math.round(paint - started),
-      versionMs: Math.round(shown - started),
+      openedMs: Math.round(shown - started),
       rssMiB: Number(
         Object.values(rss)
           .reduce((a, b) => a + b, 0)
