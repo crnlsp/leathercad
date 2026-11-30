@@ -21,6 +21,9 @@ export default defineConfig({
   // The pixel diffs belong to their pinned container, and the README's
   // pictures are taken on demand; everything else runs.
   testIgnore: ['**/visual/**', '**/media/**'],
+  // Off Linux the packaged app's one folder is linked to each test's profile;
+  // the last link goes when the run ends (e2e/packagedApp.ts).
+  globalSetup: [...[base.globalSetup ?? []].flat(), './e2e/packagedApp.ts'],
   // Packaged launches are slower to start than the development build's.
   timeout: 90_000,
 });

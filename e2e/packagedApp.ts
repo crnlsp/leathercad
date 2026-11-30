@@ -20,7 +20,8 @@ const RELEASE = resolve(import.meta.dirname, '../apps/desktop/release');
  * the app a maker installs.
  */
 export function e2eExecutable(): string | undefined {
-  return process.env['LEATHERCAD_E2E_EXECUTABLE'];
+  const named = process.env['LEATHERCAD_E2E_EXECUTABLE'];
+  return named === undefined || named === '' ? undefined : named;
 }
 
 /**
@@ -81,6 +82,21 @@ export function adoptProfile(config: string, state: string): void {
   }
   mkdirSync(dirname(folder), { recursive: true });
   linkDir(own, folder);
+}
+
+/**
+ * Global setup for `playwright.release.config.ts`: when the run ends, the
+ * packaged app's folder is no longer a link into the run's temp directory,
+ * which is gone by then. What runs next — an installer, the app itself —
+ * finds no folder, as on a fresh machine.
+ */
+export default function unlinkProfile(): () => void {
+  return () => {
+    const folder = packagedDataDir();
+    if (folder !== undefined && lstatSync(folder, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      unlinkDir(folder);
+    }
+  };
 }
 
 /**
