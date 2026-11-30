@@ -170,9 +170,19 @@ function openFromSystem(path: string): void {
   else mainWindow.webContents.send(IPC.openFile, path);
 }
 
-// macOS hands a project to the running app rather than starting another.
+/** The window to the front, out of the Dock or the taskbar if it was minimised. */
+function bringForward(): void {
+  if (mainWindow === null) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
+// macOS hands a project to the running app rather than starting another, and
+// activates the app — but a minimised window stays in the Dock, the project
+// opening unseen in it (found by R17 on the macOS runner): so forward first.
 app.on('open-file', (event, path) => {
   event.preventDefault();
+  bringForward();
   openFromSystem(path);
 });
 
@@ -181,10 +191,7 @@ app.on('open-file', (event, path) => {
 // a launch from the Start menu names no project, and still means "show me
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
-  if (mainWindow !== null) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  }
+  bringForward();
   const path = projectPathFromArgs(argv, workingDirectory);
   if (path !== null) openFromSystem(path);
 });
