@@ -169,4 +169,9 @@ async function drag(name, fromMm) {
 
 await drag('piece', { x: 9, y: 300 });
 await drag('guide', { x: 150, y: 300 });
+// Destroyed first, as perf-pdf.mjs does: a window left to close itself can keep the app, and this,
+// from ending.
+await app.evaluate(({ BrowserWindow }) => {
+  for (const w of BrowserWindow.getAllWindows()) w.destroy();
+});
 await app.close();

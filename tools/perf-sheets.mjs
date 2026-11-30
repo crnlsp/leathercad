@@ -223,4 +223,9 @@ if (mode === 'time') {
     }
   }
 }
+// Destroyed first, as perf-pdf.mjs does: a window left to close itself can keep the app, and this,
+// from ending.
+await app.evaluate(({ BrowserWindow }) => {
+  for (const w of BrowserWindow.getAllWindows()) w.destroy();
+});
 await app.close();
