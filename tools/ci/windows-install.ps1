@@ -24,6 +24,19 @@
 #                                code 2, no second copy for everyone, the first
 #                                as it was (§5 step 6, R12)
 #
+# And the spec's §6, as far as a runner goes (R17, release-checks.yml):
+#
+#   Install   -Installer <exe> -Folder <dir>
+#                                into a folder of the maker's choosing (/D=)
+#   Check     -Version <v> -Folder <dir>
+#                                installed there, and Settings › Apps' entry: its
+#                                name, version and publisher
+#   Shell                        a .lcp opened as Explorer opens a double-clicked
+#                                one, with the app closed and then open: one
+#                                process, its window titled after each project
+#   Machine   -Installer <exe>   with nothing installed, /S /allusers: for
+#                                everyone, in Program Files, then uninstalled
+#
 # The data folder is remembered before each install and uninstall rather than
 # once, after seeding: the app, run between them, may rewrite preferences.json
 # and clear a kept copy that no session names, as it should.
@@ -32,9 +45,12 @@
 # is reported as a GitHub annotation; any fails the step.
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)] [ValidateSet('Install', 'Seed', 'Check', 'Uninstall', 'Unsafe', 'Scope')] [string] $Step,
+  [Parameter(Mandatory)] [ValidateSet('Install', 'Seed', 'Check', 'Uninstall', 'Unsafe', 'Scope', 'Shell', 'Machine')] [string] $Step,
   [string] $Installer,
   [string] $Version,
+  # Where to install, as the folder page would be given it (/D=); and where
+  # Check expects it.
+  [string] $Folder,
   # Check after an installation with no earlier one: only then are the shortcuts
   # the installer's own, as an upgrade keeps the ones it finds, and the folder
   # the assisted installer's default rather than the baseline's.
@@ -109,7 +125,9 @@ switch ($Step) {
     New-Item -ItemType Directory -Force $State | Out-Null
     Save-Data
     Set-Content (Join-Path $State 'installer.txt') $Installer -NoNewline
-    $process = Start-Process $Installer -ArgumentList '/S' -PassThru
+    # /D= is the installer's last argument, unquoted, as NSIS requires.
+    $arguments = if ($Folder) { @('/S', "/D=$Folder") } else { @('/S') }
+    $process = Start-Process $Installer -ArgumentList $arguments -PassThru
     if (-not $process.WaitForExit(300000)) { Fail "$Installer /S was still running after five minutes." }
     elseif ($process.ExitCode -ne 0) { Fail "$Installer /S exited with $($process.ExitCode)." }
     else { Write-Output "Installed $Installer." }
@@ -141,7 +159,7 @@ switch ($Step) {
     $location = Get-InstallLocation $entry
     # An upgrade stays where the registry says, 1.6.0's one-click folder
     # (@leathercaddesktop); a fresh install goes to the assisted default (R12).
-    $expected = if ($Fresh) { Join-Path $env:LOCALAPPDATA 'Programs\leathercad' } else { Get-Content (Join-Path $State 'location.txt') -Raw }
+    $expected = if ($Folder) { $Folder } elseif ($Fresh) { Join-Path $env:LOCALAPPDATA 'Programs\leathercad' } else { Get-Content (Join-Path $State 'location.txt') -Raw }
     if ($location -ne $expected) { Fail "Installed in $location, not in $expected." }
     $executable = Join-Path $location 'leathercad.exe'
     if (-not (Test-Path $executable)) { Fail "No $executable." }
@@ -183,6 +201,12 @@ switch ($Step) {
         if ($description -ne $synopsis) { Fail "$shortcut describes the app as '$description', not '$synopsis'." }
       }
     }
+
+    # What Settings › Apps lists it as (spec §6).
+    $properties = Get-ItemProperty $entry.PSPath
+    if ($properties.DisplayName -notlike 'LeatherCAD*') { Fail "Apps lists it as '$($properties.DisplayName)'." }
+    if (-not $properties.Publisher) { Fail 'Apps names no publisher.' }
+    Write-Output "Settings › Apps: '$($properties.DisplayName)', version $($properties.DisplayVersion), from '$($properties.Publisher)'."
 
     Compare-Data 'After installing'
     if ($env:GITHUB_ENV) { "LEATHERCAD_PACKAGED_EXECUTABLE=$executable" | Add-Content $env:GITHUB_ENV }
@@ -253,6 +277,76 @@ switch ($Step) {
     }
     if (-not (Test-Path (Join-Path $location 'leathercad.exe'))) { Fail "/allusers over a per-user install removed it from $location." }
     Write-Output "$Installer /allusers refused, and LeatherCAD $version stays in $location."
+  }
+
+  'Shell' {
+    # Explorer opens a double-clicked file through its type's open command;
+    # Invoke-Item asks the shell the same way. The window's title is the
+    # project's name: what the maker sees open.
+    $entry = Get-Entry
+    if ($null -eq $entry) { Fail 'This step needs LeatherCAD installed.'; break }
+    $executable = Join-Path (Get-InstallLocation $entry) 'leathercad.exe'
+    $folder = Join-Path $env:RUNNER_TEMP 'From Explorer'
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    $first = Join-Path $folder 'Wallet.lcp'
+    $second = Join-Path $folder 'Coaster.lcp'
+    Copy-Item (Join-Path $Fixtures 'bifold-wallet.lcp') $first
+    Copy-Item (Join-Path $Fixtures 'coaster.lcp') $second
+    # The app's main process: Chromium's helpers carry a --type= of their own.
+    $main = {
+      Get-CimInstance Win32_Process -Filter "Name = 'leathercad.exe'" |
+        Where-Object { $_.ExecutablePath -eq $executable -and $_.CommandLine -notmatch '--type=' }
+    }
+    $titled = {
+      param([string] $Title)
+      for ($tick = 0; $tick -lt 60; $tick++) {
+        $shown = @(& $main | ForEach-Object { (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle })
+        if ($shown -contains $Title) { return $true }
+        Start-Sleep 1
+      }
+      # To the log, not the pipeline, which is the answer.
+      Write-Host "Waited for '$Title'; the window titles were: $($shown -join ', ')"
+      return $false
+    }
+    if (@(& $main).Count -ne 0) { Fail 'LeatherCAD is running already; this step starts it closed.'; break }
+
+    Invoke-Item $first
+    if (-not (& $titled 'Bifold wallet — LeatherCAD')) { Fail "Double-clicking $first, with the app closed, did not open it." }
+    $process = @(& $main)
+    Invoke-Item $second
+    if (-not (& $titled 'Coaster — LeatherCAD')) { Fail "Double-clicking $second, with the app open, did not bring it to the front." }
+    $after = @(& $main)
+    if ($after.Count -ne 1 -or $after[0].ProcessId -ne $process[0].ProcessId) {
+      Fail "A second double-click left $($after.Count) LeatherCAD processes, not the one already running."
+    }
+    else { Write-Output 'Both projects opened in the one LeatherCAD, from the shell.' }
+    & $main | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  }
+
+  'Machine' {
+    if ($null -ne (Get-Entry)) { Fail 'LeatherCAD is installed for this user; this step needs nothing installed.'; break }
+    # *Anyone who uses this computer*: per machine, which the runner's
+    # administrator may install.
+    $process = Start-Process $Installer -ArgumentList '/S', '/allusers' -PassThru
+    if (-not $process.WaitForExit(300000)) { Fail "$Installer /S /allusers was still running after five minutes." }
+    elseif ($process.ExitCode -ne 0) { Fail "$Installer /S /allusers exited with $($process.ExitCode)." }
+    $machine = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    $entry = Get-ChildItem $machine | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'LeatherCAD *' }
+    if ($null -eq $entry) { Fail 'No uninstall entry for everyone after /allusers.'; break }
+    $location = Join-Path $env:ProgramFiles 'leathercad'
+    if (-not (Test-Path (Join-Path $location 'leathercad.exe'))) { Fail "/allusers did not install into $location." }
+    $type = (Get-ItemProperty 'HKLM:\Software\Classes\.lcp' -ErrorAction SilentlyContinue).'(default)'
+    if ($type -ne $ProgId) { Fail "HKLM\Software\Classes\.lcp names '$type', not '$ProgId'." }
+    Write-Output "Installed for everyone in $location."
+
+    $uninstaller = Get-ChildItem $location -Filter 'Uninstall *.exe' | Select-Object -First 1
+    Start-Process $uninstaller.FullName -ArgumentList '/allusers', '/S' -Wait
+    for ($second = 0; $second -lt 120 -and ((Test-Path $entry.PSPath) -or (Test-Path $location)); $second++) {
+      Start-Sleep 1
+    }
+    foreach ($left in @($entry.PSPath, $location)) {
+      if (Test-Path $left) { Fail "$left is still there after uninstalling for everyone." }
+    }
   }
 }
 

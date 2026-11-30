@@ -45,6 +45,7 @@ pnpm test:e2e         # builds, then Playwright drives the real Electron app (in
 pnpm hidden-screen <cmd>  # Linux: runs a command that launches the app on a hidden Xvfb screen, at low priority (needs Xvfb)
 pnpm test:visual      # pixel diffs in the pinned Playwright container; needs `pnpm build` and Docker
 pnpm test:packaged    # packages the app, then smoke-tests the packaged binary
+pnpm test:release     # packages the app, then the whole E2E suite and the release checklist's scripted checks against it (R17)
 pnpm docs:media       # retakes the README's screenshots and demo from the real app, in the pinned Playwright container (needs Docker)
 pnpm package          # this platform's installer, in apps/desktop/release/: AppImage, NSIS .exe, or dmg (ADR 0014)
 pnpm build
@@ -63,8 +64,8 @@ pnpm icons:generate   # render apps/desktop/build/icon.svg to .png/.ico/.icns (n
 before committing it. A baseline from `pnpm bench:baseline` only compares on the machine that
 recorded it.
 
-**Never open the app on the maintainer's screen from a script.** On Linux `pnpm test:e2e` and
-`pnpm test:packaged` hide their own windows. Anything else that launches Electron — a scratch
+**Never open the app on the maintainer's screen from a script.** On Linux `pnpm test:e2e`,
+`pnpm test:packaged` and `pnpm test:release` hide their own windows. Anything else that launches Electron — a scratch
 screenshot script, a `tools/perf-*.mjs` run outside its container — runs as
 `pnpm hidden-screen node <script>`: plain `xvfb-run` is not enough on a Wayland session, where
 Electron ignores `DISPLAY`. Under it `page.screenshot()` works. Only `pnpm dev` is for watching.

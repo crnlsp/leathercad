@@ -75,7 +75,7 @@ const cdp = await window.context().newCDPSession(window);
 const byId = (id) => window.getByTestId(id);
 const canvas = byId('editor-canvas');
 async function drawPanel() {
-  const count = byId('part-count');
+  const count = byId('parts-count');
   const before = await count.textContent();
   await byId('tool-rectangle').click();
   const box = await canvas.boundingBox();
@@ -85,7 +85,7 @@ async function drawPanel() {
   await window.mouse.up();
   await window.keyboard.press('Escape');
   await window.waitForFunction(
-    (was) => document.querySelector('[data-testid="part-count"]')?.textContent !== was,
+    (was) => document.querySelector('[data-testid="parts-count"]')?.textContent !== was,
     before,
   );
 }
@@ -93,18 +93,18 @@ async function drawPanel() {
 async function cycle() {
   copyFileSync(source, project);
   await window.keyboard.press('ControlOrMeta+o');
-  await byId('part-count').waitFor();
+  await byId('parts-count').waitFor();
 
   await drawPanel();
-  const drawn = await byId('part-count').textContent();
+  const drawn = await byId('parts-count').textContent();
   await window.keyboard.press('ControlOrMeta+z');
   await window.waitForFunction(
-    (was) => document.querySelector('[data-testid="part-count"]')?.textContent !== was,
+    (was) => document.querySelector('[data-testid="parts-count"]')?.textContent !== was,
     drawn,
   );
   await window.keyboard.press('ControlOrMeta+Shift+z');
   await window.waitForFunction(
-    (was) => document.querySelector('[data-testid="part-count"]')?.textContent === was,
+    (was) => document.querySelector('[data-testid="parts-count"]')?.textContent === was,
     drawn,
   );
 

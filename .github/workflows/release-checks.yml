@@ -1,0 +1,245 @@
+name: Release checks
+
+# R17: the release checklist (docs/release-checklist.md) as far as a runner
+# can take it, on Linux, Windows and macOS. Each job packages the app, then
+# runs playwright.release.config.ts against the packaged binary: the whole
+# E2E suite, the packaged smoke test, the checklist's scripted steps
+# (e2e/release-checks/) and the previous release opening this one's files. Windows
+# then goes on to the installer spec's §6, and Linux to the .deb as a file
+# manager meets it.
+#
+# A record for the release, not a gate: no ruleset requires it, and the
+# checklist stays a person's (paper, a printer, a screen reader, a real Mac
+# and a Windows PC). It runs on the release pull request into main, when
+# started by hand, and on a pull request labelled `release-checks` — one that
+# changes these checks. A runner is a server with nobody at it: what passes
+# here passes on "Windows Server, the runner's version", never "Windows 11".
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Release checks (${{ matrix.os }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.base_ref == 'main' ||
+      contains(github.event.pull_request.labels.*.name, 'release-checks')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    # The whole suite takes about an hour on the slower runners, then the
+    # installers.
+    timeout-minutes: 150
+    env:
+      # The release before this one, whose app must open format 12 and refuse
+      # 13 and later (the 1.7 plan's §7, persistence).
+      OLDER_TAG: leathercad-v1.6.0
+      LEATHERCAD_OLDER_VERSION: 1.6.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # The print checks read the exported PDF with poppler, independently of
+      # the writer that made it. Installed as installers.yml does, which says
+      # why Windows takes three tries.
+      - name: Install poppler (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install poppler (macOS)
+        if: runner.os == 'macOS'
+        run: brew install poppler
+
+      - name: Install poppler (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            choco install poppler --version 26.9.0 --require-checksums --no-progress -y && command -v pdfinfo && exit 0
+            echo "poppler is not installed after attempt $attempt."
+            sleep $((attempt * 20))
+          done
+          echo "::error title=poppler::Not installed after three attempts. The print checks need its pdfinfo."
+          exit 1
+
+      # Both runners' screens are 1024 x 768, which fits the window into its
+      # narrow layout; nightly.yml says more.
+      - name: Full-HD screen (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Full-HD screen (macOS)
+        if: runner.os == 'macOS'
+        run: swift tools/ci/full-hd-display.swift
+
+      - run: pnpm install --frozen-lockfile
+
+      # The unpacked app with the inspector fuse Playwright attaches through;
+      # otherwise the shipped build (installers.yml says how they differ).
+      - name: Package
+        run: pnpm --filter @leathercad/desktop package:e2e
+
+      # The previous release as it shipped, proven to be the one release.yml
+      # built and attested, and unpacked rather than installed: on Windows the
+      # installer steps below need nothing installed before them.
+      - name: The previous release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          older="$RUNNER_TEMP/older"
+          mkdir -p "$older"
+          case "$RUNNER_OS" in
+            Linux) pattern='*.AppImage' ;;
+            Windows) pattern='*-x64.exe' ;;
+            macOS) pattern='*.dmg' ;;
+          esac
+          gh release download "$OLDER_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir "$older"
+          file=$(ls "$older"/*)
+          gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          case "$RUNNER_OS" in
+            Linux)
+              chmod +x "$file"
+              (cd "$older" && "$file" --appimage-extract > /dev/null)
+              executable="$older/squashfs-root/leathercad" ;;
+            Windows)
+              # The NSIS installer carries the app as a 7-Zip archive inside.
+              7z x "$file" -o"$older/installer" > /dev/null
+              7z x "$older/installer/\$PLUGINSDIR/app-64.7z" -o"$older/app" > /dev/null
+              executable="$older/app/leathercad.exe" ;;
+            macOS)
+              hdiutil attach -nobrowse -readonly -mountpoint "$older/volume" "$file" > /dev/null
+              cp -R "$older/volume/LeatherCAD.app" "$older/"
+              hdiutil detach "$older/volume" > /dev/null
+              executable="$older/LeatherCAD.app/Contents/MacOS/LeatherCAD" ;;
+          esac
+          test -x "$executable"
+          echo "LEATHERCAD_OLDER_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+
+      # The whole suite and the checklist against the packaged app. Electron
+      # needs a display, which a Linux runner lacks; xvfb is preinstalled.
+      # The installed-app steps after it run whatever it found: this is a
+      # record, and one failure here should not hide the installers' results.
+      - name: Release checks, packaged
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a pnpm exec playwright test --config playwright.release.config.ts --reporter=list,github,html
+          else
+            pnpm exec playwright test --config playwright.release.config.ts --reporter=list,github,html
+          fi
+
+      # §11 on Linux: the .deb installed with apt, as a file manager meets it —
+      # a .lcp is a *LeatherCAD project*, opened with LeatherCAD — then the
+      # checklist's file-manager journey against the installed binary.
+      - name: The installed .deb, as Files sees it (Linux)
+        if: (success() || failure()) && runner.os == 'Linux'
+        run: |
+          pnpm --filter @leathercad/desktop package:e2e:deb
+          sudo apt-get install -y ./apps/desktop/release/LeatherCAD-*.deb
+          # What a file manager reads: the type compiled into the system's
+          # database by the package's trigger, its name, and the desktop entry
+          # that opens it. With no desktop running, xdg-mime cannot sniff a
+          # file's type, but it reads the default application.
+          type=application/vnd.leathercad.project
+          grep -F '<comment>LeatherCAD project</comment>' "/usr/share/mime/$type.xml"
+          grep -F 'pattern="*.lcp"' "/usr/share/mime/$type.xml"
+          grep -E "^MimeType=.*$type" /usr/share/applications/leathercad.desktop
+          echo "Opened with: $(xdg-mime query default "$type")"
+          test "$(xdg-mime query default "$type")" = leathercad.desktop
+          LEATHERCAD_E2E_EXECUTABLE=/opt/LeatherCAD/leathercad LEATHERCAD_PACKAGED_EXECUTABLE=/opt/LeatherCAD/leathercad \
+            xvfb-run -a pnpm exec playwright test --config playwright.release.config.ts \
+            e2e/release-checks/checklist.spec.ts e2e/packaged/installed.spec.ts -g '§11|command line'
+
+      # The installer spec's §6 on a Windows runner (Windows Server, not a
+      # maker's Windows 11): the sibling installer with the inspector fuse on,
+      # installed for this user into a folder whose name has a space and
+      # letters outside ASCII, and its Apps entry read.
+      - name: Installed into a folder of the maker's naming (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pnpm --filter @leathercad/desktop package:e2e:win
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $installer = (Get-ChildItem apps/desktop/release/*.exe).FullName
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\Wzory skóry\LeatherCAD'
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          ./tools/ci/windows-install.ps1 -Step Install -Installer $installer -Folder $folder
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/ci/windows-install.ps1 -Step Check -Version $version -Folder $folder -Fresh
+
+      # The command line and a second launch, then the checklist's §11, on the
+      # installed app, while its folder is a fresh install's. Check above set
+      # LEATHERCAD_PACKAGED_EXECUTABLE.
+      - name: Installed app, launched as Explorer launches it (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:LEATHERCAD_E2E_EXECUTABLE = $env:LEATHERCAD_PACKAGED_EXECUTABLE
+          pnpm exec playwright test --config playwright.release.config.ts e2e/release-checks/checklist.spec.ts e2e/packaged/installed.spec.ts -g '§11|command line'
+
+      # A .lcp double-clicked through the shell, with the app closed and then
+      # open: one LeatherCAD, its window titled after each project.
+      - name: Opened from Explorer (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/ci/windows-install.ps1 -Step Shell
+
+      # Uninstalled and installed again: the maker's template and a key they
+      # moved are still theirs (e2e/release-checks/reinstalled.spec.ts). Then for
+      # everyone (*Anyone who uses this computer*), in Program Files, and
+      # uninstalled.
+      - name: Reinstalled over the maker's data, then installed for everyone (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem apps/desktop/release/*.exe).FullName
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          ./tools/ci/windows-install.ps1 -Step Seed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content (Join-Path $env:APPDATA 'leathercad\preferences.json') '{ "version": 2, "keyBindings": { "tool.rectangle": [{ "code": "KeyQ" }] } }' -NoNewline
+          ./tools/ci/windows-install.ps1 -Step Uninstall
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/ci/windows-install.ps1 -Step Install -Installer $installer
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/ci/windows-install.ps1 -Step Check -Version $version -Fresh
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:LEATHERCAD_REINSTALLED = Join-Path $env:LOCALAPPDATA 'Programs\leathercad\leathercad.exe'
+          pnpm exec playwright test --config playwright.release.config.ts e2e/release-checks/reinstalled.spec.ts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/ci/windows-install.ps1 -Step Uninstall
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/ci/windows-install.ps1 -Step Machine -Installer $installer
+
+      # The record: what ran, what was skipped and why, the focus orders and
+      # the timings the checks attach. Kept whatever the result.
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checks-${{ runner.os }}
+          path: playwright-report/
+          retention-days: 30
+          if-no-files-found: ignore
