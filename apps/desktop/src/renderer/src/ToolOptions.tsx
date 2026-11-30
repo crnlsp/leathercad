@@ -234,9 +234,15 @@ export function WorkHead({ toolId, names }: { toolId: ToolId; names: boolean }) 
     <div className="work-head" data-testid="work-head">
       <span className="tool-face">
         <ToolIcon toolId={toolId} size={names ? 16 : 20} />
-        <span className={names ? undefined : 'visually-hidden'}>{t(`tools.${toolId}.name`)}</span>
+        {names ? (
+          <span className="tool-name">
+            {t(`tools.${toolId}.name`)}
+            <KeyCap command={`tool.${toolId}`} />
+          </span>
+        ) : (
+          <span className="visually-hidden">{t(`tools.${toolId}.name`)}</span>
+        )}
       </span>
-      {names && <KeyCap command={`tool.${toolId}`} />}
     </div>
   );
 }

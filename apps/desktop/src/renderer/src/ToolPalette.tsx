@@ -15,9 +15,10 @@ import { ToolIcon } from './icons/ToolIcon.js';
  * It used to sit above the parts tree and compete with it for height, which is
  * how the tree could shrink to nothing (audit §3.3). In its own column it never
  * scrolls and never competes (UI Foundations §7.1). **Expanded**, 152 px: label
- * and shortcut. **Collapsed**, 56 px: the icon, with its key as a corner badge
- * and the name and the guidance in the tooltip. In focus mode (U.5) it stays
- * collapsed, and has no toggle of its own.
+ * and shortcut; a label too long for one line, as several translations are,
+ * wraps, and its shortcut follows it (R17). **Collapsed**, 56 px: the icon,
+ * with its key as a corner badge and the name and the guidance in the tooltip.
+ * In focus mode (U.5) it stays collapsed, and has no toggle of its own.
  */
 export function ToolPalette({
   activeId,
@@ -69,13 +70,19 @@ export function ToolPalette({
                   aria-label={collapsed ? name : undefined}
                   onClick={() => onSelect(tool.id)}
                 >
-                  {/* Icon and label and shortcut expanded; the icon with the
-                      shortcut as a corner badge collapsed (decisions §4.3). */}
+                  {/* Icon and label and shortcut expanded, the shortcut after
+                      the name's last line; the icon with the shortcut as a
+                      corner badge collapsed (decisions §4.3). */}
                   <span className="tool-face">
                     <ToolIcon toolId={tool.id} size={collapsed ? 20 : 16} />
-                    {!collapsed && name}
+                    {!collapsed && (
+                      <span className="tool-name">
+                        {name}
+                        <KeyCap command={`tool.${tool.id}`} />
+                      </span>
+                    )}
                   </span>
-                  <KeyCap command={`tool.${tool.id}`} />
+                  {collapsed && <KeyCap command={`tool.${tool.id}`} />}
                 </button>
               </Tooltip>
             );
