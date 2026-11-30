@@ -14,6 +14,7 @@ import {
 import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
+import { adoptProfile, e2eExecutable, packagedDataDir } from './packagedApp.js';
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../apps/desktop');
 
@@ -22,9 +23,15 @@ export function freshStateHome(): string {
   return mkdtempSync(join(tmpdir(), 'leathercad-e2e-state-'));
 }
 
-/** Where the app keeps its crash-recovery copies (5.3b) in a state home. */
+/**
+ * Where the app keeps its crash-recovery copies (5.3b) in a state home — or,
+ * for a packaged app off Linux, in its one folder (`packagedDataDir`).
+ */
 export function recoveryDir(state: string): string {
-  return join(state, 'leathercad', 'recovery');
+  const packaged = packagedDataDir();
+  return packaged === undefined
+    ? join(state, 'leathercad', 'recovery')
+    : join(packaged, 'recovery');
 }
 
 /** What is in the recovery folder, by name: nothing until the app has made it. */
@@ -73,15 +80,21 @@ export async function launchApp(
     readonly startScreen?: boolean;
   } = {},
 ): Promise<ElectronApplication> {
+  const env = {
+    ...process.env,
+    XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-e2e-')),
+    ...options.env,
+    XDG_STATE_HOME: options.state ?? freshStateHome(),
+  };
+  const args = options.args ?? [];
+  // The development build, or the packaged one the release checks name (R17).
+  const executable = e2eExecutable();
+  if (executable !== undefined) adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
   const app = await electron.launch({
-    args: ['.', ...(options.args ?? [])],
-    cwd: DESKTOP_DIR,
-    env: {
-      ...process.env,
-      XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-e2e-')),
-      ...options.env,
-      XDG_STATE_HOME: options.state ?? freshStateHome(),
-    },
+    ...(executable === undefined
+      ? { args: ['.', ...args], cwd: DESKTOP_DIR }
+      : { executablePath: executable, args: [...args] }),
+    env,
   });
   const namesProject = (options.args ?? []).some((arg) => arg.toLowerCase().endsWith('.lcp'));
   if (options.startScreen !== true && !namesProject) {

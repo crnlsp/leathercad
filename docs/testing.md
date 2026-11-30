@@ -435,6 +435,16 @@ the NSIS installer, the universal dmg — uploaded as `installers-<OS>`. The rel
 with the same workflow, from its tag. On a pull request whose change cannot differ between the
 platforms, it runs Linux's leg alone, without the Flatpak (its `everywhere` input).
 
+**The release checks** (`release-checks.yml`, R17) are a record for a release, not a gate: they run
+on the release pull request into `main`, by hand, and on a pull request labelled `release-checks`.
+On Linux, Windows and macOS each, `playwright.release.config.ts` drives the packaged app
+(`pnpm package:e2e`) through the whole E2E suite, the packaged smoke test, the release checklist's
+scripted steps (`e2e/release-checks/`) and the previous release opening this one's files; then
+Windows installs the installer as the installer spec's §6 asks, as far as a runner can, and Linux
+reads the installed `.deb` as a file manager does. `launchApp` starts the binary
+`LEATHERCAD_E2E_EXECUTABLE` names. Off Linux a packaged app ignores XDG and keeps one folder, so a
+launch that asks for a fresh profile empties it — on CI only (`e2e/packagedApp.ts`).
+
 On Linux the smoke test runs twice: against the unpacked app, and against a sibling `.deb` that
 apt installs (`LEATHERCAD_PACKAGED_EXECUTABLE=/opt/LeatherCAD/leathercad`), with Chromium's sandbox
 on, which Playwright otherwise switches off. A removal then checks that the menu entry, the

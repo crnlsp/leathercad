@@ -8,10 +8,10 @@ process.env['LEATHERCAD_RELEASES_URL'] ??= 'http://127.0.0.1:9/';
 export default defineConfig({
   testDir: './e2e',
   // Each has its own config and command: pixel diffs run in a pinned
-  // container (`pnpm test:visual`), the packaged smoke test needs a packaged
-  // build (`pnpm test:packaged`), and the README's pictures are taken on
-  // demand (`pnpm docs:media`).
-  testIgnore: ['**/visual/**', '**/packaged/**', '**/media/**'],
+  // container (`pnpm test:visual`), the packaged smoke test and the release
+  // checks need a packaged build (`pnpm test:packaged`, `pnpm test:release`),
+  // and the README's pictures are taken on demand (`pnpm docs:media`).
+  testIgnore: ['**/visual/**', '**/packaged/**', '**/release-checks/**', '**/media/**'],
   // The run's temp directory, removed when it ends (e2e/tempRoot.ts), and off
   // the developer's screen on Linux (e2e/virtualScreen.ts).
   globalSetup: ['./e2e/tempRoot.ts', './e2e/virtualScreen.ts'],
