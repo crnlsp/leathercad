@@ -140,6 +140,8 @@ jobs:
 
       # The whole suite and the checklist against the packaged app. Electron
       # needs a display, which a Linux runner lacks; xvfb is preinstalled.
+      # The installed-app steps after it run whatever it found: this is a
+      # record, and one failure here should not hide the installers' results.
       - name: Release checks, packaged
         shell: bash
         run: |
@@ -153,7 +155,7 @@ jobs:
       # a .lcp is a *LeatherCAD project*, opened with LeatherCAD — then the
       # checklist's file-manager journey against the installed binary.
       - name: The installed .deb, as Files sees it (Linux)
-        if: runner.os == 'Linux'
+        if: (success() || failure()) && runner.os == 'Linux'
         run: |
           pnpm --filter @leathercad/desktop package:e2e:deb
           sudo apt-get install -y ./apps/desktop/release/LeatherCAD-*.deb
@@ -177,7 +179,7 @@ jobs:
       # letters outside ASCII, its Apps entry read, and .lcp double-clicked
       # through the shell with the app closed and then open.
       - name: Installed into a folder of the maker's naming, and opened from Explorer (Windows)
-        if: runner.os == 'Windows'
+        if: (success() || failure()) && runner.os == 'Windows'
         shell: pwsh
         run: |
           pnpm --filter @leathercad/desktop package:e2e:win
@@ -194,7 +196,7 @@ jobs:
       # The command line and a second launch, then the checklist's §11, on the
       # installed app. Check above set LEATHERCAD_PACKAGED_EXECUTABLE.
       - name: Installed app, launched as Explorer launches it (Windows)
-        if: runner.os == 'Windows'
+        if: (success() || failure()) && runner.os == 'Windows'
         shell: pwsh
         run: |
           $env:LEATHERCAD_E2E_EXECUTABLE = $env:LEATHERCAD_PACKAGED_EXECUTABLE
@@ -205,7 +207,7 @@ jobs:
       # everyone (*Anyone who uses this computer*), in Program Files, and
       # uninstalled.
       - name: Reinstalled over the maker's data, then installed for everyone (Windows)
-        if: runner.os == 'Windows'
+        if: (success() || failure()) && runner.os == 'Windows'
         shell: pwsh
         run: |
           $installer = (Get-ChildItem apps/desktop/release/*.exe).FullName
