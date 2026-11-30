@@ -101,8 +101,6 @@ test('the same project by another path — through a linked folder — goes to i
   // Found by R17 on macOS, where /var links to /private/var: the app had a
   // project by one path, Finder handed it the other, and it opened twice —
   // two tabs to save over one file. A linked folder does the same anywhere.
-  // Known, not fixed yet: the open tabs are matched by the path's text.
-  test.fail(true, 'a project is matched to its tab by path text, not by the file (R17)');
   const project = aProject();
   const linked = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-link-')), 'Projects');
   symlinkSync(dirname(project), linked, 'junction');
@@ -114,9 +112,8 @@ test('the same project by another path — through a linked folder — goes to i
   try {
     await expectPieces(window, '3');
     expectEndedCleanly(await launchAgain([project], config, freshStateHome()));
-    await expect(window.getByTestId('already-open')).toHaveText(
-      'Wallet from Files is open already',
-    );
+    // The tab is named for the project in the file, the sample's.
+    await expect(window.getByTestId('already-open')).toHaveText('Bifold wallet is open already');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
   } finally {
     await closeApp(app);

@@ -25,6 +25,12 @@ export interface SaveDialogOptions {
  *
  * Implemented by `apps/desktop` over Electron IPC. Application code depends on
  * this interface only.
+ *
+ * Every path it hands over to open or save — a dialog's choice, the launch
+ * file, the session's, `onOpenFile`'s, a dropped project, a template's file —
+ * is the file's real path: links followed, and the case the disk keeps. One
+ * file has one path, so the application finds a project open already by it
+ * (R17). The recent list's paths are only names to show and to hand back.
  */
 export interface PlatformHost {
   /** Reads a file. Rejects if it does not exist. */

@@ -1,6 +1,8 @@
+import { existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PathGrants } from './pathGrants.js';
 
@@ -56,8 +58,52 @@ describe('PathGrants', () => {
 
   it('never grants a relative path', () => {
     const grants = new PathGrants();
-    grants.grant('wallet.lcp');
+    expect(grants.grant('wallet.lcp')).toBeNull();
     expect(grants.allows(resolve('wallet.lcp'), 'read')).toBe(false);
+  });
+
+  describe('one file, one path (R17)', () => {
+    // The window finds an open project's tab by its path. A project opened
+    // through a linked folder, then handed over by its real path — as macOS's
+    // Finder names anything under /var, a link to /private/var — opened twice,
+    // two tabs to save over one file. So a grant names the file one way.
+    let real: string;
+    let linked: string;
+    let project: string;
+    beforeAll(() => {
+      real = realpathSync.native(mkdtempSync(join(tmpdir(), 'leathercad-grants-')));
+      project = join(real, 'wallet.lcp');
+      writeFileSync(project, '');
+      linked = join(mkdtempSync(join(tmpdir(), 'leathercad-grants-')), 'Projects');
+      symlinkSync(real, linked, 'junction');
+    });
+    afterAll(() => {
+      rmSync(real, { recursive: true, force: true });
+      rmSync(join(linked, '..'), { recursive: true, force: true });
+    });
+
+    it('grants a file reached through a link by its real path, and says which', () => {
+      const grants = new PathGrants();
+      expect(grants.grant(join(linked, 'wallet.lcp'))).toBe(project);
+      expect(grants.grant(project)).toBe(project);
+      expect(grants.allows(project, 'write')).toBe(true);
+    });
+
+    it('grants a name not on disk yet, as Save gives, in its real folder', () => {
+      const grants = new PathGrants();
+      expect(grants.grant(join(linked, 'case'), ['lcp'])).toBe(join(real, 'case'));
+      expect(grants.allows(join(real, 'case.lcp'), 'write')).toBe(true);
+    });
+
+    it('names a file as the disk does, where the disk ignores case', () => {
+      // Windows and macOS: WALLET.lcp is wallet.lcp. Linux: another file.
+      const shouted = join(real, 'WALLET.lcp');
+      expect(new PathGrants().grant(shouted)).toBe(existsSync(shouted) ? project : shouted);
+    });
+
+    it('grants a path as it is when nothing on disk names it otherwise', () => {
+      expect(new PathGrants().grant(wallet)).toBe(wallet);
+    });
   });
 
   describe("a save dialog's filters", () => {
