@@ -19,8 +19,8 @@ import { adoptProfile, e2eExecutable, oneAtATime } from './packagedApp.js';
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../apps/desktop');
 
-/** The apps `launchApp` started that are still running, in this worker. */
-let running = 0;
+/** The apps `launchApp` started that are still running, by the spec file that started each. */
+const running = new Map<ElectronApplication, string>();
 
 /** A new, empty directory for the app to use as its XDG state home. */
 export function freshStateHome(): string {
@@ -87,25 +87,31 @@ export async function launchApp(
   const args = options.args ?? [];
   // The development build, or the packaged one the release checks name (R17).
   const executable = e2eExecutable();
-  if (executable !== undefined) {
-    // An app just closed or killed may not have said so yet.
-    for (let wait = 0; oneAtATime() && running > 0 && wait < 50; wait++) {
+  if (executable !== undefined && oneAtATime()) {
+    // Off Linux a packaged app has one folder, and runs once per folder. An
+    // app another spec file left running is a leak, and goes; one this file
+    // started, and closed or killed a moment ago, is given time to say so.
+    const file = test.info().file;
+    for (const [other, from] of running) {
+      if (from !== file) await closeApp(other);
+    }
+    for (let wait = 0; running.size > 0 && wait < 50; wait++) {
       await new Promise((done) => setTimeout(done, 100));
     }
     test.skip(
-      oneAtATime() && running > 0,
+      running.size > 0,
       'off Linux a packaged app has one folder, so a second LeatherCAD beside the first is the first',
     );
-    adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
   }
+  if (executable !== undefined) adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
   const app = await electron.launch({
     ...(executable === undefined
       ? { args: ['.', ...args], cwd: DESKTOP_DIR }
       : { executablePath: executable, args: [...args] }),
     env,
   });
-  running += 1;
-  app.once('close', () => (running -= 1));
+  running.set(app, test.info().file);
+  app.once('close', () => running.delete(app));
   const namesProject = (options.args ?? []).some((arg) => arg.toLowerCase().endsWith('.lcp'));
   if (options.startScreen !== true && !namesProject) {
     // Waited for, so a test never races it: the start screen, once the app has
