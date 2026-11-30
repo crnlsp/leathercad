@@ -151,6 +151,11 @@ const listedCodes = everyCode.filter((code) =>
 );
 
 describe('every listed problem explains why and what to do (9.15)', () => {
+  it('refuses a code the catalogue does not own, never calling a prototype method', () => {
+    const foreign = { code: 'toString', facts: {} } as unknown as Problem;
+    expect(() => problemExplanation(foreign, t)).toThrow(RangeError);
+  });
+
   it('gives the unsupported label and part name their own correction, preserving translations', () => {
     const facts = { partId: 'part', partName: 'Panel', text: '漢', characters: '漢' };
     const label = problem('TEXT_GLYPH_MISSING', { ...facts, ...named });
