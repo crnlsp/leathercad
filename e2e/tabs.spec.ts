@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -384,7 +385,11 @@ test('a tab’s own menu: reload from disk, duplicate, close others, move to the
     await expect(dialog.getByTestId('trash-dialog-close')).toBeFocused();
     await dialog.getByTestId('trash-dialog-confirm').click();
     await expect(tabs).toHaveCount(0);
-    expect(await app.evaluate(() => (globalThis as { trashed?: string }).trashed)).toBe(file);
+    // By its real path, as the app names every file (R17): under macOS's /var,
+    // a link, the dialog's path is not the one trashed.
+    expect(await app.evaluate(() => (globalThis as { trashed?: string }).trashed)).toBe(
+      realpathSync.native(file),
+    );
   });
 });
 

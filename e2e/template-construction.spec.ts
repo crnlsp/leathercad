@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -75,7 +75,8 @@ for (const [id, name] of [
               (globalThis as typeof globalThis & { __templateViewed?: string }).__templateViewed,
           ),
         )
-        .toBe(pdf);
+        // By its real path, as the app names every file (R17).
+        .toBe(realpathSync.native(pdf));
       expect(readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');
     } finally {
       await closeApp(app);
