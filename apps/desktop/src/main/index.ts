@@ -276,14 +276,16 @@ function createWindow(): void {
 }
 
 /**
- * The third-party notices (8.6b): the file the build wrote beside the
- * renderer, for About to show in the app's own dialog (U.20) — until then a
- * bare window of its own, white and in a system face. A development build
- * serves the renderer from Vite and has none: null, and About says so.
+ * The third-party notices (8.6b), for About to show in the app's own dialog
+ * (U.20): the file the build wrote beside the renderer, which a package
+ * carries beside app.asar rather than in it (`extraResources`). Read from
+ * inside the archive, every release showed About's development words instead
+ * (R17). A development build served from Vite has none: null, and About says so.
  */
 async function readNotices(): Promise<string | null> {
+  const where = app.isPackaged ? process.resourcesPath : join(__dirname, '../renderer');
   try {
-    return await readFile(join(__dirname, '../renderer', NOTICES_FILE), 'utf8');
+    return await readFile(join(where, NOTICES_FILE), 'utf8');
   } catch {
     return null;
   }
