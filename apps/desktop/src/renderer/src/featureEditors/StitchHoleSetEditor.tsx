@@ -1,16 +1,21 @@
 import {
   MIN_HOLES_IN_A_SET,
   MIN_PITCH_MM,
+  toothOfStyle,
   type Derivation,
   type Severity,
   type StitchHoles,
+  type Tooth,
 } from '@leathercad/domain';
 import type { Iron } from '@leathercad/platform';
+import { useId } from 'react';
 
 import { NumberField } from '../NumberField.js';
-import { ironOf } from '../irons.js';
+import { ironOf, shownTooth, slitRefusal, withIron, withTypedTooth } from '../irons.js';
+import { useKeysInSentences } from '../keyCaps.js';
 import { useI18n } from '../i18n.js';
 import { Icon } from '../icons/Icon.js';
+import { HelpTip } from '../Tooltip.js';
 import { SeverityGlyph } from '../SeverityGlyph.js';
 import {
   SPACING_DECIMALS,
@@ -40,9 +45,12 @@ export function StitchHoleSetEditor({
   holes,
   reported,
   irons,
+  open,
   onChange,
 }: {
   op: HolesOp;
+  /** Whether the line the holes follow has ends, which its offsets move the end holes in from (Q47). */
+  open: boolean;
   /** The maker's irons, from Settings › My tools (U.13): what the Iron menu offers. */
   irons: readonly Iron[];
   holes: StitchHoles | undefined;
@@ -67,7 +75,7 @@ export function StitchHoleSetEditor({
             onChange={(event) => {
               const chosen = irons.find((each) => each.id === event.target.value);
               if (chosen === undefined) return;
-              onChange({ ...op, pitchMm: chosen.pitchMm, ironLabel: chosen.name });
+              onChange(withIron(op, chosen));
             }}
           >
             {irons.map((each) => (
@@ -99,6 +107,8 @@ export function StitchHoleSetEditor({
         }}
       />
 
+      <ToothFields op={op} onChange={onChange} />
+
       <label className="field">
         <span className="field-label">{t('editor.fit')}</span>
         <span className="field-input">
@@ -128,6 +138,8 @@ export function StitchHoleSetEditor({
           </select>
         </span>
       </label>
+
+      {open && <EndOffsets op={op} onChange={onChange} />}
 
       {holes !== undefined && (
         <>
@@ -161,6 +173,132 @@ export function StitchHoleSetEditor({
               reported={reported}
             />
           )}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * How far the first and last holes sit in from the ends of an open line (Q47):
+ * what clears a square-cornered pocket's end holes off its cut edge, where the
+ * inset, which moves every hole, cannot. Nought is stored as no offset, so a
+ * set never moved in keeps the file it had.
+ */
+function EndOffsets({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) => void }) {
+  const { t } = useI18n();
+  const set = (key: 'startOffsetMm' | 'endOffsetMm', value: number): void => {
+    const { [key]: _dropped, ...rest } = op;
+    onChange(value > 0 ? { ...rest, [key]: value } : rest);
+  };
+  return (
+    <>
+      <NumberField
+        label={t('editor.startOffset')}
+        value={op.startOffsetMm ?? 0}
+        min={0}
+        step={0.5}
+        onCommit={(value) => set('startOffsetMm', value)}
+      />
+      <NumberField
+        label={t('editor.endOffset')}
+        value={op.endOffsetMm ?? 0}
+        min={0}
+        step={0.5}
+        onCommit={(value) => set('endOffsetMm', value)}
+      />
+    </>
+  );
+}
+
+/**
+ * The *Holes* row (9.26): the shape each tooth cuts — a slit's length, blade,
+ * angle and lean, or a round prong's diameter — shown for every set, and typed
+ * as a pitch is: a typed tooth is no longer the iron's. A set whose iron was
+ * not said shows the French slit the board draws for it, and keeps no tooth
+ * until one is typed (D26).
+ */
+function ToothFields({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) => void }) {
+  const { t } = useI18n();
+  const keys = useKeysInSentences();
+  const words = { t, enter: keys['enter'] ?? '' };
+  const tooth = shownTooth(op);
+  const type = (next: Tooth): void => onChange(withTypedTooth(op, next));
+  const leanId = useId();
+
+  return (
+    <>
+      <label className="field">
+        <span className="field-label">{t('editor.tooth.holes')}</span>
+        <span className="field-input">
+          <select
+            data-testid="tooth-shape"
+            value={tooth.kind}
+            onChange={(event) =>
+              type(toothOfStyle(event.target.value === 'round' ? 'round' : 'french', op.pitchMm))
+            }
+          >
+            <option value="slit">{t('editor.tooth.slit')}</option>
+            <option value="round">{t('editor.tooth.round')}</option>
+          </select>
+        </span>
+      </label>
+      {tooth.kind === 'round' ? (
+        <NumberField
+          label={t('editor.diameter')}
+          value={tooth.diameterMm}
+          min={0.05}
+          step={0.1}
+          onCommit={(diameterMm) => type({ ...tooth, diameterMm })}
+        />
+      ) : (
+        <>
+          <NumberField
+            label={t('editor.tooth.length')}
+            value={tooth.lengthMm}
+            min={0.05}
+            step={0.05}
+            refuse={(lengthMm) => slitRefusal(lengthMm, op.pitchMm, words)}
+            onCommit={(lengthMm) => type({ ...tooth, lengthMm })}
+          />
+          <NumberField
+            label={t('editor.tooth.blade')}
+            value={tooth.widthMm}
+            min={0.05}
+            step={0.05}
+            onCommit={(widthMm) => type({ ...tooth, widthMm })}
+          />
+          <NumberField
+            label={t('editor.tooth.angle')}
+            value={Math.abs(tooth.slantDeg)}
+            min={0}
+            step={1}
+            suffix="°"
+            precision={1}
+            onCommit={(angle) => type({ ...tooth, slantDeg: tooth.slantDeg < 0 ? -angle : angle })}
+          />
+          {/* A div, not a label: the (?) inside would join the select's name. */}
+          <div className="field">
+            <span className="field-label">
+              <label htmlFor={leanId}>{t('editor.tooth.lean')}</label>
+              {/* No check that stacked pieces' slits cross: that needs layers (D28). */}
+              <HelpTip text={t('editor.tooth.stacked')} />
+            </span>
+            <span className="field-input">
+              <select
+                id={leanId}
+                data-testid="tooth-lean"
+                value={tooth.slantDeg < 0 ? 'inverse' : 'standard'}
+                onChange={(event) => {
+                  const angle = Math.abs(tooth.slantDeg);
+                  type({ ...tooth, slantDeg: event.target.value === 'inverse' ? -angle : angle });
+                }}
+              >
+                <option value="standard">{t('editor.tooth.standard')}</option>
+                <option value="inverse">{t('editor.tooth.inverse')}</option>
+              </select>
+            </span>
+          </div>
         </>
       )}
     </>

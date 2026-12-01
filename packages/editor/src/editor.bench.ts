@@ -8,7 +8,9 @@ import {
 import { PathOps, uniformRadii } from '@leathercad/geometry';
 import { test, type Bench } from 'vitest';
 
-import { buildSnapIndex } from './snap.js';
+import { alignMove, collectAlignTargets, collectHostTargets } from './align.js';
+import { clearanceOf, rayDistances } from './distances.js';
+import { buildSnapIndex, snap, type Snapped } from './snap.js';
 
 /**
  * What one pointer move of a drag pays for snapping (PERF-004). A preview makes
@@ -78,15 +80,15 @@ function tracedPart(id: string, points: number, nudgeMm: number): Part {
   return { id, name: 'Traced', quantity: 1, features };
 }
 
-/** A 60 × 40 mm tab at `x`, its outline only. */
-function tabPart(x: number): Part {
+/** A 60 × 40 mm tab with its lower left at (`x`, `y`), its outline only. */
+function tabPart(x: number, y = 280, id = 'tab'): Part {
   return {
-    id: 'tab',
+    id,
     name: 'Tab',
     quantity: 1,
     features: [
       {
-        id: 'tab-cut',
+        id: `${id}-cut`,
         kind: 'cut-contour',
         role: 'outer',
         name: 'Outline',
@@ -96,7 +98,7 @@ function tabPart(x: number): Part {
           kind: 'shape',
           shape: {
             type: 'rect',
-            origin: { x, y: 280 },
+            origin: { x, y },
             width: 60,
             height: 40,
             radii: uniformRadii(4),
@@ -143,3 +145,130 @@ test('carry a tab across a 1000-point traced outline: evaluate and index snaps',
     'snap-drag-beside-traced',
     dragStep((step) => project([still, tabPart(step / 10)])),
   ));
+
+/**
+ * What one pointer move pays for snapping itself when nothing is being moved
+ * (3.20): the index is built once and each iteration is one `snap()`, the
+ * previous result handed back as the pointer router does. The cursor walks
+ * round the 1000-point traced outline (`traced-1000.lcp`), 2.6 mm out — the
+ * 10 px pick radius at 100 % — so every move is in range of something.
+ */
+const hovered = evaluate(project([still]));
+const hoverIndex = buildSnapIndex(hovered);
+let hoverStep = 0;
+let held: ReturnType<typeof snap> = null;
+test('hover round a 1000-point traced outline: one snap per move', ({ bench }) =>
+  measure(bench, 'snap-hover-traced-1000', () => {
+    const angle = ((hoverStep = (hoverStep + 1) % 3600) / 3600) * Math.PI * 2;
+    const at = { x: 300 + 291 * Math.cos(angle), y: 300 + 291 * Math.sin(angle) };
+    held = snap(hoverIndex, hovered, at, { toleranceMm: 2.6, held });
+    return held;
+  }));
+
+/**
+ * Smart guides (3.16): a piece carried among 200 others, 30 mm apart in rows
+ * of 20, their edges level. The targets are collected once when a drag begins
+ * (`collectAlignTargets`, its own case), and each move is one `alignMove` —
+ * a binary search per reference — the previous result held as the tool holds
+ * it. The 10 px pick radius at 100 % is 2.6 mm.
+ */
+const board = evaluate(
+  project(
+    Array.from({ length: 200 }, (_, i) =>
+      tabPart((i % 20) * 90, Math.floor(i / 20) * 70, `tab-${i}`),
+    ),
+  ),
+);
+const nothingMoving = new Set<string>();
+test('begin a drag among 200 pieces: collect the smart-guide targets', ({ bench }) =>
+  measure(bench, 'align-collect-200-pieces', () => collectAlignTargets(board, nothingMoving)));
+
+const boardTargets = collectAlignTargets(board, nothingMoving);
+const carried = { minX: 0, minY: 0, maxX: 60, maxY: 40 };
+let alignStep = 0;
+let aligned: Snapped | null = null;
+test('carry a piece among 200: one alignment per move', ({ bench }) =>
+  measure(bench, 'align-drag-200-pieces', () => {
+    alignStep = (alignStep + 1) % 3600;
+    const raw = { x: alignStep * 0.5, y: (alignStep % 140) * 0.5 };
+    aligned = alignMove(carried, raw, boardTargets, aligned, {
+      toleranceMm: 2.6,
+      smartGuides: true,
+    }).snapped;
+    return aligned;
+  }));
+
+/**
+ * Placing inside a piece (3.18): a hole moved inside the 1000-point traced
+ * outline (`traced-1000.lcp`, smart-guides spec §13). Collecting its piece's
+ * targets once, when the drag begins, includes asking whether the outline is
+ * mirrored about each centre line — every segment matched against the others,
+ * the worst case for this outline, which is mirrored about both. Each move is
+ * then one `alignMove` of the hole's centre.
+ */
+const inside = evaluate(project([still]));
+const holeMoving = new Set(['traced-hole']);
+test('begin moving a hole inside a 1000-point traced outline: collect its piece’s targets', ({
+  bench,
+}) =>
+  measure(bench, 'align-collect-host-traced-1000', () =>
+    collectHostTargets(inside, 'traced', holeMoving),
+  ));
+
+const hostTargets = collectHostTargets(inside, 'traced', holeMoving);
+const hole = { minX: 298, minY: 298, maxX: 302, maxY: 302 };
+let hostStep = 0;
+let hostAligned: Snapped | null = null;
+test('carry a hole inside a 1000-point traced outline: one alignment per move', ({ bench }) =>
+  measure(bench, 'align-drag-host-traced-1000', () => {
+    hostStep = (hostStep + 1) % 3600;
+    const raw = { x: (hostStep % 200) * 0.25 - 25, y: (hostStep % 120) * 0.25 - 15 };
+    hostAligned = alignMove(hole, raw, hostTargets, hostAligned, {
+      toleranceMm: 2.6,
+      smartGuides: true,
+      centreOnly: true,
+    }).snapped;
+    return hostAligned;
+  }));
+
+/**
+ * Live distances (3.17): what a move of a 4 mm rivet inside the 1000-point
+ * traced outline reads each pointer move (smart-guides spec §13) — its four
+ * rays to the outline and its rim's clearance from every edge, judged as
+ * `HOLE_TOO_CLOSE_TO_EDGE` judges it.
+ */
+const riveted = evaluate(
+  project([
+    {
+      ...still,
+      features: [
+        ...still.features,
+        {
+          id: 'traced-rivet',
+          kind: 'hardware-hole',
+          hardwareType: 'rivet',
+          name: 'Rivet',
+          visible: true,
+          locked: false,
+          source: {
+            kind: 'shape',
+            shape: { type: 'circle', centre: { x: 300, y: 300 }, radius: 2 },
+          },
+        },
+      ],
+    },
+  ]),
+);
+const tracedOutline = riveted.parts[0]?.features.find((entry) => entry.feature.id === 'traced-cut');
+const rivetMoving = new Set(['traced-rivet']);
+let readoutStep = 0;
+test('carry a rivet inside a 1000-point traced outline: its distances and clearance per move', ({
+  bench,
+}) =>
+  measure(bench, 'readout-drag-host-traced-1000', () => {
+    if (tracedOutline?.ok !== true) throw new Error('the traced outline did not build');
+    readoutStep = (readoutStep + 1) % 3600;
+    const at = { x: 300 + (readoutStep % 200) - 100, y: 300 + (readoutStep % 120) - 60 };
+    const box = { minX: at.x - 2, maxX: at.x + 2, minY: at.y - 2, maxY: at.y + 2 };
+    return [rayDistances(tracedOutline.path, box, 2), clearanceOf(riveted, rivetMoving)];
+  }));

@@ -142,6 +142,15 @@ sheet plan's, which the Sheets view and the Print Preview read too, and a paper 
 something other than the PDF's whole pattern would be two answers to "what will be printed". A
 paper stitch guide is a decision for when someone asks.
 
+**Overlapping cut outlines are an export advisory** (Q43). Before saving an SVG or DXF with the
+`cut` role, the dialog names pieces whose visible, resolved outer outlines intersect, touch, or
+contain each other at their board positions. This includes custom mixes and *Template print*,
+since those files can also be sent to a cutter. Hidden, failed and missing outlines are excluded;
+locking does not exclude an outline. The check uses outer contours rather than material regions,
+so intentional nesting inside a cut-out also warns. *Export anyway* saves the original geometry;
+the maker can instead cancel and move the pieces apart. It is not a design diagnostic: paper
+templates may overlap, and PDF and Sheets continue to use their own layout.
+
 **A dimension prints as drafting draws it** (4.10b): its extension lines, its line broken where the
 number sits — the number centred on the line, reading along it — and a filled arrowhead on each end,
 its tip on the extension line. The arrowhead is 2.5 × 0.85 mm, ISO 129-1's three to one, and the
@@ -153,6 +162,16 @@ clear of it — decided from the number's real width, as the board decides from 
 in an export's pattern (`ExportPath.filled`): filled in the PDF and the SVG, and outlined in a DXF,
 whose lines have no fill. The print test measures a dimension between its extension lines, since
 its line is no longer one stroke.
+
+**A seam's alignment marks print in the marking layer** (9.13). Each is a 3.5 mm tick square to
+the stitch line at a chosen paired hole, starting 1 mm in from the hole's centre so the 1 mm hole
+marker stays readable, pointing into the leather: in the `mark` role's line, 0.10 mm, its dash
+rhythm 1–1.5 mm, so the tick is a dash, a gap and a dash with both ends inked. Both pieces of the
+seam carry it at the same pair. The scene adds the ticks beside each part's own ink
+(`alignmentMarks` in the domain, `alignmentTick` and `ALIGNMENT_MARK` in `render`), so the board,
+the Sheets view, the PDF, the SVG and the DXF draw the same marks, and a preset without `mark` — a
+laser cut — has none. They are never a notch in the cut edge, which would be a flaw where the
+edge is burnished, and are not the registration crosses of §7, which join sheets of paper.
 
 **Text on paper is outlines, not a font.** Every string printed — part captions, measurement values,
 text labels, the verification strip's words — is laid out once in millimetres and written as
@@ -367,8 +386,8 @@ exactly what they were.
 5. Draw registration marks (§7) outside the clip.
 6. Draw the verification strip (§8.1) at the foot of the printable area: the gauge with the
    instruction to print at 100 % in it, and beside it the project name, the sheet label ("Sheet 2
-   of 3", from 7.4a; the word is "sheet" on screen and on paper), `1:1`, the date and the
-   application's name. Inside the margins, like everything else printed (7.8, Q17).
+   of 3", from 7.4a; the word is "sheet" on screen and on paper), `1:1`, the local date (not the
+   UTC one) and the application's name. Inside the margins, like everything else printed (7.8, Q17).
 
 ### 6.2a Where it is written (PERF-002)
 
@@ -538,8 +557,10 @@ calibrated:
    10 mm margins in whole centimetres, up to 200 mm: **190 × 200 mm on A4, Letter and Legal**, 200 × 200
    on A3, 120 × 150 on A5 — 200 mm does not fit across a sheet 210 mm wide. The page is
    never corrected, so what is measured is the printer's own error, whatever was stored before.
+   While the step is open the preview shows that page, the bytes it sends (U.24g).
 2. The maker measures both lines end to end with a steel rule and enters the lengths, quantised
-   like every length typed. The step shows what the correction will do — *scaled +0.50 % across
+   like every length typed. The fields start empty, and nothing can be saved until both are
+   entered (U.24g). The step shows what the correction will do — *scaled +0.50 % across
    the paper and −0.12 % along it* — before it is saved.
 3. `scaleCorrection = { x: drawnX / measuredX, y: drawnY / measuredY }` (`correctionFrom` in
    `packages/core`), exactly that division, is stored against the printer's CUPS queue name — the
@@ -668,10 +689,14 @@ and their holes share the canvas's blue, so a laser operator separates those two
 
 **What is a circle, an arc, a curve.**
 
-- A **stitch hole is a `<circle>`**, stroked and unfilled like the PDF's, at the 1 mm size the scene
-  gives a hole marker, in the `stitch-holes` group. (The hole size a laser wants is not the
-  template's marker; 6.4 left the size alone: what it added is which layers go in, and a laser
-  that wants the holes at the awl's size is a size nobody has asked for.)
+- A **stitch hole whose iron is said** (9.26, D27) is the outline its tooth cuts, in the
+  `stitch-holes` group: a slit as a closed four-point `<path>`, a lozenge as long as the tooth and
+  as wide as its blade, leaning at its slant; a round prong as a `<circle>` of its diameter. The
+  scene draws it (`buildExportScene(…, 'outlines')`, `toothOutline`), and the writer only
+  translates. **The PDF keeps the centre marks** — a hand maker pricks with the iron itself — so
+  paper is unchanged and byte-identical for the same project.
+- A **stitch hole whose iron was not said** (D26) is a `<circle>`, stroked and unfilled like the
+  PDF's, at the 1 mm size the scene gives a hole marker, in the `stitch-holes` group.
 - Any path that is one whole turn of an arc is a `<circle>`: a hardware hole is one, and so is each
   hole of a row of holes (4.14), at its true diameter in the `hardware` group — a row is punched,
   not pricked, so it has no marker size.
@@ -701,9 +726,9 @@ dimension under the panel. Rendered by librsvg at 254 dpi (2026-10-07), the prin
 dialog: the three intents as radio buttons, each with a line saying what it holds; the layers — the
 domain's roles, `construction` aside, which no feature has — as checkboxes, ticked as the intent
 says and adjustable from there (*Laser cut*, then *Stitch holes* is the "plus stitch holes if
-lasered" of the domain model, and says under it that each is a 1 mm circle marking the centre —
-`STITCH_HOLE_MARKER_DIAMETER_MM` — not a hole sized for the thread, since a cutter would cut it at
-that size; a mix that is no intent says *Your own mix of layers*); and a line
+lasered" of the domain model, and says under it that each is cut as its iron's tooth, and that a
+hole set with no tooth set is a 1 mm circle marking the centre — `STITCH_HOLE_MARKER_DIAMETER_MM` —
+since a cutter would cut it at that size; a mix that is no intent says *Your own mix of layers*); and a line
 that **reports the page** the file will have, from `drawingBoundsOf` — the box of what the chosen
 layers draw, which §10 already defines, so a laser cut's page is the cut outline's box and not the
 captions' — or says there is nothing to export and greys *Export…*. It reports and does not
@@ -769,7 +794,8 @@ variables added, and a minimal `AC1015` file:
   out, and a sweep a hair short of a whole turn is a `CIRCLE`, because written to six decimals the
   two have the same start and end, which a reader draws as a whole circle.
 - A **stitch hole is a `CIRCLE`** at the 1 mm size the scene gives it, not a `POINT`: laser software
-  ignores points. (The first draft offered either by an option; nothing asks for the option, and
+  ignores points. A hole whose iron is said is its tooth's outline instead (9.26): a slit as its
+  four `LINE`s, a round prong as a `CIRCLE` of its diameter. (The first draft offered either by an option; nothing asks for the option, and
   6.4 did not add it.) A hardware hole, a row's hole at its true diameter on the `hardware` layer (4.14), or any
   whole turn of an arc, is one too.
 - **Cubics are `POLYLINE`s**: consecutive cubics are one open polyline, and a closed loop of cubics
@@ -823,7 +849,7 @@ the same scene, so a DXF of a preset holds the layers an SVG of it does.
 **Print → LeatherCAD's Print Preview → the printer.** The decision and what was measured are in
 [ADR 0019](adr/0019-print-from-the-app.md).
 
-**One PDF.** *Print* (the window's primary action, in the paper's colour since U.7, Ctrl+P) writes the PDF from the same
+**One PDF.** *Print* (the window's primary action, Ctrl+P) writes the PDF from the same
 `SheetPlan` as *Export PDF*, in the print form: every page upright, a landscape sheet turned a
 quarter on it (§6.1). The preview draws **that file** with pdf.js, so the sheets shown are the bytes
 sent, not a second drawing. Only its view of a landscape page is turned back, a quarter clockwise,
@@ -844,12 +870,14 @@ Scale is shown as *100 % — locked*: there is no fit, shrink or percentage anyw
 
 ```bash
 lp -d <printer> -t <project> -n <copies> -P <sheets> \
-   -o media=<paper> -o print-scaling=none -o fit-to-page=false        # the PDF on stdin
+   -o media=<paper> -o print-scaling=none -o fit-to-page=false \
+   -o print-color-mode=monochrome                                      # the PDF on stdin
 ```
 
 `print-scaling=none` is the IPP attribute CUPS 2.x and cups-filters' `pdftopdf` honour. Without it,
 libcupsfilters defaults to `auto`, which fits the page into the printable area: 96 % on an A4 laser
-with 4.23 mm margins. `fit-to-page=false` covers older CUPS. Printers and their paper sizes come
+with 4.23 mm margins. `fit-to-page=false` covers older CUPS. `print-color-mode=monochrome` tells a
+colour printer to use black ink only, as the PDF draws in greys; a printer without the attribute ignores it. Printers and their paper sizes come
 from `lpstat -e`, `lpstat -d` and `lpoptions -p <printer> -l`. These only read: the app never
 changes a printer's settings. A printer that lists its paper and lacks the chosen size is not
 sent the job. The main process checks every job (`apps/desktop/src/main/printing.ts`): the printer
@@ -921,6 +949,6 @@ Full strategy in [testing.md](testing.md) §6; the obligations specific to this 
 | Export round trip | Random lines, arcs and cubics exported to SVG and DXF and read back by hand are the model's curves, moved (and flipped, for SVG), within 0.5 µm — within 0.0055 mm for a flattened cubic; everything is inside the declared page (`svg/writer.test.ts`, `dxf/writer.test.ts`). The print test exported through the app measures 100.0 mm, 25 holes 3.875 mm apart and 275.0 mm in both files (`e2e/vector-export.spec.ts`) |
 | DXF dialect and units | R12 with `$INSUNITS = 4` and `$MEASUREMENT = 1`; a counter-clockwise arc keeps its angles and a clockwise one is written from its far end; every layer is a role's name; a dash is its true millimetre rhythm; `\r\n` and ASCII only (`dxf/writer.test.ts`) |
 | Layer presets | A laser-cut export contains cut and hardware items and no stitch-line or annotation items, in the scene, the SVG and the DXF (`presets.test.ts`, `e2e/export-dialog.spec.ts`) |
-| The print job | `lp`'s arguments for any paper, copies and sheets ask for `print-scaling=none` and `fit-to-page=false` and nothing else that scales; a printer CUPS does not list, a paper it lists its sizes without, or a job no one could have chosen, never reaches `lp` (`printing.test.ts`) |
+| The print job | `lp`'s arguments for any paper, copies and sheets ask for `print-scaling=none` and `fit-to-page=false` and nothing else that scales, and for `print-color-mode=monochrome`; a printer CUPS does not list, a paper it lists its sizes without, or a job no one could have chosen, never reaches `lp` (`printing.test.ts`) |
 | Preview equals what is sent | Print previews the print test, and what the fake `lp` receives measures true like an exported PDF; where `pdftopdf` is installed, it measures true after that filter too, with the job's options (`e2e/print-preview.spec.ts`) |
 | Landscape, sent upright | Print sends the print test on A4 landscape with the portrait job's options; `lp` receives one upright, unrotated A4 page that, turned back, measures true — gauge, panel, holes, and the strap whole at 275 mm — before and after `pdftopdf` (`e2e/print-preview.spec.ts`) |

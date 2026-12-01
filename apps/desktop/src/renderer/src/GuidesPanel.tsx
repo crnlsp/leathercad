@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { formatNumber } from '@leathercad/core';
 import { addGuide, deleteGuide, setGuide, type DocumentStore } from '@leathercad/document';
-import { guideSides, parallelGuide, type GuideSide, type Project } from '@leathercad/domain';
+import {
+  guidePlaceAxes,
+  guideSides,
+  parallelGuide,
+  type GuideSide,
+  type Project,
+} from '@leathercad/domain';
 
 import { NumberField } from './NumberField.js';
 import { useI18n } from './i18n.js';
+import { HelpTip } from './Tooltip.js';
 
 export function GuidesPanel({
   store,
@@ -36,8 +43,10 @@ export function GuidesPanel({
   };
   return (
     <section className="panel-section" data-testid="guides-panel">
-      <h3 className="panel-heading">{t('guides.title')}</h3>
-      <p className="panel-note">{t('guides.help')}</p>
+      <h3 className="panel-heading">
+        {t('guides.title')}
+        <HelpTip text={t('guides.help')} />
+      </h3>
       <div className="guide-actions">
         <button className="tool" data-testid="guide-add-horizontal" onClick={() => add(0)}>
           {t('guides.horizontal')}
@@ -63,20 +72,17 @@ export function GuidesPanel({
       )}
       {picked !== undefined && (
         <div data-testid="guide-editor">
-          <NumberField
-            label={t('guides.x')}
-            value={picked.origin.x}
-            onCommit={(x) =>
-              store.dispatch(setGuide({ ...picked, origin: { ...picked.origin, x } }))
-            }
-          />
-          <NumberField
-            label={t('guides.y')}
-            value={picked.origin.y}
-            onCommit={(y) =>
-              store.dispatch(setGuide({ ...picked, origin: { ...picked.origin, y } }))
-            }
-          />
+          {/* Only what places it: a level guide's x would move nothing (X8). */}
+          {guidePlaceAxes(picked).map((axis) => (
+            <NumberField
+              key={axis}
+              label={t(`guides.${axis}`)}
+              value={picked.origin[axis]}
+              onCommit={(value) =>
+                store.dispatch(setGuide({ ...picked, origin: { ...picked.origin, [axis]: value } }))
+              }
+            />
+          ))}
           <NumberField
             label={t('guides.angle')}
             value={(picked.angleRad * 180) / Math.PI}

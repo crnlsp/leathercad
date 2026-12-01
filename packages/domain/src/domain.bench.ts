@@ -2,7 +2,9 @@ import { test, type Bench } from 'vitest';
 
 import { diagnose } from './diagnose.js';
 import { evaluate } from './evaluate.js';
-import { strap, tracedOutline } from './workloads.js';
+import { seamedBag, strap, tracedOutline } from './workloads.js';
+import { resolveSeam, seamVerdict } from './seams.js';
+import { alignmentMarks } from './alignmentMarks.js';
 
 /**
  * What one edit costs: evaluation alone, and `diagnose` — evaluation plus
@@ -36,3 +38,32 @@ test('diagnose the same strap with 20 slots', ({ bench }) =>
 
 test('diagnose a 500-point traced outline', ({ bench }) =>
   measure(bench, 'diagnose-traced', () => diagnose(tracedOutline(500))));
+
+test('resolve forty seams after an unrelated edit (9.6a)', ({ bench }) => {
+  const project = seamedBag();
+  return measure(bench, 'resolve-seams-unrelated', () => {
+    const edited = { ...project };
+    for (const seam of edited.seams ?? []) resolveSeam(edited, seam);
+  });
+});
+
+test('check forty seams after an unrelated edit (9.6b)', ({ bench }) => {
+  const project = seamedBag();
+  for (const seam of project.seams ?? []) seamVerdict(project, seam);
+  return measure(bench, 'check-seams-unrelated', () => {
+    const edited = { ...project };
+    for (const seam of edited.seams ?? []) seamVerdict(edited, seam);
+  });
+});
+
+test('mark forty seams after an unrelated edit (9.13)', ({ bench }) => {
+  const marked = seamedBag();
+  const project = {
+    ...marked,
+    seams: (marked.seams ?? []).map((seam) => ({ ...seam, marks: { kind: 'ends' as const } })),
+  };
+  alignmentMarks(evaluate(project));
+  return measure(bench, 'mark-seams-unrelated', () => {
+    alignmentMarks(evaluate({ ...project }));
+  });
+});

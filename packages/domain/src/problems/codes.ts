@@ -49,6 +49,14 @@ const rule = (protects: InvariantId, severity: Severity): CodeInfo => ({
 });
 
 export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
+  SEAM_REQUIRES_CLOSED_LINE: structural('S11'),
+  SEAM_HOLE_COUNT_MISMATCH: rule('DR7', 'error'),
+  SEAM_HOLES_DRIFT: rule('DR7', 'warning'),
+  SEAM_JOINS_ITSELF: rule('DR7', 'error'),
+  SEAM_NOT_A_HOLE_SET: structural('S11'),
+  SEAM_HAS_NO_LENGTH: structural('S11'),
+  SEAM_SIDE_MISSING: outcome('E3'),
+  SEAM_RUNS_OFF_THE_LINE: outcome('E4'),
   DUPLICATE_ID: structural('S1'),
   SOURCE_MISSING: structural('S2'),
   FOLLOWS_ITSELF: structural('S3'),
@@ -73,6 +81,7 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   POINT_EDIT_DEGENERATE: interaction('X1'),
   ROUNDING_DOES_NOT_FIT: interaction('X1'),
   NOT_A_ROUNDED_CORNER: interaction('X1'),
+  FIX_NO_LONGER_APPLIES: interaction('X1'),
   CORNER_IN_USE: interaction('X3'),
   DERIVED_MOVED_ALONE: interaction('X3'),
   TRANSFORM_FLATTENS: interaction('X9'),
@@ -91,7 +100,6 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
 
   PARAMETER_INVALID: outcome('E1'),
   OFFSET_COLLAPSED: outcome('E1'),
-  OFFSET_UNSUPPORTED: outcome('E1'),
   OFFSET_SPLIT: outcome('E2', 'warning'),
   ANCHOR_MISSING: outcome('E4'),
   SOURCE_FAILED: outcome('E3'),
@@ -100,7 +108,9 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   // Nothing throws and nothing is dropped: the box is drawn and this says so.
   TEXT_GLYPH_MISSING: outcome('E2', 'warning'),
 
+  TEXT_TOO_SMALL_TO_PRINT: rule('DR5', 'warning'),
   CONTOUR_SELF_INTERSECTS: rule('DR3', 'error'),
+  CONTOUR_HAS_NO_AREA: rule('DR3', 'error'),
   HOLES_OVERLAP: rule('DR3', 'warning'),
   HOLE_SPACING_DEVIATION: rule('DR4', 'warning'),
   HOLE_SPACING_UNEVEN: rule('DR4', 'info'),
@@ -112,6 +122,9 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   // punched through nothing, while a line off it is a guide that overshoots.
   OUTSIDE_PART: rule('DR2', 'error'),
   HOLE_TOO_CLOSE_TO_EDGE: rule('DR2', 'warning'),
+  POCKET_TOO_NARROW: rule('DR8', 'warning'),
+  POCKET_TOO_SHALLOW: rule('DR8', 'warning'),
+  POCKET_NOT_MEASURABLE: rule('DR8', 'warning'),
 };
 
 /**
@@ -149,11 +162,6 @@ export const INVARIANTS_WITHOUT_A_CODE: readonly UncodedInvariant[] = [
     invariant: 'S10',
     because:
       'The zod schema refuses a non-positive quantity, pitch or text size before the domain sees the file, and commands quantise and guard what they store.',
-  },
-  {
-    invariant: 'DR5',
-    because:
-      'Planned: TEXT_TOO_SMALL_TO_PRINT arrives with document text in 4.11. Until text can be placed at a chosen height there is nothing to measure.',
   },
   {
     invariant: 'X2',

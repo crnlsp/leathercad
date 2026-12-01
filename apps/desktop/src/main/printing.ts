@@ -112,7 +112,7 @@ export async function printPdf(run: Run, data: unknown, job: unknown): Promise<s
 /**
  * The whole job, as `lp` is given it. Scaling is not a parameter: every job
  * asks for none, in the IPP attribute CUPS 2.x and cups-filters honour and in
- * the older CUPS option.
+ * the older CUPS option. Every job also asks for black ink only.
  */
 export function lpArguments(job: PrintJob): string[] {
   return [
@@ -123,6 +123,9 @@ export function lpArguments(job: PrintJob): string[] {
     ['-o', `media=${job.paper}`],
     ['-o', 'print-scaling=none'],
     ['-o', 'fit-to-page=false'],
+    // The PDF draws in greys only; this keeps a colour printer from building them out of CMY.
+    // CUPS ignores the IPP attribute on a printer that does not offer it, so it is harmless on mono-only ones.
+    ['-o', 'print-color-mode=monochrome'],
   ].flat();
 }
 

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
 import { fromProjectMenu } from './projectMenu.js';
+import { expectPieces } from './counts.js';
 
 /**
  * The automated half of 7.7: an exported print test, measured on the page.
@@ -24,12 +25,12 @@ export const PRINT_TEST = resolve(import.meta.dirname, '../fixtures/projects/pri
 
 /** 254 dpi: ten pixels to the millimetre. */
 const DPI = 254;
-const PX_PER_MM = DPI / 25.4;
+export const PX_PER_MM = DPI / 25.4;
 
 /** Anything noticeably darker than paper, so the thin grey annotation lines count. */
-const INK = 200;
+export const INK = 200;
 
-interface Gray {
+export interface Gray {
   readonly width: number;
   readonly height: number;
   readonly pixels: Uint8Array;
@@ -136,7 +137,7 @@ export async function openPrintTest(
   // A drawing left from an earlier test keeps its own tab (8.12): the print
   // test opens in one of its own, or goes back to the one it is open in.
   await fromProjectMenu(window, 'open');
-  await expect(window.getByTestId('part-count')).toHaveText('3');
+  await expectPieces(window, '3');
 }
 
 /**
@@ -232,12 +233,12 @@ export function expectAccurate(measured: PrintTestMeasurements, sheets = 3): voi
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-function pageCount(pdf: string): number {
+export function pageCount(pdf: string): number {
   const info = execFileSync('pdfinfo', [pdf], { encoding: 'utf8' });
   return Number(/Pages:\s+(\d+)/.exec(info)?.[1]);
 }
 
-function render(pdf: string, page: number): Gray {
+export function render(pdf: string, page: number): Gray {
   const directory = mkdtempSync(join(tmpdir(), 'leathercad-7.7-'));
   try {
     const prefix = join(directory, 'page');
@@ -311,7 +312,7 @@ function turnedBack(image: Gray): Gray {
  * that cover much the same span: one stroke, a few pixels thick. In image rows,
  * which run down the page.
  */
-function horizontalStrokes(image: Gray, minMm: number): Stroke[] {
+export function horizontalStrokes(image: Gray, minMm: number): Stroke[] {
   const minPx = minMm * PX_PER_MM;
   const open: Array<{ rows: number[]; from: number; to: number; lastRow: number }> = [];
   const done: typeof open = [];
@@ -360,7 +361,7 @@ function horizontalStrokes(image: Gray, minMm: number): Stroke[] {
   });
 }
 
-function verticalStrokes(image: Gray, minMm: number): Stroke[] {
+export function verticalStrokes(image: Gray, minMm: number): Stroke[] {
   return horizontalStrokes(transpose(image), minMm);
 }
 
@@ -379,7 +380,7 @@ const inPattern = (image: Gray) => (stroke: Stroke) =>
  * The verification gauge (7.8): the lowest 100 mm-ish stroke on the page and
  * the one 5 mm above it, joined at their ends by 5 mm sides.
  */
-function gaugeOn(image: Gray): { widthMm: number; heightMm: number } {
+export function gaugeOn(image: Gray): { widthMm: number; heightMm: number } {
   const long = horizontalStrokes(image, 80).filter((s) => within(s.length, 90, 110));
   const bottom = long.reduce((a, b) => (b.at > a.at ? b : a));
   const top = long.find(

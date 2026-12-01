@@ -34,7 +34,7 @@ Project                                     built
 ├── settings          grid, default stitch margin, default iron pitch
 ├── guides[]          origin, angle — non-printing construction lines (3.10)
 └── parts[]
-     └── Part         name, quantity         built
+     └── Part         name, quantity         built   (a mirrored pair: Q21)
           └── features[]
                ├── CutContour                built   (outer, and cut-outs: designed 4.3)
                ├── StitchLine                built   (drawn roots: designed 4.9)
@@ -129,22 +129,46 @@ The parameters live in the op (§4):
   mode: 'fit-whole' | 'exact-pitch';
   corners: 'continuous' | 'hole-at-corner';
   startOffsetMm?: Mm; endOffsetMm?: Mm;
-  ironLabel?: string }                // cosmetic, never read as geometry
+  ironLabel?: string;                 // cosmetic, never read as geometry
+  tooth?:                             // the iron's tooth, as values (9.26, D25)
+    | { kind: 'slit'; lengthMm: Mm; widthMm: Mm; slantDeg: number }
+    | { kind: 'round'; diameterMm: Mm } }
 ```
 
-Evaluates to holes `{ point, tangent, runIndex, ordinal }` and a report: the count, the achieved
+Evaluates to holes `{ point, tangent, runIndex, ordinal, alongMm }` and a report: the count, the achieved
 spacing, and per-run length, count and spacing. **Holes have no ids.** They are addressed by
 position, because there is no correct answer to which of the old 84 holes is this one of the new 86.
+
+**The start and end offsets** (Q47) are how far an open line's first and last holes sit in from
+its ends, the line's own ends only: a hole stays on every corner between. They are what clears a
+square-cornered pocket's end holes off its cut edge, where the inset moves every hole. A closed line
+has no ends; one distributed continuously takes the start offset as its phase. The achieved spacing
+is measured over what is stitched, between the offsets. When only an open set's end holes break DR2,
+`OUTSIDE_PART` (holes) and `HOLE_TOO_CLOSE_TO_EDGE` say so as a fact, `atEnds`, and the app's
+advice names the offsets rather than the inset.
 
 **The pitch has a floor, `MIN_PITCH_MM` = 0.5 mm,** shared by the editor's field and evaluation
 (5.6). Distribution places `length / pitch` holes, so a pitch nearer zero than any iron makes the
 count unbounded. A file that holds one still opens, and the hole set alone fails with
-`PARAMETER_INVALID` (`at-least`), naming the floor. The canvas draws each hole as a slit (F.7):
-the slit's length and slant are a rendering convention worked out from the pitch, not part of the
-hole.
+`PARAMETER_INVALID` (`at-least`), naming the floor.
 
-**Later:** slot and diamond hole shapes, and suppressing individual holes, expressed as a list of
-ordinals on the set (roadmap *Also later*).
+**The tooth** (9.26) is what each tooth of the iron cuts: a slit — its length, the blade's width
+across it, and its slant to the stitch line, counter-clockwise from the direction of travel, so
+positive is a standard iron (`/` on a line drawn left to right) and negative an inverse one — or a
+round prong's diameter. It is stored as values, as the pitch is, never as a style's name: *French*,
+*Japanese* and *Round* are styles in My tools that fill it (`toothOfStyle`, sizes from the
+[glossary](glossary.md) *Stitch hole*). A set with no tooth is an iron not said (D26): the board
+draws F.7's nominal French slit from the pitch, and every file keeps its centre marks. A size
+that cuts nothing, or a slit longer than the pitch, is `PARAMETER_INVALID` (`positive`,
+`at-most`). `toothOutline(hole, tooth)` is the hole one tooth cuts — a lozenge centred on the
+hole, its long axis at the slant to the hole's tangent, or a circle — which SVG and DXF write for
+a laser (D27). The holes carry the iron's pitch and tooth, as a row's carry its radius, so a
+mirrored set reads its source's iron rather than its own achieved spacing; its tooth stays
+**unmirrored** (D28), because the same iron pricks both pieces from their faces. Seams, counts,
+the production summary and alignment marks read holes, not teeth.
+
+**Later:** suppressing individual holes, expressed as a list of ordinals on the set (roadmap
+*Also later*); checking that two stacked pieces' slits do not cross, which needs layers.
 
 ### 3.4 `FoldLine` — built
 
@@ -333,6 +357,10 @@ A label resolves to its laid-out text plus the **box** it occupies, which is wha
 bounds use. Transforms go through the parameters: moving sets `at`, turning accumulates
 `rotationRad`, an even scale sets `sizeMm`, and an uneven one is refused with `TEXT_WOULD_DISTORT`
 (X9) — letters do not stretch.
+
+`sizeMm` is the font's em size. Q34's legibility rule (§8.6) reads the printed capital height from
+the vendored font's metrics at that size, independently of the words, descenders or rotation.
+The warning never resizes or refuses the label.
 
 **Text that restates a model value is never a label.** Part captions ("Card holder — cut 2") and
 measurement values are generated from the model, so they cannot disagree with it. All document text
@@ -562,6 +590,8 @@ that names it fails with `ANCHOR_MISSING`.
 | Operation | Result | Relationship afterwards |
 |---|---|---|
 | **Duplicate part** | A new part beside the original | None. Derivations inside the part re-point to the copies; derivations to other parts keep pointing there |
+| **Copy and paste pieces** (8.8b) | New parts, in any open project, with fresh ids | None, and nothing pointing out. References among the copied pieces re-point to the copies; one out of them is resolved when copying, as a delete would: a feature following a piece left behind is frozen to its geometry, a mirrored hole set follows the copy's own frozen line, a dimension to another piece is dropped. Seams come when both hole sets do |
+| **Copy and paste features** (8.8b-4) | New features in the selected piece, in any open project; *Duplicate* puts them in their own piece, on their originals | None, resolved as pieces are: a derived feature comes with its source or frozen to its geometry; holes without their line are dropped; a fold mirror copied with its original but not its fold mirrors about the line the fold is on, as deleting the fold would leave it. An outline stands for its piece, so a copy of features never holds one |
 | **Flip** | The selected geometry, reflected in place; a piece's outline takes the whole piece with it | None |
 | **Mirror** | A new feature or part, reflected | Linked ([ADR 0012](adr/0012-mirror-is-a-derivation.md)) |
 
@@ -655,7 +685,10 @@ that names it fails with `ANCHOR_MISSING`.
   a second piece. Fold symmetry is for what is **inside** a piece: slots, stitching, hardware.
 - **`Part.quantity` must never stand in for a mirrored pair.** It means "cut this many of this
   shape", and a left and a right are two *different* shapes — cutting two of one would give the maker
-  two left gussets. A mirrored part is a separate part with `quantity: 1`.
+  two left gussets. A mirrored part is a separate part with `quantity: 1` — or, when one template
+  is cut both ways, the same part marked `mirroredPair` (Q21, even quantities only): half are cut
+  with the template turned over, and every caption says so (`turnedOver`). The flag, never the
+  count, says it is a pair.
 - **`Mirror ↔` and `Mirror ↕` are a placement, not a symmetry constraint.** They capture an axis from
   the selection's world-aligned bounding box **at the moment they are used**, and that axis then stays
   where it was put. So changing the original afterwards changes the gap between the pair, and growing
@@ -691,8 +724,9 @@ output. Nothing is drawn differently, and nothing is detached (X3):
 
 What goes is the parameters: the panel offers points rather than a radius or a width, and the
 feature now transforms as drawn geometry does (`geometry.md` §4.2 rule 2). So a squashed circle is
-made of cubics, and an offset refuses cubics until 9.19 — a stitch line round a converted, squashed
-circle reports `OFFSET_UNSUPPORTED`, and the note beside the button says so first.
+made of cubics, which an offset follows through arcs fitted to them (9.19, `geometry.md` §6.2): a
+stitch line round a converted, squashed circle is within 0.005 mm of the true inset, and one deeper
+than the oval's tightest bend reports `OFFSET_COLLAPSED`.
 
 Offered for `circle`, `arc` and `rect`, whatever the feature. Refused, with the reason under the
 button (`convertToPathRefusal`): a locked feature (S7); a hardware hole (`HOLE_STAYS_ROUND`), because
@@ -759,30 +793,102 @@ hint; the model never stores inches.
 - Total stitch line length, for estimating thread (roughly 4–5 × the seam length; roadmap 9.12
   settles the formula, which printing.md §12 gives as 4×).
 
-## 7. Assembly and seams — designed for; roadmap 9.6
+## 7. Assembly and seams — built, 9.6a–b, marks 9.13
 
-Two parts stitched together must have **the same number of holes** along their mating edges. Getting
-it wrong is discovered once the leather is cut.
+A seam is an explicit relationship between two stitch hole sets, including mirrored sets and two
+stretches of the same piece. It lives in the optional project-level `seams` array. Nothing is
+inferred from where pieces sit on the board.
 
 ```ts
 interface Seam {
-  id: string;
-  name: string;
-  a: { partId: PartId; holeSetId: FeatureId; run?: Run };
-  b: { partId: PartId; holeSetId: FeatureId; run?: Run };
-  alignment: 'same-direction' | 'reversed';
+  readonly id: SeamId;
+  readonly a: SeamSide;
+  readonly b: SeamSide;
+  readonly marks?: SeamMarks;          // 9.13, format 13
+}
+type SeamMarks = { readonly kind: 'ends' } | { readonly kind: 'every'; readonly n: number };
+type SeamAnchor = number | 'start' | 'end';
+interface SeamSide {
+  readonly holeSetId: FeatureId;
+  readonly stretch:
+    | { readonly kind: 'whole' }
+    | { readonly kind: 'between'; readonly fromAnchor: SeamAnchor; readonly toAnchor: SeamAnchor }
+    | { readonly kind: 'from'; readonly anchor: SeamAnchor; readonly toward: 'next' | 'previous' };
 }
 ```
 
-Phase 4 keeps this possible without a migration: hole sets are addressable by id, runs by anchors,
-holes by position, and a mirrored part's hole count equals its original's by construction.
+A `between` stretch walks from its first anchor to its second along the line; the same anchor
+twice names a whole closed loop, counted once. A `from` stretch takes its partner's length in the
+chosen direction. At least one side must define a length (`between` or `whole`). The stretch
+belongs to the seam, not `Run`.
+`resolveSeam` returns the length and holes of each stretch, ordered from its first hole with each
+hole's travelled distance. It reads the distributor's `StitchHole.alongMm`, never a projection of
+the hole onto geometry. Shared corner holes belong to both adjoining stretches and are punched
+once. Distances and resolved stretches are derived, never stored.
 
-A seam is the first relationship between pieces rather than inside one, so what will read it is
-named here before it is built (roadmap *Pieces that fit*): the thread a seam takes (9.12), alignment
-marks at matching holes on both sides (9.13), and a gusset's length along the panel it wraps (9.1).
-`a` and `b` may name the same part: a pouch folded over and sewn up its sides is one piece with a
-seam. **Open:** whether a seam alone keeps the format version — it changes nothing drawn, cut or
-printed (file-format.md §4.5, rule 3) — while the marks, which print, bump it (rule 2).
+A side naming a different feature kind and a pair with no fixed length are refused by commands
+and the loader. An out-of-range anchor refuses rather than re-targeting a neighbouring corner;
+an anchor evaluation has swallowed is still missing. A missing or failed hole set is an outcome,
+`SEAM_SIDE_MISSING`, and a following stretch longer than its available line is
+`SEAM_RUNS_OFF_THE_LINE`. A seam whose two sides walk the same holes of one hole set is
+`SEAM_JOINS_ITSELF`, listed rather than refused, so a file holding one still opens and an edit
+never bounces on it. Missing sides deliberately load: 1.6 preserves the unknown seam metadata
+but may delete its source. Seams kept format 12 (file-format §4.5 rule 3, approved D2); their marks
+print, and arrived with format 13.
+
+`addSeam` adds, `setSeam` edits and `removeSeam` unsews a relationship in one undo step. Editing
+preserves unknown metadata at every level. `planDelete` lists seams through their hole-set
+references; deleting a source requires the same explicit resolution as feature dependents.
+Deleting either hole set removes the seam, and undo restores both. Freezing an outline's stitch
+line keeps the seam when both hole sets survive. Duplicating or mirroring a piece keeps existing
+seams and creates none: a copy has no sewn partner until the maker declares one.
+
+Point edits and conversion to drawn paths renumber seam anchors through the existing corner
+mapping, including anchors on derived hole sets. Taking an attached corner away refuses the edit.
+Unchanged seams reuse their resolution while both hole sets, paths, holes and anchors are
+identical; changes to either side re-evaluate it. Problem identity includes the seam id.
+
+**Alignment marks (9.13).** A seam may ask for marks at its paired holes, counted from the first
+pair as the walk counts them: `ends` is the first and the last pair, `every` is pairs *n*, 2*n*,
+3*n*… (`markedPairs`). `alignmentMarks(resolved)` gives each mark's piece, hole set, pair, the
+hole's centre and a unit normal into the leather — onto the material, then away from the nearer
+edge (`materialOf`, `distanceToEdge`). Nothing about a mark is stored but which pairs: it follows
+its holes when either piece changes, a seam that does not resolve marks nothing, a hidden hole
+set's marks are hidden with it, and unsewing the seam takes them (ADR 0009). A count mismatch
+still marks the pairs it has. The tick drawn there is the theme's (`ALIGNMENT_MARK`, 3.5 mm
+starting 1 mm from the hole centre) in the `mark` role, on the board, the Sheets view, the PDF,
+the SVG and the DXF alike — never a notch in the cut edge, and not the paper's registration
+crosses. Marks print, so they bumped the format to 13 (file-format §4.1e). `setSeam` replaces
+them with the edit's: an edit without marks unmarks the seam.
+
+**Open-line endpoints (D17, approved).** A seam reference is an existing corner index, or
+`'start'` / `'end'` for the geometric boundaries of an open stitch line. It follows the current
+line boundary through edits, independently of the first and last distributed holes and their
+offsets. Endpoint references add no corner slots, and numeric corners keep their existing
+indices. Mirrored paths retain their source order, so start and end follow their images.
+Closed lines have no endpoint references: commands and the loader refuse them with
+`ANCHOR_MISSING`. Rebinding a hole set or changing a derived run cannot invalidate an existing
+seam reference; the shared refusal query guards the command and the source picker. Empty open
+lines resolve to zero-length stretches with no holes.
+
+**Closed whole stretches (D18, approved).** `whole` walks a closed stitch line once from its
+existing path start, including circles with no corner anchors. It adds no corner slots and does
+not change `Run`. Whole stretches on open lines are refused as `SEAM_REQUIRES_CLOSED_LINE`.
+
+**Pairing (DR7).** `seamVerdict` pairs holes in walked order and compares their travelled distances
+from the first hole. Different counts are an error; otherwise a maximum drift above
+`SEAM_DRIFT_LIMIT_MM` (0.5 mm, D4) is a warning. The limit uses the shared length epsilon. Smaller
+drift is information shown in Properties and the selection bar, without a Problems row. The
+one-based worst pair is null when there are no pairs. Diagnostics carry both pieces, stretches,
+counts and lengths, drift and worst pair; navigation frames both pieces. Verdicts and diagnostics
+reuse unchanged seam inputs. Renaming a piece refreshes its diagnostic names.
+
+*Sew together…* opens an inline preview transaction in Properties for one or two selected hole
+sets. A chooser permits same-piece folds or replacing a missing partner. Cancel, undo, reset or
+an outside command abandons the preview; Sew or Save seam commits one step. Edit and Unsew are
+available for existing seams, including orphaned seams. Board highlights and paired-hole numbers
+are screen feedback only. The manufacturing design, worked examples and checks are in the
+[seams spec](superpowers/specs/2026-11-03-seams-and-manufacturing-design.md).
 
 ## 8. Invariants and diagnostics
 
@@ -812,6 +918,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | S8 | Derived geometry is never persisted | File format | built |
 | S9 | Nothing addresses geometry by segment index | Model types | built for runs; 4.10 |
 | S10 | Quantities, distances, pitches and text sizes are positive | Schema; commands | built; extended per slice |
+| S11 | A seam names stitching and at least one side defines its length | Seam commands; loader | built 9.6a |
 
 ### 8.3 Evaluation outcomes
 
@@ -832,6 +939,8 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR4 | Stitching is regular enough to sew |
 | DR5 | Printed text is legible |
 | DR6 | A part disappears only when someone deletes it |
+| DR7 | Sewn stretches have paired holes whose travelled distances stay within 0.5 mm |
+| DR8 | A pocket holds what the maker says it is for |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -840,7 +949,10 @@ deliberate: an exact answer needs path-against-path clipping, which [ADR 0008](a
 declined, and a rule that exists to catch mistakes does not have to certify their absence. What
 follows from it: a rule finding nothing is **not** a guarantee, nothing downstream may treat these
 rules as a proof of validity, and a cut path or an export must never be gated on one of them. Hole
-rules are exact — a hole is a point, and a point is either on the material or not.
+rules are exact — a hole is a point, and a point is either on the material or not. A point within
+a storage quantum of an edge, the outline's or a cut-out's, is on it, and so on the leather (D29,
+Q44), as a line's end is (Q2) and a hardware rim (Q33): `isOnMaterial` answers that for every rule,
+so a stitch hole on the cut edge is `HOLE_TOO_CLOSE_TO_EDGE` at 0 mm whichever way the piece faces.
 
 ### 8.5 Interaction invariants
 
@@ -904,7 +1016,7 @@ interface Diagnostic {                // a problem found in the design, placed
   severity: 'error' | 'warning' | 'info';
   partId: PartId;
   featureId?: FeatureId;              // absent for a problem with the part itself
-  related: readonly FeatureId[];      // what a SOURCE_FAILED follows
+  related: readonly FeatureId[];      // a failed source or the other sewn side
   location?: ProblemLocation;         // points, or the geometry the problem is about
 }
 
@@ -914,12 +1026,16 @@ function diagnose(project: Project): readonly Diagnostic[];   // the one list (X
 The words for a problem are not the domain's: the app puts a code and its facts into the interface's
 language, from one catalogue (`renderer/src/problemText.ts`, ADR 0018).
 
+For every listed `outcome` or `rule`, that catalogue returns a `why` (including the occurrence's
+facts) and a `fix`; the 9.15 audit requires both. The full message and the shared problem rows use
+those same strings. This is interface wording, not another validation rule.
+
 **A problem's identity is `problemKey(problem)`** (Q4): the code, the id of the feature or part it is
 about, and, for a code that can occur twice on one subject, an id or parameter name that tells them
 apart (`PARAMETER_INVALID` by parameter, `SOURCE_FAILED` by the source it follows, `OUTSIDE_PART` by
 holes or line, and so on). It holds no coordinate, measured value, name or list position, so it
-survives moving, resizing, renaming and unrelated edits; the panel keys its rows by it and 9.16 will
-store it for an accepted warning. Limit: `ANCHOR_MISSING` is told apart by the anchor's index.
+survives moving, resizing, renaming and unrelated edits; the panel keys its rows by it and 9.16
+stores it, with the warning's cause, for an accepted warning. Limit: `ANCHOR_MISSING` is told apart by the anchor's index.
 
 **Refusals are problems too**, with the same codes and catalogue, but they are never diagnostics:
 they are refused at the gesture or by the loader, so they never exist in a document to be listed.
@@ -928,7 +1044,10 @@ table and no longer a sentence — the sentence had gone four slices out of date
 
 | Code | Category | Protects | Refused by |
 |---|---|---|---|
-| `DUPLICATE_ID` | structural | S1 | Loader |
+| `DUPLICATE_ID` | structural | S1 | Loader; seam commands |
+| `SEAM_NOT_A_HOLE_SET` | structural | S11 | Seam commands; loader |
+| `SEAM_HAS_NO_LENGTH` | structural | S11 | Seam commands; loader |
+| `SEAM_REQUIRES_CLOSED_LINE` | structural | S11 | Seam commands; loader |
 | `SOURCE_MISSING` | structural | S2 | Commands; loader |
 | `MIRROR_FOLD_MISSING` | structural | S2 | Commands; loader; evaluation |
 | `MEASURE_REF_MISSING` | structural | S2 | Commands; loader; evaluation |
@@ -949,6 +1068,7 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `POINT_EDIT_DEGENERATE` | interaction | X1 | Point-editing commands |
 | `ROUNDING_DOES_NOT_FIT` | interaction | X1 | Point-editing commands |
 | `NOT_A_ROUNDED_CORNER` | interaction | X1 | Point-editing commands |
+| `FIX_NO_LONGER_APPLIES` | interaction | X1 | A fix offered for a problem (9.17) |
 | `CORNER_IN_USE` | interaction | X3 | Point-editing commands |
 | `DERIVED_MOVED_ALONE` | interaction | X3 | Commands |
 | `MIRROR_WOULD_SCALE` | interaction | X3 | Commands |
@@ -971,36 +1091,52 @@ The diagnostics themselves:
 |---|---|---|---|---|
 | `PARAMETER_INVALID` | error | outcome | E1 | built 4.12a |
 | `OFFSET_COLLAPSED` | error | outcome | E1 | built 4.12a |
-| `OFFSET_UNSUPPORTED` | error | outcome | E1 | built 4.12a |
 | `GEOMETRY_FAILED` | error | outcome | E1 | built 4.12a — the fallback for a geometry throw the domain has no specific check for yet |
 | `OFFSET_SPLIT` | warning | outcome | E2 | built 4.12a; unreachable until Tier 2 offsetting |
 | `SOURCE_FAILED` | error | outcome | E3 | built 4.12a |
+| `SEAM_SIDE_MISSING` | error | outcome | E3 | built 9.6a |
+| `SEAM_RUNS_OFF_THE_LINE` | error | outcome | E4 | built 9.6a |
+| `SEAM_HOLE_COUNT_MISMATCH` | error | rule | DR7 | built 9.6b |
+| `SEAM_HOLES_DRIFT` | warning (above 0.5 mm) | rule | DR7 | built 9.6b |
+| `SEAM_JOINS_ITSELF` | error | rule | DR7 | built QA5 — both sides walk the same holes of one hole set, so nothing pairs; a fold sews two other stretches of it |
 | `FOLD_NOT_STRAIGHT` | error | outcome | E1 | built 4.8b — a mirror can only be folded about a straight line |
 | `ANCHOR_MISSING` | error | outcome | E4 | built 4.12a for runs; through derivations 4.4b |
 | `TEXT_GLYPH_MISSING` | warning | outcome | E2 | built 4.11a for part names; labels 4.11b |
 | `CONTOUR_SELF_INTERSECTS` | error | rule | DR3 | built 4.12a |
-| `OUTSIDE_PART` | error for stitch and hardware holes, warning for lines | rule | DR2 | built 4.3a; a hardware hole by its rim, Q33; a row's holes by theirs, 4.14 |
-| `HOLE_TOO_CLOSE_TO_EDGE` | warning (under 1.5 mm, from a stitch hole's point or a hardware or row hole's rim) | rule | DR2 | built 4.3a; the rim, Q33 |
+| `CONTOUR_HAS_NO_AREA` | error (a cut outline no wider than 1e-7 mm on average, twice its area over its length, and not crossing itself) | rule | DR3 | built QA4 — a piece scaled to nothing, or flattened onto a line |
+| `OUTSIDE_PART` | error for stitch and hardware holes, warning for lines | rule | DR2 | built 4.3a; a hardware hole by its rim, Q33; a row's holes by theirs, 4.14; a stitch hole whose iron is said by its tooth's outline, Q46 (its clearance stays from the point); `atEnds` when only an open set's end holes, Q47 |
+| `HOLE_TOO_CLOSE_TO_EDGE` | warning (under 1.5 mm, from a stitch hole's point or a hardware or row hole's rim) | rule | DR2 | built 4.3a; the rim, Q33; a stitch hole on the edge, at 0 mm, Q44; `atEnds` when only an open set's end holes, Q47 |
 | `CUT_OUT_OUTSIDE_PART` | error | rule | DR2 | built 4.3a |
 | `HOLES_OVERLAP` | warning (a row's neighbouring holes no more than a diameter apart) | rule | DR3 | built 4.14 |
 | `PART_HAS_NO_OUTER_CONTOUR` | error | rule | DR1 | built 4.3a |
 | `HOLE_SPACING_UNEVEN` | info (runs differing by above 5 % of the pitch) | rule | DR4 | built 4.12a |
 | `HOLE_SPACING_DEVIATION` | warning (above 25 % from the iron) | rule | DR4 | built 4.12a |
 | `HOLE_COUNT_TOO_LOW` | warning (under 2 in a set) | rule | DR4 | built 4.12a — counted per set, because with a hole at every corner a short run legitimately contributes one |
-| `TEXT_TOO_SMALL_TO_PRINT` | warning (under 1.5 mm) | rule | DR5 | planned: labels came in 4.11, the rule did not (Q34) |
+| `TEXT_TOO_SMALL_TO_PRINT` | warning (capital height under 1.5 mm, from the vendored font's metrics at the label's em size) | rule | DR5 | built Q34 |
 | `EMPTY_PART` | info | rule | DR6 | built 4.12a (parts are kept since 4.2b) |
+| `POCKET_TOO_NARROW` | warning (width between stitch lines under the content's width plus the ease) | rule | DR8 | built 9.14b |
+| `POCKET_TOO_SHALLOW` | warning (with *Holds it fully*: depth below the opening under the content's height; no ease, D22) | rule | DR8 | built 9.14b |
+| `POCKET_NOT_MEASURABLE` | warning (a requirement on stitching with no pocket reading, or held fully with no opening found) | rule | DR8 | built 9.14b |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2
 for a deleted source, `SOURCE_FAILED` for a failed one). `HOLES_OUTSIDE_PART` became `OUTSIDE_PART`.
+`OFFSET_UNSUPPORTED` (4.12a), raised for an offset of a curve, went in 9.19: a curve is offset
+through arcs fitted to it, and one it cannot follow — bent tighter than the inset, or met at a corner
+the inset would cut an arc against — is `OFFSET_COLLAPSED`, as any shape too small for its inset is.
 
 Since 4.3a the first two exist as **refusal** codes rather than diagnostics — `PART_ALREADY_HAS_OUTER`
 and `CONTOUR_NOT_CLOSED` — raised by the command and the loader that refuse them, never listed in the
 panel.
 
-**With seams (roadmap 9.6):** `SEAM_HOLE_COUNT_MISMATCH`. `PARTS_OVERLAP_ON_SHEET`, planned beside
-it once, is not: since 7.4a the sheet plan places every piece itself, so two cannot overlap on a
-sheet.
+`PARTS_OVERLAP_ON_SHEET`, once planned beside seams, is not a diagnostic: since 7.4a the sheet
+plan places every piece itself, so two cannot overlap on a sheet.
+
+**Not reported, and known** (the [Smart Features audit](smart-features.md) §7): two stitch holes
+whose typed teeth meet (L2) — no rule reads one tooth against its neighbour's, as `HOLES_OVERLAP`
+reads a row's holes, and no built-in iron's teeth can meet; and DR8's depth is read to the edge of
+the piece the stitching is on (L1) and past a slit (D21's limit), so a pass is an upper bound.
+Makers read both in [getting-started](getting-started.md#known-limitations).
 
 **An audit test holds the catalogue to this section** (`problems/audit.test.ts`, 4.12a). It reads
 the registry and the repository, so nothing in it depends on another test having run first:
@@ -1014,11 +1150,14 @@ the registry and the repository, so nothing in it depends on another test having
 
 ## 9. Templates
 
-**First (roadmap 9.7):** save a part to a user library, insert a library part into a project. A
-copy, with no live link to the library, stored as `.lcp`-shaped JSON in the user config directory.
-Inserting re-points the part's internal derivations to the copies, exactly as duplicating does
-(§4.7). Copy and paste (8.8b) carries a part the same way, between projects too; and a template to
-start a project from (9.18) is a whole project opened untitled, as the sample is.
+**Built (9.7, D5):** no library of its own. *Save piece as template…* saves the selected pieces as
+an ordinary template, a project tagged `piece`, lifted by copy and paste's `copyPieces`, so nothing
+in it points outside it; *Insert pieces from template…* pastes the pieces ticked from any template,
+the maker's or built in, through `pastePieces`: new ids, internal references re-pointed as
+duplicating re-points them (§4.7), seams between them kept, one undo step. A copy, with no live
+link to the template. Copy and paste (8.8b) carries pieces the same way between open projects;
+and a template to start a project from (9.18) is a whole project opened untitled, as the sample
+is. `.lcpart` stays reserved (file-format §8).
 
 **Exploring:** parameterised templates, whose named parameters (`cardWidth`, `stitchMargin`) are read
 by shapes and derivations instead of literals. A named value that several shapes read is one step
@@ -1043,30 +1182,72 @@ reuse.
 | Evaluation with memoisation and per-feature failures | Built; typed 4.12a | |
 | Layer roles and export presets | Built | |
 | Corner policies `continuous` and `hole-at-corner` | Built | Radius-aware (*Also later*) |
-| Validation, the §8.6 catalogue | Built: 4.12a–4.12 | Seam rules (9.6); text size (Q34) |
-| Templates as copies | Later: 9.7 (was 8.1) | Parameterised: *Exploring* |
-| `Seam` and assembly | Design only | 9.6 |
+| Validation, the §8.6 catalogue | Built: 4.12a–4.12; text size (Q34), seam pairing (9.6b), pocket requirements (9.14b) | |
+| Templates as copies | Built 9.7, through templates and paste | Parameterised: *Exploring* |
+| `Seam` and assembly | Model, checks, creation, editing and deletion (9.6a–b); alignment marks (9.13); fixes (9.17) | |
+| The iron's tooth, a mirrored pair | Built: 9.26, Q21 | |
 | Material thickness compensation | Fields stored | 9.1 |
 | Hardware library | `hardwareType` only | 9.3 |
+
+### Stitch dimensions (9.14a)
+
+`pocketSize` derives width between straight side stitch runs and depth from the endpoint chord
+for an open U-shaped stitch path, independent of placement and path direction. Bottom corner
+turns do not reduce the side width; rounded bottoms are supported. Ambiguous or degenerate
+shapes return no measurement. No derived reading is saved. These dimensions describe stitching,
+not the actual pocket opening or usable capacity; see the [manufacturing spec §7](superpowers/specs/2026-11-03-seams-and-manufacturing-design.md#7-pockets-that-hold-what-they-must-914).
+
+### What a pocket holds (9.14b)
+
+A `StitchLine` may carry `holds: PocketRequirement` — what the maker says its pocket is for: a
+payment card (ID-1, 85.60 × 53.98 mm, `ID1_CARD`) or a typed width and height, an `easeMm`, and
+`fully`. It is the maker's statement, stored as metadata on the stitching that makes the pocket;
+DR8 checks it on every evaluation and stores nothing it finds.
+
+- `POCKET_TOO_NARROW` when `pocketSize`'s width is under the content's width plus the ease.
+- With `fully`, `POCKET_TOO_SHALLOW` when `pocketOpening`'s depth is under the content's height. The
+  ease is not counted there (D22): it is the leather wrapping the content's faces, which costs
+  width. Without `fully`, depth is not judged (D15).
+- `POCKET_NOT_MEASURABLE` when there is a requirement and no reading to check it against: the
+  stitching has no `pocketSize`, or, held fully, no opening is found. A requirement is never
+  passed silently.
+
+**The opening** (`pocketOpening`) is read from the leather, not assumed at the stitch ends:
+from each stitch end, straight out of the pocket and square to the endpoint chord, to the part's
+outline, and the lower of the two. It gives the depth below the opening and the opening's rise
+above the stitch ends, so Properties can say what a reading measured to (Q49). The card holder's is 3 mm above its stitch ends, so 44.3487 mm
+below it; the bifold's 4 mm, so 57 mm. A thumb scoop between the sides does not lower it; one that
+reaches over a side does. Cut-outs are not read, so a pocket entered through a slit cut into the
+piece reads its depth to the outer edge and overstates it (D21's limit). A stitch end off the
+outline, or an outline that is not closed, finds none. Ease is the maker's (*Settings › My tools*, or typed), copied into each new
+requirement and 0 when none is set; leather thickness is not counted until 9.1.
 
 ## 11. Where the model is going
 
 The model's share of [product-roadmap.md](product-roadmap.md): what its next layers need, and the
 decisions still open. No schema is fixed here before its slice.
 
-- **Between pieces (9.6).** §7's `Seam` is the first relationship that is not inside a part. Open:
-  whether a seam alone keeps the format version (§7).
+- **Between pieces (9.6).** §7's `Seam` is the first relationship that is not inside a part. Format
+  12 is retained (approved D2); seams on open lines can name their endpoints (approved D17).
 - **What the maker wants (9.14).** A requirement — "this pocket holds an ID-1 card" — is the maker's
   statement, stored as metadata on what it is about and checked by a design rule on every
-  evaluation; nothing the rule computes is stored. Open: whether it attaches to the open stitch line
-  that forms the pocket or to the part, and the ease it allows, which starts not set, as the
-  leather's thickness does (U.13).
-- **Accepting a warning (9.16).** Kept in the project as a problem's code and the features it names,
-  never words (ADR 0018). It has to find its problem again after an edit, which is Q4.
+  evaluation; nothing the rule computes is stored. Built in 9.14b on the open stitch line that
+  forms the pocket, with the maker's ease, which starts not set, as the leather's thickness does
+  (U.13). A general requirements engine is not planned.
+- **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
+  problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
+  pitch and stretch, otherwise the stored sources of its subject, what that follows and the piece's
+  cut outlines — never a measured fact (invariant 4), never words (ADR 0018). Points compare up to
+  one translation, so moving a piece keeps an acceptance.
+  `diagnose` marks a warning `accepted` while both match, numbers to the storage quantum; it is
+  listed and not counted (`countBySeverity`, `badgesOf`). Only a warning: an error is never
+  accepted, whatever the file says (`domain/src/accepted.ts`).
 - **Fixes (9.17).** A fix is an ordinary command made from a diagnostic, previewed through the
   store's `preview` and `rollback`, and applied as one undo step — never without the maker.
-  Recommended: proposed in `document`, which may import the domain, so that the domain goes on
-  reporting facts (§8.6).
+  Built in `document` (`fixes.ts`), so the domain goes on reporting facts (§8.6). One is offered
+  only when it is the single plainly safe change and the evaluator shows it clears its problem and
+  adds no warning or error. A fix whose problem has gone, or whose pattern changed since it was
+  offered, is refused with `FIX_NO_LONGER_APPLIES` (X1).
 - **Thickness (9.1).** A fold stores its own today, and the maker's default is copied into each new
   fold (U.13). Compensation needs what lies inside a fold or along a seam — a stack. Open: whether
   thickness belongs to a part, a fold, or both.

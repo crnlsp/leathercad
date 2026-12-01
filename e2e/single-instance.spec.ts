@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { drawAPanel, freshStateHome, openApp } from './launchApp.js';
+import { expectPieces } from './counts.js';
+import { e2eExecutable } from './packagedApp.js';
 
 /**
  * Slice 8.11: one LeatherCAD at a time.
@@ -50,7 +52,9 @@ function launchAgain(args: readonly string[], config: string, state: string): Pr
   // Linux: a runner whose SUID helper is not set up aborts with SIGTRAP
   // before the app runs a line. A packaged app's sandbox is not this test's.
   const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
-  const second = spawn(ELECTRON, ['.', ...sandbox, ...args], {
+  // The same app as the first: the packaged one when the release checks run.
+  const packaged = e2eExecutable();
+  const second = spawn(packaged ?? ELECTRON, [...(packaged ? [] : ['.']), ...sandbox, ...args], {
     cwd: DESKTOP_DIR,
     env: { ...process.env, XDG_CONFIG_HOME: config, XDG_STATE_HOME: state },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -81,9 +85,36 @@ test('a second launch opens its project in the running window, and ends', async 
     // It ended before its log's first line: nothing of it is left behind.
     expect(existsSync(join(state, 'leathercad', 'logs', 'main.log'))).toBe(false);
 
-    await expect(window.getByTestId('part-count')).toHaveText('3');
-    await expect(window.getByTestId('file-path')).toContainText('Wallet from Files');
+    await expectPieces(window, '3');
+    await expect(window.getByTestId('project-name').locator('..')).toHaveAttribute(
+      'title',
+      /Wallet from Files/,
+    );
+    await expect(window.getByTestId('tool-select')).toHaveClass(/\bactive\b/);
     expect(app.windows()).toHaveLength(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('the same project by another path — through a linked folder — goes to its tab, never a second copy', async () => {
+  // Found by R17 on macOS, where /var links to /private/var: the app had a
+  // project by one path, Finder handed it the other, and it opened twice —
+  // two tabs to save over one file. A linked folder does the same anywhere.
+  const project = aProject();
+  const linked = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-link-')), 'Projects');
+  symlinkSync(dirname(project), linked, 'junction');
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const { app, window } = await openApp({
+    args: [join(linked, basename(project))],
+    env: { XDG_CONFIG_HOME: config },
+  });
+  try {
+    await expectPieces(window, '3');
+    expectEndedCleanly(await launchAgain([project], config, freshStateHome()));
+    // The tab is named for the project in the file, the sample's.
+    await expect(window.getByTestId('already-open')).toHaveText('Bifold wallet is open already');
+    await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
   } finally {
     await closeApp(app);
   }
@@ -97,12 +128,13 @@ test('a second launch opens beside unsaved work, in a tab of its own (8.12)', as
     expectEndedCleanly(await launchAgain([aProject()], config, freshStateHome()));
 
     // Nothing asked, nothing replaced: the drawing keeps its tab.
-    await expect(window.getByTestId('part-count')).toHaveText('3');
+    await expectPieces(window, '3');
     await expect(window.getByTestId('unsaved-dialog')).toHaveCount(0);
+    await expect(window.getByTestId('tool-select')).toHaveClass(/\bactive\b/);
     const tabs = window.getByTestId('tab-strip').getByRole('tab');
     await expect(tabs).toHaveCount(2);
     await tabs.first().click();
-    await expect(window.getByTestId('part-count')).toHaveText('1');
+    await expectPieces(window, '1');
   } finally {
     await closeApp(app);
   }
@@ -116,7 +148,7 @@ test('a second launch naming no project only ends', async () => {
     expectEndedCleanly(await launchAgain([], config, freshStateHome()));
     // Nothing was asked and nothing changed.
     await expect(window.getByTestId('unsaved-dialog')).toHaveCount(0);
-    await expect(window.getByTestId('part-count')).toHaveText('1');
+    await expectPieces(window, '1');
     expect(app.windows()).toHaveLength(1);
   } finally {
     await closeApp(app);

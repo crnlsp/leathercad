@@ -102,6 +102,17 @@ describe('reading preferences.json', () => {
     expect(validChanges({ selectionBar: 0 })).toEqual({});
   });
 
+  it('keeps smart guides on unless the maker turned them off (3.20)', () => {
+    // On a first launch, and in a file from before 3.20, which has no field.
+    expect(DEFAULT_PREFERENCES.smartGuides).toBe(true);
+    expect(parsePreferences(null).smartGuides).toBe(true);
+    expect(parsePreferences(JSON.stringify({ version: 2 })).smartGuides).toBe(true);
+    expect(parsePreferences(JSON.stringify({ smartGuides: false })).smartGuides).toBe(false);
+    expect(parsePreferences(JSON.stringify({ smartGuides: 'off' })).smartGuides).toBe(true);
+    expect(validChanges({ smartGuides: false })).toEqual({ smartGuides: false });
+    expect(validChanges({ smartGuides: 0 })).toEqual({});
+  });
+
   it('keeps no switch for checking for a new version: only the maker asks (8.9)', () => {
     expect(DEFAULT_PREFERENCES).not.toHaveProperty('updateCheck');
     expect(parsePreferences(JSON.stringify({ updateCheck: true }))).not.toHaveProperty(
@@ -237,6 +248,24 @@ describe('My tools (U.13)', () => {
     expect(parsed.defaultIronId).toBe('e');
   });
 
+  it('keeps an iron’s style, and lets a style it does not know go, so the iron reads as French (9.26)', () => {
+    const parsed = parsePreferences(
+      JSON.stringify({
+        irons: [
+          { ...iron('a', 'Japanese 3.0', 3), style: 'japanese' },
+          { ...iron('b', 'Round 4', 4), style: 'round' },
+          { ...iron('c', 'From a later version', 3.85), style: 'olive' },
+        ],
+        defaultIronId: 'a',
+      }),
+    );
+    expect(parsed.irons).toEqual([
+      { ...iron('a', 'Japanese 3.0', 3), style: 'japanese' },
+      { ...iron('b', 'Round 4', 4), style: 'round' },
+      iron('c', 'From a later version', 3.85),
+    ]);
+  });
+
   it('makes the first iron the default when the default names none of them', () => {
     const irons = [iron('a', 'Diamond 3.85', 3.85), iron('b', 'Diamond 2.7', 2.7)];
     expect(parsePreferences(JSON.stringify({ irons, defaultIronId: 'gone' })).defaultIronId).toBe(
@@ -254,12 +283,23 @@ describe('My tools (U.13)', () => {
     expect(kept.stitchMarginMm).toBe(4);
     expect(kept.leatherThicknessMm).toBe(1.2);
 
-    for (const bad of [0, -3, '4', null, Number.MAX_VALUE * 10])
+    // 1e305 and 150 m: past what a project holds, so past what a field takes (QA F2).
+    for (const bad of [0, -3, '4', null, Number.MAX_VALUE * 10, 1e305, 150_000])
       expect(parsePreferences(JSON.stringify({ stitchMarginMm: bad })).stitchMarginMm).toBe(3.5);
     for (const bad of [0, -1, 'thick'])
       expect(
         parsePreferences(JSON.stringify({ leatherThicknessMm: bad })).leatherThicknessMm,
       ).toBeNull();
+  });
+
+  it('keeps a pocket ease that is a real length, quantised, and leaves it not set otherwise (9.14b)', () => {
+    expect(parsePreferences('{}').pocketEaseMm).toBeNull();
+    expect(parsePreferences(JSON.stringify({ pocketEaseMm: 4.000_04 })).pocketEaseMm).toBe(4);
+    for (const bad of [0, -1, 'loose', null])
+      expect(parsePreferences(JSON.stringify({ pocketEaseMm: bad })).pocketEaseMm).toBeNull();
+    expect(validChanges({ pocketEaseMm: 3 })).toEqual({ pocketEaseMm: 3 });
+    expect(validChanges({ pocketEaseMm: null })).toEqual({ pocketEaseMm: null });
+    expect(validChanges({ pocketEaseMm: -2 })).toEqual({});
   });
 
   it('takes the same changes from the renderer, by the same rules', () => {
@@ -295,6 +335,13 @@ describe('the maker’s keys (U.12)', () => {
   it('has none changed in a file written before keys could be', () => {
     expect(parsePreferences(JSON.stringify({ version: 2 })).keyBindings).toEqual({});
     expect(DEFAULT_PREFERENCES.keyBindings).toEqual({});
+  });
+
+  it('preserves the maker’s F8 when 9.15 introduces problem-navigation defaults', () => {
+    expect(stored({ selectionBar: [{ code: 'F8' }] })).toEqual({
+      selectionBar: [{ code: 'F8' }],
+      nextProblem: [],
+    });
   });
 
   it('keeps a usable change, and drops an unknown command, a malformed key, Enter and a clash', () => {

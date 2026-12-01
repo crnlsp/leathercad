@@ -22,10 +22,12 @@ import type {
 import type { Iron } from '@leathercad/platform';
 import type { JSX } from 'react';
 
+import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { ReasonedButton } from '../ReasonedButton.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
+import { HelpTip } from '../Tooltip.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { HardwareHoleEditor } from './HardwareHoleEditor.js';
 import { HoleRowEditor } from './HoleRowEditor.js';
@@ -45,19 +47,22 @@ import { TextLabelEditor } from './TextLabelEditor.js';
  * relationship that produced it and no coordinates of its own.
  *
  * Keeping them separate is what lets a fold line drawn freehand still have an
- * editable direction, and a hardware hole get its centre and diameter from
- * `CircleEditor` without restating them.
+ * editable direction, and a hardware hole get its diameter from
+ * `CircleEditor` without restating it.
  */
 export function FeatureEditor({
   store,
   feature,
   holes,
+  lineIsOpen = false,
   spacingReported,
   irons,
 }: {
   store: DocumentStore;
   feature: Feature;
   holes: StitchHoles | undefined;
+  /** Whether the line a hole set follows has ends (Q47). */
+  lineIsOpen?: boolean;
   /** The maker's irons (U.13), for a hole set's Iron menu. */
   irons: readonly Iron[];
   /** How Problems rates a hole set's spacing, when it reports it at all. */
@@ -110,7 +115,18 @@ export function FeatureEditor({
 
     switch (source.op.type) {
       case 'offset':
-        return <StitchLineEditor op={source.op} onChange={change} />;
+        return (
+          <StitchLineEditor
+            key={feature.id}
+            op={source.op}
+            onChange={change}
+            canChooseRun={feature.kind === 'stitch-line'}
+            anchors={offsetRunAnchors(store.getState().document.project, feature)}
+            sides={openSides(store.getState().document.project, feature)}
+            cornersOf={source.sourceId}
+            refusal={(op) => offsetRunRefusal(store.getState().document.project, feature, op)}
+          />
+        );
       case 'stitch-holes':
         return (
           <StitchHoleSetEditor
@@ -118,6 +134,7 @@ export function FeatureEditor({
             holes={holes}
             reported={spacingReported}
             irons={irons}
+            open={lineIsOpen}
             onChange={change}
           />
         );
@@ -139,7 +156,9 @@ export function FeatureEditor({
   return (
     // Said in the maker's words, with the key the rail shows (3.9c): the
     // points are the parameters of a drawn path.
-    <p className="panel-empty">{t('editor.drawnByHand', keys)}</p>
+    <p className="panel-empty">
+      {t('editor.drawnByHandLabel')} <HelpTip text={t('editor.drawnByHand', keys)} />
+    </p>
   );
 }
 

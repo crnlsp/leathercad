@@ -1,20 +1,24 @@
-import { EPS_LENGTH, QUANTUM_MM, type Mm } from '@leathercad/core';
+import { EPS_LENGTH, QUANTUM_MM, approxGte, type Mm } from '@leathercad/core';
 import {
+  MatOps,
   PathOps,
   SegmentOps,
+  intersectPaths,
   selfIntersections,
   type Intersection,
   type Path,
   Vec2Ops,
   type Vec2,
 } from '@leathercad/geometry';
-import { missingGlyphs } from '@leathercad/typography';
+import { FONT, missingGlyphs } from '@leathercad/typography';
 
-import type { Feature, FeatureId, PartId } from './feature.js';
+import type { Feature, FeatureId, PartId, Tooth } from './feature.js';
 import type { ResolvedFeature, ResolvedProject } from './evaluate.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
-import type { StitchHoles } from './stitch.js';
+import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
+import type { StitchHole, StitchHoles } from './stitch.js';
+import { toothOutline } from './tooth.js';
 import {
   PROBLEM_CODES,
   problem,
@@ -76,6 +80,9 @@ export const MIN_HOLES_IN_A_SET = 2;
  * question (roadmap 9.23), not this one's.
  */
 export const MIN_HOLE_EDGE_CLEARANCE_MM: Mm = 1.5;
+
+/** DR5: the printed height of a capital, rather than the font's nominal em size. */
+const MIN_TEXT_CAP_HEIGHT_MM: Mm = 1.5;
 
 /**
  * How many points along a line are asked whether they are on the material.
@@ -235,7 +242,7 @@ function findingsOf(
     outer: material.outer,
     cutOuts: material.holes,
     onMaterial: material.outer === null ? [] : onMaterial(entry, partId, material),
-    ownShape: ownShape(entry, partId),
+    ownShape: [...ownShape(entry, partId), ...pocketFit(entry, partId, material.outer)],
   };
   findingsCache.set(entry.feature, found);
   return found;
@@ -261,11 +268,92 @@ function onMaterial(
   );
 }
 
+/**
+ * DR8: a pocket holds what the maker said it is for (9.14b).
+ *
+ * Asked only of stitching with a requirement. Width is always judged, against
+ * the content and the ease; depth only when the content must go in fully
+ * (D15), against the content alone (D22), and from the opening the outline
+ * makes, never from the stitch ends. A requirement the geometry gives
+ * no reading for is said to be unchecked rather than passed. Geometric only:
+ * leather thickness and the stitching's pull are the maker's ease.
+ */
+function pocketFit(
+  entry: Extract<ResolvedFeature, { ok: true }>,
+  partId: PartId,
+  outer: Path | null,
+): Diagnostic[] {
+  const { feature } = entry;
+  if (feature.kind !== 'stitch-line' || feature.holds === undefined) return [];
+  const { content, easeMm, fully } = feature.holds;
+  const about = { featureId: feature.id, featureName: feature.name };
+  const here = (p: Problem) => placed(p, partId, feature.id, { kind: 'path', path: entry.path });
+
+  const size = pocketSize(entry.path);
+  if (size === null)
+    return [here(problem('POCKET_NOT_MEASURABLE', { ...about, reading: 'width' }))];
+  const needs = contentSize(content);
+  const found: Diagnostic[] = [];
+  const neededWidthMm = needs.widthMm + easeMm;
+  if (!fitsAcross(size.widthMm, feature.holds)) {
+    found.push(
+      here(
+        problem('POCKET_TOO_NARROW', {
+          ...about,
+          content: content.kind,
+          widthMm: size.widthMm,
+          neededMm: neededWidthMm,
+          easeMm,
+        }),
+      ),
+    );
+  }
+  if (!fully) return found;
+  const depthMm = outer === null ? null : (pocketOpening(entry.path, outer)?.depthMm ?? null);
+  if (depthMm === null) {
+    found.push(here(problem('POCKET_NOT_MEASURABLE', { ...about, reading: 'opening' })));
+    return found;
+  }
+  // Depth against the content alone (D22): ease is the leather wrapping the
+  // content's faces, which costs width; the bottom of a pocket loses little.
+  if (!approxGte(depthMm, needs.heightMm, EPS_LENGTH)) {
+    found.push(
+      here(
+        problem('POCKET_TOO_SHALLOW', {
+          ...about,
+          content: content.kind,
+          depthMm,
+          neededMm: needs.heightMm,
+        }),
+      ),
+    );
+  }
+  return found;
+}
+
 /** The rules about a feature's own shape and holes, whatever leather it is on. */
 function ownShape(entry: Extract<ResolvedFeature, { ok: true }>, partId: PartId): Diagnostic[] {
   const found: Diagnostic[] = [];
   const { feature } = entry;
   const about = { featureId: feature.id, featureName: feature.name };
+
+  if (feature.kind === 'text-label') {
+    const capHeightMm = (feature.source.sizeMm * FONT.capHeight) / FONT.unitsPerEm;
+    if (!approxGte(capHeightMm, MIN_TEXT_CAP_HEIGHT_MM, EPS_LENGTH)) {
+      found.push(
+        placed(
+          problem('TEXT_TOO_SMALL_TO_PRINT', {
+            ...about,
+            capHeightMm,
+            minimumMm: MIN_TEXT_CAP_HEIGHT_MM,
+          }),
+          partId,
+          feature.id,
+          { kind: 'path', path: entry.path },
+        ),
+      );
+    }
+  }
 
   if (feature.kind === 'cut-contour') {
     const crossings = crossingsOf(entry.path);
@@ -277,6 +365,15 @@ function ownShape(entry: Extract<ResolvedFeature, { ok: true }>, partId: PartId)
           feature.id,
           { kind: 'points', points: crossings.map((crossing) => crossing.point) },
         ),
+      );
+    } else if (hasNoArea(entry.path)) {
+      // Only where it does not cross itself: a figure of eight's lobes cancel
+      // to no signed area, and it is the crossing that is wrong with it.
+      found.push(
+        placed(problem('CONTOUR_HAS_NO_AREA', about), partId, feature.id, {
+          kind: 'path',
+          path: entry.path,
+        }),
       );
     }
   }
@@ -418,47 +515,31 @@ function offMaterial(
     return found;
   }
 
-  const punched = punchesOf(entry);
-  if (punched !== null) {
-    // One pass rather than a filter, a min and a filter: whether a hole is off,
-    // the nearest clearance, and the holes that share it all come out of the
-    // same distance, which is the expensive part for three thousand holes.
-    const off: Vec2[] = [];
-    const tight: Vec2[] = [];
-    let clearanceMm = Number.POSITIVE_INFINITY;
-    for (const { centre, radiusMm } of punched) {
-      if (!isOnMaterial(material, centre)) {
-        off.push(centre);
-        continue;
-      }
-      // A circle whose centre is on the leather stays on it unless an edge
-      // passes nearer the centre than its radius — exact, not sampled. A rim
-      // within a storage quantum of an edge is on it, as for a line (Q2).
-      const rimMm = distanceToEdge(material, centre) - radiusMm;
-      if (rimMm < -QUANTUM_MM) {
-        off.push(centre);
-        continue;
-      }
-      if (rimMm >= MIN_HOLE_EDGE_CLEARANCE_MM) continue;
-      clearanceMm = Math.min(clearanceMm, Math.max(0, rimMm));
-      tight.push(centre);
-    }
-
-    if (off.length > 0) {
-      found.push({ problem: problem('OUTSIDE_PART', { ...about, what: 'holes' }), points: off });
+  const clearance = edgeClearance(entry, material);
+  if (clearance !== null) {
+    if (clearance.off.length > 0) {
+      found.push({
+        problem: problem('OUTSIDE_PART', {
+          ...about,
+          what: 'holes',
+          atEnds: onlyEndHoles(entry, clearance.off),
+        }),
+        points: clearance.off,
+      });
       // Where a hole is off the material, how near the edge it sits is not
       // the thing to say about it.
       return found;
     }
 
-    if (tight.length > 0) {
+    if (clearance.tight.length > 0) {
       found.push({
         problem: problem('HOLE_TOO_CLOSE_TO_EDGE', {
           ...about,
-          clearanceMm,
+          clearanceMm: clearance.clearanceMm,
           minimumMm: MIN_HOLE_EDGE_CLEARANCE_MM,
+          atEnds: onlyEndHoles(entry, clearance.tight),
         }),
-        points: tight,
+        points: clearance.tight,
       });
     }
     return found;
@@ -471,45 +552,177 @@ function offMaterial(
     feature.kind === 'marking-line'
   ) {
     // A line may run *to* the edge: a fold drawn right across the piece ends
-    // on the outline, and that is on the leather, not off it (Q2). "On the
-    // edge" is within one storage quantum, the grid every drawn point snaps to.
-    const off = pointsAlong(entry.path).some(
-      (point) => !isOnMaterial(material, point) && distanceToEdge(material, point) > QUANTUM_MM,
-    );
+    // on the outline, and that is on the leather, not off it (Q2) — which
+    // `isOnMaterial` answers for every rule, within one storage quantum (D29).
+    const off = pointsAlong(entry.path).some((point) => !isOnMaterial(material, point));
     if (off) found.push({ problem: problem('OUTSIDE_PART', { ...about, what: 'line' }) });
   }
 
   return found;
 }
 
-/** A hole the leather is cut by: a circle, or a point where the radius is 0. */
+/**
+ * Whether the holes at fault are only the first and last of a hole set laid
+ * along an open line: what its start and end offsets move in (Q47), so the
+ * app can name them rather than the inset, which moves every hole. A closed
+ * line has no ends, and a mirror or a row of holes has no offsets of its own.
+ * The faulty points are the holes' own `point` objects (`punchesOf`).
+ */
+function onlyEndHoles(
+  entry: Extract<ResolvedFeature, { ok: true }>,
+  atFault: readonly Vec2[],
+): boolean {
+  const { feature, holes } = entry;
+  if (
+    holes === undefined ||
+    entry.path.closed ||
+    feature.source.kind !== 'derived' ||
+    feature.source.op.type !== 'stitch-holes'
+  ) {
+    return false;
+  }
+  const first = holes.holes[0]?.point;
+  const last = holes.holes.at(-1)?.point;
+  return atFault.every((point) => point === first || point === last);
+}
+
+/** Where a feature's holes sit against the edges of its material (DR2, Q33). */
+export interface EdgeClearance {
+  /** The holes whose cut leaves the leather: `OUTSIDE_PART`. */
+  readonly off: readonly Vec2[];
+  /** The holes on the leather nearer an edge than the minimum: `HOLE_TOO_CLOSE_TO_EDGE`. */
+  readonly tight: readonly Vec2[];
+  /**
+   * The least leather left between a hole's cut and an edge, of the holes on
+   * the leather, and never below 0; infinite when none is on it.
+   */
+  readonly clearanceMm: Mm;
+}
+
+/**
+ * How near a feature's holes come to its material's edges — the outline and
+ * the cut-outs — measured from a stitch hole's point and a hardware hole's
+ * rim; a stitch hole whose tooth cuts an edge is off (Q46). Null when the
+ * feature punches nothing.
+ *
+ * The one judgement both `OUTSIDE_PART` (holes) and `HOLE_TOO_CLOSE_TO_EDGE`
+ * are made from, and what a move's live clearance reads (3.17), so the board
+ * cannot warn of something Problems will not list.
+ *
+ * One pass rather than a filter, a min and a filter: whether a hole is off,
+ * the nearest clearance, and the holes that share it all come out of the same
+ * distance, which is the expensive part for three thousand holes.
+ */
+export function edgeClearance(
+  entry: Extract<ResolvedFeature, { ok: true }>,
+  material: Material,
+): EdgeClearance | null {
+  const punched = punchesOf(entry);
+  if (punched === null) return null;
+  const off: Vec2[] = [];
+  const tight: Vec2[] = [];
+  let clearanceMm = Number.POSITIVE_INFINITY;
+  for (const { centre, radiusMm, toothed } of punched) {
+    if (!isOnMaterial(material, centre)) {
+      off.push(centre);
+      continue;
+    }
+    // A circle whose centre is on the leather stays on it unless an edge
+    // passes nearer the centre than its radius — exact, not sampled. A rim
+    // within a storage quantum of an edge is on it, as for a line (Q2). A
+    // tooth through an edge leaves the leather too (Q46).
+    const edgeMm = distanceToEdge(material, centre);
+    const rimMm = edgeMm - radiusMm;
+    if (
+      rimMm < -QUANTUM_MM ||
+      (toothed !== undefined && toothCutsAnEdge(toothed.hole, toothed.tooth, edgeMm, material))
+    ) {
+      off.push(centre);
+      continue;
+    }
+    clearanceMm = Math.min(clearanceMm, Math.max(0, rimMm));
+    // At the minimum is clear: an inset of exactly 1.5 mm measures a last
+    // bit short of it, and a maker who typed 1.5 met the rule (9.17).
+    if (!approxGte(rimMm, MIN_HOLE_EDGE_CLEARANCE_MM, EPS_LENGTH)) tight.push(centre);
+  }
+  return { off, tight, clearanceMm };
+}
+
+/**
+ * A hole the leather is cut by: a circle, or a point where the radius is 0.
+ * Its clearance is measured from the rim, or from the point.
+ */
 interface Punch {
   readonly centre: Vec2;
   readonly radiusMm: Mm;
+  /** The tooth that cuts a stitch hole whose iron is said (9.26), judged on or off (Q46). */
+  readonly toothed?: { readonly hole: StitchHole; readonly tooth: Tooth };
 }
 
 /**
  * Where this feature is punched, or null when it punches nothing.
  *
- * A hole set is its holes, each a point where the iron's tooth goes in. A
- * hardware hole is its whole circle, because a 6 mm punch centred 2 mm in from
- * the edge cuts through it (Q33), and so is each hole of a row (4.14).
+ * A hole set is its holes, each a point where the iron's tooth goes in, and
+ * where the iron is said, the tooth too: a mirror carries its source's (9.26).
+ * A hardware hole is its whole circle, because a 6 mm punch centred 2 mm in
+ * from the edge cuts through it (Q33), and so is each hole of a row (4.14).
  */
 function punchesOf(entry: Extract<ResolvedFeature, { ok: true }>): readonly Punch[] | null {
   if (entry.holes !== undefined) {
+    const { tooth } = entry.holes;
     const radiusMm = entry.holes.radiusMm ?? 0;
-    return entry.holes.holes.map((hole) => ({ centre: hole.point, radiusMm }));
+    return entry.holes.holes.map((hole) =>
+      tooth === undefined
+        ? { centre: hole.point, radiusMm }
+        : { centre: hole.point, radiusMm, toothed: { hole, tooth } },
+    );
   }
 
-  const source = entry.feature.source;
-  if (
-    entry.feature.kind === 'hardware-hole' &&
-    source.kind === 'shape' &&
-    source.shape.type === 'circle'
-  ) {
-    return [{ centre: source.shape.centre, radiusMm: source.shape.radius }];
+  // Judged by the circle it resolves to, not by its source: a mirror — across
+  // a fold, a line, or of another mirror — is a hole punched like any other
+  // (Q45). A circle resolves to one whole-turn arc, and a reflection keeps it one.
+  const [only, ...rest] = entry.path.segments;
+  if (entry.feature.kind === 'hardware-hole' && only?.kind === 'arc' && rest.length === 0) {
+    return [{ centre: only.centre, radiusMm: only.radius }];
   }
   return null;
+}
+
+/**
+ * Whether a stitch hole's tooth cuts through an edge of the material, its
+ * centre being on the leather and `edgeMm` from the nearest edge (Q46).
+ *
+ * Read from the outline SVG and DXF cut (`toothOutline`, D27), so the rule and
+ * the cut cannot disagree. Exact, not sampled, as the rim is: a tooth whose
+ * centre is further from every edge than its farthest point cannot reach one,
+ * so only a hole that near pays for more (PERF-005); a round tooth is then
+ * decided, as a rim. Within a storage quantum of an edge is on it (D29): the
+ * slit is judged shrunk about its centre by a quantum of its reach, which
+ * moves no point of it further than that, so a tip that meets an edge stays
+ * on and nothing cutting deeper is missed, however thin the blade. It cuts an
+ * edge that meets the shrunk slit, or lies wholly inside it — a cut-out
+ * smaller than the tooth.
+ */
+function toothCutsAnEdge(hole: StitchHole, tooth: Tooth, edgeMm: Mm, material: Material): boolean {
+  const reachMm =
+    tooth.kind === 'round' ? tooth.diameterMm / 2 : Math.max(tooth.lengthMm, tooth.widthMm) / 2;
+  if (edgeMm >= reachMm - QUANTUM_MM) return false;
+  if (tooth.kind === 'round') return true;
+
+  const k = 1 - QUANTUM_MM / reachMm;
+  const inside = toothOutline(hole, {
+    ...tooth,
+    lengthMm: tooth.lengthMm * k,
+    widthMm: tooth.widthMm * k,
+  });
+  const edges = material.outer === null ? material.holes : [material.outer, ...material.holes];
+  return edges.some((edge) => {
+    const first = PathOps.start(edge);
+    return (
+      intersectPaths(edge, inside).length > 0 ||
+      (first !== null && PathOps.containsPoint(inside, first))
+    );
+  });
 }
 
 /**
@@ -553,6 +766,25 @@ function crossingsOf(path: Path): readonly Intersection[] {
   const crossings = selfIntersections(path);
   crossingsCache.set(path, crossings);
   return crossings;
+}
+
+/**
+ * DR3: a cut outline that encloses nothing — a piece scaled to nothing, or
+ * flattened onto a line by a singular matrix (QA4). Judged by its mean width,
+ * twice its area over its length, so the test is in millimetres, the same at
+ * any size, and blind to the rounding a long sliver's area carries. The
+ * narrowest strip a maker can store, a quantum wide, is far wider.
+ *
+ * The area is taken with the outline moved to its own start: Green's theorem
+ * sums about the origin, and a closed path's last join, up to `EPS_POINT`
+ * open, then adds that gap times the distance out — more than a sliver's
+ * whole area, two metres away.
+ */
+function hasNoArea(path: Path): boolean {
+  const from = PathOps.start(path);
+  if (from === null) return true;
+  const here = PathOps.transform(path, MatOps.fromTranslation({ x: -from.x, y: -from.y }));
+  return 2 * PathOps.area(here) <= EPS_LENGTH * PathOps.length(path);
 }
 
 function placed(

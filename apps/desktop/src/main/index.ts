@@ -15,6 +15,7 @@ import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
 import { SOURCE_LOCALE, createI18n, resolveLocale, type I18n } from '../shared/i18n.js';
 import { IPC } from '../shared/ipc.js';
 import { APP_URL, createAppProtocolHandler } from './appProtocol.js';
+import { APP_USER_MODEL_ID } from './appUserModelId.js';
 import { startDiagnostics, stateDirectory, watchWindow } from './diagnostics.js';
 import { mayOpenExternally } from './externalLinks.js';
 import { projectPathFromArgs } from './launchFile.js';
@@ -27,7 +28,7 @@ import { Templates } from './templates.js';
 import { PreferencesStore } from './preferences.js';
 import { ProjectWatch } from './projectWatch.js';
 import { RecoveryStore } from './recovery.js';
-import { UpdateChecker } from './updates.js';
+import { UpdateChecker, managedBy } from './updates.js';
 import { xdgHome } from './xdg.js';
 
 // Electron derives userData from the npm package name, which would give
@@ -47,6 +48,11 @@ app.setPath(
     'leathercad',
   ),
 );
+// The installer's shortcuts carry this id; the windows must too (R14). The
+// Store's package has its own, which Windows gives it and its tiles (B5).
+if (process.platform === 'win32' && process.windowsStore !== true) {
+  app.setAppUserModelId(APP_USER_MODEL_ID);
+}
 
 // One LeatherCAD at a time (8.11). A second launch — a `.lcp` double-clicked
 // on Linux or Windows while the app runs, or the Start menu — hands its
@@ -147,26 +153,38 @@ app.on('will-quit', () => projectWatch.close());
  * double-clicked on Linux or Windows arrives on the command line, one opened
  * before the app was ready on macOS arrives as *open-file*. Granted — the
  * maker chose it in their file manager, which is a dialog of its own — and
- * held until the renderer asks for it.
+ * held, by its real path, until the renderer asks for it.
  */
 let launchFile: string | null = projectPathFromArgs(process.argv.slice(1), process.cwd());
-if (launchFile !== null) grants.grant(launchFile);
+if (launchFile !== null) launchFile = grants.grant(launchFile);
 
 /**
  * A project the operating system handed to the running app: granted, as the
- * launch file is. One that arrives before the window is up waits with the
- * launch file; after, it goes to the renderer, which asks about unsaved work
- * first, as for Open.
+ * launch file is, and named by its real path — so one already open, by
+ * another path, is found in its tab (R17). One that arrives before the window
+ * is up waits with the launch file; after, it goes to the renderer, which
+ * asks about unsaved work first, as for Open.
  */
 function openFromSystem(path: string): void {
-  grants.grant(path);
-  if (mainWindow === null) launchFile = path;
-  else mainWindow.webContents.send(IPC.openFile, path);
+  const granted = grants.grant(path);
+  if (granted === null) return;
+  if (mainWindow === null) launchFile = granted;
+  else mainWindow.webContents.send(IPC.openFile, granted);
 }
 
-// macOS hands a project to the running app rather than starting another.
+/** The window to the front, out of the Dock or the taskbar if it was minimised. */
+function bringForward(): void {
+  if (mainWindow === null) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
+// macOS hands a project to the running app rather than starting another, and
+// activates the app — but a minimised window stays in the Dock, the project
+// opening unseen in it (found by R17 on the macOS runner): so forward first.
 app.on('open-file', (event, path) => {
   event.preventDefault();
+  bringForward();
   openFromSystem(path);
 });
 
@@ -175,10 +193,7 @@ app.on('open-file', (event, path) => {
 // a launch from the Start menu names no project, and still means "show me
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
-  if (mainWindow !== null) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  }
+  bringForward();
   const path = projectPathFromArgs(argv, workingDirectory);
   if (path !== null) openFromSystem(path);
 });
@@ -270,14 +285,16 @@ function createWindow(): void {
 }
 
 /**
- * The third-party notices (8.6b): the file the build wrote beside the
- * renderer, for About to show in the app's own dialog (U.20) — until then a
- * bare window of its own, white and in a system face. A development build
- * serves the renderer from Vite and has none: null, and About says so.
+ * The third-party notices (8.6b), for About to show in the app's own dialog
+ * (U.20): the file the build wrote beside the renderer, which a package
+ * carries beside app.asar rather than in it (`extraResources`). Read from
+ * inside the archive, every release showed About's development words instead
+ * (R17). A development build served from Vite has none: null, and About says so.
  */
 async function readNotices(): Promise<string | null> {
+  const where = app.isPackaged ? process.resourcesPath : join(__dirname, '../renderer');
   try {
-    return await readFile(join(__dirname, '../renderer', NOTICES_FILE), 'utf8');
+    return await readFile(join(where, NOTICES_FILE), 'utf8');
   } catch {
     return null;
   }
@@ -325,10 +342,9 @@ async function takeSession(): Promise<OpenSession> {
   const handed: OpenSessionTab[] = [];
   let front: number | null = null;
   for (const [index, tab] of tabs.entries()) {
-    const path = tab.path !== null && existsSync(tab.path) ? tab.path : null;
+    const path = tab.path !== null && existsSync(tab.path) ? grants.grant(tab.path) : null;
     const data = tab.kept === null ? null : await kept.read(tab.kept);
     if (path === null && data === null) continue;
-    if (path !== null) grants.grant(path);
     if (index === active) front = handed.length;
     handed.push({ path, data, view: tab.view, camera: tab.camera });
   }
@@ -342,8 +358,8 @@ async function openRecent(path: string): Promise<RecentOutcome> {
     await preferences.forgetRecent(path);
     return 'gone';
   }
-  grants.grant(path);
-  mainWindow?.webContents.send(IPC.openFile, path);
+  const granted = grants.grant(path);
+  if (granted !== null) mainWindow?.webContents.send(IPC.openFile, granted);
   return 'opening';
 }
 
@@ -356,12 +372,12 @@ app.whenReady().then(() => {
   // The update check (8.9, ADR 0020): the app's one network request, made
   // only when the maker asks for it, through Chromium's stack so a system
   // proxy applies. The Flatpak never asks — Flathub updates it, and it has no
-  // network. The tests point it elsewhere.
+  // network — nor does the Store's package (B5). The tests point it elsewhere.
   const releasesUrl = process.env['LEATHERCAD_RELEASES_URL'];
   const updates = new UpdateChecker({
     fetch: (url, init) => net.fetch(url, init),
     running: app.getVersion(),
-    managed: process.env['FLATPAK_ID'] !== undefined,
+    managedBy: managedBy(process.env, process.windowsStore === true),
     ...(releasesUrl !== undefined && releasesUrl !== '' ? { url: releasesUrl } : {}),
   });
 

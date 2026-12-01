@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import type { Feature } from '@leathercad/domain';
+import { alignmentMarks, evaluate, type Feature } from '@leathercad/domain';
 
 import { loadProject, readManifest, saveProject } from './lcp.js';
 import {
@@ -20,6 +20,9 @@ import {
   fixtureProjectV10,
   fixtureProjectV11,
   fixtureProjectV12,
+  fixtureProjectV13,
+  fixtureProjectV14,
+  fixtureProjectV15,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -35,6 +38,9 @@ const FIXTURE_V10 = resolve(import.meta.dirname, '../../../fixtures/format/v10.l
 const FIXTURE_V9 = resolve(import.meta.dirname, '../../../fixtures/format/v9.lcp');
 const FIXTURE_V11 = resolve(import.meta.dirname, '../../../fixtures/format/v11.lcp');
 const FIXTURE_V12 = resolve(import.meta.dirname, '../../../fixtures/format/v12.lcp');
+const FIXTURE_V13 = resolve(import.meta.dirname, '../../../fixtures/format/v13.lcp');
+const FIXTURE_V14 = resolve(import.meta.dirname, '../../../fixtures/format/v14.lcp');
+const FIXTURE_V15 = resolve(import.meta.dirname, '../../../fixtures/format/v15.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -61,9 +67,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V12), { recursive: true });
-      writeFileSync(FIXTURE_V12, saveProject(fixtureProjectV12(), OPTIONS));
-      expect(existsSync(FIXTURE_V12)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V15), { recursive: true });
+      writeFileSync(FIXTURE_V15, saveProject(fixtureProjectV15(), OPTIONS));
+      expect(existsSync(FIXTURE_V15)).toBe(true);
     });
   }
 
@@ -455,8 +461,83 @@ it('stores a row of holes as its pitch and radius, never as holes (§3.3)', () =
 });
 
 it('holds a piece’s overall size in the version 12 fixture', () => {
-  expect(readManifest(readFileSync(FIXTURE_V12)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v12 stopped being current when alignment marks arrived (9.13). Never
+  // regenerated: it is the proof a file from before them still opens.
+  expect(readManifest(readFileSync(FIXTURE_V12)).formatVersion).toBe(12);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(12);
   expect(loadProject(readFileSync(FIXTURE_V12)).project).toEqual(fixtureProjectV12());
+});
+
+it('holds a seam’s alignment marks in the version 13 fixture', () => {
+  // v13 stopped being current when the iron's tooth arrived (9.26). Never
+  // regenerated: it is the proof a file from before teeth still opens.
+  expect(readManifest(readFileSync(FIXTURE_V13)).formatVersion).toBe(13);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(13);
+  const project = loadProject(readFileSync(FIXTURE_V13)).project;
+  expect(project).toEqual(fixtureProjectV13());
+  // The seam walks, and its marks fall at every fifth pair on both pieces.
+  const pairs = alignmentMarks(evaluate(project)).map((mark) => `${mark.holeSetId}:${mark.pair}`);
+  expect(pairs.length).toBeGreaterThan(0);
+  expect(new Set(pairs.map((pair) => Number(pair.split(':')[1]) % 5))).toEqual(new Set([0]));
+});
+
+it('stores which pairs are marked, never where the marks are (§3.3)', () => {
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V13)))['document.json']!);
+  const stored = (JSON.parse(raw) as { seams: unknown[] }).seams;
+
+  expect(stored).toEqual([
+    {
+      a: {
+        holeSetId: 'holes-2',
+        stretch: { fromAnchor: 'start', kind: 'between', toAnchor: 'end' },
+      },
+      b: { holeSetId: 'holes-1', stretch: { anchor: 0, kind: 'from', toward: 'next' } },
+      id: 'seam-1',
+      marks: { kind: 'every', n: 5 },
+    },
+  ]);
+});
+
+it('holds a slit and a round tooth in the version 14 fixture', () => {
+  // v14 stopped being current when a piece could be cut as a mirrored pair
+  // (Q21). Never regenerated: it is the proof a file from before pairs opens.
+  expect(readManifest(readFileSync(FIXTURE_V14)).formatVersion).toBe(14);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(14);
+  const project = loadProject(readFileSync(FIXTURE_V14)).project;
+  expect(project).toEqual(fixtureProjectV14());
+  const teeth = evaluate(project)
+    .parts.flatMap((part) => part.features)
+    .flatMap((entry) =>
+      entry.ok && entry.holes?.tooth !== undefined ? [entry.holes.tooth.kind] : [],
+    );
+  expect(teeth.sort()).toEqual(['round', 'slit']);
+});
+
+it('holds a mirrored pair in the version 15 fixture, as a flag and never its caption', () => {
+  expect(readManifest(readFileSync(FIXTURE_V15)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  expect(loadProject(readFileSync(FIXTURE_V15)).project).toEqual(fixtureProjectV15());
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V15)))['document.json']!);
+  const parts = (JSON.parse(raw) as { parts: { id: string; mirroredPair?: unknown }[] }).parts;
+  expect(parts.filter((part) => part.mirroredPair !== undefined)).toMatchObject([
+    { id: 'part-pocket', mirroredPair: true },
+  ]);
+  expect(raw).not.toMatch(/turn|template over/i);
+});
+
+it('stores a tooth as its values, never its outlines or a style (§3.3, D25)', () => {
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V14)))['document.json']!);
+  const ops = (JSON.parse(raw) as { parts: { features: { source: { op?: unknown } }[] }[] }).parts
+    .flatMap((part) => part.features)
+    .flatMap((feature) => {
+      const op = feature.source.op as { type?: string } | undefined;
+      return op?.type === 'stitch-holes' ? [op] : [];
+    });
+
+  expect(ops.map((op) => (op as { tooth?: unknown }).tooth)).toEqual([
+    { kind: 'slit', lengthMm: 2.387, slantDeg: -45, widthMm: 0.4 },
+    { diameterMm: 1.2, kind: 'round' },
+  ]);
+  expect(raw).not.toMatch(/japanese|french|style/i);
 });
 
 it('stores an overall dimension as which corners of the box, never its size (§3.3)', () => {

@@ -24,10 +24,14 @@ export {
   partSelectionOf,
   selectedFeatureIds,
   selectionOf,
+  toggledFeatureIds,
 } from './document.js';
 
-export type { StoreState } from './store.js';
+export type { HistoryEvent, StoreState } from './store.js';
 export { DocumentStore } from './store.js';
+export { addSeam, setSeam, removeSeam } from './seams.js';
+export type { Fix } from './fixes.js';
+export { fixCommand, fixRefusal, proposeFix } from './fixes.js';
 
 export {
   DEFAULT_DIMENSION_OFFSET_MM,
@@ -38,12 +42,14 @@ export {
   addMarkingLine,
   addMeasurement,
   addOverallSize,
+  addNewPiece,
   addPart,
   allowanceRefusal,
   addHoleRow,
   addStitchHoles,
   addAllowance,
   addAllowancePart,
+  freshPieceName,
   addCutOut,
   addDrawnStitchLine,
   addStitchLine,
@@ -71,6 +77,7 @@ export {
   setLabelSize,
   setLabelText,
   setMarkingPurpose,
+  setPocketRequirement,
   emptyDocument,
   flipFeatures,
   flipRefusal,
@@ -85,6 +92,7 @@ export {
   setMeasurement,
   setPartVisible,
   setPartQuantity,
+  setPartMirroredPair,
   setPageSetup,
   setProjectName,
   setDerivation,
@@ -98,8 +106,35 @@ export {
   translateFeatures,
 } from './commands.js';
 
+export type {
+  CopiedFeatures,
+  CopiedPieces,
+  CopyLoss,
+  DrawnPiece,
+  FeaturesCopy,
+  PasteIds,
+  PiecesCopy,
+} from './pieces.js';
+export {
+  copyFeatures,
+  copyPieces,
+  featureStep,
+  importPieces,
+  pasteFeatures,
+  pastePieces,
+  pieceStep,
+} from './pieces.js';
+
 export type { PathPointEdit } from './pathPoints.js';
 export { editPathPoint, pathPointRefusal, pointEditingRefusal } from './pathPoints.js';
 export { addGuide, setGuide, deleteGuide } from './guides.js';
-export { arrangeFeatures, arrangementRefusal } from './arrange.js';
+export { acceptWarning, unacceptWarning } from './accepted.js';
+export {
+  arrangeFeatures,
+  arrangementRefusal,
+  moveFeaturesBy,
+  moveRefusal,
+  placeFeatures,
+  selectionBox,
+} from './arrange.js';
 export type { ArrangeAxis, ArrangeMode, ArrangementRefusal } from './arrange.js';

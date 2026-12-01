@@ -103,7 +103,7 @@ async function openWallet({ first = false } = {}) {
     await window.getByTestId('new-template').click();
   }
   await window.getByTestId('template-builtin:bifold-wallet').dblclick();
-  await window.getByTestId('part-count').filter({ hasText: '3' }).waitFor();
+  await window.getByTestId('parts-count').filter({ hasText: '3' }).waitFor();
   if (first) await window.getByTestId('start-screen').waitFor({ state: 'detached' });
 }
 
@@ -137,12 +137,12 @@ for (let cycle = 0; cycle < cycles; cycle++) {
   await window.mouse.down();
   await window.mouse.move(box.x + 300, box.y + 260, { steps: 5 });
   await window.mouse.up();
-  await window.getByTestId('part-count').filter({ hasText: '4' }).waitFor();
+  await window.getByTestId('parts-count').filter({ hasText: '4' }).waitFor();
   await foldOpen((await pieces()).filter((id) => !wallet.includes(id)));
   result.held.push(await held());
   await window.keyboard.press('Control+w');
   await window.getByTestId('unsaved-discard').click();
-  await window.getByTestId('part-count').filter({ hasText: '3' }).waitFor();
+  await window.getByTestId('parts-count').filter({ hasText: '3' }).waitFor();
   result.kept.push(await held());
 }
 result.keptShown = await shownFolded();

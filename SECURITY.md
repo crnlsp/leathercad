@@ -32,12 +32,16 @@ of fixes — security fixes among them — when they are released. When you ask 
 asks GitHub for the latest release (`api.github.com/repos/crnlsp/leathercad/releases/latest`). The
 request carries nothing about you or your patterns, and nothing is downloaded or installed: a newer
 release is only named, with a link to its page. The Flatpak never makes it, since Flathub keeps it
-up to date. See
+up to date, and nor does the Microsoft Store's copy, which the Store updates. See
 [ADR 0020](docs/adr/0020-update-discovery.md).
 
 The things most worth reporting are:
 
 - **Opening a file.** A `.lcp` project that crashes the app, hangs it, or gets anything to run.
+  An SVG drawing imported through *Import SVG pattern…* too: one that hangs the window, gets a
+  script to run, makes the app fetch or read anything, or brings in more than its paths. The
+  boundary it crosses, step by step, is
+  [ADR 0023](docs/adr/0023-svg-parsed-by-the-platform.md#decision).
 - **The renderer boundary.** A way for the renderer to reach the operating system beyond the typed
   platform bridge. That includes reading, writing or opening a file the user didn't choose in one of
   the app's own dialogs, or getting a second window or a navigation. One exception is by design: a

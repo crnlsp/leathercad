@@ -65,7 +65,7 @@ only points here.
 | `docs/printing.md` | Export and print pipeline, accuracy budget | Any export or print work |
 | `docs/testing.md` | Layers, property catalogue, edge-case corpus | Writing tests, which is always |
 | `docs/roadmap.md` | What is planned, open findings | Starting a slice |
-| `docs/history/` | One record per release (1.0, 1.1–1.2, 1.3, 1.3.5, 1.5): every slice that shipped, and what it found | Before redoing something that was tried |
+| `docs/history/` | One record per release (1.0, 1.1–1.2, 1.3, 1.3.5, 1.5, 1.6): every slice that shipped, and what it found | Before redoing something that was tried |
 | `docs/glossary.md` | Craft vocabulary | Whenever domain naming is in question |
 | `docs/adr/NNNN-*.md` | Why a decision was made | Before revisiting a decision |
 | `docs/superpowers/specs/` | The dated design of each larger slice | Changing what a slice built |
@@ -145,7 +145,8 @@ reserved in `.dependency-cruiser.cjs` for that and not yet created.
 In `.claude/agents/`. A subagent is worth defining when a run of slices shares one long set of
 instructions that every session would otherwise have to be given again.
 
-There are none today. **An agent is deleted once its work is merged:** its briefing describes the
+There are three today, one for each plan in flight: `release-1-7`, `ci-shipping` and
+`main-screen`, each carrying one task of its plan to a pull request. **An agent is deleted once its work is merged:** its briefing describes the
 code before the work, and what the work found is in the plan's *As built* and the roadmap's record.
 The 1.5 UI refinement's agents — `ui-refinement` and the per-slice `panels-fold`, `top-bar` and
 `parts-tree` — went once 1.5 shipped; a fix to what it built starts from
@@ -158,6 +159,10 @@ edit, and a noisy one gets ignored.
 
 In `.claude/settings.json` there is one: **`PostToolUse` on `Edit`/`Write`** runs Prettier on the
 changed file if it is code or configuration. Fast, and it takes formatting out of review.
+
+The same file sets `attribution`, so Claude Code ends a commit or pull request with
+`Assisted-by: Claude Code` instead of a co-author line, and links no session
+([`CONTRIBUTING.md`](../CONTRIBUTING.md) § Commits and pull requests).
 
 **What is deliberately a lint or layering rule instead**, because rules run in CI and in the editor
 while hooks only run in Claude Code:

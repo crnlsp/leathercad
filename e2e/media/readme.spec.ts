@@ -3,10 +3,12 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { _electron as electron, expect, test, type Page } from '@playwright/test';
+import { _electron as electron, expect, test, type Locator, type Page } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { positionField } from '../launchApp.js';
 import { renameProject } from '../projectMenu.js';
+import { expectFeatures, expectPieces } from '../counts.js';
 
 /**
  * The README's pictures, taken from the real app: `pnpm docs:media`.
@@ -79,15 +81,27 @@ async function viewOf(window: Page): Promise<(xMm: number, yMm: number) => [numb
 }
 
 function field(window: Page, label: string) {
-  return window
-    .getByTestId('property-panel')
-    .locator('label', { hasText: new RegExp(`^${label}`) })
-    .locator('input');
+  return (
+    window
+      .getByTestId('property-panel')
+      .locator('label', { hasText: new RegExp(`^${label}`) })
+      // A label's own field, never a checkbox beside it: "Cut" also starts
+      // "Cut as a mirrored pair" (Q21).
+      .locator('input:not([type=checkbox])')
+  );
 }
 
 /** Types a value the way a person does, so the demo shows it being typed. */
 async function type(window: Page, label: string, value: number | string): Promise<void> {
-  const input = field(window, label);
+  await typeInto(field(window, label), value);
+}
+
+/** Where the piece goes, typed into *Arrange › Position*. */
+async function place(window: Page, name: 'Left' | 'Bottom', value: number): Promise<void> {
+  await typeInto(positionField(window, name), value);
+}
+
+async function typeInto(input: Locator, value: number | string): Promise<void> {
   await input.click();
   await input.fill('');
   await input.pressSequentially(String(value), { delay: 60 });
@@ -152,7 +166,7 @@ test('README media', async () => {
     await window.waitForLoadState('domcontentloaded');
     // The app starts on its start screen (8.12); the pictures are of a project.
     await window.getByTestId('start-new').click();
-    await expect(window.getByTestId('app-version')).not.toBeEmpty();
+    await expect(window.getByTestId('project-menu')).toBeVisible();
     await app.evaluate(({ BrowserWindow }, size) => {
       BrowserWindow.getAllWindows()[0]!.setContentSize(size.width, size.height);
     }, SIZE);
@@ -177,13 +191,19 @@ test('README media', async () => {
     await drag(window, at(0, 0), at(120, 60));
     await legend.click();
     await expect(legend).toHaveAttribute('aria-expanded', 'false');
-    await expect(window.getByTestId('part-count')).toHaveText('1');
+    await expectPieces(window, '1');
     await window.getByTestId('part-name').fill('Outer');
-    await type(window, 'X', 0);
-    await type(window, 'Y', 0);
+    await place(window, 'Left', 0);
+    await place(window, 'Bottom', 0);
     await type(window, 'Width', 200);
     await type(window, 'Height', 95);
-    for (const corner of ['↖', '↗', '↙', '↘']) await type(window, corner, 5);
+    for (const corner of [
+      'Top-left corner radius',
+      'Top-right corner radius',
+      'Bottom-left corner radius',
+      'Bottom-right corner radius',
+    ])
+      await type(window, corner, 5);
     await fit(window);
     await pause(window);
 
@@ -201,7 +221,7 @@ test('README media', async () => {
     await row(window, 'Outer', 'Outline').click();
     await useTool(window, 'line', 'fold');
     await drag(window, at(100, 8), at(100, 87));
-    await expect(window.getByTestId('feature-count')).toHaveText('4');
+    await expectFeatures(window, '4');
     await window.keyboard.press('Escape');
     await pause(window);
 
@@ -209,18 +229,24 @@ test('README media', async () => {
     await useTool(window, 'rectangle', 'outline');
     await drag(window, at(0, -40), at(80, -10));
     await window.getByTestId('part-name').fill('Lining');
-    await type(window, 'X', 2);
-    await type(window, 'Y', -110);
+    await place(window, 'Left', 2);
+    await place(window, 'Bottom', -110);
     await type(window, 'Width', 196);
     await type(window, 'Height', 91);
-    for (const corner of ['↖', '↗', '↙', '↘']) await type(window, corner, 4);
+    for (const corner of [
+      'Top-left corner radius',
+      'Top-right corner radius',
+      'Bottom-left corner radius',
+      'Bottom-right corner radius',
+    ])
+      await type(window, corner, 4);
     await fit(window);
     at = await viewOf(window);
     await row(window, 'Lining', 'Outline').click();
     await useTool(window, 'line', 'fold');
     await drag(window, at(100, -104), at(100, -25));
     await window.keyboard.press('Escape');
-    await expect(window.getByTestId('feature-count')).toHaveText('6');
+    await expectFeatures(window, '6');
     await pause(window);
 
     // ── A card pocket with a thumb scoop, stitched on three sides ───────────
@@ -248,7 +274,7 @@ test('README media', async () => {
     await window.keyboard.press('l');
     await click(0, 60);
     await click(0, 0);
-    await expect(window.getByTestId('feature-count')).toHaveText('7');
+    await expectFeatures(window, '7');
     await pause(window, 400);
 
     // Close in on the pocket, so the stitch line's points land where they are

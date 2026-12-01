@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
@@ -24,7 +24,10 @@ test('writes a start-up line to $XDG_STATE_HOME/leathercad/logs/main.log', async
 
     await expect.poll(() => existsSync(logFile)).toBe(true);
     expect(readFileSync(logFile, 'utf8')).toContain(`LeatherCAD ${version} starting`);
-    expect(crashes).toBe(join(state, 'crashes'));
+    // Where the folder really is: a packaged app off Linux names its own, which
+    // the release checks link to the test's (e2e/packagedApp.ts).
+    const real = (path: string): string => (existsSync(path) ? realpathSync.native(path) : path);
+    expect(real(crashes)).toBe(real(join(state, 'crashes')));
   } finally {
     await closeApp(app);
   }

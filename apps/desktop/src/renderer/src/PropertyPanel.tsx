@@ -1,4 +1,4 @@
-import { formatMm, formatNumber } from '@leathercad/core';
+import { formatEditable, formatMm, formatNumber } from '@leathercad/core';
 import {
   type DocumentStore,
   addHoleRow,
@@ -15,6 +15,7 @@ import {
   renameFeature,
   setSource,
   setPartName,
+  setPartMirroredPair,
   setPartQuantity,
   selectedFeatureIds,
 } from '@leathercad/document';
@@ -23,18 +24,24 @@ import type { FlipAxis, MirrorDirection } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import { PathOps } from '@leathercad/geometry';
 import { followRefusal, isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
+import { PocketReading } from './PocketReading.js';
+import { PocketRequirementEditor } from './PocketRequirementEditor.js';
+import { outlineOf } from './pocketRequirement.js';
 import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, type MakerTools } from './irons.js';
 import { allowanceCommand, derive, holesCommand, stitchLineCommand } from './nextSteps.js';
 import { NumberField } from './NumberField.js';
+import { HelpTip } from './Tooltip.js';
 import { GuidesPanel } from './GuidesPanel.js';
-import { ArrangePanel } from './ArrangePanel.js';
-import { ProblemRows } from './ProblemList.js';
-import { jobTotals, trailOf } from './propertyFacts.js';
+import { ArrangePanel, PositionFields } from './ArrangePanel.js';
+import { ProblemSection } from './ProblemSection.js';
+import { ProductionSummary } from './ProductionSummary.js';
+import { jobTotals, selectedCount, trailOf } from './propertyFacts.js';
+import { manySelectedText } from './selectionWords.js';
 import { ReasonedButton, ReasonedRow, type ReasonedButtonProps } from './ReasonedButton.js';
 import { resolvedFor } from './sheets.js';
 import { FeatureEditor } from './featureEditors/index.js';
@@ -63,7 +70,9 @@ export function PropertyPanel({
   guidesMode = false,
   sizing = null,
   toggle,
+  seamPanel,
 }: {
+  seamPanel?: ReactNode;
   store: DocumentStore;
   project: Project;
   selected: ReadonlySet<string>;
@@ -98,6 +107,7 @@ export function PropertyPanel({
       <PartProperties
         store={store}
         project={project}
+        seamPanel={seamPanel}
         part={parts[0]!}
         diagnostics={diagnostics}
         requestDeletePart={requestDeletePart}
@@ -115,17 +125,16 @@ export function PropertyPanel({
         aria-label={t('properties.title')}
       >
         <header className="panel-header">
-          <h2 className="header-name">{t('properties.title')}</h2>
+          <h2 className="header-name panel-label">{t('properties.title')}</h2>
           {toggle}
         </header>
+        {seamPanel}
         <p className="panel-empty">
           {store.getState().selection.guide !== undefined
             ? t('guides.selected')
-            : selected.size > 1
-              ? t('properties.manySelected', { count: selected.size })
-              : parts.length > 1
-                ? t('properties.manyPartsSelected', { count: parts.length })
-                : t('properties.nothingSelected', keys)}
+            : selected.size > 1 || parts.length > 1
+              ? manySelectedText(selectedCount(project, selected, selectedParts), t)
+              : t('properties.nothingSelected', keys)}
         </p>
         {(selected.size > 1 || parts.length > 1) && (
           <ArrangePanel
@@ -151,7 +160,7 @@ export function PropertyPanel({
             ).map(([name, label, value]) => (
               <div className="readout" key={name}>
                 <span>{label}</span>
-                <b data-testid={`drawing-${name}`}>{formatMm(value, 1)}</b>
+                <b data-testid={`drawing-${name}`}>{formatEditable(value, 2)} mm</b>
               </div>
             ))}
           </section>
@@ -162,7 +171,12 @@ export function PropertyPanel({
         {sizing === null &&
           selected.size === 0 &&
           parts.length === 0 &&
-          project.parts.length > 0 && <JobTotals project={project} />}
+          project.parts.length > 0 && (
+            <>
+              <JobTotals project={project} />
+              <ProductionSummary project={project} />
+            </>
+          )}
       </aside>
     );
   }
@@ -195,6 +209,7 @@ export function PropertyPanel({
         many are cut, and the chain it follows.
       */}
       <header className="panel-header" data-testid="property-header">
+        <span className="panel-label">{t('properties.title')}</span>
         <MarkOf feature={feature} />
         <h2 className="header-name">{feature.name}</h2>
         {isMirrored(feature) && (
@@ -220,6 +235,7 @@ export function PropertyPanel({
         </p>
       </header>
 
+      {seamPanel}
       <div className="panel-group">
         {/*
           A `fieldset` rather than a `disabled` on each control: every field in
@@ -238,6 +254,7 @@ export function PropertyPanel({
             store={store}
             feature={feature}
             holes={resolved?.ok === true ? resolved.holes : undefined}
+            lineIsOpen={resolved?.ok === true && !resolved.path.closed}
             spacingReported={
               problems.find((d) => d.problem.code === 'HOLE_SPACING_DEVIATION')?.severity
             }
@@ -249,14 +266,35 @@ export function PropertyPanel({
           <Measured project={project} feature={feature} resolved={resolved} />
         )}
 
-        {problems.length > 0 && (
-          <section className="panel-section" data-testid="feature-problems">
-            <div className="panel-heading">
-              {t('properties.problems', { count: problems.length })}
-            </div>
-            <ProblemRows diagnostics={problems} project={project} showWhere={false} />
-          </section>
+        {resolved?.ok === true && feature.kind === 'stitch-hole-set' && (
+          <PocketReading path={resolved.path} />
         )}
+        {resolved !== undefined && feature.kind === 'stitch-line' && (
+          // What it holds is the stitch line's, so it is said here and not on its holes;
+          // and while the line fails to build, it is still shown, to be seen and taken away (L3).
+          <PocketReading
+            path={resolved.ok ? resolved.path : null}
+            stated={feature.holds !== undefined}
+          >
+            <PocketRequirementEditor
+              store={store}
+              feature={feature}
+              piece={part.name}
+              path={resolved.ok ? resolved.path : null}
+              outline={outlineOf(resolvedFor(project).parts.find((p) => p.part.id === part.id))}
+              makerEaseMm={tools.pocketEaseMm}
+            />
+          </PocketReading>
+        )}
+
+        <ProblemSection
+          store={store}
+          diagnostics={diagnostics}
+          project={project}
+          of={(d) => d.featureId === feature.id}
+          testId="feature-problems"
+          showWhere={false}
+        />
       </div>
 
       <div className="panel-group" data-testid="property-identity">
@@ -321,6 +359,7 @@ export function PropertyPanel({
 
       <section className="panel-group arrange" data-testid="arrange">
         <div className="panel-heading">{t('properties.arrange')}</div>
+        <PositionFields store={store} project={project} ids={[feature.id]} />
         {/*
           Flipping the piece itself, about its own centre — it stays where it
           is and faces the other way, and nothing is linked afterwards. Asked
@@ -343,15 +382,13 @@ export function PropertyPanel({
         */}
         <ReasonedRow
           label={t('properties.mirrorLabel')}
+          help={t(`properties.mirrorNote.${isOutline ? 'piece' : 'counterpart'}`)}
           buttons={[
             mirrorButton(store, project, feature, 'horizontal', nextId, t),
             mirrorButton(store, project, feature, 'vertical', nextId, t),
             ...foldMirrorButton(store, project, part, feature, nextId, t),
           ]}
         />
-        <p className="panel-note">
-          {t(`properties.mirrorNote.${isOutline ? 'piece' : 'counterpart'}`)}
-        </p>
       </section>
 
       {/*
@@ -372,9 +409,9 @@ export function PropertyPanel({
 }
 
 /**
- * The job, with nothing selected (R-05, the spec's §7 question 4): the pieces
- * to cut, the holes to punch, the sheets to print — "3 · 4 to cut", "250 ·
- * 146 + 52 ×2", "2 · A4, portrait", as mockup 01 reads the sample.
+ * The job, with nothing selected (R-05, the spec's §7 question 4): its name and
+ * the sheets to print, "2 · A4, portrait". What to cut and punch is the
+ * Summary's, under it.
  */
 function JobTotals({ project }: { project: Project }) {
   const { t } = useI18n();
@@ -383,53 +420,25 @@ function JobTotals({ project }: { project: Project }) {
     paper: job.paper,
     orientation: t(`sheets.orientation.${job.orientation}`),
   };
-  const holeSets = job.holeSets.map((set) =>
-    set.cut > 1
-      ? t('properties.job.timesCut', { holes: set.holes, cut: set.cut })
-      : String(set.holes),
-  );
-  const rows = [
-    {
-      id: 'pieces',
-      label: t('properties.job.pieces'),
-      value: job.pieces,
-      detail: t('properties.job.toCut', { count: job.toCut }),
-    },
-    {
-      id: 'holes',
-      label: t('properties.job.holes'),
-      value: job.holes,
-      // Only when it adds something: one set cut once is the total again.
-      detail:
-        holeSets.length > 1 || job.holeSets.some((set) => set.cut > 1)
-          ? holeSets.join(' + ')
-          : null,
-    },
-    {
-      id: 'sheets',
-      label: t('properties.job.sheets'),
-      value: job.sheets,
-      detail: t(
-        job.scaleCheckOnly ? 'properties.job.scaleCheckOnly' : 'properties.job.paper',
-        paper,
-      ),
-    },
-  ];
 
   return (
     <section className="panel-group job" data-testid="job-totals">
       <div className="panel-heading">
         {project.name.trim() === '' ? t('app.untitled') : project.name}
       </div>
-      {rows.map((row) => (
-        <div key={row.id} className="job-row" data-testid={`job-${row.id}`}>
-          <span className="field-label">{row.label}</span>
-          <span className="job-value">
-            <b>{row.value}</b>
-            {row.detail !== null && <span className="job-detail"> · {row.detail}</span>}
+      <div className="job-row" data-testid="job-sheets">
+        <span className="field-label">{t('properties.job.sheets')}</span>
+        <span className="job-value">
+          <b>{job.sheets}</b>
+          <span className="job-detail">
+            {' · '}
+            {t(
+              job.scaleCheckOnly ? 'properties.job.scaleCheckOnly' : 'properties.job.paper',
+              paper,
+            )}
           </span>
-        </div>
-      ))}
+        </span>
+      </div>
     </section>
   );
 }
@@ -452,6 +461,7 @@ function PartFields({
   underOutline?: boolean;
 }) {
   const { t } = useI18n();
+  const pairId = useId();
   return (
     <section className="panel-section">
       {!underOutline && <div className="panel-heading">{t('properties.part')}</div>}
@@ -472,10 +482,25 @@ function PartFields({
         label={t('properties.cut')}
         value={part.quantity}
         suffix={t('properties.cutSuffix')}
+        accessibleName={t('properties.cutName')}
         min={1}
         precision={0}
         onCommit={(value) => store.dispatch(setPartQuantity(part.id, value))}
       />
+      {/* A div, not a label: the (?) inside would join the box's name. */}
+      <div className="field">
+        <span className="field-label">
+          <label htmlFor={pairId}>{t('properties.mirroredPair')}</label>
+          <HelpTip text={t('properties.mirroredPairNote')} />
+        </span>
+        <input
+          id={pairId}
+          type="checkbox"
+          data-testid="part-mirrored-pair"
+          checked={part.mirroredPair === true}
+          onChange={(event) => store.dispatch(setPartMirroredPair(part.id, event.target.checked))}
+        />
+      </div>
     </section>
   );
 }
@@ -492,7 +517,9 @@ function PartProperties({
   diagnostics,
   requestDeletePart,
   toggle,
+  seamPanel,
 }: {
+  seamPanel?: ReactNode;
   store: DocumentStore;
   project: Project;
   part: Part;
@@ -525,22 +552,23 @@ function PartProperties({
       aria-label={t('properties.title')}
     >
       <header className="panel-header" data-testid="property-header">
+        <span className="panel-label">{t('properties.title')}</span>
         <FeatureMark mark="piece" />
         <h2 className="header-name">{part.name}</h2>
         {toggle}
       </header>
 
+      {seamPanel}
       {(measured || problems.length > 0) && (
         <div className="panel-group">
           {measured && <Measured project={project} feature={outline} resolved={resolved} />}
-          {problems.length > 0 && (
-            <section className="panel-section" data-testid="part-problems">
-              <div className="panel-heading">
-                {t('properties.problems', { count: problems.length })}
-              </div>
-              <ProblemRows diagnostics={problems} project={project} />
-            </section>
-          )}
+          <ProblemSection
+            store={store}
+            diagnostics={diagnostics}
+            project={project}
+            of={(d) => d.partId === part.id}
+            testId="part-problems"
+          />
         </div>
       )}
 
@@ -551,6 +579,7 @@ function PartProperties({
       {ids.length > 0 && (
         <section className="panel-group arrange" data-testid="arrange">
           <div className="panel-heading">{t('properties.arrange')}</div>
+          <PositionFields store={store} project={project} ids={ids} />
           <ReasonedRow
             label={t('properties.flipLabel')}
             buttons={[
@@ -1033,7 +1062,10 @@ function AfterTheOutline({
   const { t } = useI18n();
   return (
     <section className="panel-group" data-testid="drawing-defaults">
-      <div className="panel-heading">{t('properties.afterOutline.title')}</div>
+      <div className="panel-heading">
+        {t('properties.afterOutline.title')}
+        <HelpTip text={t('properties.afterOutline.note', { tools: t('settings.section.tools') })} />
+      </div>
       <NumberField
         label={t('properties.afterOutline.stitchLine')}
         value={tools.stitchMarginMm}
@@ -1061,9 +1093,6 @@ function AfterTheOutline({
           </span>
         </label>
       )}
-      <p className="panel-note">
-        {t('properties.afterOutline.note', { tools: t('settings.section.tools') })}
-      </p>
     </section>
   );
 }

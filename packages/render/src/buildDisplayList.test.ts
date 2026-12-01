@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, evaluate } from '@leathercad/domain';
+import { DEFAULT_SETTINGS, evaluate, toothOfStyle } from '@leathercad/domain';
 import type {
   Diagnostic,
   Feature,
@@ -7,6 +7,7 @@ import type {
   Project,
   ResolvedPart,
   ResolvedProject,
+  Tooth,
 } from '@leathercad/domain';
 import { PathOps, SegmentOps, Shapes, uniformRadii, type Path } from '@leathercad/geometry';
 import { FONT, layoutText, placedText } from '@leathercad/typography';
@@ -185,6 +186,12 @@ describe('diagnostics on the canvas', () => {
     expect(list.items[list.items.length - 1]!.kind).toBe('marker');
   });
 
+  it('marks nothing for a warning the maker accepted (9.16)', () => {
+    const accepted = { ...crossings, severity: 'warning' as const, accepted: true as const };
+    const list = buildDisplayList(resolved([outline]), { diagnostics: [accepted] });
+    expect(markers(list.items)).toEqual([]);
+  });
+
   it('says nothing about a feature the user has hidden', () => {
     const list = buildDisplayList(resolved([{ ...outline, visible: false }]), {
       diagnostics: [crossings],
@@ -295,6 +302,85 @@ describe('selection', () => {
       list.items.some((i) => i.kind === 'path' && i.stroke.colour === CANVAS.halo.selected),
     ).toBe(false);
     expect(list.items.find((i) => i.kind === 'marker')).toMatchObject({ selected: true });
+  });
+});
+
+describe('hover, selected and locked read apart (U.22)', () => {
+  const halos = (items: readonly DisplayItem[]) =>
+    items.filter(
+      (i) =>
+        i.kind === 'path' &&
+        [CANVAS.halo.hover, CANVAS.halo.selected, CANVAS.halo.locked].includes(i.stroke.colour),
+    );
+  const lockFills = (items: readonly DisplayItem[]) =>
+    items.filter((i) => i.kind === 'fill' && i.colour === CANVAS.lock.colour);
+  /** The padlock's body: its one filled shape. */
+  const lockBody = (items: readonly DisplayItem[]) => {
+    const [fill] = lockFills(items);
+    return fill?.kind === 'fill' && fill.paths[0] !== undefined
+      ? PathOps.bbox(fill.paths[0])
+      : null;
+  };
+
+  it('halos a hovered line in a band broader than selection’s, so width tells them apart', () => {
+    const [hover] = halos(buildDisplayList(resolved([outline]), { hovered: 'cut-1' }).items);
+    const [chosen] = halos(
+      buildDisplayList(resolved([outline]), { selected: new Set(['cut-1']) }).items,
+    );
+    expect(hover).toMatchObject({ stroke: { colour: CANVAS.halo.hover } });
+    expect(chosen).toMatchObject({ stroke: { colour: CANVAS.halo.selected } });
+    if (hover?.kind !== 'path' || chosen?.kind !== 'path') throw new Error('halo missing');
+    expect(hover.stroke.widthPx).toBe(CANVAS.halo.hoverWidthPx);
+    expect(hover.stroke.widthPx).toBeGreaterThanOrEqual(chosen.stroke.widthPx * 1.5);
+  });
+
+  it('shows selection, not hover, on a line that is both', () => {
+    const list = buildDisplayList(resolved([outline]), {
+      selected: new Set(['cut-1']),
+      hovered: 'cut-1',
+    });
+    expect(halos(list.items)).toEqual([
+      expect.objectContaining({
+        stroke: expect.objectContaining({ colour: CANVAS.halo.selected }),
+      }),
+    ]);
+  });
+
+  it('halos a hovered locked line in the neutral ink, with a padlock beside it', () => {
+    const locked = { ...outline, locked: true };
+    const list = buildDisplayList(resolved([locked]), { hovered: 'cut-1', pxPerMm: 4 });
+    expect(halos(list.items)).toEqual([
+      expect.objectContaining({ stroke: expect.objectContaining({ colour: CANVAS.halo.locked }) }),
+    ]);
+    // One padlock, clear of the line's top-right corner (100, 60).
+    expect(lockFills(list.items)).toHaveLength(1);
+    const body = lockBody(list.items);
+    expect(body?.minX).toBeGreaterThan(100);
+    expect(body?.minY).toBeGreaterThan(60);
+  });
+
+  it('draws no padlock for a locked line nobody points at, or one that is selected', () => {
+    const locked = { ...outline, locked: true };
+    expect(lockFills(buildDisplayList(resolved([locked])).items)).toEqual([]);
+    expect(
+      lockFills(
+        buildDisplayList(resolved([locked]), { selected: new Set(['cut-1']), hovered: 'cut-1' })
+          .items,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps the padlock the same size on screen at any zoom', () => {
+    const locked = { ...outline, locked: true };
+    fc.assert(
+      fc.property(fc.double({ min: 0.5, max: 40, noNaN: true }), (pxPerMm) => {
+        const body = lockBody(
+          buildDisplayList(resolved([locked]), { hovered: 'cut-1', pxPerMm }).items,
+        );
+        expect((body!.maxX - body!.minX) * pxPerMm).toBeCloseTo(CANVAS.lock.widthPx, 6);
+        expect((body!.maxY - body!.minY) * pxPerMm).toBeCloseTo(CANVAS.lock.heightPx, 6);
+      }),
+    );
   });
 });
 
@@ -913,6 +999,21 @@ describe('leather-specific treatment (F.7)', () => {
     measurement: 'annotation',
   };
 
+  /** What evaluation carries on a hole set's holes: its iron's pitch and tooth (9.26). */
+  const ironOf = (feature: Feature) =>
+    feature.source.kind === 'derived' && feature.source.op.type === 'stitch-holes'
+      ? {
+          pitchMm: feature.source.op.pitchMm,
+          ...(feature.source.op.tooth === undefined ? {} : { tooth: feature.source.op.tooth }),
+        }
+      : {};
+
+  /** `holeSet`, pricked by this tooth. */
+  const toothed = (tooth: Tooth): Feature =>
+    holeSet.source.kind === 'derived' && holeSet.source.op.type === 'stitch-holes'
+      ? { ...holeSet, source: { ...holeSet.source, op: { ...holeSet.source.op, tooth } } }
+      : holeSet;
+
   /** Each feature resolved to the path given, as evaluation would hand it over. */
   function scene(entries: [Feature, Path][], name = 'Panel'): ResolvedProject {
     const features = entries.map(([feature]) => feature);
@@ -932,13 +1033,27 @@ describe('leather-specific treatment (F.7)', () => {
               ? {
                   holes: {
                     holes: [
-                      { point: at(4, 4), tangent: at(1, 0), runIndex: 0, ordinal: 0 },
-                      { point: at(7.85, 4), tangent: at(1, 0), runIndex: 0, ordinal: 1 },
-                      { point: at(96, 30), tangent: at(0, 1), runIndex: 1, ordinal: 0 },
+                      { point: at(4, 4), tangent: at(1, 0), runIndex: 0, ordinal: 0, alongMm: 0 },
+                      {
+                        point: at(7.85, 4),
+                        tangent: at(1, 0),
+                        runIndex: 0,
+                        ordinal: 1,
+                        alongMm: 3.85,
+                      },
+                      {
+                        point: at(96, 30),
+                        tangent: at(0, 1),
+                        runIndex: 1,
+                        ordinal: 0,
+                        alongMm: 118,
+                      },
                     ],
                     count: 88,
                     achievedPitchMm: 3.84,
                     runs: [],
+                    // The iron rides on the holes, as evaluation hands it over.
+                    ...ironOf(feature),
                   },
                 }
               : {}),
@@ -976,6 +1091,80 @@ describe('leather-specific treatment (F.7)', () => {
       expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(NOMINAL_IRON.toothPerPitch * 3.85, 9);
       // Detail band: as wide as the blade.
       expect(slits!.stroke.widthPx).toBeCloseTo(NOMINAL_IRON.bladeMm * 10, 9);
+    });
+
+    it('draws a Japanese tooth at its length and slant, and an inverse one leaning the other way (9.26)', () => {
+      const slitOf = (tooth: Tooth) => {
+        const list = buildDisplayList(
+          scene([
+            [drawnOutline, outlinePath],
+            [followingStitch, stitchPath],
+            [toothed(tooth), stitchPath],
+          ]),
+          { pxPerMm: 10 },
+        );
+        const [a, b] = ofKind(list.items, 'slits')[0]!.slits[0]!;
+        return { length: Math.hypot(b.x - a.x, b.y - a.y), rise: (b.y - a.y) * (b.x - a.x) };
+      };
+      const japanese = toothOfStyle('japanese', 3.85);
+      if (japanese.kind !== 'slit') throw new Error('a Japanese tooth is a slit');
+
+      expect(slitOf(japanese).length).toBeCloseTo(2.387, 9);
+      // The first hole runs along +X: `/` rises, `\\` falls.
+      expect(slitOf(japanese).rise).toBeGreaterThan(0);
+      expect(slitOf({ ...japanese, slantDeg: -45 }).rise).toBeLessThan(0);
+    });
+
+    it('draws a round tooth as a circle of its diameter at each hole, and no slits (9.26)', () => {
+      const list = buildDisplayList(
+        scene([
+          [drawnOutline, outlinePath],
+          [followingStitch, stitchPath],
+          [toothed({ kind: 'round', diameterMm: 1.2 }), stitchPath],
+        ]),
+        { pxPerMm: 10 },
+      );
+      expect(ofKind(list.items, 'slits')).toEqual([]);
+      const circles = ofKind(list.items, 'path').filter((item) => item.role === 'stitch-holes');
+      expect(circles).toHaveLength(3);
+      for (const circle of circles) {
+        const box = PathOps.bbox(circle.path)!;
+        expect(box.maxX - box.minX).toBeCloseTo(1.2, 9);
+      }
+    });
+
+    it('sizes a mirrored set’s slits from its source’s pitch, which its holes carry (9.26)', () => {
+      const mirroredSet: Feature = {
+        ...holeSet,
+        source: {
+          kind: 'derived',
+          sourceId: 'holes',
+          op: {
+            type: 'mirror',
+            axis: { kind: 'line', origin: at(0, 0), angleRad: Math.PI / 2 },
+            glideMm: 0,
+          },
+        },
+      };
+      const resolved = scene([
+        [drawnOutline, outlinePath],
+        [followingStitch, stitchPath],
+        [mirroredSet, stitchPath],
+      ]);
+      const carried: ResolvedProject = {
+        ...resolved,
+        parts: resolved.parts.map((part) => ({
+          ...part,
+          features: part.features.map((entry) =>
+            entry.ok && entry.holes !== undefined
+              ? { ...entry, holes: { ...entry.holes, pitchMm: 3.85 } }
+              : entry,
+          ),
+        })),
+      };
+      const [slits] = ofKind(buildDisplayList(carried, { pxPerMm: 10 }).items, 'slits');
+      const [a, b] = slits!.slits[0]!;
+      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(NOMINAL_IRON.toothPerPitch * 3.85, 9);
     });
   });
 
@@ -1150,5 +1339,106 @@ describe('leather-specific treatment (F.7)', () => {
         ),
       ).toEqual([]);
     });
+  });
+});
+describe('captions of stacked pieces (U17)', () => {
+  /** A piece called `name`: a `width` × `height` outline from `origin`. */
+  const piece = (
+    name: string,
+    origin: { x: number; y: number },
+    width: number,
+    height: number,
+  ): Part => ({
+    id: `part-${name}`,
+    name,
+    quantity: 1,
+    features: [
+      {
+        ...outline,
+        id: `cut-${name}`,
+        source: { kind: 'path', path: Shapes.rect(origin, width, height) },
+      },
+    ],
+  });
+  const project = (parts: Part[]): ResolvedProject =>
+    evaluate({ id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts });
+  const named = (part: ResolvedPart): Caption => ({
+    name: part.part.name,
+    detail: `${part.part.name} holes`,
+  });
+  /** Each caption's reach, bottom to top, in mm: its line boxes, 3.5 px under a baseline and 12.5 px over it. */
+  const captionSpans = (list: { readonly items: readonly DisplayItem[] }, zoom: number) => {
+    const spans = new Map<string, { bottom: number; top: number }>();
+    for (const text of texts(list)) {
+      const name = text.text.replace(/ holes$/, '');
+      const bottom = text.at.y - 3.5 / zoom;
+      const top = text.at.y + 12.5 / zoom;
+      const known = spans.get(name);
+      spans.set(name, {
+        bottom: Math.min(bottom, known?.bottom ?? bottom),
+        top: Math.max(top, known?.top ?? top),
+      });
+    }
+    return [...spans.values()];
+  };
+
+  it('writes a pocket’s caption above its back panel’s, not over the panel', () => {
+    const zoom = 4;
+    const list = buildDisplayList(
+      project([piece('Back', { x: 0, y: 0 }, 100, 60), piece('Pocket', { x: 0, y: 0 }, 100, 40)]),
+      { caption: named, pxPerMm: zoom },
+    );
+    const [back, , pocket] = texts(list);
+    expect(back!.text).toBe('Back');
+    expect(pocket!.text).toBe('Pocket');
+    // The panel's caption sits where it always did, above its top at y = 60;
+    // the pocket's two lines and a 4 px gap above that.
+    expect((back!.at.y - 60) * zoom).toBeCloseTo(23.5, 9);
+    expect((pocket!.at.y - back!.at.y) * zoom).toBeCloseTo(36, 9);
+  });
+
+  it('keeps every caption of pieces laid on one another apart, and above them all, at any zoom', () => {
+    const arbPocket = fc.record({
+      x: fc.double({ min: 0, max: 99, noNaN: true }),
+      y: fc.double({ min: 0, max: 59, noNaN: true }),
+      width: fc.double({ min: 1, max: 80, noNaN: true }),
+      height: fc.double({ min: 1, max: 80, noNaN: true }),
+    });
+    fc.assert(
+      fc.property(
+        fc.array(arbPocket, { minLength: 1, maxLength: 5 }),
+        fc.double({ min: 1.6, max: 60, noNaN: true }),
+        (pockets, zoom) => {
+          const parts = [
+            piece('Back', { x: 0, y: 0 }, 100, 60),
+            ...pockets.map((at, index) =>
+              piece(`Pocket ${String(index)}`, at, at.width, at.height),
+            ),
+          ];
+          const highest = Math.max(60, ...pockets.map((at) => at.y + at.height));
+          const spans = captionSpans(
+            buildDisplayList(project(parts), { caption: named, pxPerMm: zoom }),
+            zoom,
+          ).sort((a, b) => a.bottom - b.bottom);
+          expect(spans).toHaveLength(parts.length);
+          expect(spans[0]!.bottom).toBeGreaterThan(highest);
+          for (let index = 1; index < spans.length; index++) {
+            expect(spans[index]!.bottom).toBeGreaterThan(spans[index - 1]!.top);
+          }
+        },
+      ),
+    );
+  });
+
+  it('leaves the captions of pieces lying apart where they were, above each piece', () => {
+    const zoom = 4;
+    const [left, , right] = texts(
+      buildDisplayList(
+        project([piece('Left', { x: 0, y: 0 }, 40, 60), piece('Right', { x: 50, y: 0 }, 40, 30)]),
+        { caption: named, pxPerMm: zoom },
+      ),
+    );
+    expect((left!.at.y - 60) * zoom).toBeCloseTo(23.5, 9);
+    expect((right!.at.y - 30) * zoom).toBeCloseTo(23.5, 9);
   });
 });

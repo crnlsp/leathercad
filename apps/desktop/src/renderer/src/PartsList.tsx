@@ -5,9 +5,18 @@ import {
   setFeatureVisible,
   setPartName,
   setPartVisible,
+  toggledFeatureIds,
   type DocumentStore,
 } from '@leathercad/document';
-import type { Badge, Badges, Feature, Part, PartId, Project } from '@leathercad/domain';
+import {
+  turnedOver,
+  type Badge,
+  type Badges,
+  type Feature,
+  type Part,
+  type PartId,
+  type Project,
+} from '@leathercad/domain';
 
 import {
   useEffect,
@@ -26,11 +35,14 @@ import type { PartPrintStatus } from '@leathercad/export';
 import { intoMenu } from './fieldMenu.js';
 import type { RightClicked } from './contextMenu.js';
 import { CountBadge } from './CountBadge.js';
+import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { IS_MAC, useKeysInSentences } from './keyCaps.js';
-import { keysOf, matches, type CommandId } from './keymap.js';
+import { addsToSelection, keysOf, matches, type CommandId } from './keymap.js';
 import { MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
+import { ToolIcon } from './icons/ToolIcon.js';
+import type { PointerValue } from './pointerValue.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
 import { MenuButton } from './Menu.js';
 import { PieceThumbnail, pieceName, pressOf } from './PanelFold.js';
@@ -79,6 +91,8 @@ export function PartsList({
   folds,
   selected,
   selectedParts,
+  hoveredRow,
+  editing = null,
   badges,
   printStatus,
   onRemovePart,
@@ -98,6 +112,13 @@ export function PartsList({
   printStatus: ReadonlyMap<string, PartPrintStatus>;
   selected: ReadonlySet<string>;
   selectedParts: ReadonlySet<string>;
+  /**
+   * The row of what a click on the board would take, highlighted as if pointed at here (U.22).
+   * A pointer value, not a prop that renders the tree on every change (PERF-007).
+   */
+  hoveredRow?: PointerValue<string | null>;
+  /** The feature whose points Edit points is changing, marked on its row (U.22). */
+  editing?: string | null;
   /**
    * Problem counts, rolled up from the one diagnostic list. Passed in rather
    * than computed here so the panel and this tree cannot disagree (X7).
@@ -146,6 +167,25 @@ export function PartsList({
       ?.querySelector('[role="treeitem"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest' });
   }, [selection]);
+  // The board's hover marks its row straight on the DOM, outside React: it
+  // changes as the pointer crosses the board, and rendering the tree for it
+  // is what PERF-007 keeps a pointer move from doing (U.22).
+  useEffect(() => {
+    if (hoveredRow === undefined) return;
+    const mark = (): void => {
+      const root = tree.current;
+      if (root === null) return;
+      for (const row of root.querySelectorAll('[data-board-hover]')) {
+        row.removeAttribute('data-board-hover');
+      }
+      const key = hoveredRow.get();
+      if (key !== null) {
+        root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.setAttribute('data-board-hover', '');
+      }
+    };
+    mark();
+    return hoveredRow.subscribe(mark);
+  }, [hoveredRow]);
 
   const rows = treeRows(project.parts, closed);
   // A rename lasts as long as its row: one that goes — undone away from the
@@ -162,7 +202,7 @@ export function PartsList({
         data-testid="parts-list"
         aria-label={t('parts.title')}
       >
-        <PartsTitle toggle={toggle} count={null} />
+        <PartsTitle toggle={toggle} count={0} />
         <p className="panel-empty">{t('parts.empty', keys)}</p>
       </aside>
     );
@@ -191,6 +231,19 @@ export function PartsList({
   const selectRow = (row: TreeRow): void => {
     if (row.kind === 'part') store.selectParts([row.id]);
     else store.select([row.id]);
+  };
+  /** As on the board: alone a click picks the row; with Shift or the command key it toggles. */
+  const clickRow = (row: TreeRow, event: MouseEvent): void => {
+    if (!addsToSelection(event, IS_MAC)) {
+      selectRow(row);
+      return;
+    }
+    const state = store.getState();
+    const own =
+      row.kind === 'part'
+        ? (project.parts.find((part) => part.id === row.id)?.features.map((f) => f.id) ?? [])
+        : [row.id];
+    store.select(toggledFeatureIds(state.document.project, state.selection, own));
   };
 
   const focusRow = (key: string): void => {
@@ -291,6 +344,7 @@ export function PartsList({
       <div
         ref={tree}
         role="tree"
+        aria-multiselectable="true"
         className="parts-tree"
         aria-label={t('parts.title')}
         onKeyDown={onKeyDown}
@@ -329,7 +383,7 @@ export function PartsList({
                 )}
                 renaming={renaming === heading.key}
                 onRename={(name, how) => finishRename(heading, name, how)}
-                onSelect={() => selectRow(heading)}
+                onSelect={(event) => clickRow(heading, event)}
                 onFold={() => setOpen(part.id, heading.expanded === false)}
                 onRemovePart={onRemovePart}
                 onDuplicatePart={onDuplicatePart}
@@ -348,6 +402,7 @@ export function PartsList({
                     feature={feature}
                     holes={count}
                     isSelected={selected.has(feature.id)}
+                    isEditing={editing === feature.id}
                     problems={problems}
                     treeProps={rowProps(
                       row,
@@ -355,7 +410,7 @@ export function PartsList({
                     )}
                     renaming={renaming === row.key}
                     onRename={(name, how) => finishRename(row, name, how)}
-                    onSelect={() => selectRow(row)}
+                    onSelect={(event) => clickRow(row, event)}
                     onContextMenu={onContextMenu}
                   />
                 );
@@ -369,16 +424,14 @@ export function PartsList({
 }
 
 /** "Parts", how many pieces, and the panel's fold at the row's end. */
-function PartsTitle({ toggle, count }: { toggle: ReactNode; count: number | null }) {
+function PartsTitle({ toggle, count }: { toggle: ReactNode; count: number }) {
   const { t } = useI18n();
   return (
     <header className="panel-title">
       <h2>{t('parts.title')}</h2>
-      {count !== null && (
-        <span className="panel-count" data-testid="parts-count">
-          {t('parts.count', { count })}
-        </span>
-      )}
+      <span className="panel-count" data-testid="parts-count">
+        {t('parts.count', { count })}
+      </span>
       {toggle}
     </header>
   );
@@ -441,7 +494,7 @@ function PieceRow({
   treeProps: TreeItem;
   renaming: boolean;
   onRename: (name: string | null, how: 'keyboard' | 'blur') => void;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent) => void;
   onFold: () => void;
   onRemovePart: (partId: string) => void;
   onDuplicatePart: (partId: string) => void;
@@ -489,8 +542,16 @@ function PieceRow({
         ) : (
           // The name and its ×N give way together, the ×N after the name's last word.
           <span className="part-title">
-            <span className="part-label">{part.name}</span>
-            {part.quantity > 1 && <span className="badge">×{part.quantity}</span>}
+            <span className="part-label" title={part.name}>
+              {part.name}
+            </span>
+            {/*
+              A space before a pair's words, so the row's text reads as its
+              name does, "Pocket 1 + 1 mirrored", not "Pocket1"; "×2" needs
+              none, the sign parts the words, and its rows stay as they were.
+            */}
+            {part.mirroredPair === true && ' '}
+            {part.quantity > 1 && <span className="badge">{cutBadge(part, t)}</span>}
           </span>
         )}
         {/*
@@ -611,6 +672,7 @@ function FeatureRow({
   feature,
   holes,
   isSelected,
+  isEditing,
   problems,
   treeProps,
   renaming,
@@ -622,17 +684,20 @@ function FeatureRow({
   feature: Feature;
   holes: number | null;
   isSelected: boolean;
+  isEditing: boolean;
   problems: Badge | null;
   treeProps: TreeItem;
   renaming: boolean;
   onRename: (name: string | null, how: 'keyboard' | 'blur') => void;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent) => void;
   onContextMenu: OpenMenu;
 }) {
   const { t, locale } = useI18n();
+  const editingWords = t('parts.isEditing', { tool: t('tools.points.name') });
   const description = useDescription([
     feature.visible ? null : t('parts.isHidden'),
     feature.locked ? t('parts.isLocked') : null,
+    isEditing ? editingWords : null,
   ]);
 
   return (
@@ -658,7 +723,9 @@ function FeatureRow({
         {renaming ? (
           <RowName name={feature.name} onDone={onRename} />
         ) : (
-          <span className="feature-name">{feature.name}</span>
+          <span className="feature-name" title={feature.name}>
+            {feature.name}
+          </span>
         )}{' '}
         <CountBadge badge={problems} />{' '}
         {holes !== null && (
@@ -689,6 +756,14 @@ function FeatureRow({
               onToggle={() => store.dispatch(setFeatureVisible([feature.id], !feature.visible))}
             />
           </span>
+          {isEditing && (
+            // Its points have handles on the board: the same tool's icon here.
+            <Tooltip text={editingWords}>
+              <span className="row-mark" data-testid={`editing-mark-${feature.id}`}>
+                <ToolIcon toolId="points" size={14} />
+              </span>
+            </Tooltip>
+          )}
           {isMirroredFeature(feature) && (
             // A counterpart already nests under its original here, but the
             // nesting alone reads the same as a stitch line's. This says which
@@ -821,7 +896,8 @@ function isMirroredFeature(feature: Feature): boolean {
 }
 
 /**
- * A small on/off control that says what pressing it would do. Out of the Tab
+ * A small on/off control that says what pressing it would do. Its name changes
+ * with its state and it has no `aria-pressed`: both flipping read as the reverse (U8). Out of the Tab
  * order — the row is the tree's one stop, and Space and the right-click menu
  * do what these do from the keyboard. Pressed by the pointer, it lets go of
  * focus (U.4).
@@ -856,7 +932,6 @@ function IconToggle({
           .filter((name) => name !== '')
           .join(' ')}
         data-testid={testId}
-        aria-pressed={on}
         aria-label={label}
         tabIndex={-1}
         onClick={(event) => {
@@ -869,4 +944,12 @@ function IconToggle({
       </button>
     </Tooltip>
   );
+}
+
+/** A piece's count beside its name: ×2, or 1 + 1 mirrored for a pair (Q21). */
+function cutBadge(part: Part, t: Translate): string {
+  const turned = turnedOver(part);
+  return turned > 0
+    ? t('parts.mirroredPair', { drawn: part.quantity - turned, turned })
+    : `×${String(part.quantity)}`;
 }

@@ -6,7 +6,7 @@ import {
   selectedFeatureIds,
   type DocumentStore,
 } from '@leathercad/document';
-import { evaluate, sameProblem, type Problem } from '@leathercad/domain';
+import { evaluate, sameProblem, type Seam, type Problem } from '@leathercad/domain';
 import { layoutSheets, pieceAt, sheetsLayers, tapeJoins } from '@leathercad/export';
 import { RectOps, type Rect, type Vec2 } from '@leathercad/geometry';
 import { FONT_FAMILY } from '@leathercad/typography';
@@ -26,11 +26,12 @@ import {
   createSelectTool,
   createGuideTool,
   createTextTool,
-  hitTest,
+  pickAt,
   type DrawMode,
   type EditPointsOptions,
   type HardwareOptions,
   type MakerDefaults,
+  type MoveReadout,
   type PointerInput,
   type SizeDraft,
   type Viewport,
@@ -43,6 +44,8 @@ import {
   SHEET,
   clearCanvas,
   renderDisplayList,
+  cornerNumbers,
+  seamOverlay,
   renderGrid,
   guideDisplayList,
   renderRulers,
@@ -55,18 +58,30 @@ import { flushSync } from 'react-dom';
 import { selectedParts } from './sheetContents.js';
 import { useI18n } from './i18n.js';
 import { describeProblem } from './problemText.js';
+import { announceMove, clearanceWords, deltaWords, gapWords } from './moveWords.js';
 import type { RightClicked } from './contextMenu.js';
 import { designContent } from './designContent.js';
 import { CanvasFrames } from './canvasFrames.js';
 import { observePixelRatio, pixelRatio, resizeBackingStore } from './canvasDensity.js';
 import { sheetPlanFor, sheetsPagesFor } from './sheets.js';
+import { featureKey, partKey } from './partsTree.js';
 import { IS_MAC } from './keyCaps.js';
-import { commandFor, keyForTools, keysOf, matches, meaningsForTools, typesSize } from './keymap.js';
+import {
+  commandFor,
+  keyForTools,
+  keysOf,
+  matches,
+  meaningsForTools,
+  meaningsOnBoard,
+  typesSize,
+} from './keymap.js';
 import { isTyping, pressesControl } from './shortcuts.js';
 import { ValueChips, type DrawnChips, type ValueChipsHandle } from './ValueChips.js';
 import { SelectionBar, type SelectionBarHandle } from './SelectionBar.js';
 import type { MakerTools } from './irons.js';
+import { cornerFocus } from './cornerFocus.js';
 import { PointerValue, usePointerValue } from './pointerValue.js';
+import { guideFromRuler, guideLandsOnBoard } from './rulerDrag.js';
 
 /**
  * The canvas's viewport, as much of it as anything outside may touch.
@@ -182,20 +197,29 @@ export interface CanvasStatus {
 export function CanvasHost({
   store,
   view,
+  seam = null,
+  onEditSeam,
   hoveredPart = null,
   onHoverPart,
+  hoverRow,
   toolId,
   onToolChange,
   drawAs,
   makerDefaults,
+  smartGuides,
   hardware,
   pointOptions = DEFAULT_EDIT_POINTS,
   requestDelete,
   requestDeletePart,
   onContextMenu,
+  onBoardContextMenu,
+  onCopyPieces,
+  onPastePieces,
+  onDuplicatePiece,
   nextId,
   onStatus,
   cursor,
+  move,
   panelOver = null,
   selectionBar = null,
   cameras,
@@ -203,24 +227,44 @@ export function CanvasHost({
   children,
 }: {
   store: DocumentStore;
+  seam?: Seam | null;
+  onEditSeam?: (seam: Seam) => void;
   view: CanvasView;
   /** A part hovered in Parts, haloed on its sheets (7.4d). */
   hoveredPart?: string | null;
   /** The part under the pointer on the Sheets view, for Parts to highlight. */
   onHoverPart?: (partId: string | null) => void;
+  /**
+   * The Parts row of what a click on the board would take — or of what a lock
+   * keeps it from taking — for Parts to highlight (U.22).
+   */
+  hoverRow?: PointerValue<string | null>;
   toolId: string;
   onToolChange: (id: string) => void;
   drawAs: DrawMode;
   /** The maker's margin and leather (U.13): what *Stitch + allowance* and a new fold take. */
   makerDefaults: MakerDefaults;
+  /** Settings › General › Smart guides (3.20): whether a move aligns as well as snaps. */
+  smartGuides: boolean;
   hardware: HardwareOptions;
   /** The corner radius Edit Points rounds to (3.9d). */
   pointOptions?: EditPointsOptions;
   requestDelete: (ids: readonly string[]) => void;
   /** The Delete key on a part picked by its heading (Q29). */
   requestDeletePart: (partId: string) => void;
-  /** A right-click on a feature (8.8): the app selects it, unless it already is, and opens the menu. */
-  onContextMenu?: (clicked: RightClicked, at: { x: number; y: number }) => void;
+  /**
+   * A right-click on a feature (8.8): the app selects it, unless it already
+   * is, and opens the menu. `boardAt` is the point clicked, in mm: where a
+   * paste from that menu lands (8.8b).
+   */
+  onContextMenu?: (clicked: RightClicked, at: { x: number; y: number }, boardAt?: Vec2) => void;
+  /** A right-click on empty board, at a point in mm: where *Paste* would put the pieces (8.8b). */
+  onBoardContextMenu?: (at: { x: number; y: number }, boardAt: Vec2) => void;
+  /** The board's Copy key (8.8b): the pieces the selection is in. */
+  onCopyPieces?: () => void;
+  /** The board's Paste key (8.8b), at the point under the pointer, or null off the board. */
+  onPastePieces?: (at: Vec2 | null) => void;
+  onDuplicatePiece?: () => void;
   nextId: () => string;
   onStatus?: (status: CanvasStatus) => void;
   /**
@@ -230,6 +274,12 @@ export function CanvasHost({
    * the Sheets view.
    */
   cursor: PointerValue<Vec2 | null>;
+  /**
+   * The move under way and how near the edges it is (3.17), for the chip
+   * beside the pointer and the status bar: set each frame a move draws, kept
+   * out of the status for the cursor's reason (PERF-007). Null between moves.
+   */
+  move: PointerValue<MoveReadout | null>;
   /** A panel open over the board (U.5), by its class: the value chips keep clear of it. */
   panelOver?: string | null;
   /**
@@ -316,6 +366,50 @@ export function CanvasHost({
    * measuring the old canvas (Q3).
    */
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const seamLocale = i18n.locale;
+  const seamRef = useRef(seam);
+  const seamOverlayRef = useRef<ReturnType<typeof seamOverlay>>({ items: [] });
+  useEffect(() => {
+    seamRef.current = seam;
+    const number = new Intl.NumberFormat(seamLocale);
+    let previousProject: ReturnType<DocumentStore['getState']>['document']['project'] | null = null;
+    const update = () => {
+      const project = store.getState().document.project;
+      if (project === previousProject) return;
+      previousProject = project;
+      const current = seamRef.current;
+      seamOverlayRef.current =
+        current === null
+          ? { items: [] }
+          : seamOverlay(project, current, (value) => number.format(value));
+      invalidate();
+    };
+    update();
+    return store.subscribe(update);
+  }, [store, seam, seamLocale, invalidate]);
+  /** The corners a focused corner field names, numbered on the board (Q48). */
+  const cornerNumbersRef = useRef<ReturnType<typeof cornerNumbers>>({ items: [] });
+  useEffect(() => {
+    const number = new Intl.NumberFormat(seamLocale);
+    const update = () => {
+      const id = cornerFocus.get();
+      cornerNumbersRef.current =
+        id === null
+          ? { items: [] }
+          : cornerNumbers(store.getState().document.project, id, (value) => number.format(value));
+      invalidate();
+    };
+    update();
+    const leave = cornerFocus.subscribe(update);
+    // Only while a field has focus does a change to the drawing move them.
+    const follow = store.subscribe(() => {
+      if (cornerFocus.get() !== null) update();
+    });
+    return () => {
+      leave();
+      follow();
+    };
+  }, [store, seamLocale, invalidate]);
   const hoveredPartPropRef = useRef<string | null>(hoveredPart);
   const onHoverPartRef = useRef(onHoverPart);
   useEffect(() => {
@@ -350,6 +444,7 @@ export function CanvasHost({
       cancel: () => {
         managerRef.current?.key({
           key: 'Escape',
+          code: 'Escape',
           means: new Set(),
           shiftKey: false,
           ctrlKey: false,
@@ -410,14 +505,33 @@ export function CanvasHost({
     return () => observer.disconnect();
   }, [view, invalidate]);
 
+  /**
+   * Frames a box on the Design board, clear of the legend in its corner
+   * (X32): a fit that slid the drawing under the key would hide what it keys.
+   */
+  const frameOnBoard = useCallback((bounds: Rect) => {
+    const viewport = viewportRef.current;
+    const canvas = canvasRef.current;
+    const legend = containerRef.current?.querySelector('.canvas-legend') ?? null;
+    let clearOf: { widthPx: number; heightPx: number } | undefined;
+    if (canvas !== null && legend !== null) {
+      const board = canvas.getBoundingClientRect();
+      const held = legend.getBoundingClientRect();
+      clearOf = {
+        widthPx: (held.right - board.left) * viewport.dpr,
+        heightPx: (board.bottom - held.top) * viewport.dpr,
+      };
+    }
+    viewport.fitTo(bounds, FIT_PADDING_PX * viewport.dpr, clearOf);
+  }, []);
+
   const fitDrawing = useCallback(() => {
-    viewportRef.current.fitTo(
+    frameOnBoard(
       drawnBounds(evaluate(store.getState().document.project)) ??
         RectOps.fromCorners({ x: 0, y: 0 }, { x: 120, y: 90 }),
-      FIT_PADDING_PX * viewportRef.current.dpr,
     );
     invalidate();
-  }, [store, invalidate]);
+  }, [store, invalidate, frameOnBoard]);
 
   const handleDoubleClick = useCallback(() => {
     if (viewRef.current === 'sheets') {
@@ -445,7 +559,7 @@ export function CanvasHost({
       frame(bounds) {
         // The same padding the double-click fit uses, so being taken to a
         // problem looks like being taken to a part.
-        viewportRef.current.fitTo(bounds, FIT_PADDING_PX * viewportRef.current.dpr);
+        frameOnBoard(bounds);
         invalidate();
       },
       step(direction) {
@@ -462,7 +576,7 @@ export function CanvasHost({
         if (viewRef.current === 'sheets') return;
         const box = selectionBounds();
         if (box === null) return;
-        viewportRef.current.fitTo(box, FIT_PADDING_PX * viewportRef.current.dpr);
+        frameOnBoard(box);
         invalidate();
       },
       selectionPoint() {
@@ -490,7 +604,7 @@ export function CanvasHost({
         return barRef.current?.toggleFocus() ?? false;
       },
     }),
-    [camera, handleDoubleClick, fitDrawing, invalidate, selectionBounds],
+    [camera, handleDoubleClick, fitDrawing, frameOnBoard, invalidate, selectionBounds],
   );
 
   // Settings the tools read at the moment they act. Refs rather than props
@@ -500,6 +614,10 @@ export function CanvasHost({
   drawAsRef.current = drawAs;
   const makerDefaultsRef = useRef(makerDefaults);
   makerDefaultsRef.current = makerDefaults;
+  const smartGuidesRef = useRef(smartGuides);
+  smartGuidesRef.current = smartGuides;
+  const tRef = useRef(t);
+  tRef.current = t;
   const hardwareRef = useRef(hardware);
   hardwareRef.current = hardware;
   const pointOptionsRef = useRef(pointOptions);
@@ -508,8 +626,18 @@ export function CanvasHost({
   requestDeleteRef.current = requestDelete;
   const requestDeletePartRef = useRef(requestDeletePart);
   requestDeletePartRef.current = requestDeletePart;
+  const onToolChangeRef = useRef(onToolChange);
+  onToolChangeRef.current = onToolChange;
   const onContextMenuRef = useRef(onContextMenu);
   onContextMenuRef.current = onContextMenu;
+  const onBoardContextMenuRef = useRef(onBoardContextMenu);
+  onBoardContextMenuRef.current = onBoardContextMenu;
+  const onCopyPiecesRef = useRef(onCopyPieces);
+  onCopyPiecesRef.current = onCopyPieces;
+  const onPastePiecesRef = useRef(onPastePieces);
+  onPastePiecesRef.current = onPastePieces;
+  const onDuplicatePieceRef = useRef(onDuplicatePiece);
+  onDuplicatePieceRef.current = onDuplicatePiece;
 
   const tools = useMemo(
     () => [
@@ -532,6 +660,8 @@ export function CanvasHost({
     [nextId],
   );
 
+  /** What the live region last said of a move kept (3.17), and how many have been. */
+  const [announced] = useState(() => new PointerValue<Announcement | null>(null));
   const managerRef = useRef<ToolManager | null>(null);
   if (managerRef.current === null) {
     managerRef.current = new ToolManager(
@@ -542,6 +672,15 @@ export function CanvasHost({
         invalidate,
         drawAs: () => drawAsRef.current,
         makerDefaults: () => makerDefaultsRef.current,
+        smartGuides: () => smartGuidesRef.current,
+        alignmentWords: (label) =>
+          tRef.current(label === 'centre' ? 'alignment.centre' : 'alignment.extentCentre'),
+        distanceWords: gapWords,
+        moved: (readout) =>
+          announced.set({
+            words: announceMove(readout, i18nRef.current),
+            count: (announced.get()?.count ?? 0) + 1,
+          }),
         requestDelete: (ids) => requestDeleteRef.current(ids),
         requestDeletePart: (partId) => requestDeletePartRef.current(partId),
       },
@@ -686,18 +825,21 @@ export function CanvasHost({
     // the sheet plan the PDF writes, over the pattern and under the tool.
     renderDisplayList(context, tapeJoins(sheetPlanFor(document.project)), view);
     // The tool overlay is ephemeral feedback and never touches the document.
+    renderDisplayList(context, seamOverlayRef.current, view);
+    renderDisplayList(context, cornerNumbersRef.current, view);
     renderDisplayList(context, managerRef.current?.overlay() ?? { items: [] }, view);
     // A tool builds a fresh problem on every pointer move. Keeping the old one
     // when it says the same thing stops the chrome re-rendering every frame.
     const next = managerRef.current?.notice() ?? null;
     setNotice((current) => (sameProblem(current, next) ? current : next));
+    move.set(managerRef.current?.readout() ?? null);
     // The shape being typed over, for the chips and for Properties (U.16): set
     // only when a number moved, not on every frame.
     const sizing = managerRef.current?.sizing() ?? null;
     setDrawing((current) => (sameDraft(current, sizing) ? current : sizing));
     setUnderway(managerRef.current?.underway() ?? false);
     renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current);
-  }, [store, paintSheets, chipRoom, content]);
+  }, [store, paintSheets, chipRoom, content, move]);
 
   useEffect(() => frames.start(paint), [frames, paint]);
 
@@ -719,6 +861,13 @@ export function CanvasHost({
       // edges — the drawer, the rail, a breakpoint, the window (F.3). Only the
       // first sizing, and a change of pixel density, simply resize.
       const placed = placedRef.current;
+      // A selection wholly in view stays in view as the board shrinks (X34).
+      const design = viewportRef.current;
+      const selected = placed === null ? null : selectionBounds();
+      const keep =
+        selected !== null && RectOps.containsRect(design.visibleBounds(), selected)
+          ? selected
+          : null;
       for (const viewport of [viewportRef.current, sheetsViewportRef.current]) {
         if (placed !== null && placed.dpr === dpr) {
           viewport.reframe(canvas.width, canvas.height, {
@@ -728,6 +877,9 @@ export function CanvasHost({
         } else {
           viewport.resize(canvas.width, canvas.height, dpr);
         }
+      }
+      if (keep !== null && !RectOps.containsRect(design.visibleBounds(), keep)) {
+        design.keepInView(keep, FIT_PADDING_PX * dpr);
       }
       placedRef.current = { left, top, dpr };
       const { clientWidth, clientHeight } = container;
@@ -770,7 +922,7 @@ export function CanvasHost({
       observer.disconnect();
       stopDensity();
     };
-  }, [frames, fitDrawing]);
+  }, [frames, fitDrawing, selectionBounds]);
 
   // Changing view: nothing the tool had under way carries across, and the
   // view repaints on its own camera at once, as a resize does. The zoom
@@ -779,9 +931,10 @@ export function CanvasHost({
   useEffect(() => {
     managerRef.current?.pointerLeave();
     hoveredRef.current = null;
+    hoverRow?.set(null);
     hoveredPartRef.current = null;
     frames.paintNow();
-  }, [view, frames]);
+  }, [view, frames, hoverRow]);
 
   useEffect(() => {
     onStatus?.({
@@ -794,7 +947,13 @@ export function CanvasHost({
   }, [notice, onStatus, sheetUnder, zoom, drawing, underway]);
 
   // The readout is the window's: blank once this board goes, for another tab or for none.
-  useEffect(() => () => cursor.set(null), [cursor]);
+  useEffect(
+    () => () => {
+      cursor.set(null);
+      move.set(null);
+    },
+    [cursor, move],
+  );
 
   // Keyboard goes to the document: the board is one Tab stop (U.14), but
   // Escape or Delete should work wherever focus and the pointer happen to be.
@@ -813,17 +972,15 @@ export function CanvasHost({
       // Ctrl on Linux and Windows, ⌘ on macOS: the keymap's (U.3).
       const command = commandFor(event, IS_MAC);
       const onSheets = viewRef.current === 'sheets';
+      // The board itself has the focus, or nothing has: where its own keys are
+      // heard (3.14, U.14). A button, a Parts row or a tab keeps its arrows.
+      const onBoard = event.target === document.body || event.target === canvasRef.current;
 
       // A number typed with the board focused while a rectangle is being drawn,
       // or about to be, goes into its first chip (U.16, R-13): the key lands
       // there, and Tab, Enter and Esc are the chips'. With no corner placed the
       // shape starts at the pointer.
-      if (
-        !onSheets &&
-        typesSize(event) &&
-        (event.target === document.body || event.target === canvasRef.current) &&
-        managerRef.current?.beginSizing() === true
-      ) {
+      if (!onSheets && typesSize(event) && onBoard && managerRef.current?.beginSizing() === true) {
         // The chips exist and are placed before the key goes to one of them.
         flushSync(() => setDrawing(managerRef.current?.sizing() ?? null));
         frames.paintNow();
@@ -834,13 +991,18 @@ export function CanvasHost({
       // No tool acts on the Sheets view: Delete there must not delete. On the
       // board the active tool hears a key first, undo included, so a key the
       // maker gave a tool under way is never another command's (U.12).
+      const before = managerRef.current?.activeTool;
       const claimed =
         !onSheets &&
         managerRef.current?.key({
           // The letter the keymap reads, so a tool claims the key the window would take.
           key: keyForTools(event),
-          // What the press means to the board's tools, by the keymap (U.12).
-          means: meaningsForTools(event, IS_MAC),
+          code: event.code,
+          // What the press means to the board's tools, by the keymap (U.12),
+          // and to the board itself while it has the focus (3.14).
+          means: onBoard
+            ? new Set([...meaningsForTools(event, IS_MAC), ...meaningsOnBoard(event, IS_MAC)])
+            : meaningsForTools(event, IS_MAC),
           shiftKey: event.shiftKey,
           ctrlKey: event.ctrlKey,
         }) === true;
@@ -848,6 +1010,9 @@ export function CanvasHost({
       // event whose default is prevented.
       if (claimed) {
         event.preventDefault();
+        // Escape on an idle tool went back to Select (QA U11): the app's tool too.
+        const now = managerRef.current?.activeTool;
+        if (now !== undefined && now !== before) onToolChangeRef.current(now.id);
         return;
       }
 
@@ -859,9 +1024,30 @@ export function CanvasHost({
       }
       if (onSheets) return;
 
+      // Whole pieces (8.8b), on the board and with nothing under way: Copy
+      // takes the pieces the selection is in, Paste puts them under the
+      // pointer — or clear of the drawing, when the pointer is off the board.
+      if (onBoard && managerRef.current?.underway() !== true) {
+        const meant = meaningsOnBoard(event, IS_MAC);
+        if (meant.includes('copyPieces')) {
+          event.preventDefault();
+          onCopyPiecesRef.current?.();
+          return;
+        }
+        if (meant.includes('duplicatePiece')) {
+          event.preventDefault();
+          onDuplicatePieceRef.current?.();
+          return;
+        }
+        if (meant.includes('pastePieces')) {
+          event.preventDefault();
+          onPastePiecesRef.current?.(cursor.get());
+          return;
+        }
+      }
+
       // Enter on the board opens the selected outline's sizes (U.14) — on the
       // board only: a focused button, field or Parts row keeps its own Enter.
-      const onBoard = event.target === document.body || event.target === canvasRef.current;
       if (
         onBoard &&
         keysOf('editSizes').some((binding) => matches(event, binding, IS_MAC)) &&
@@ -875,8 +1061,25 @@ export function CanvasHost({
     // hears it before the app's shortcuts do, and a dialog that stops a key
     // still stops it before either.
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [store, frames]);
+
+    // A held arrow's nudge ends when the key comes up (3.14). Heard as the
+    // event goes down, so a field that keeps its key-ups to itself cannot
+    // leave the move open. It is kept, too, when the window loses the keyboard
+    // with the key still down — its key-up never comes — and before a press of
+    // the pointer anywhere in the window: a button's command, or a guide pulled
+    // from a ruler, would otherwise roll the move back or be ended by its key-up.
+    const onKeyUp = (event: KeyboardEvent): void => managerRef.current?.keyUp(event.code);
+    const endNudge = (): void => managerRef.current?.keysLost();
+    window.addEventListener('keyup', onKeyUp, { capture: true });
+    window.addEventListener('blur', endNudge);
+    window.addEventListener('pointerdown', endNudge, { capture: true });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp, { capture: true });
+      window.removeEventListener('blur', endNudge);
+      window.removeEventListener('pointerdown', endNudge, { capture: true });
+    };
+  }, [store, frames, cursor]);
 
   const toInput = useCallback((event: React.PointerEvent<HTMLCanvasElement>): PointerInput => {
     const viewport = viewportRef.current;
@@ -957,11 +1160,11 @@ export function CanvasHost({
       const rect = event.currentTarget.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      const thickness = DEFAULT_RULER_STYLE.thicknessPx;
-      if (event.button === 0 && (x < DEFAULT_RULER_STYLE.leftThicknessPx || y < thickness)) {
+      const angleRad = event.button === 0 ? guideFromRuler({ x, y }, DEFAULT_RULER_STYLE) : null;
+      if (angleRad !== null) {
         managerRef.current?.activate('select');
         onToolChange('select');
-        const guide = { id: nextId(), angleRad: y < thickness ? 0 : Math.PI / 2 };
+        const guide = { id: nextId(), angleRad };
         rulerGuideRef.current = guide;
         store.begin({ action: 'add-guide' });
         store.preview(addGuide({ ...guide, origin: rulerGuideAt(event, guide.id) }));
@@ -1038,24 +1241,42 @@ export function CanvasHost({
       cursor.set(at);
       pointerRef.current = at;
 
-      // Hover says what a click would pick, so only where a click picks.
-      const hovered =
+      // Hover says what a click would pick, so only where a click picks: a
+      // line, or a piece by its body, haloed by its outline (3.13). Where a
+      // click takes nothing because of a lock, the locked line or piece, which
+      // the board draws with its padlock (U.22).
+      const resolved =
         managerRef.current?.activeTool.id === 'select'
-          ? hitTest(evaluate(store.getState().document.project), raw, viewport.pickToleranceMm())
+          ? evaluate(store.getState().document.project)
           : null;
-      hoveredRef.current = hovered;
+      const tolerance = viewport.pickToleranceMm();
+      const pick =
+        resolved === null
+          ? null
+          : (pickAt(resolved, raw, tolerance) ??
+            pickAt(resolved, raw, tolerance, { locked: true }));
+      hoveredRef.current =
+        pick?.kind === 'feature' ? pick.id : pick?.kind === 'part' ? pick.outline : null;
+      hoverRow?.set(
+        pick?.kind === 'feature'
+          ? featureKey(pick.id)
+          : pick?.kind === 'part'
+            ? partKey(pick.id)
+            : null,
+      );
       invalidate();
     },
-    [camera, cursor, invalidate, pickOnSheets, pointerCss, rulerGuideAt, store, toInput],
+    [camera, cursor, hoverRow, invalidate, pickOnSheets, pointerCss, rulerGuideAt, store, toInput],
   );
 
   /**
    * A right-click on the board (8.8): what a click would pick, with any tool,
    * since the panels already run these commands whatever tool is active.
    * Nothing on the sheets — no tool acts there — and nothing mid-drag, or with
-   * Alt, which pans. On empty board there is no menu and the selection stays:
-   * a right-click that missed an edge must not undo a multi-selection. A
-   * locked piece is found, unlike by a click: this is where it is unlocked.
+   * Alt, which pans. On empty board the selection stays — a right-click that
+   * missed an edge must not undo a multi-selection — and the app offers what
+   * needs no selection: *Paste* (8.8b). A locked piece is found, unlike by a
+   * click: this is where it is unlocked.
    */
   const handleContextMenu = useCallback(
     (event: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1064,16 +1285,23 @@ export function CanvasHost({
       const viewport = viewportRef.current;
       const rect = event.currentTarget.getBoundingClientRect();
       const at = viewport.fromCssPoint(event.clientX - rect.left, event.clientY - rect.top);
-      const hit = hitTest(
+      const pick = pickAt(
         evaluate(store.getState().document.project),
         at,
         viewport.pickToleranceMm(),
         { locked: true },
       );
-      if (hit === null) return;
+      const menuAt = { x: event.clientX, y: event.clientY };
+      if (pick === null) {
+        onBoardContextMenuRef.current?.(menuAt, at);
+        return;
+      }
+      // A piece's body offers the piece's menu, as its heading in Parts does (3.13).
+      if (pick.kind === 'guide') return;
       onContextMenuRef.current?.(
-        { kind: 'feature', id: hit },
-        { x: event.clientX, y: event.clientY },
+        pick.kind === 'part' ? { kind: 'part', id: pick.id } : { kind: 'feature', id: pick.id },
+        menuAt,
+        at,
       );
     },
     [store],
@@ -1115,10 +1343,7 @@ export function CanvasHost({
         const y = event.clientY - rect.top;
         if (
           event.type === 'pointercancel' ||
-          x < DEFAULT_RULER_STYLE.leftThicknessPx ||
-          y < DEFAULT_RULER_STYLE.thicknessPx ||
-          x > rect.width ||
-          y > rect.height
+          !guideLandsOnBoard({ x, y }, rect, DEFAULT_RULER_STYLE)
         ) {
           store.rollback();
         } else {
@@ -1158,6 +1383,7 @@ export function CanvasHost({
           cursor.set(null);
           pointerRef.current = null;
           hoveredRef.current = null;
+          hoverRow?.set(null);
           if (hoveredPartRef.current !== null) onHoverPartRef.current?.(null);
           hoveredPartRef.current = null;
           setSheetUnder(null);
@@ -1180,6 +1406,7 @@ export function CanvasHost({
       {view === 'design' && selectionBar !== null && (
         <SelectionBar
           ref={barRef}
+          onEditSeam={onEditSeam}
           store={store}
           tools={selectionBar}
           nextId={nextId}
@@ -1192,6 +1419,8 @@ export function CanvasHost({
       {notice !== null && (
         <CanvasNotice problem={notice} pointer={pointerCss} bounds={containerSize} />
       )}
+      <MoveChip move={move} pointer={pointerCss} bounds={containerSize} />
+      <MoveAnnouncer said={announced} />
     </div>
   );
 }
@@ -1249,6 +1478,88 @@ function CanvasNotice({
       }}
     >
       {describeProblem(problem, t)}
+    </div>
+  );
+}
+
+/** A move kept, as the live region says it: counted, so the same words are said again. */
+interface Announcement {
+  readonly words: string;
+  readonly count: number;
+}
+
+/**
+ * How far a move has gone, and a hole's clearance from the edge, beside the
+ * pointer while it goes (3.17, smart-guides spec §7). The clearance carries
+ * the rule's name where the rule warns of it, in the warning tone besides.
+ * Not live: the live region says the move once it is kept.
+ */
+function MoveChip({
+  move,
+  pointer,
+  bounds,
+}: {
+  move: PointerValue<MoveReadout | null>;
+  pointer: PointerValue<CssPoint | null>;
+  bounds: { width: number; height: number };
+}) {
+  const readout = usePointerValue(move);
+  // Only a move under way follows the pointer: a hover renders nothing here (PERF-007).
+  return readout === null ? null : (
+    <MoveChipAt readout={readout} pointer={pointer} bounds={bounds} />
+  );
+}
+
+function MoveChipAt({
+  readout,
+  pointer,
+  bounds,
+}: {
+  readout: MoveReadout;
+  pointer: PointerValue<CssPoint | null>;
+  bounds: { width: number; height: number };
+}) {
+  const { t } = useI18n();
+  const at = usePointerValue(pointer);
+  if (at === null) return null;
+  const { clearance } = readout;
+  const right = at.x + 16 + NOTICE_WIDTH_PX > bounds.width;
+  const below = at.y + 20 + NOTICE_HEIGHT_PX > bounds.height;
+  return (
+    <div
+      className="move-chip"
+      data-testid="move-chip"
+      style={{
+        left: right ? undefined : at.x + 16,
+        right: right ? Math.max(8, bounds.width - at.x + 12) : undefined,
+        top: below ? undefined : at.y + 20,
+        bottom: below ? Math.max(8, bounds.height - at.y + 12) : undefined,
+      }}
+    >
+      <span data-testid="move-delta">{deltaWords(readout, t)}</span>
+      {clearance !== null && (
+        <span
+          className="move-clearance"
+          data-testid="move-clearance"
+          data-tone={clearance.verdict === 'clear' ? undefined : 'warning'}
+        >
+          {clearanceWords(clearance, t)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Says a move once it is kept — a drag's or a nudge's — in the readout's words
+ * (smart-guides spec §11). A fresh node for each, keyed by its count, so two
+ * nudges of the same step are both said.
+ */
+function MoveAnnouncer({ said }: { said: PointerValue<Announcement | null> }) {
+  const announcement = usePointerValue(said);
+  return (
+    <div className="visually-hidden" aria-live="polite" data-testid="move-announcer">
+      {announcement !== null && <span key={announcement.count}>{announcement.words}</span>}
     </div>
   );
 }

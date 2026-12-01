@@ -25,9 +25,10 @@ invisible and expensive.
 | Document & command | Vitest | ~80 | < 3 s | Undo, evaluation, serialisation |
 | Export accuracy | Vitest + poppler (`pdftoppm`, `pdfinfo`) | ~40 | < 10 s | The 1:1 promise |
 | Rendering (SVG snapshot) | Vitest | ~30 | < 3 s | What is drawn |
-| Rendering (pixel diff) | Playwright `toHaveScreenshot`, in the pinned container | ~12 | ~60 s | Anti-aliasing, hairlines, grid |
-| E2E | Playwright + Electron, with axe scans | ~320, in 48 specs | ~9 min, ~4 in CI's three shards | The app actually runs, workflow by workflow |
-| Packaged smoke | Playwright + the packaged binary | 10 | ~60 s | app origin and denied paths, CSP, asar, fuses, resources |
+| Rendering (pixel diff) | Playwright `toHaveScreenshot`, in the pinned container | ~22 | ~60 s | Anti-aliasing, hairlines, grid |
+| Smart Features scenarios | Vitest + fast-check, in `tests/smart-features` | ~110 | < 3 s | That a real design is told exactly what applies to it — nothing missing, nothing invented ([`smart-features.md`](smart-features.md) §6) |
+| E2E | Playwright + Electron, with axe scans | ~540, in 103 specs | ~9 min, ~4 in CI's three shards | The app actually runs, workflow by workflow |
+| Packaged smoke | Playwright + the packaged binary | 11 | ~60 s | app origin and denied paths, CSP, asar, fuses, resources |
 | Loader fuzzing | Vitest + fast-check | 6 | < 1 s | A damaged `.lcp` refuses with a reason |
 | Benchmarks | Vitest 5 `bench` fixture | 22 | ~100 s | Accidental O(n²) |
 | Mutation | StrykerJS, weekly | — | hours | Tests that run code without checking it |
@@ -218,6 +219,10 @@ named test. It is a living checklist; the `geometry-review` skill walks it.
 - Offset with `miterLimit` exceeded
 - Offset of an open path (produces one path, not a closed loop)
 - Offset of a self-intersecting input
+- Offset of a cubic that bends tighter than the offset distance on the side it goes (refused), and
+  of one with a loop or a retracted handle (fitted, or refused — never a plausible wrong line); a
+  cusp whose reversal is shorter than the tolerance is the stated limit ([geometry.md](geometry.md)
+  §6.2)
 
 **Stitch distribution hazards**
 - Pitch larger than the path length
@@ -275,6 +280,11 @@ requires: DPR pinned to 1, animations disabled, **vendored fonts** rather than s
 window size, and a fixed CI container image. Without all five, this suite produces false failures
 until someone deletes it.
 
+A scene held mid-drag — the button down, as the smart guide's (3.16) — is captured once with
+Electron's `webContents.capturePage` and compared with `toMatchSnapshot`. In the container a
+locator's `toHaveScreenshot` taken while the button was held moved the drag, and pictured the piece
+somewhere the pointer never took it.
+
 ### 5.3 Interaction tests without a canvas
 
 Snapping, hit testing, tool state machines, and the viewport are pure logic and are tested as such —
@@ -318,6 +328,10 @@ principles:
   shares nothing with the writer (`e2e/vectorFiles.ts`). The files are written with one line
   ending each (`\n` for SVG, `\r\n` for DXF), and a test holds it, so the cross-platform job sees
   the same bytes.
+- **Read a PDF's pieces back the same way.** R16's journeys export through the app and read
+  each piece from the PDF's content stream with `zlib` alone (`e2e/pdfPieces.ts`): its outline's
+  size and the hole marks inside it, compared with the saved project. It complements poppler's
+  rendering, which measures the print test's ink, by naming what is on the sheet piece by piece.
 
 The strongest of these checks rasterise the PDF with poppler and measure the result in pixels,
 which is stronger than parsing our own numbers back out: it proves the file means what we think,
@@ -374,6 +388,7 @@ counts by its old path too, and a path that is not certainly documentation count
 
 | Job | Runs for |
 |---|---|
+| `guard` (*Verifier guard*) | every pull request: what it changes that CI judges against, and a shipped migration refused |
 | `static` | every change |
 | `test`, `cross-platform`, `e2e`, `visual`, Linux's `installers` leg | `code`, `packaging`, `deps`, `workflows` |
 | Windows's and macOS's `installers` legs, and the Flatpak | `packaging`, `deps`, `workflows` |
@@ -419,6 +434,16 @@ test of the packaged binary, then `pnpm package` — the AppImage, the Flatpak, 
 the NSIS installer, the universal dmg — uploaded as `installers-<OS>`. The release builds its files
 with the same workflow, from its tag. On a pull request whose change cannot differ between the
 platforms, it runs Linux's leg alone, without the Flatpak (its `everywhere` input).
+
+**The release checks** (`release-checks.yml`, R17) are a record for a release, not a gate: they run
+on the release pull request into `main`, by hand, and on a pull request labelled `release-checks`.
+On Linux, Windows and macOS each, `playwright.release.config.ts` drives the packaged app
+(`pnpm package:e2e`) through the whole E2E suite, the packaged smoke test, the release checklist's
+scripted steps (`e2e/release-checks/`) and the previous release opening this one's files; then
+Windows installs the installer as the installer spec's §6 asks, as far as a runner can, and Linux
+reads the installed `.deb` as a file manager does. `launchApp` starts the binary
+`LEATHERCAD_E2E_EXECUTABLE` names. Off Linux a packaged app ignores XDG and keeps one folder, so a
+launch that asks for a fresh profile empties it — on CI only (`e2e/packagedApp.ts`).
 
 On Linux the smoke test runs twice: against the unpacked app, and against a sibling `.deb` that
 apt installs (`LEATHERCAD_PACKAGED_EXECUTABLE=/opt/LeatherCAD/leathercad`), with Chromium's sandbox
@@ -482,6 +507,13 @@ commit that re-records one changes its row here:
 | `export/svg`, `export/dxf` | `80afa43`, 2026-10-26 | 24.22.0 | 5.0.5 | The writers that ship, not the render backend (Q40) |
 | `editor/snap-drag-traced-250`, `editor/snap-drag-traced-500`, `editor/snap-drag-traced-1000`, `editor/snap-drag-beside-traced` | PERF-004's fix, `e845ffa`, 2026-10-28 | 24.22.0 | 5.0.5 | New with PERF-004 |
 | `geometry/self-traced-1000`, `geometry/self-star-1002` | PERF-006's fix, 2026-11-01 | 24.22.1 | 5.0.5 | New with PERF-006 |
+| `domain/check-seams-unrelated` | 9.6b, 2026-11-10 | 24.22.2 | 5.0.5 | Forty paired-hole verdicts after an unrelated edit; new baseline, existing baselines untouched |
+| `domain/resolve-seams-unrelated` | 9.6a, 2026-11-10 | 24.22.2 | 5.0.5 | Forty declared seams after an unrelated edit; new baseline, existing baselines untouched |
+| `domain/mark-seams-unrelated` | 9.13, 2026-11-11 | 24.22.2 | 5.0.5 | Forty seams' alignment marks after an unrelated edit, evaluation included; new baseline, existing baselines untouched |
+| `editor/snap-hover-traced-1000` | 3.20, 2026-11-11 | 24.22.2 | 5.0.5 | One `snap()` per move round the 1,000-point traced outline, recorded on the code before the one snapping model so it compares against it; existing baselines untouched |
+| `editor/align-collect-200-pieces`, `editor/align-drag-200-pieces` | 3.16, 2026-11-16 | 24.22.3 | 5.1.0 | Smart guides among 200 pieces: the targets collected once per drag, and one `alignMove` per pointer move; new cases, existing baselines untouched |
+| `editor/align-collect-host-traced-1000`, `editor/align-drag-host-traced-1000` | 3.18, 2026-11-17 | 24.22.3 | 5.1.0 | A hole moved inside the 1,000-point traced outline: its piece's targets collected once per drag, mirror test included, and one centre-only `alignMove` per pointer move; new cases, existing baselines untouched |
+| `editor/readout-drag-host-traced-1000` | 3.17, 2026-11-19 | 24.22.3 | 5.1.0 | A rivet moved inside the 1,000-point traced outline: the live readout per pointer move, four ray crossings to the outline and its rim's clearance by `edgeClearance`; a new case, existing baselines untouched |
 
 `apps/desktop/src/bench-discovery.test.ts` fails if a baseline has no row here, or a row names
 one that is not committed. `domain/diagnose-strap-slots` compared 1.3–1.4× its baseline, and was
@@ -559,6 +591,19 @@ pdf.js workers left running and the post-GC heap (PERF-013). `e2e/pdf-worker.spe
 count — only the sheets near the list's view are drawn — and `pdfPages.test.ts` the pdf.js loading
 task ended at once when the preview no longer wants it, and a few thumbnails drawn at a time.
 
+The packaged app has two of its own, both after `pnpm package:e2e` and, on Linux, under
+`pnpm hidden-screen` (PERF-018). `node tools/perf-startup.mjs` launches it five times on a fresh
+profile with the sample wallet — the first cold, its files dropped from the page cache on Linux —
+and gives the time to the first paint and to the version showing, the resident memory 10 s later,
+and the CPU and animation frames of the next 60 s idle; `--plain` starts it without Playwright,
+for the first paint alone. `node tools/perf-soak.mjs` repeats a working session for two hours —
+open, edit, undo, redo, save, Sheets, Print Preview, close, New — and every ten minutes, at the
+start screen, records the post-GC heap, the DOM counters and every process's memory. Neither has a
+budget: the figures are in the [backlog](performance-backlog.md#17-baseline-perf-018), and
+`.github/workflows/perf.yml` runs both on each platform when dispatched by hand.
+`node tools/perf-compute.mjs --fixtures` writes 1.7's workloads to `fixtures/perf/`: `bag-200.lcp`,
+`bifold-seams.lcp` and `svg-300.svg`.
+
 ## 10. Test-driven development, concretely
 
 For `geometry` and `domain`, tests come first. Not as ritual — because in this domain the test *is*
@@ -589,7 +634,8 @@ hole distribution.
 `packages/geometry/src/golden.test.ts` builds a corpus of real pieces — a wallet panel, a panel
 whose 3 mm corners an inset consumes, a strap with round ends, the three sewn sides of a card
 pocket, the pocket with a V thumb notch and with the sample project's scooped one, a stitch line
-drawn by hand with its seam allowance, and a pouch front of arcs and a cubic — sets each stitch line
+drawn by hand with its seam allowance, a pouch front of arcs and a cubic, and a circle squashed into
+an oval, its cubics stitched through fitted arcs (9.19) — sets each stitch line
 3 and 4 mm in from the edge, or its allowance 3 and 4 mm out, and places holes along it with a
 3.0 mm and a 3.85 mm iron, `fit-whole` as the app does. Each piece is one JSON file in
 `packages/geometry/__golden__/`, compared with Vitest's own `toMatchFileSnapshot`: no dependency.
@@ -598,9 +644,9 @@ drawn by hand with its seam allowance, and a pouch front of arcs and a cubic —
 per iron the number of `holes` and the `spacingMm` achieved (pitch is nominal, spacing achieved —
 [glossary](glossary.md)). Then come its segments, and every hole's position, one per line, so a
 moved hole is a one-line diff. `[]` is an offset that gave nothing back: the strap inset by its
-half-width collapses, and the scooped pocket's inset would trim an arc against a line at its tips,
-which Tier 1 does not do ([geometry.md](geometry.md) §6.2). `"refused"` is an offset that threw:
-a cubic has no exact one.
+half-width collapses, the scooped pocket's inset would trim an arc against a line at its tips,
+which Tier 1 does not do, and the oval inset by 25 mm would fold over itself where its ends turn on
+20 mm ([geometry.md](geometry.md) §6.2).
 
 **No float noise.** Every number is millimetres on the model's 0.1 µm grid (`quantise`). An arc's
 sweep is written as its length along the arc, signed like the sweep, so even that is a length. A
@@ -617,3 +663,43 @@ files' `\n` line endings on a Windows checkout, so every platform compares the s
 What they do not cover: the domain's corner policy. `hole-at-corner`, the default, splits a stitch
 line at its sharp corners and distributes each run on its own; on a line with no sharp corners it
 is the single run these goldens record. Its own tests are in `packages/domain/src/stitch.test.ts`.
+
+## 12. Interface localization (U.26)
+
+`pnpm test problemText problemNavigation keymap` also guards 9.15: every listed outcome or rule
+has a reason and correction, and walking the diagnostic list wraps without skipping several
+problems on one feature. `e2e/problem-navigation.spec.ts` checks the shared wording, F8 / Shift+F8,
+rebinding, repairs with Undo/Redo, tab isolation, modal/field key ownership, accessibility and the
+minimum window. Navigation leaves the document and its history untouched.
+A deterministic same-turn focus change also proves a pending navigation frame cannot steal
+focus from a field and take its next key.
+
+`pnpm test locales i18n untranslated` validates every catalogue, the typed-key runtime and JSX text
+audit. Missing translations pass, including a newly added English message and an absent plural
+family. Unknown keys and groups, malformed JSON, non-string values, invalid placeholders and partial
+CLDR families fail. English is checked for its own valid plural definitions.
+
+`pnpm locales:report` reports logical messages, missing keys, English copies and structural
+errors without using coverage as a gate. The tests and report share `shared/catalogue.ts`.
+`pnpm locales:report --review pl` prints a side-by-side Markdown review table.
+
+`e2e/localization.spec.ts` drives the production build: every registered language, live renderer and native
+dialog changes, restart persistence, Linux system-language selection, project-data round trips,
+minimum/desktop window sizes, recovery and accessibility. Screenshots are attached to test results.
+Unit tests cover Polish and Russian 0, 1, 2, 5, 11, 21, 22 and fractional counts, including complete,
+missing and incomplete families. French tests also cover zero, fractions below two, exact millions,
+one million plus one, and a fractional million, with whole-English fallback if `_many` is absent.
+Spanish tests cover those counts too, with singular only for 1, and require the `_many` form.
+The template-picker regressions exercise Enter/Delete in the focusable details region, Escape,
+list shortcuts, row padding selection/double-click and independent pin buttons. Localization
+scenarios check translated sort punctuation and all drawing modes at 860, 1024, 1280 and 1440 px
+in every production language, where the tool row fits itself by measure (MS.7): nothing in it past
+its edge, no Draw as word wrapped, and what gave way gone in the spec's order (`e2e/workRow.ts`),
+including axe scans. In every production language each tool's name and key lie inside its rail
+button and the rail, and inside the tool row's head with each tool in use, at 1920 × 1080,
+1280 × 840, 1280 × 690, 1280 × 660 and 860 × 600 with the rail opened, and the rail does not
+scroll: it takes its tight layout where its own does not fit, by measure.
+The report lists the runtime's required plural categories and ignores whitespace-only English copies.
+In `pnpm dev`, *English (expanded)* is the overflow probe; it is
+not a production language. See [the verification record](localization-verification.md) for actual
+platforms, commands, findings and remaining limits.

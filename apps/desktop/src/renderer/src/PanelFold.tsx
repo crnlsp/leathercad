@@ -1,5 +1,5 @@
 import { isPartVisible } from '@leathercad/document';
-import { materialOf, type Feature, type Part, type Project } from '@leathercad/domain';
+import { materialOf, turnedOver, type Feature, type Part, type Project } from '@leathercad/domain';
 import type { Path } from '@leathercad/geometry';
 import { thumbnailPath } from '@leathercad/render';
 import type { MouseEvent, ReactNode } from 'react';
@@ -13,6 +13,8 @@ import { FeatureMark, MarkOf } from './icons/marks.js';
 import { KeyCap } from './keyCaps.js';
 import type { CommandId } from './keymap.js';
 import type { Panel } from './panelLayout.js';
+import { selectedCount } from './propertyFacts.js';
+import { manySelectedText } from './selectionWords.js';
 import { resolvedFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
@@ -146,7 +148,7 @@ export function PartsStrip({
     <aside
       className="panel-strip parts"
       data-testid="parts-strip"
-      aria-label={t('panels.partsFolded')}
+      aria-label={t('panels.partsFoldedCount', { count: project.parts.length })}
     >
       {toggle}
       {project.parts.map((part) => {
@@ -182,6 +184,14 @@ export function PartsStrip({
 
 /** "Card pocket ×2", as the board's caption names it (R-01). */
 export function pieceName(part: Part, t: Translate): string {
+  const turned = turnedOver(part);
+  if (turned > 0) {
+    return t('caption.cutMirrored', {
+      name: part.name,
+      drawn: part.quantity - turned,
+      turned,
+    });
+  }
   return part.quantity > 1
     ? t('caption.cut', { name: part.name, quantity: part.quantity })
     : part.name;
@@ -216,11 +226,11 @@ export function PropertiesStrip({
     first !== undefined
       ? features.length === 1
         ? t('panels.featureIn', { feature: first.feature.name, part: pieceName(first.part, t) })
-        : t('properties.manySelected', { count: features.length })
+        : manySelectedText(selectedCount(project, selected, selectedParts), t)
       : parts.length === 1
         ? pieceName(parts[0]!, t)
         : parts.length > 1
-          ? t('properties.manyPartsSelected', { count: parts.length })
+          ? manySelectedText(selectedCount(project, selected, selectedParts), t)
           : null;
   const count = first !== undefined ? features.length : parts.length;
   return (
@@ -259,7 +269,7 @@ export function PropertiesStrip({
 /**
  * One of the status bar's three chips (R-04), always there, so nothing is ever
  * out of reach: Parts `[`, Focus `\`, Properties `]`. One whose panel is
- * hidden — folded, or by focus mode — has the accent border.
+ * hidden — folded, or by focus mode — is muted with a dashed border.
  */
 export function PanelChip({
   testId,

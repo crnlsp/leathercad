@@ -15,7 +15,7 @@ export {
   migrate,
 } from './migrations/index.js';
 
-export type { LoadedProject, SaveOptions } from './lcp.js';
+export type { FileRefusal, LoadedProject, SaveOptions } from './lcp.js';
 export {
   InvalidProjectFileError,
   LCP_EXTENSION,
@@ -24,4 +24,8 @@ export {
   readManifest,
   saveProject,
   stableJson,
+  UnsavableProjectError,
 } from './lcp.js';
+
+export type { Features, Pieces } from './pieces.js';
+export { readFeatures, readPieces, writeFeatures, writePieces } from './pieces.js';

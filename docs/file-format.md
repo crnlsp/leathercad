@@ -41,6 +41,14 @@ The `mimetype` entry stored uncompressed as the first archive member is the ODF 
 `file(1)` and desktop environments identify the format from the first few hundred bytes without
 unzipping.
 
+Every entry carries the same fixed timestamp, 1980-01-01 00:00, the earliest a ZIP date can hold:
+the real save time is in the manifest (§2), and a fixed one keeps an unchanged document
+byte-identical. A ZIP date is local wall time with no zone, so that date is built from local fields
+when the file is saved, and the bytes are the same in every time zone. A fixed UTC instant instead
+fell to 1979 west of Greenwich, where saving failed (#347). It is container metadata: the loader
+ignores it, and changing it needed no format version. Files saved before the fix may carry another
+hour, and they open as before.
+
 ## 2. `manifest.json`
 
 Deliberately tiny, and readable without touching `document.json`, so that a version check is cheap
@@ -166,6 +174,45 @@ of its ~120 hole positions. Three parameter blocks regenerate all of it.
   arbitrarily-ordered object. Stable ordering is what makes git diffs and round-trip tests useful.
 - **No `undefined`.** Optional fields are either present or absent, never `null` as a placeholder.
 
+### 3.2a Seams — optional manufacturing metadata (9.6a–b)
+
+`seams?: Seam[]` is project-level, beside `guides` and `parts`. Each seam stores its id and two
+sides: a hole-set id and a stretch between anchors, from an anchor for the other side’s length,
+or `whole` for a closed line (approved D18;
+[domain model §7](domain-model.md#7-assembly-and-seams--built-96ab-marks-913)). No hole distances, resolved stretches, counts or geometry are stored. Unknown fields on seams, sides and stretches
+are preserved like every other object (§4.3). A stretch reference is a non-negative corner index
+or `'start'` / `'end'` for an open line's geometric boundaries. Endpoint references do not
+renumber existing corners or store any derived position (approved D17).
+
+Format 12 was retained by the approved decision D2 (§4.5 rule 3): seams change no drawing or print
+output. A seam's alignment marks do, and arrived with format 13 (§4.1e). A regression test uses the exact released 1.6.0 schema to prove preservation through open,
+edit and save. A seam whose hole set was removed in 1.6 loads unchanged and reports
+`SEAM_SIDE_MISSING`; wrong feature kinds, two length-following sides, duplicate ids and
+out-of-range anchors, endpoints on closed lines and whole stretches on open lines are refused.
+Seam ids share the feature/guide namespace.
+
+### 3.2b What a pocket holds — optional metadata (9.14b)
+
+A stitch line may carry `holds`, the maker's statement of what its pocket is for:
+`{ "content": { "kind": "id-1" } | { "kind": "size", "widthMm", "heightMm" }, "easeMm", "fully" }`.
+A payment card's size is the standard's and is not stored. Ease is a non-negative length, a typed
+size positive. Only the design rule DR8 reads it; the clear width, the depth below the opening and
+the verdict are recomputed on every evaluation and never stored. Nothing it says is drawn, cut or
+printed, so format 13 is kept (§4.5 rule 3), and the released 1.6 schema carries it through open,
+edit and save with its unknown fields (`pockets.test.ts`).
+
+### 3.2c Accepted warnings — optional metadata (9.16)
+
+`acceptedWarnings?: { problemKey, cause }[]` is project-level. `problemKey` is the domain's identity
+of a problem (domain model §8); `cause` is plain JSON of what the warning was found from — a
+pocket's requirement, a seam's two sides' pitch and stretch, or else the stored sources of the
+problem's subject, of what it follows, and of its piece's cut outlines. Every value in it is one the
+project itself stores: never a measured value (§3.3, invariant 4), never a name. Points are
+compared up to one translation, so a moved piece keeps its acceptance. Nothing is drawn,
+cut or printed from it, so the format version is kept (§4.5 rule 3), and the released 1.6 schema
+carries it through open, edit and save (`accepted.test.ts`). An entry whose cause no longer matches
+is kept, not pruned, and simply marks nothing.
+
 ### 3.3 What is never stored
 
 | Never stored | Because |
@@ -183,6 +230,9 @@ mark the file dirty, and every save would produce a diff. Session state stays ou
 ## 4. Versioning and migration
 
 ### 4.1 The runner
+
+The shape of it, as it stood at version 4; the chain itself, to version 15 today, is
+`packages/persist/src/migrations/index.ts`.
 
 ```ts
 const CURRENT_FORMAT_VERSION = 4;
@@ -260,6 +310,50 @@ read from the outline on every load (§3.3).
 The v11→v12 migration is an identity: every older dimension is between anchors, which are
 unchanged. The version increases because an older build would not know the end and would refuse
 the dimension. `fixtures/format/v12.lcp` adds a belt end's overall width and height to v11's.
+
+### 4.1e Version 13 — alignment marks
+
+A seam may carry `marks`: `{ "kind": "ends" }` for its first and last paired holes, or
+`{ "kind": "every", "n": 6 }` for pairs 6, 12, 18… (9.13, [domain-model.md](domain-model.md) §7).
+`n` is a whole number of at least 1, checked by the schema. Which pairs are stored; where the marks
+fall, and which way they point, are read from the holes on every load (§3.3).
+
+The v12→v13 migration is an identity: no older seam has marks, and none are invented on open. The
+version increases because marks print (§4.5 rule 2): a 1.6 build would carry the field through as
+unknown data and print the pattern without them. So a file saved from here on was format 13 until §4.1f, and 1.6
+refuses it with its *update LeatherCAD* sentence. `fixtures/format/v13.lcp` sews the v12 pocket's new
+hole set to the panel's with a mark at every fifth pair.
+
+### 4.1f Version 14 — the iron's tooth
+
+A stitch-holes op may carry `tooth`: `{ "kind": "slit", "lengthMm": 1.925, "widthMm": 0.4,
+"slantDeg": 45 }` or `{ "kind": "round", "diameterMm": 1.2 }` (9.26, D25,
+[domain-model.md](domain-model.md) §3.3). Values, never a style's name or a preset id. The schema
+refuses a size that is not more than zero and a slant that is not a finite number; a slit longer
+than the pitch loads and is evaluation's to name (`PARAMETER_INVALID`, `at-most`). Unknown fields
+on a tooth are kept (§4.3). The outline a laser cuts is drawn from it on every export, never
+stored (§3.3).
+
+The v13→v14 migration is an identity: no older hole set has a tooth, and none is invented on open
+(D26). The version increases because SVG and DXF cut it (§4.5 rule 2): a format-13 build would
+carry the field through as unknown data and cut 1 mm centre marks. So a file saved from here on
+was format 14 until §4.1g, and an older build refuses it with its *update LeatherCAD* sentence.
+`fixtures/format/v14.lcp` gives the v13 panel's hole set an inverse Japanese slit and the pocket's
+a round prong.
+
+### 4.1g Version 15 — a piece cut as a mirrored pair
+
+A part may carry `"mirroredPair": true` (Q21, seams spec §11): half its `quantity` is cut with the
+template turned over. Present only when true, and only on an even quantity — the schema refuses
+`false`, any other value, and an odd count with the flag. Which pieces are turned over, and the
+caption that says so (*Pocket — cut 2, turn the template over for the second*), are worded on every
+print, never stored (§3.3), and the file holds no words for them.
+
+The v14→v15 migration is an identity: no older piece is a mirrored pair, and none is made one on
+open. The version increases because the caption prints (§4.5 rule 2): a format-14 build would
+carry the flag through as unknown data and print *cut 2*, and a maker would cut two lefts. So every
+file saved from here on is format 15, which an older build refuses with its *update LeatherCAD*
+sentence. `fixtures/format/v15.lcp` makes the v14 pocket, cut twice, a mirrored pair.
 
 ### 4.2 The rules
 
@@ -359,10 +453,17 @@ and everything past the loader assumes a sound graph
   expected number, got string`), not "invalid file".
 - A part's structure is checked the same way (S5, S6): a part with two outlines, or an outline that
   encloses nothing, refuses the file. Only hand-editing or a bug can make such a file.
-- Numeric sanity: reject `NaN`, `Infinity`, and coordinates outside ±100 000 mm.
+- Numeric sanity: reject `NaN`, `Infinity`, and coordinates outside ±100 000 mm —
+  `COORDINATE_LIMIT_MM` in `packages/core/src/quantise.ts`, which every number field and the typed
+  size chips refuse past too, so the app never holds a value its file would refuse.
 
 **Principle: recover where recovery is unambiguous; refuse where it is not.** A user's project file
 is hours of their work.
+
+Every refusal says why as a fact, `InvalidProjectFileError.refusal` — not an archive, not a
+project, an entry missing or not JSON, the schema broken at a path, or the design's reference
+graph (with its `problems`) — which the app words (ADR 0018). The error's message says the same in
+English for a log and a test, and is never shown.
 
 Operational work limits are checked separately from the schemas: ZIP expansion and JSON/project
 counts are bounded before expensive preparation, with a typed `ResourceLimitError` rather than a
@@ -378,8 +479,9 @@ Application preferences go in `$XDG_CONFIG_HOME/leathercad/` (falling back to `~
 ~/.config/leathercad/
 ├── preferences.json      the frame as the maker left it, My tools, and the recent projects (8.2, 8.7, U.13)
 ├── printers.json         per-printer calibration factors — see printing.md §8
-└── library/
-    └── parts/*.lcpart    saved part templates
+└── templates/            the maker's templates, saved pieces among them (8.14, 9.7)
+    ├── *.lcp
+    └── templates.json
 ```
 
 `preferences.json` (8.2) and `printers.json` (7.5) exist so far. The first is written by the main process alone, atomically,
@@ -391,6 +493,7 @@ closes, such as the open tabs — and logs one that fails, the file before it st
   "version": 2,
   "legendOpen": true,
   "selectionBar": true,
+  "smartGuides": true,
   "toolRailCollapsed": false,
   "partsFolded": false,
   "propertiesFolded": false,
@@ -399,6 +502,7 @@ closes, such as the open tabs — and logs one that fails, the file before it st
   "defaultIronId": "ks-3.85",
   "stitchMarginMm": 3.5,
   "leatherThicknessMm": null,
+  "pocketEaseMm": null,
   "keyBindings": { "save": [{ "code": "F5" }] },
   "exportRoles": ["cut", "hardware"],
   "recentFiles": ["/home/maker/Patterns/Wallet.lcp"],
@@ -426,7 +530,7 @@ pinned to the top of the list, in the order pinned, kept by *Clear list*. The ma
 templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, each named as the
 maker named it; the ones that ship are inside the app. `templates/templates.json` keeps what the
 app knows about each template beyond its file, by its id (`builtin:<id>` or `mine:<name>`): the
-maker's `description` and `tags`, whether it is `pinned`, and `usedAt`, when a project was last made
+maker's `description` and `tags` (pieces saved as a template, 9.7, are tagged `piece`), whether it is `pinned`, and `usedAt`, when a project was last made
 from it. A damaged one is read as empty. `templateSort` and `templateShow` here are how the picker
 was last ordered and filtered. The rail's collapse applies to a wide window
 only; below 1280 px it collapses by itself, and opening it there lasts the session. `partsFolded`
@@ -454,7 +558,9 @@ written before My tools has no `irons`, and starts from the irons the Iron menu 
 the maker emptied stays empty. `defaultIronId` is always one of `irons`, the first when it names
 none, and `null` only with none. `stitchMarginMm` is a positive length (3.5 when not); and
 `leatherThicknessMm` is a positive length or `null`, which is the default — a thickness is a
-measurement of the maker's leather, and none is invented. **Nothing here reaches evaluation**: the
+measurement of the maker's leather, and none is invented. `pocketEaseMm` (9.14b) is the same: a
+positive length or `null`, copied into a new pocket requirement as its ease, which is 0 when none
+is set. **Nothing here reaches evaluation**: the
 app passes these values to the command that makes a stitch line, a hole set, a seam allowance or a
 fold, and that feature stores its own copy (a hole set its pitch and the iron's name), so a project
 evaluates the same on a machine with other tools. A project's own `settings.defaultStitchInsetMm`
@@ -473,6 +579,13 @@ Enter, a modifier alone, a bare arrow, a digit, `.` or `,` with nothing held (th
 sizes with them) — and a change that gives a key another command in the same place already hears
 are dropped, the later of two first; the rest is kept. A file written before U.12 has no
 `keyBindings` and every default. The version stays 2: a new field with a default is not a change of meaning.
+
+New problem-navigation defaults (9.15) yield to saved custom bindings. If F8 or Shift+F8 was
+already assigned, its existing owner is kept and the conflicting new command (`nextProblem` or
+`previousProblem`) is stored with `[]`, meaning unassigned. Only commands explicitly opting into
+this upgrade behavior accept an empty override; other empty arrays still fall back as before.
+Settings shows *Not assigned* and lets the maker choose a key or reset it with the usual clash
+check. Older versions ignore these unknown command IDs; the preferences version remains 2.
 
 **The interface's language never reaches a project.** A `.lcp` holds no words chosen by it — problem
 sentences, undo labels and panel text are the app's, worded as they are shown — so a project reads
@@ -525,7 +638,10 @@ size — belongs in preferences.
   (`fsync`) before the rename and the folder after it (not on Windows, which cannot and need not),
   so a power cut cannot leave the new name on an empty file; a symbolic link is written through to
   its target, and the file keeps its permission bits (Q35). A save writes the document from before
-  a drag still under way, never the drag's preview (Q36).
+  a drag still under way, never the drag's preview (Q36). And it never writes a file its own loader
+  would refuse (QA2): `saveProject` checks the document as written — after JSON has made an
+  infinity `null` and rounded to six decimals — exactly as `loadProject` does, and throws an
+  `UnsavableProjectError` instead, so the file on disk stays as it was and the tab stays unsaved.
 - **Made off the window's thread.** A save's, a copy's or a kept copy's bytes are made in a worker
   (PERF-009), from the document as it was when the save was asked for, which the worker is sent a
   copy of. The worker answers in the order it was asked, so writes still reach the main process in
@@ -539,7 +655,10 @@ size — belongs in preferences.
   - *Not now* keeps it until the next clean exit.
   - A copy that does not load is renamed `.corrupt` and never offered again.
 - **Cleanup.** A tab's copy is deleted when its project is clean again (saved or reloaded), when
-  the tab is closed, and at a clean exit. A renderer crash keeps it through the quit that follows.
+  the tab is closed, and at a clean exit. A renderer crash keeps it through the quit that follows,
+  and so does a window whose whole interface failed to draw (QA2): its renderer lives on, blank but
+  for a notice, so the window tells the main process (`windowFailed`), writes each tab's latest
+  work as it unmounts, and nothing of that session is deleted at quit.
   - **The invariant:** saving never leaves a stale copy that a later start would offer as newer
     unsaved work.
   - This session's writes, clears and take-overs run in the order they were asked, so a save that
@@ -549,8 +668,9 @@ size — belongs in preferences.
 
 ## 8. Companion formats
 
-- **`.lcpart`** — a single saved part for the user library. Same JSON shape as one `parts[]` entry
-  plus the `manifest`, in the same ZIP container. Same migration chain.
+- **`.lcpart`** — reserved, not built. It was to be a single saved part for a user library; D5
+  (the 1.7 plan) made that library the maker's templates instead, so a saved piece is an ordinary
+  `.lcp` tagged `piece` (9.7, [domain-model.md](domain-model.md) §9).
 - **`.lcp.json`** — an *export* option that writes the document as plain, pretty-printed JSON with
   no container. Not the native format, but worth having: it makes projects diffable in git, which
   open-source users and anyone version-controlling their patterns will want. Read support too, so

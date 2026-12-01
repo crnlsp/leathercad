@@ -1,4 +1,5 @@
 import {
+  alignmentMarks,
   draftDimensionLine,
   isHolesAlongALine,
   type Diagnostic,
@@ -13,6 +14,9 @@ import {
   PathOps,
   RectOps,
   Shapes,
+  arc,
+  line as segment,
+  open,
   type Path,
   type Rect,
   type Vec2,
@@ -34,7 +38,15 @@ import {
   type DisplayItem,
   type DisplayList,
 } from './displayList.js';
-import { foldTicksAlong, linkTickOn, slitsFor } from './leather.js';
+import { alignmentTick } from './alignmentTick.js';
+import { captionStacks } from './captions.js';
+import {
+  foldTicksAlong,
+  linkTickOn,
+  nominalTooth,
+  roundHoleRadiusMm,
+  slitsFor,
+} from './leather.js';
 import { CANVAS, DIMENSION_MARKS, GROUND, ROLE_STYLES, STATE } from './theme/index.js';
 import { TRUE_SIZE_CSS_PX_PER_MM, cssPxPerMm, visibleBoundsMm, type ViewportView } from './view.js';
 
@@ -42,7 +54,7 @@ import { TRUE_SIZE_CSS_PX_PER_MM, cssPxPerMm, visibleBoundsMm, type ViewportView
 export interface Caption {
   /** "Card pocket ×2". */
   readonly name: string;
-  /** "52 holes · 3.85 mm"; null with nothing to add. */
+  /** "52 holes · pitch 3.85 mm"; null with nothing to add. */
   readonly detail: string | null;
 }
 
@@ -107,6 +119,8 @@ export function buildDisplayList(
    */
   const pieces: DisplayItem[] = [];
   const hidden = new Set<FeatureId>();
+  /** Each piece's caption and box, placed once every piece is known (U17). */
+  const captioned: { readonly caption: Caption; readonly bounds: Rect }[] = [];
 
   // What every feature resolved to, so a seam allowance can find the stitching
   // it grew from.
@@ -121,17 +135,28 @@ export function buildDisplayList(
    * A halo beneath a line: the accent, broad and translucent, laid down before
    * the line so the role colour and dash stay exactly as they are (§8.4).
    */
-  const halo = (id: FeatureId, path: Path): void => {
-    const colour = selected.has(id)
-      ? CANVAS.halo.selected
-      : options.hovered === id
-        ? CANVAS.halo.hover
-        : null;
-    if (colour === null) return;
-    items.push(
-      pathItem('construction', path, { colour, widthPx: CANVAS.halo.widthPx, dashPx: [] }),
-    );
+  const halo = (id: FeatureId, path: Path, locked: boolean): void => {
+    const band = selected.has(id)
+      ? { colour: CANVAS.halo.selected, widthPx: CANVAS.halo.widthPx }
+      : options.hovered !== id
+        ? null
+        : {
+            colour: locked ? CANVAS.halo.locked : CANVAS.halo.hover,
+            widthPx: CANVAS.halo.hoverWidthPx,
+          };
+    if (band === null) return;
+    items.push(pathItem('construction', path, { ...band, dashPx: [] }));
+    // A locked line pointed at says why a click passes over it (U.22).
+    if (locked && !selected.has(id)) {
+      const box = PathOps.bbox(path);
+      if (box !== null) padlock.push(...padlockAt({ x: box.maxX, y: box.maxY }, zoom));
+    }
   };
+  // On top of everything, as a marker is.
+  const padlock: DisplayItem[] = [];
+
+  // Alignment marks (9.13) are the seam's, drawn on each piece they fall on.
+  const marks = alignmentMarks(resolved);
 
   for (const part of resolved.parts) {
     const drawn: Rect[] = [];
@@ -160,9 +185,9 @@ export function buildDisplayList(
           // and the number stay untouched (§8.4). The dimension line is the
           // middle of the three segments evaluation builds.
           const line = entry.path.segments[1];
-          if (line !== undefined) halo(id, { closed: false, segments: [line] });
+          if (line !== undefined) halo(id, { closed: false, segments: [line] }, feature.locked);
         } else {
-          halo(id, entry.path);
+          halo(id, entry.path, feature.locked);
         }
         // A label's `path` is the box its words occupy, which is for selection
         // and bounds and must never be drawn. A **dimension** is the other
@@ -214,7 +239,7 @@ export function buildDisplayList(
       // A hole set is haloed along the line its holes are placed on — a halo
       // per hole is a cloud of blobs — and the holes stay as they are (§8.4).
       if (entry.holes !== undefined) {
-        halo(id, entry.path);
+        halo(id, entry.path, feature.locked);
         const { radiusMm } = entry.holes;
         if (radiusMm !== undefined) {
           // A row of punched holes (4.14): each a circle at its true size, as
@@ -234,15 +259,20 @@ export function buildDisplayList(
             }),
           );
         } else {
-          // Each hole a slit, sized from the iron — the nominal pitch, not the
-          // spacing achieved — and slanted as the iron cuts (F.7).
-          const { source } = feature;
-          const pitchMm =
-            source.kind === 'derived' && source.op.type === 'stitch-holes'
-              ? source.op.pitchMm
-              : entry.holes.achievedPitchMm;
-          const { slits, widthPx } = slitsFor(entry.holes.holes, pitchMm, zoom);
-          items.push(slitsItem(slits, widthPx));
+          // Each hole as the iron's tooth cuts it (9.26), or, where the iron
+          // was not said, F.7's nominal slit sized from the iron's pitch — not
+          // the spacing achieved (D26). A mirrored set carries its source's.
+          const { holes, tooth, pitchMm, achievedPitchMm } = entry.holes;
+          if (tooth?.kind === 'round') {
+            const radius = roundHoleRadiusMm(tooth.diameterMm, zoom);
+            for (const hole of holes) {
+              items.push(pathItem(entry.role, Shapes.circle(hole.point, radius)));
+            }
+          } else {
+            const slit = tooth ?? nominalTooth(pitchMm ?? achievedPitchMm);
+            const { slits, widthPx } = slitsFor(holes, slit, zoom);
+            items.push(slitsItem(slits, widthPx));
+          }
         }
         continue;
       }
@@ -266,7 +296,7 @@ export function buildDisplayList(
         outline ??= entry.path;
       }
 
-      halo(id, entry.path);
+      halo(id, entry.path, feature.locked);
       items.push(pathItem(entry.role, entry.path));
 
       // A fold says which way it folds, on the drawing itself (F.7).
@@ -281,6 +311,9 @@ export function buildDisplayList(
         const tick = linkTickOn(entry.path);
         if (tick !== null) items.push(linkTickItem(entry.role, tick.at, tick.tangent));
       }
+    }
+    for (const mark of marks) {
+      if (mark.partId === part.part.id) items.push(pathItem('mark', alignmentTick(mark)));
     }
     items.splice(partStart, 0, ...beneath);
 
@@ -300,7 +333,19 @@ export function buildDisplayList(
 
     const bounds = RectOps.unionAll(drawn);
     if (options.caption !== undefined && bounds !== null) {
-      items.push(...words.caption(options.caption(part), bounds));
+      captioned.push({ caption: options.caption(part), bounds });
+    }
+  }
+
+  // Stacked pieces share one stack of captions above them all (U17), so no
+  // caption is written over another, or over the holes of the piece beneath.
+  for (const { members, topMm } of captionStacks(captioned.map(({ bounds }) => bounds))) {
+    let liftPx = 0;
+    for (const member of members) {
+      const { caption, bounds } = captioned[member]!;
+      const placed = words.caption(caption, { ...bounds, maxY: topMm }, liftPx);
+      items.push(...placed.items);
+      liftPx += placed.heightPx;
     }
   }
 
@@ -308,6 +353,8 @@ export function buildDisplayList(
   // The evidence keeps its own look; the failure is the marker (§8.5).
   for (const diagnostic of options.diagnostics ?? []) {
     if (diagnostic.location === undefined) continue;
+    // A warning the maker accepted is quiet on the board too (9.16).
+    if (diagnostic.accepted === true) continue;
     if (diagnostic.featureId !== undefined && hidden.has(diagnostic.featureId)) continue;
 
     const colour = DIAGNOSTIC_COLOURS[diagnostic.severity];
@@ -331,7 +378,34 @@ export function buildDisplayList(
     }
   }
 
-  return { items: [...pieces, ...items] };
+  return { items: [...pieces, ...items, ...padlock] };
+}
+
+/**
+ * A padlock (U.22), its body's bottom-left `CANVAS.lock.gapPx` up and right of
+ * `corner`: a filled body and a stroked shackle, sized in screen pixels.
+ */
+function padlockAt(corner: Vec2, pxPerMm: number): DisplayItem[] {
+  const { widthPx, heightPx, shackleRadiusPx, shackleLegPx, strokePx, gapPx, colour } = CANVAS.lock;
+  const mm = (px: number): number => px / pxPerMm;
+  const left = corner.x + mm(gapPx);
+  const bottom = corner.y + mm(gapPx);
+  const top = bottom + mm(heightPx);
+  const centre = { x: left + mm(widthPx) / 2, y: top + mm(shackleLegPx) };
+  const r = mm(shackleRadiusPx);
+  const shackle = open([
+    segment({ x: centre.x + r, y: top }, { x: centre.x + r, y: centre.y }),
+    arc(centre, r, 0, Math.PI),
+    segment({ x: centre.x - r, y: centre.y }, { x: centre.x - r, y: top }),
+  ]);
+  return [
+    fillItem(
+      'construction',
+      [Shapes.rect({ x: left, y: bottom }, mm(widthPx), mm(heightPx))],
+      colour,
+    ),
+    pathItem('construction', shackle, { colour, widthPx: strokePx, dashPx: [] }),
+  ];
 }
 
 /** A 12/16 line's baseline, up from the line's bottom: the half-leading and the typeface's descent. */
@@ -420,9 +494,14 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
      * piece — the name alone below 40 %. Once it would run under the ruler —
      * the piece's top off the canvas, or so near it that the name would hide —
      * while the piece is still on the canvas, pinned to the canvas's top-left,
-     * under any caption pinned there already.
+     * under any caption pinned there already. `liftPx` higher, above the
+     * captions stacked under it (U17); with the room it takes, gap and all.
      */
-    caption(caption: Caption, bounds: Rect): DisplayItem[] {
+    caption(
+      caption: Caption,
+      bounds: Rect,
+      liftPx: number,
+    ): { readonly items: DisplayItem[]; readonly heightPx: number } {
       const lines: [string, typeof text.name | typeof text.meta, string][] = [
         [caption.name, text.name, GROUND.ink],
       ];
@@ -433,19 +512,23 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
 
       // The first line's baseline, and the left edge of both.
       let x = bounds.minX;
-      let first = bounds.maxY + mm(spacing.gapPx + below(text.name) + (lines.length - 1) * line);
+      let first =
+        bounds.maxY + mm(liftPx + spacing.gapPx + below(text.name) + (lines.length - 1) * line);
       // Pinned once the caption would run under the ruler — the piece's top
       // off the canvas, or so near its top that the name would be hidden —
       // while the piece is still on the canvas.
-      const top = bounds.maxY + mm(spacing.gapPx + lines.length * line);
+      const top = bounds.maxY + mm(liftPx + spacing.gapPx + lines.length * line);
       if (area !== null && top > area.maxY && RectOps.intersects(bounds, area)) {
         x = area.minX + mm(spacing.insetPx);
         first = area.maxY - mm(pinnedPx + spacing.insetPx + line - below(text.name));
         pinnedPx += lines.length * line + spacing.gapPx;
       }
-      return lines.map(([words, voice, colour], index) =>
-        boardTextItem({ x, y: first - mm(index * line) }, words, voice, colour),
-      );
+      return {
+        items: lines.map(([words, voice, colour], index) =>
+          boardTextItem({ x, y: first - mm(index * line) }, words, voice, colour),
+        ),
+        heightPx: lines.length * line + spacing.gapPx,
+      };
     },
   };
 }

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, sep } from 'node:path';
 
-import { quantise } from '@leathercad/core';
-import { LAYER_ROLES } from '@leathercad/domain';
+import { COORDINATE_LIMIT_MM, quantise } from '@leathercad/core';
+import { IRON_STYLES, LAYER_ROLES } from '@leathercad/domain';
 import {
   DEFAULT_PREFERENCES,
   type Iron,
@@ -82,6 +82,7 @@ export const PIN_LIMIT = 20;
 const FLAGS = [
   'legendOpen',
   'selectionBar',
+  'smartGuides',
   'keepUnsaved',
   'toolRailCollapsed',
   'partsFolded',
@@ -131,12 +132,15 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
   // irons; a list the maker emptied stays empty.
   const irons = readIrons(record['irons']) ?? DEFAULT_PREFERENCES.irons;
   const thickness = record['leatherThicknessMm'];
+  const ease = record['pocketEaseMm'];
 
   return {
     version: 2,
     legendOpen,
     // Absent before U.17: on, the default.
     selectionBar: flag('selectionBar'),
+    // Absent before 3.20: on, the default.
+    smartGuides: flag('smartGuides'),
     // Absent before 8.12: off, the default.
     keepUnsaved: flag('keepUnsaved'),
     // Absent before 8.14: by name, all of them.
@@ -160,6 +164,8 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     defaultIronId: defaultAmong(irons, record['defaultIronId']),
     stitchMarginMm: readLength(record['stitchMarginMm']) ?? DEFAULT_PREFERENCES.stitchMarginMm,
     leatherThicknessMm: thickness === null ? null : (readLength(thickness) ?? null),
+    // Absent before 9.14b: not set, so a new pocket requirement starts with none.
+    pocketEaseMm: ease === null ? null : (readLength(ease) ?? null),
     // Each key the maker changed, kept only if this version can use it (U.12).
     keyBindings: readBindings(record['keyBindings'], IS_MAC),
     // Absent before 6.4: every layer.
@@ -243,9 +249,9 @@ function isTemplateShow(value: unknown): value is TemplateShow {
   return value === 'all' || value === 'builtin' || value === 'mine';
 }
 
-/** A length a maker could have typed: finite, above zero, on the storage grid. */
+/** A length a maker could have typed: finite, above zero, within what a project holds, on the storage grid. */
 function readLength(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
+  return typeof value === 'number' && value > 0 && value <= COORDINATE_LIMIT_MM
     ? quantise(value)
     : undefined;
 }
@@ -261,12 +267,19 @@ function readIrons(value: unknown): Iron[] | undefined {
   const irons: Iron[] = [];
   for (const entry of value) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const { id, name, pitchMm } = entry as Record<string, unknown>;
+    const { id, name, pitchMm, style } = entry as Record<string, unknown>;
     const pitch = readLength(pitchMm);
     if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
     if (typeof name !== 'string' || name.trim() === '' || pitch === undefined) continue;
     seen.add(id);
-    irons.push({ id, name: name.trim(), pitchMm: pitch });
+    // A style this version does not know is let go, and the iron reads as French.
+    const known = IRON_STYLES.find((each) => each === style);
+    irons.push({
+      id,
+      name: name.trim(),
+      pitchMm: pitch,
+      ...(known === undefined ? {} : { style: known }),
+    });
   }
   return irons;
 }
@@ -308,6 +321,10 @@ export function validChanges(changes: unknown): Partial<Preferences> {
   const thicknessMm = readLength(thickness);
   if (thickness === null) out.leatherThicknessMm = null;
   else if (thicknessMm !== undefined) out.leatherThicknessMm = thicknessMm;
+  const ease = record['pocketEaseMm'];
+  const easeMm = readLength(ease);
+  if (ease === null) out.pocketEaseMm = null;
+  else if (easeMm !== undefined) out.pocketEaseMm = easeMm;
   if (record['keyBindings'] !== undefined) {
     out.keyBindings = readBindings(record['keyBindings'], IS_MAC);
   }

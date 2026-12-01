@@ -201,7 +201,7 @@ body {
 
 /* Every project closed (8.12): the tab strip, and the start screen under it. */
 .app.no-project {
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
 }
 
 /*
@@ -217,8 +217,12 @@ body {
  * removed**: one that is not docked opens over the board, and the parts tree
  * is the only route to a locked feature.
  */
-.workspace {
+.workspace,
+.work-bar {
   --rail-w: var(--rail-w-expanded);
+}
+
+.workspace {
   --parts-w: var(--parts-width);
   --properties-w: var(--properties-width);
 
@@ -252,7 +256,8 @@ body {
   display: contents;
 }
 
-.workspace.rail-collapsed {
+.workspace.rail-collapsed,
+.work-bar.rail-collapsed {
   --rail-w: var(--rail-w-collapsed);
 }
 
@@ -394,6 +399,21 @@ body {
   justify-content: space-between;
 }
 
+/* A panel's name steps back to label weight: the selection's name, below, is
+   the loudest text beside the drawing (MS.6). */
+.panel .panel-title h2,
+.panel h2.panel-label,
+.panel-label {
+  color: var(--text-dim);
+  font: var(--t-label);
+  letter-spacing: normal;
+}
+
+/* Above a selection's name, on a line of its own. */
+.panel-header .panel-label {
+  flex: 0 0 100%;
+}
+
 /* "3 pieces", beside "Parts" (R-07). */
 .panel-count {
   margin-right: auto;
@@ -414,7 +434,9 @@ body {
   /* It fits at every supported size and never needs this. Below them it
      scrolls rather than spilling over the status bar and the controls in it. */
   overflow-y: auto;
-  padding: 10px 8px;
+  /* 4 + the button's border and 7 px: every icon starts 12 px from the
+     window's edge, as every row's first glyph does (MS.5). */
+  padding: 10px 4px;
   border-right: 1px solid var(--shell-line);
   background: var(--shell-800);
 }
@@ -430,7 +452,7 @@ body {
 }
 
 .rail-heading {
-  margin: 0 0 2px;
+  margin: 0 0 2px 8px;
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -443,8 +465,10 @@ body {
 }
 
 .rail .tool {
-  justify-content: space-between;
   width: 100%;
+  /* 3 px: a name on two lines has the room a compact row gives one. A row of
+     one line is the control's height, as before. */
+  padding: 3px 7px;
 }
 
 .rail .tooltip-anchor {
@@ -453,19 +477,16 @@ body {
 
 /* Collapsed: the icon is the face, the shortcut a badge in its corner, and the
    tooltip carries the name and how it is used (decisions §4.3). */
-.rail.collapsed {
-  padding: 10px 6px;
-}
-
 .rail.collapsed .tool {
   position: relative;
-  justify-content: center;
+  /* At the shared 12 px edge rather than centred: the badge balances it. */
+  justify-content: flex-start;
   /* 28 px: room for the 20 px icon and its corner badge, and short enough for
      all thirteen tools to fit the rail at the smallest supported window,
      860 × 600 (§7.2). At 36 px the rail ran over the status bar there, and
      Edit Points (3.9c) took it 30 px over again at 30. */
   min-height: 28px;
-  padding: 0;
+  padding: 0 0 0 7px;
 }
 
 /* Collapsed, the groups are told apart by their rules; the space beside them
@@ -518,7 +539,7 @@ body {
   align-items: flex-end;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-1) var(--space-2) 0;
+  padding: var(--space-1) var(--space-2) 0 6px;
   background: var(--shell-800);
 }
 
@@ -532,7 +553,7 @@ body {
 
 /*
  * The tabs are drawing sheets (8.12), filed as drafting software files them:
- * square, side by side, a hairline between two that are not open. The open
+ * square, side by side, a short hairline ending each one that is not open. The open
  * one is a sheet laid on top — lines on three sides, open into the project
  * bar below, which is its. No rounding and no colour bar: the chrome of a
  * drawing tool, not of a browser. A folded corner was tried and dropped: it
@@ -541,9 +562,12 @@ body {
 .tab {
   position: relative;
   display: flex;
-  flex: 0 1 200px;
+  /* As wide as its name, to a cap (X28); never so narrow that "Untitled 12"
+     and "Untitled 13" read alike, the strip scrolls instead (X27). */
+  flex: 0 1 auto;
   align-items: center;
-  min-width: 96px;
+  min-width: 128px;
+  max-width: 200px;
   height: 30px;
   padding: 0 var(--space-1) 0 0;
   border: 1px solid transparent;
@@ -555,12 +579,12 @@ body {
   margin-left: -1px;
 }
 
-.tab:not(.active) + .tab:not(.active)::before {
+.tab:not(.active)::after {
   content: '';
   position: absolute;
   top: var(--space-2);
   bottom: var(--space-2);
-  left: -1px;
+  right: 0;
   width: 1px;
   background: var(--shell-line);
 }
@@ -697,15 +721,6 @@ body {
   margin-bottom: 2px;
 }
 
-/* The application's controls at the strip's end, on the start screen (8.12). */
-.tab-strip-end {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  align-self: center;
-  margin-left: auto;
-}
-
 .tab-all {
   flex: none;
   margin-bottom: 2px;
@@ -820,7 +835,7 @@ body {
 }
 
 .template-filter-label {
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .template-filter-value {
@@ -857,6 +872,37 @@ body {
 .template-show .segment.active + .segment,
 .template-show .segment + .segment.active {
   border-left: 1px solid var(--tan);
+}
+
+/*
+ * Before the maker has templates of their own, Show and Sort are kept but
+ * quiet (X11): as wide as their words, with no box until pointed at, the
+ * chosen kind only brighter and underlined.
+ */
+.template-bar.quiet {
+  justify-content: space-between;
+}
+
+.template-bar.quiet .template-show {
+  flex: none;
+}
+
+.template-bar.quiet .segment,
+.template-bar.quiet .segment.active,
+.template-bar.quiet .template-filter {
+  border-color: transparent;
+  background: transparent;
+}
+
+.template-bar.quiet .segment.active {
+  text-decoration: underline;
+  text-decoration-color: var(--tan);
+  text-underline-offset: 4px;
+}
+
+.template-bar.quiet .segment:hover,
+.template-bar.quiet .template-filter:hover {
+  border-color: var(--shell-line);
 }
 
 .template-body {
@@ -934,7 +980,7 @@ body {
 }
 
 .template-fold-count {
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .template-heading {
@@ -954,8 +1000,21 @@ body {
 }
 
 .template-choice:hover,
-.template-choice[aria-selected='true'] {
+.template-choice[data-selected='true'] {
   background: var(--shell-600);
+}
+
+.template-option {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.template-choice:hover .template-meta,
+.template-choice[data-selected='true'] .template-meta {
+  color: var(--text);
 }
 
 .template-preview {
@@ -984,7 +1043,7 @@ body {
   height: 100%;
 }
 
-.template-choice[aria-selected='true'] .template-preview {
+.template-choice[data-selected='true'] .template-preview {
   border-color: var(--tan);
 }
 
@@ -1024,7 +1083,7 @@ body {
 
 .template-meta,
 .template-count {
-  color: var(--text-mute);
+  color: var(--text-dim);
   font: var(--t-label);
   font-variant-numeric: tabular-nums;
 }
@@ -1167,16 +1226,49 @@ body {
 }
 
 /*
- * Editing them: at the pane's foot, apart from what the template is, with
- * Save and Discard only once something differs from what is kept.
+ * Editing them: beside the drawing, which stays in view (X31), with Save
+ * only once something differs from what is kept.
  */
+.template-sight {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.template-sight.editing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* Held at the top while a short window scrolls the form beside it. */
+.template-sight.editing .template-preview {
+  position: sticky;
+  top: 0;
+}
+
 .template-words {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--shell-line);
+  min-width: 0;
+}
+
+/* Inserting pieces (9.7): which of the template's pieces come. */
+.template-pieces {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.template-piece {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .template-words-actions {
@@ -1194,7 +1286,7 @@ body {
 }
 
 .template-facts dt {
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .template-facts dd {
@@ -1273,7 +1365,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  width: min(560px, 100%);
+  width: min(840px, 100%);
 }
 
 .start-title {
@@ -1295,15 +1387,20 @@ body {
   font: var(--t-body);
 }
 
-/* One column as wide as its widest way in, so the three line up. */
-.start-actions {
-  display: grid;
-  grid-template-columns: max-content;
+/* The heading, then the library and Open at its end: the ways in that are not a card. */
+.start-new-head {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
 }
 
-/* Raised off the shell, so the ways in read as the live buttons they are
-   rather than the faint outline a quiet tool has. */
+.start-new-head .start-title {
+  margin-right: auto;
+}
+
+/* Raised off the shell, so Open reads as the live button it is rather than
+   the faint outline a quiet tool has. */
 .start-action {
   border-color: var(--text-mute);
   background: var(--shell-700);
@@ -1314,7 +1411,74 @@ body {
   background: var(--shell-600);
 }
 
-.start-action kbd {
+/* The cards (U.23): blank first, then the templates, as many to a row as fit. */
+.start-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--r-md);
+  background: var(--shell-700);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.start-card:hover {
+  border-color: var(--text-mute);
+  background: var(--shell-600);
+}
+
+/* The one primary action: the blank project, in the primary colour's edge. */
+.start-card.primary {
+  border-color: var(--primary);
+}
+
+.start-card.primary:hover {
+  border-color: var(--primary-hover);
+}
+
+.start-card-picture {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 152 / 96;
+  border-radius: var(--r-sm);
+  background: var(--ground);
+  color: var(--text-dim);
+}
+
+.start-card.primary .start-card-picture {
+  background: var(--shell-800);
+  color: var(--primary);
+}
+
+.start-card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.start-card-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font: var(--t-strong);
+}
+
+.start-card-name kbd {
   margin-left: auto;
 }
 
@@ -1334,7 +1498,7 @@ body {
 
 .start-empty {
   margin: 0;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font: var(--t-body);
 }
 
@@ -1388,6 +1552,13 @@ body {
   font: var(--t-strong);
 }
 
+.start-recent-date {
+  flex: none;
+  color: var(--text-dim);
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+
 .start-recent-folder {
   max-width: 100%;
   overflow: hidden;
@@ -1410,7 +1581,8 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 4px 14px;
+  min-height: 40px;
+  padding: 0 14px 0 0;
   background: var(--shell-900);
   border-bottom: 1px solid var(--shell-line);
 }
@@ -1420,7 +1592,6 @@ body {
   gap: var(--space-3);
 }
 
-.project-identity,
 .project-output {
   display: flex;
   gap: var(--space-2);
@@ -1428,17 +1599,9 @@ body {
   min-width: 0;
 }
 
-/* When the window narrows, the name gives way before anything else does. */
-.project-identity {
-  flex: 0 1 auto;
-}
-
-.project-identity > * {
-  flex: none;
-}
-
 /* The Project menu (8.7), at the tab strip's left since 8.12: an icon. */
 .project-menu-button {
+  position: relative;
   margin-bottom: 2px;
 }
 
@@ -1469,69 +1632,32 @@ body {
   outline: none;
 }
 
-/* Said once, beside the project it is about: a check and "Saved", or an open
-   dot and "Unsaved changes". */
-.save-state {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  /* text-mute is under 4.5 : 1 on the bar; text-dim is AA there (theme.test.ts). */
-  color: var(--text-dim);
-  font: var(--t-label);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.save-state.unsaved .icon {
-  color: var(--tan);
-}
-
-/*
- * Nothing to save: the button looks as it does with work to save — it does
- * not come and go, nor its key — but does nothing when pressed, and its
- * pointer and hover say so. It stays focusable, and its tooltip says why
- * (R-06).
- */
-.save-button[aria-disabled='true'] {
-  cursor: not-allowed;
-}
-
-.save-button[aria-disabled='true']:hover {
-  color: var(--text-dim);
-  border-color: var(--shell-line);
-}
-
-/* Design | Sheets (R-06): a pill switch on a dark track, in the middle of the
-   bar. The tab shown is raised, with an accent outline and an accent icon. */
+/* Design | Sheets (MS.4): tabs at the row's left, full height. The selected
+   one is semibold with an accent underline on the row's bottom edge. */
 .view-switch {
   display: flex;
   flex: none;
-  gap: 2px;
-  margin: 0 auto;
-  padding: 2px;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-pill);
-  background: var(--shell-900);
+  align-self: stretch;
 }
 
 .view-tab {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  min-height: 24px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
+  border: 0;
   background: transparent;
   color: var(--text-dim);
   font: var(--t-label);
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--motion);
 }
 
 .view-switch.compact .view-tab {
-  padding: 0 8px;
+  /* The row's first glyph stays 12 px in, however cramped. */
+  padding: 0 8px 0 12px;
 }
 
 .view-tab:hover {
@@ -1539,18 +1665,14 @@ body {
 }
 
 .view-tab.active {
-  border-color: var(--tan);
-  background: var(--shell-600);
+  box-shadow: inset 0 -2px 0 var(--tan);
   color: var(--text);
-}
-
-.view-tab.active .icon {
-  color: var(--tan);
+  font-weight: 600;
 }
 
 .view-tab:focus-visible {
   outline: 2px solid var(--tan);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 /* The sheet count, the same number as the paper button's. */
@@ -1562,14 +1684,21 @@ body {
   font: var(--t-num-micro);
 }
 
-/* The output and the application sit at the right. */
+/* The output sits at the right. */
 .project-output {
   flex: none;
+  margin-left: auto;
 }
 
-/* The paper (7.4a, R-06): quiet, its count first. */
-.paper-button {
+/* The paper (MS.4): a field, not a button: "Paper", its value, a chevron. */
+.tool.paper-button {
   gap: 6px;
+  border: 1px solid var(--shell-line);
+  background: var(--shell-900);
+  color: var(--text);
+}
+
+.paper-word {
   color: var(--text-dim);
 }
 
@@ -1731,24 +1860,35 @@ body {
   background: var(--shell-line);
 }
 
-/* Print, the one primary action: the paper's colour. */
+/* Print, the one primary action: green while nothing needs fixing, on the
+   shell like Export while something does (MS.1). */
 .split.primary .split-main {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--shell-600);
+  color: var(--text);
   font-weight: 600;
 }
 
 .split.primary .split-main:hover,
 .split.primary .split-main:focus-visible {
-  background: var(--primary-hover);
+  background: var(--shell-line);
 }
 
-/* Print's second half is the problems indicator: a check on the paper's
-   shade, the warning's triangle and count on its orange, the error's on its
-   red. What is only to note shows its dot, as the drawer does. */
+.split.primary[data-state='clear'] .split-main {
+  background: var(--ready);
+  color: var(--on-primary);
+}
+
+.split.primary[data-state='clear'] .split-main:hover,
+.split.primary[data-state='clear'] .split-main:focus-visible {
+  background: var(--ready-hover);
+}
+
+/* Print's second half is the problems indicator: a check on the ready green,
+   the warning's triangle and count on its orange, the error's on its red.
+   What is only to note shows its dot, as the drawer does. */
 .problems-indicator {
   gap: 3px;
-  background: var(--primary-side);
+  background: var(--ready-side);
   color: var(--on-primary);
   font: var(--t-num-micro);
   font-weight: 600;
@@ -1767,9 +1907,9 @@ body {
   color: inherit;
 }
 
-.problems-indicator:hover,
-.problems-indicator:focus-visible {
-  background: var(--primary-hover);
+.problems-indicator.clear:hover,
+.problems-indicator.clear:focus-visible {
+  background: var(--ready);
 }
 
 .problems-indicator.warning:hover,
@@ -1784,13 +1924,14 @@ body {
 @media (forced-colors: active) {
   .split-main,
   .split-side,
-  .view-switch,
-  .view-tab,
   .segment {
     border: 1px solid ButtonText;
   }
 
-  .view-tab.active,
+  .view-tab.active {
+    text-decoration: underline;
+  }
+
   .segment.active {
     border-color: Highlight;
   }
@@ -1800,22 +1941,8 @@ body {
   }
 }
 
-/* The application (8.7): past a hairline, because none of it is this project. */
-.project-app {
-  display: flex;
-  flex: none;
-  gap: var(--space-1);
-  align-items: center;
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--shell-line);
-}
-
-/* A new version exists (8.9): a quiet tan dot in the Settings button's corner,
-   and the button's name says it. Nothing moves and nothing asks. */
-.settings-button {
-  position: relative;
-}
-
+/* A new version exists (8.9): a quiet tan dot in the Project menu's corner;
+   the menu's last item says it. Nothing moves and nothing asks. */
 .update-mark {
   position: absolute;
   top: 4px;
@@ -1829,16 +1956,31 @@ body {
 .work-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
   /* A fixed height, not its content's: the bar is reserved so the board never
      moves when the tool changes (§7.1), and chips and selects differ by a few
      pixels. */
   box-sizing: border-box;
   height: var(--work-bar-h);
-  padding: 0 14px;
+  padding: 0 14px 0 0;
   font: var(--t-label);
   background: var(--shell-700);
   border-bottom: 1px solid var(--shell-line);
+}
+
+/* The rail's head (MS.5): as wide as the rail, in its colour and over the bar's
+   bottom line, so the rail rises into the row; its glyph above the rail's. */
+.work-head {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  width: var(--rail-w);
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border-right: 1px solid var(--shell-line);
+  background: var(--shell-800);
+  color: var(--text);
 }
 
 .tool-options {
@@ -1846,6 +1988,81 @@ body {
   flex: none;
   align-items: center;
   gap: 4px;
+}
+
+/* Draw as, then its groups, 16 px apart (MS.5): space, not lines. A word gives
+   way whole or not at all (MS.7), so none wraps. */
+.drawing-options {
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+
+.draw-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.draw-group-name {
+  color: var(--text-dim);
+}
+
+/* The only boxes in the row: a group's choices, 24 px each, inside a hairline. */
+.draw-group-box {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--r-sm);
+}
+
+.draw-group-box .chip {
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 8px 0 2px;
+  border-color: transparent;
+}
+
+.draw-group-box .chip.active {
+  border-color: var(--tan);
+}
+
+/* A choice's line on a scrap of the drafting ground, as the board draws it. */
+.line-sample {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--ground);
+}
+
+/* The way to every key keeps the row's right (MS.5). */
+.work-bar .work-hints-row {
+  justify-content: flex-end;
+}
+
+/* The choices give way to a select only when they themselves do not fit, which
+   `fitWorkRow` measures in every language (MS.7). */
+.draw-as-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Draw as with nothing given way, for `useWorkRowFit` to measure: laid out at
+   its whole width inside a box with none, so it is never seen and never makes
+   the window scroll. */
+.draw-as-measure {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.draw-as-copy {
+  width: max-content;
+  visibility: hidden;
 }
 
 .visually-hidden {
@@ -1880,16 +2097,14 @@ body {
   outline-offset: -2px;
 }
 
-/* The hints (U.11) are the least important thing in the work bar, so they are
-   what gives when the window narrows: the lowest-ranked go, whole, and "all
-   keys" stays (`OptionHints`). The slot takes the room the tool's options leave;
-   the copy is the same row, laid out and never seen, so each hint's width is
-   known before it is shown. */
+/* The tool's hints (U.11), in the status bar since MS.5, give way as the window
+   narrows: the lowest-ranked go, whole (`OptionHints`). The slot takes the room
+   the bar's other contents leave; the copy is the same row, laid out and never
+   seen, so each hint's width is known before it is shown. */
 .work-hints {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  margin-left: var(--space-2);
   overflow: hidden;
 }
 
@@ -1939,12 +2154,6 @@ body {
   }
 }
 
-/* Counts, not measurements: emphasised by colour, at body weight. */
-.app-status b {
-  color: var(--text);
-  font-weight: 400;
-}
-
 .app-status {
   display: flex;
   align-items: center;
@@ -1953,7 +2162,9 @@ body {
   /* A fixed height, as the work bar's: set by its content, the panels' 24 px
      chips made it a pixel taller, and the board a pixel shorter (U.5). */
   height: var(--status-bar-h);
-  padding: 0 14px;
+  /* 5 px at the left, so the first panel chip's glyph, after the chip's border
+     and 6 px padding, starts 12 px in, as every row's first glyph does (MS.7). */
+  padding: 0 14px 0 5px;
   background: var(--shell-700);
   border-top: 1px solid var(--shell-line);
   color: var(--text-dim);
@@ -1967,18 +2178,14 @@ body {
   color: var(--text-dim);
 }
 
-.app-status .sep {
-  margin: 0 6px;
-  opacity: 0.5;
-}
-
 .status-error {
   color: var(--error);
 }
 
 /* A file just written (WrittenNote): its words light up and settle to the
-   bar's own colour, its check in the accent. Colour only; reduced motion keeps
-   the words and drops the light. */
+   bar's own colour, its check in the sage that says *it worked* wherever a
+   tick is coloured — the update chip's too (U.25); the tan is the accent's.
+   Colour only; reduced motion keeps the words and drops the light. */
 .written-note > span {
   display: inline-flex;
   gap: 6px;
@@ -1988,7 +2195,7 @@ body {
 }
 
 .written-note .icon {
-  color: var(--tan);
+  color: var(--ok);
 }
 
 @keyframes acknowledge {
@@ -2011,18 +2218,22 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Counts first, then whatever the status bar has to say beside them. The
-   message is the part allowed to shrink: a long notice should lose its tail,
-   never push the counts or the cursor readout off the bar. */
+/* What the status bar says after the panel chips: a notice, or the version on
+   the start screen, where it leads. The chips come first on a project, so a
+   notice appearing never moves them. As wide as what it says, and the part
+   allowed to shrink: a long notice loses its tail, never pushes the chips or
+   the cursor readout off the bar. On the start screen its words start 12 px
+   in, as the chips' glyph does. */
 .status-left {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   gap: 16px;
   min-width: 0;
+  padding-left: 7px;
   overflow: hidden;
 }
 
-/* Parts [, Focus \, Properties ]: always there, by the cursor readout. */
+/* Parts [, Focus \, Properties ]: always there, at the bar's left. */
 .status-panels {
   display: flex;
   flex: none;
@@ -2047,80 +2258,31 @@ body {
   letter-spacing: var(--tracking-micro);
 }
 
-/* A panel hidden — folded, or by focus mode — says so on its chip. */
+/* A panel hidden — folded, or by focus mode — says so on its chip: a dashed
+   border, the bar's own text — --text-mute is under 4.5:1 there. The accent outline means "on" elsewhere (U21). */
 .chip.hiding {
-  border-color: var(--tan);
+  border-style: dashed;
 }
 
 /* Forced colours draw every border alike: the system's highlight says which. */
 @media (forced-colors: active) {
-  .chip.hiding,
   .strip-button[aria-pressed='true'],
   .strip-button.current {
     border-color: Highlight;
   }
 }
 
-/* The version (8.9): reads as the bar's text, and pressed checks for a new
-   one. Underlined under the pointer, so it shows it can be pressed. Its pill
-   is drawn only once a check has answered. No negative margin to line the
-   number up with the bar's edge: .status-left hides what overflows it, and
-   would cut the pill's left side off. */
-.status-version {
+/* Help (MS.3): the corner's button. */
+.status-help {
   display: inline-flex;
-  gap: 4px;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
-  background: none;
-  color: inherit;
-  font: inherit;
-  vertical-align: middle;
-  cursor: pointer;
 }
 
-.status-version:not([aria-disabled='true']):hover {
-  text-decoration: underline;
-}
-
-/* Answered, it waits five minutes before it asks again: not a button meanwhile. */
-.status-version[aria-disabled='true'] {
-  cursor: default;
-}
-
-/* The latest: a sage pill and tick. Newer: a tan pill, the arrow and the
-   number. Failed: an orange triangle — the warning's colour and glyph. */
-.status-version[data-state='current'] {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--shell-line));
-  color: var(--text);
-}
-
-.status-version[data-state='current'] .icon {
-  color: var(--ok);
-}
-
-.status-version[data-state='available'] {
-  border-color: color-mix(in srgb, var(--tan) 60%, var(--shell-line));
-  background: color-mix(in srgb, var(--tan) 16%, var(--shell-700));
-  color: var(--text);
-}
-
-.status-version[data-state='available'] .icon {
-  color: var(--tan);
-}
-
-.status-version-next {
-  color: var(--text-dim);
-}
-
-.status-version[data-state='failed'] {
-  border-color: color-mix(in srgb, var(--warning) 55%, var(--shell-line));
-}
-
-.status-version[data-state='failed'] .icon {
-  color: var(--warning);
+/* The design system's 24 px target, which the bar's content area holds: a
+   taller button moved the board by a pixel when a drawer opened. */
+.status-help .tool {
+  min-height: 0;
+  height: 24px;
 }
 
 /* What the check found, in Settings › Updates (8.9): the status bar's glyph in
@@ -2205,12 +2367,9 @@ body {
   align-items: center;
 }
 
-/* Undo and redo lead the work bar; the rule sets them apart from the tool's
-   own options. */
+/* Undo and redo follow the Project menu in the tab strip (MS.2), level with it. */
 .toolbar.history {
-  margin-right: 6px;
-  padding-right: 12px;
-  border-right: 1px solid var(--shell-line);
+  margin-bottom: 2px;
 }
 
 /* The Print Preview's last step: the primary action, in the paper's colour
@@ -2313,8 +2472,12 @@ body {
   cursor: not-allowed;
 }
 
+/* One key cap for every key named beside an action: the start screen's
+   New project card wears the one Open existing project has (QA7). */
 .tool kbd,
-.menu-item kbd {
+.work-head kbd,
+.menu-item kbd,
+.start-card-name kbd {
   padding: 0 4px;
   border-radius: var(--r-sm);
   background: var(--shell-900);
@@ -2428,7 +2591,7 @@ body {
 }
 
 .link-button:focus-visible {
-  outline: 1px solid var(--tan);
+  outline: 2px solid var(--tan);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
@@ -2721,6 +2884,144 @@ body {
   font: var(--t-num);
 }
 
+/* The summary: four figures at a glance, then the cut list. */
+.production-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.production-copy {
+  display: grid;
+  place-items: center;
+  width: var(--h-control);
+  height: var(--h-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--motion),
+    color var(--motion);
+}
+
+.production-copy:hover {
+  background: var(--shell-700);
+  color: var(--text);
+}
+
+.production-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.production-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  border-radius: var(--r-sm);
+}
+
+/* The board's colours on a scrap of the board, as a value chip carries them. */
+.production-tile {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  background: var(--ground);
+  color: var(--role-cut);
+}
+
+.production-tile:is([data-figure='holes'], [data-figure='thread']) {
+  color: var(--role-stitch);
+}
+
+.production-tile[data-figure='leather'] {
+  color: var(--role-annotation);
+}
+
+.production-value {
+  max-width: 100%;
+  color: var(--text);
+  font: var(--t-num-lg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.production-caption {
+  color: var(--text-dim);
+  font: var(--t-micro);
+}
+
+.production-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--shell-line);
+}
+
+.production-list + .production-list {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.production-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-dim);
+}
+
+.production-list-head h3 {
+  margin: 0;
+  font: var(--t-label);
+}
+
+.production-list-head span {
+  font: var(--t-num-micro);
+}
+
+.production-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.production-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.production-line-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.production-mirrored {
+  display: inline-flex;
+  color: var(--text-dim);
+}
+
+.production-line-quantity {
+  min-width: 24px;
+  color: var(--text-dim);
+  font: var(--t-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .badge {
   /* A glyph and a count, always on one line: a badge that wraps reads as two. */
   display: inline-flex;
@@ -2795,7 +3096,7 @@ body {
   font: var(--t-body);
 }
 
-.dialog h3 {
+.dialog h2 {
   margin: 0;
   font: var(--t-dialog);
   letter-spacing: var(--tracking-title);
@@ -2945,12 +3246,12 @@ body {
   border-bottom: 1px solid var(--shell-line);
 }
 
-.print-problems h4,
+.print-problems h3,
 .print-problems p {
   margin: 0;
 }
 
-.print-problems h4 {
+.print-problems h3 {
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -3027,12 +3328,25 @@ body {
 
 .print-correction p,
 .print-calibration p,
-.print-calibration h4 {
+.print-calibration h3 {
   margin: 0;
 }
 
-.print-calibration h4 {
+.print-calibration h3 {
   font: var(--t-label);
+}
+
+/* These labels include the drawn length: give translations the full pane
+   rather than wrapping them word by word in the properties' label column. */
+.print-calibration > .field {
+  flex-direction: column;
+  gap: var(--space-1);
+  align-self: stretch;
+  align-items: stretch;
+}
+
+.print-calibration > .field > .field-label {
+  flex-basis: auto;
 }
 
 .print-calibration-actions {
@@ -3057,7 +3371,9 @@ body {
 .settings-dialog {
   gap: 0;
   width: min(760px, calc(100vw - 32px));
-  height: min(520px, calc(100vh - 64px));
+  /* Taller where the window allows (X37): at 1440 × 900 the long sections,
+     Keyboard shortcuts and My tools, scrolled in 520 px. */
+  height: min(720px, calc(100vh - 64px));
   padding: 0;
   overflow: hidden;
 }
@@ -3117,7 +3433,7 @@ body {
   padding: var(--space-4);
 }
 
-.settings-pane h4 {
+.settings-pane h3 {
   margin: 0 0 var(--space-2);
   font: var(--t-panel);
 }
@@ -3213,17 +3529,13 @@ body {
   margin-bottom: var(--space-3);
 }
 
-.shortcuts-intro .setting-note {
-  margin: 0;
-}
-
 .shortcuts-groups {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.shortcuts-groups h5 {
+.shortcuts-groups h4 {
   margin: 0 0 6px;
   font: var(--t-strong);
 }
@@ -3331,6 +3643,20 @@ body {
   margin-top: 4px;
 }
 
+/* A dialog taller than a short window scrolls, and its buttons stay at its
+   foot (U.25): a long overlap list in Export no longer pushes *Export* below
+   the fold. Out to the dialog's edges and back by its padding, so a dialog
+   that fits is laid out as before; the dialog's own surface covers what
+   scrolls under. Sticky stops short of a scroller's padding, so it is told to
+   go past it. Print draws its own foot. */
+.dialog > .dialog-actions:not(.print-actions) {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  margin: 4px calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: 0 var(--space-4) var(--space-4);
+  background: inherit;
+}
+
 /* The export dialog (6.4): an intent and the layers it chooses, side by side
    where the window has room. Native fieldsets, so a screen reader hears the
    groups; only their chrome is removed. */
@@ -3374,6 +3700,13 @@ body {
   font: var(--t-label);
 }
 
+.export-dialog .export-overlap {
+  padding: var(--space-3);
+  border-left: 3px solid var(--warning);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 .panel-note {
   max-width: 44ch;
   margin: 0;
@@ -3408,7 +3741,8 @@ body {
 .tool:focus-visible,
 .dialog .tool:focus,
 .settings-tab:focus-visible {
-  outline: 1px solid var(--tan);
+  /* The ring every stop has (§6.5): this was 1 px, thinner than the rest (U.25). */
+  outline: 2px solid var(--tan);
   outline-offset: 1px;
 }
 
@@ -3427,10 +3761,24 @@ body {
   text-align: left;
 }
 
-button.problem-row:hover {
+button.problem-row:hover,
+button.problem-row[aria-current='true'] {
   color: var(--text);
-  background: var(--shell-600);
+  /* Subject and message text use text-dim, which meets AA through shell-700. */
+  background: var(--shell-700);
   cursor: pointer;
+}
+
+button.problem-row[aria-current='true'] {
+  border-color: var(--tan);
+}
+
+/* Beside the handle, on its line (U.24e): the walk costs the board no height. */
+.problem-navigation {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
 }
 
 .problem-mark {
@@ -3451,6 +3799,16 @@ button.problem-row:hover {
 
 .problem-mark.severity-info {
   background: var(--info);
+}
+
+/* An accepted warning keeps its row and loses its colour (9.16). */
+.problem-mark.accepted {
+  background: var(--text-dim);
+}
+
+.problem-accepted {
+  color: var(--text-dim);
+  font: var(--t-label);
 }
 
 .problem-text {
@@ -3479,6 +3837,15 @@ button.problem-row:hover {
   color: var(--text-dim);
 }
 
+/* A fix sits under the message it acts on, as wide as its words (9.17). */
+.problem-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
 /* ——— The problems drawer (§7.1) ———————————————————————————————————————————
    Under the canvas, full width. Collapsed it is a 28 px handle that still says
    the verdict; open it takes at most 40% of the column and scrolls. */
@@ -3492,10 +3859,18 @@ button.problem-row:hover {
   background: var(--shell-700);
 }
 
-.drawer-handle {
+/* The handle takes the line; Previous and Next, while listed, sit at its end. */
+.drawer-header {
   display: flex;
   flex: none;
   align-items: center;
+}
+
+.drawer-handle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
   gap: 8px;
   height: 28px;
   padding: 0 12px;
@@ -3516,13 +3891,21 @@ button.problem-row:hover {
   font-weight: 600;
 }
 
+/* A long verdict gives way before the walk's buttons do. */
+.drawer-verdict {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .drawer-chevron {
   margin-left: auto;
 }
 
+/* auto-fit, so a lone problem takes the width and wraps in fewer lines. */
 .drawer-body {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 4px 16px;
   align-content: start;
   min-height: 0;
@@ -3561,7 +3944,9 @@ button.problem-row:hover {
   cursor: pointer;
 }
 
-.tree-row:hover {
+/* Pointed at here, or on the board (U.22): what a click would take. */
+.tree-row:hover,
+.tree-row[data-board-hover] {
   background: var(--shell-600);
   color: var(--text);
 }
@@ -3863,7 +4248,7 @@ button.problem-row:hover {
 
 .rail-note {
   margin: var(--space-3) 0 0;
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -4066,6 +4451,27 @@ button.problem-row:hover {
   display: inline-flex;
 }
 
+/* The (?) beside a label (HelpTip): quiet until pointed at, and centred on
+   the words or the button it follows. */
+.tooltip-anchor:has(> .help-tip) {
+  vertical-align: middle;
+}
+
+.help-tip {
+  display: inline-flex;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-dim);
+  cursor: help;
+}
+
+.help-tip:hover {
+  color: var(--text);
+}
+
 /* One line up to 360 px, then wrapping at that width and never narrower
    (R-10): `max-content` keeps the window's edge from squeezing it before
    Tooltip.tsx measures it and places it. */
@@ -4131,6 +4537,40 @@ button.problem-row:hover {
   pointer-events: none;
 }
 
+/* A move under way (3.17): how far, and a hole's clearance, beside the pointer
+   in the value chips' pill (U.14) — on the ground, in its ink, so the warning
+   stands apart from the numbers around it. The
+   clearance the rule warns of takes the ground's warning, and its words say
+   the rule, so the tone is never alone. */
+.move-chip {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--role-annotation) 45%, var(--ground));
+  border-radius: var(--r-sm);
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.move-clearance[data-tone='warning'] {
+  color: var(--warning-ground);
+  font-weight: 600;
+}
+
+/* The move's distance in the status bar, beside the cursor's place. */
+.status-move {
+  flex: none;
+  color: var(--text);
+  font: var(--t-num-micro);
+}
+
 /* ——— F.7: the legend ——————————————————————————————————————————————————————
    The key to the drawing sits on the drafting ground and speaks its plane: the
    ground, its ink, and the accent's ground value for focus (§5). Top-right,
@@ -4172,7 +4612,7 @@ button.problem-row:hover {
 }
 
 .canvas-legend-toggle:focus-visible {
-  outline: 1px solid var(--tan-ink);
+  outline: 2px solid var(--tan-ink);
   outline-offset: 1px;
 }
 
@@ -4633,6 +5073,31 @@ button.problem-row,
   align-items: center;
 }
 
+/* A tool's name and key at the rail's width, on the rail and in its head
+   (R17): a name too long for one line wraps at a space, and its key follows
+   it — at the right of the last line, or under it when that line is full, as
+   a single long word leaves it. So every name and key fits in every language
+   without shortening either, and without the board giving up width; a name
+   that fits keeps its one line. The icon stays with the first line. */
+.rail:not(.collapsed) .tool-face,
+.work-head .tool-face {
+  flex: 1;
+  align-items: flex-start;
+}
+
+.tool-name {
+  flex: 1;
+  text-align: start;
+  white-space: normal;
+}
+
+/* 0.5 px: the 15 px cap centred on the name's 16 px line, where the row
+   centred it before it followed the name. */
+.tool-name kbd {
+  float: right;
+  margin: 0.5px 0 0 6px;
+}
+
 .chip {
   display: inline-flex;
   gap: 4px;
@@ -4724,17 +5189,10 @@ button.problem-row,
   gap: var(--space-2);
 }
 
-.arrange-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.arrange-actions button {
-  width: 100%;
-  justify-content: center;
-  padding: var(--space-1) var(--space-2);
-  white-space: normal;
+/* Align and distribute: one row of icons per axis (U.24c), the rows' icons
+   in one column whichever label is longer. */
+.arrange-row > .toolbar > .field-label {
+  min-width: 6em;
 }
 
 .guide-list button[aria-pressed='true'] {
@@ -4742,25 +5200,145 @@ button.problem-row,
   border-color: var(--tan);
 }
 
-/* The thirteenth tool still fits the rail at the 600 px minimum height, under
-   the tab strip (8.12) too: less space between groups, and an expanded rail's
+/* The tight rail, where its own layout does not fit its height (`useRailFit`):
+   the thirteenth tool still fits at the 600 px minimum height, under the tab
+   strip (8.12) too. Less space between groups, and an expanded rail's
    headings drawn as the collapsed rail's rules — still headings to a screen
-   reader. Every control keeps its target size. */
-@media (max-height: 650px) {
-  .rail,
-  .rail.collapsed {
-    padding-block: var(--space-1);
-  }
+   reader. An expanded rail's tools take the compact density's 24 px, still
+   the target size; the collapsed rail keeps 28 for its badges. At 600 px
+   English had 3 px to spare, and a name on two lines in German, French or
+   Russian needs more (R17). These rules come last, so they win. */
+.rail.tight {
+  padding-block: var(--space-1);
+}
 
-  .rail .rail-group + .rail-group,
-  .rail.collapsed .rail-group + .rail-group {
-    margin-top: var(--space-1);
-  }
+.rail.tight:not(.collapsed) .tool {
+  min-height: 24px;
+}
 
-  .rail:not(.collapsed) .rail-heading {
-    height: 0;
-    margin: 0 0 4px;
-    overflow: hidden;
-    border-top: 1px solid var(--shell-line);
-  }
+.rail.tight .rail-group + .rail-group {
+  margin-top: var(--space-1);
+}
+
+.rail.tight:not(.collapsed) .rail-heading {
+  height: 0;
+  margin: 0 0 4px;
+  overflow: hidden;
+  border-top: 1px solid var(--shell-line);
+}
+
+/* Stitch-centre dimensions: paired labels and values stay legible in the narrow panel. */
+.pocket-dimensions {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-dim);
+  font: var(--t-label);
+  white-space: normal;
+}
+
+.pocket-dimensions > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pocket-dimensions dd {
+  flex: none;
+  margin: 0;
+  color: var(--text);
+  font: var(--t-num);
+  white-space: nowrap;
+}
+
+/* What a pocket holds (9.14b), under its reading. A field's input fills the
+   row; a checkbox stays a box. */
+.pocket-requirement {
+  margin-top: var(--space-2);
+}
+
+.pocket-requirement .field input[type='checkbox'] {
+  width: auto;
+}
+
+.pocket-summary .pocket-dimensions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pocket-summary .pocket-dimensions > div {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: var(--space-1);
+  row-gap: 0;
+}
+
+.selection-bar:has(.pocket-summary) {
+  white-space: normal;
+}
+
+.selection-bar:has(.pocket-summary) .selection-bar-line {
+  flex-wrap: wrap;
+}
+
+/* A part of the window that failed to draw (QA2): the board or a panel says so
+   in its place, and the rest of the window keeps working. */
+.failure-notice {
+  max-width: 44ch;
+  margin: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--error);
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.canvas-column > .failure-notice {
+  flex: 1;
+  max-width: none;
+}
+
+/* The last resort: the whole interface failed, and only this is left. */
+.window-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--shell-900);
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.window-failure h1 {
+  margin: 0;
+  font: var(--t-dialog);
+}
+
+.window-failure p {
+  max-width: 60ch;
+  margin: 0;
+}
+
+/* The Save-as-template dialog's form sits inside the dialog element, since a
+   form may not take the dialog role (U19); it lays out as the dialog does. */
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A checkbox's label takes the room and the box sits beside it, on one line
+   (U18): it stays beside its words, never alone beneath them. */
+.field:has(> input[type='checkbox']) {
+  flex-wrap: nowrap;
+}
+
+.field:has(> input[type='checkbox']) > .field-label {
+  flex: 1 1 auto;
+}
+
+.field:has(> input[type='checkbox']) > input {
+  flex: none;
+  width: auto;
 }

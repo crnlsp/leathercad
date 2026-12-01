@@ -1,3 +1,4 @@
+import { keyInput } from './tools/keys.fixture.js';
 import { describe, expect, it } from 'vitest';
 import { evaluate } from '@leathercad/domain';
 import { addGuide, emptyDocument, DocumentStore } from '@leathercad/document';
@@ -20,6 +21,8 @@ describe('guide snapping and selection', () => {
     expect(snap(index, resolved, { x: 1000, y: 11 }, { toleranceMm: 2 })).toEqual({
       kind: 'guide',
       point: { x: 1000, y: 10 },
+      // Every candidate names where it came from (3.20).
+      guideId: 'h',
     });
     const crossing = snap(index, resolved, { x: 20.5, y: 10.5 }, { toleranceMm: 2 });
     expect(crossing?.kind).toBe('intersection');
@@ -56,7 +59,7 @@ describe('guide snapping and selection', () => {
     expect(tool.snapExclusions?.(context)).toEqual(['h']);
     tool.onPointerMove?.(context, event(100, 30));
     expect(store.getState().document.project.guides?.[0]?.origin.y).toBe(30);
-    tool.onKey?.(context, { key: 'Escape', means: new Set(), ctrlKey: false, shiftKey: false });
+    tool.onKey?.(context, keyInput('Escape'));
     expect(store.getState().document).toBe(before);
   });
 });

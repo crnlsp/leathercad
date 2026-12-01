@@ -1,4 +1,4 @@
-import { EPS_ANGLE } from '@leathercad/core';
+import { COORDINATE_LIMIT_MM, EPS_ANGLE } from '@leathercad/core';
 import { z } from 'zod';
 import { ORIENTATIONS, PAPER_NAMES, type Orientation, type PaperName } from '@leathercad/domain';
 
@@ -22,14 +22,22 @@ import { ORIENTATIONS, PAPER_NAMES, type Orientation, type PaperName } from '@le
  * See docs/file-format.md §5.
  */
 
-/** Rejects NaN, Infinity, and coordinates outside the documented range. */
+/** Rejects NaN, Infinity, and coordinates outside the documented range — the one a field refuses past. */
 const mm = z
   .number()
   .finite()
-  .min(-100_000, { message: 'coordinate below the -100000 mm limit' })
-  .max(100_000, { message: 'coordinate above the 100000 mm limit' });
+  .min(-COORDINATE_LIMIT_MM, {
+    message: `coordinate below the -${String(COORDINATE_LIMIT_MM)} mm limit`,
+  })
+  .max(COORDINATE_LIMIT_MM, {
+    message: `coordinate above the ${String(COORDINATE_LIMIT_MM)} mm limit`,
+  });
 
 const nonNegativeMm = mm.min(0, { message: 'must not be negative' });
+
+const positiveMm = nonNegativeMm.refine((value) => value > 0, {
+  message: 'must be greater than zero',
+});
 
 const vec2 = z.looseObject({ x: mm, y: mm });
 
@@ -118,6 +126,19 @@ const derivation = z.discriminatedUnion('type', [
     startOffsetMm: nonNegativeMm.optional(),
     endOffsetMm: nonNegativeMm.optional(),
     ironLabel: z.string().optional(),
+    // Version 14 (9.26): the iron's tooth, as values. A size that cuts nothing
+    // is refused here; a slit longer than the pitch is evaluation's to name.
+    tooth: z
+      .discriminatedUnion('kind', [
+        z.looseObject({
+          kind: z.literal('slit'),
+          lengthMm: positiveMm,
+          widthMm: positiveMm,
+          slantDeg: z.number().finite(),
+        }),
+        z.looseObject({ kind: z.literal('round'), diameterMm: positiveMm }),
+      ])
+      .optional(),
   }),
   // Version 11 (4.14): a row of punched holes along a marking line. The pitch
   // and the radius, never the holes — evaluation places them. Both are checked
@@ -196,6 +217,15 @@ const geometrySource = z.discriminatedUnion('kind', [
   measureSource,
 ]);
 
+const pocketRequirement = z.looseObject({
+  content: z.discriminatedUnion('kind', [
+    z.looseObject({ kind: z.literal('id-1') }),
+    z.looseObject({ kind: z.literal('size'), widthMm: positiveMm, heightMm: positiveMm }),
+  ]),
+  easeMm: nonNegativeMm,
+  fully: z.boolean(),
+});
+
 const featureBase = {
   id: z.string().min(1),
   name: z.string(),
@@ -212,7 +242,13 @@ const feature = z.discriminatedUnion('kind', [
     kind: z.literal('cut-contour'),
     role: z.enum(['outer', 'inner']),
   }),
-  z.looseObject({ ...featureBase, kind: z.literal('stitch-line') }),
+  z.looseObject({
+    ...featureBase,
+    kind: z.literal('stitch-line'),
+    // What a pocket holds (9.14b): metadata, read only by a design rule, so
+    // the format version stays (§4.5 rule 3) and 1.6 carries it through.
+    holds: pocketRequirement.optional(),
+  }),
   z.looseObject({ ...featureBase, kind: z.literal('stitch-hole-set') }),
   z.looseObject({
     ...featureBase,
@@ -249,12 +285,20 @@ const feature = z.discriminatedUnion('kind', [
   }),
 ]);
 
-const part = z.looseObject({
-  id: z.string().min(1),
-  name: z.string(),
-  quantity: z.number().int().min(1),
-  features: z.array(feature),
-});
+const part = z
+  .looseObject({
+    id: z.string().min(1),
+    name: z.string(),
+    quantity: z.number().int().min(1),
+    // Version 15 (Q21): cut as a mirrored pair. Present only when true, and
+    // only on an even count: half a piece cannot be turned over.
+    mirroredPair: z.literal(true).optional(),
+    features: z.array(feature),
+  })
+  .refine((one) => one.mirroredPair !== true || one.quantity % 2 === 0, {
+    message: 'A mirrored pair needs an even quantity',
+    path: ['quantity'],
+  });
 
 const settings = z.looseObject({
   gridSpacingMm: nonNegativeMm,
@@ -266,12 +310,53 @@ const settings = z.looseObject({
   orientation: z.enum(ORIENTATIONS as [Orientation, ...Orientation[]]),
 });
 
+const seamAnchor = z.union([z.number().int().nonnegative(), z.enum(['start', 'end'])]);
+
+const seamSide = z.looseObject({
+  holeSetId: z.string().min(1),
+  stretch: z.discriminatedUnion('kind', [
+    z.looseObject({ kind: z.literal('whole') }),
+    z.looseObject({
+      kind: z.literal('between'),
+      fromAnchor: seamAnchor,
+      toAnchor: seamAnchor,
+    }),
+    z.looseObject({
+      kind: z.literal('from'),
+      anchor: seamAnchor,
+      toward: z.enum(['next', 'previous']),
+    }),
+  ]),
+});
+
+const seamMarks = z.discriminatedUnion('kind', [
+  z.looseObject({ kind: z.literal('ends') }),
+  z.looseObject({ kind: z.literal('every'), n: z.number().int().min(1) }),
+]);
+
 export const ProjectSchema = z
   .looseObject({
     id: z.string().min(1),
     name: z.string(),
     settings,
     parts: z.array(part),
+    // Advisory metadata, backward-compatible through 1.6's loose root object;
+    // its marks print, so they arrived with format 13 (9.13).
+    seams: z
+      .array(
+        z.looseObject({
+          id: z.string().min(1),
+          a: seamSide,
+          b: seamSide,
+          marks: seamMarks.optional(),
+        }),
+      )
+      .optional(),
+    // Metadata (§4.5 rule 3): what the maker accepted, and the cause it was
+    // found from. Read only to mark a warning accepted (9.16).
+    acceptedWarnings: z
+      .array(z.looseObject({ problemKey: z.string().min(1), cause: z.json() }))
+      .optional(),
     guides: z
       .array(
         z.looseObject({

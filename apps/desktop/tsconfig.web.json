@@ -12,8 +12,11 @@
     "src/renderer/**/*.tsx",
     // The interface's words (ADR 0018), shared with the main process.
     "src/shared/i18n.ts",
+    "src/shared/catalogue.ts",
     // Whether a printer offers the paper (7.6), checked again by the main process.
     "src/shared/paper.ts",
+    // The main process's refusals, by code, which the renderer words (U.24h).
+    "src/shared/refusals.ts",
     "src/locales/*.json"
   ],
   "references": [
@@ -46,6 +49,9 @@
     },
     {
       "path": "../../packages/export"
+    },
+    {
+      "path": "../../packages/import"
     }
   ]
 }

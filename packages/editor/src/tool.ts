@@ -11,6 +11,10 @@ import {
 } from '@leathercad/domain';
 import { cssPxPerMm, type DisplayList } from '@leathercad/render';
 
+import type { AlignLabel } from './align.js';
+import type { MoveReadout } from './distances.js';
+import { selectablePieces } from './hitTest.js';
+import { createNudge, isNudge, type NudgeKey } from './nudge.js';
 import { buildSnapIndex, snap, snapGlyph, type SnapCandidate, type SnapIndex } from './snap.js';
 import type { Viewport } from './viewport.js';
 
@@ -24,6 +28,11 @@ export interface PointerInput {
   readonly shiftKey: boolean;
   readonly altKey: boolean;
   readonly ctrlKey: boolean;
+  /**
+   * The snap `at` was moved onto, set by `ToolManager` when it caught one:
+   * how a tool tells a press on a corner from a press beside it (3.16).
+   */
+  readonly snap?: SnapCandidate;
 }
 
 /**
@@ -31,16 +40,29 @@ export interface PointerInput {
  * a key the maker moved in Settings moves here too. `ToolKey` names the
  * commands a tool answers to; their keys are the app's to show and change.
  */
-export type ToolKey = 'delete' | 'takeBack' | 'arc' | 'straight' | 'removePoint' | 'roundCorner';
+export type ToolKey =
+  | 'delete'
+  | 'takeBack'
+  | 'arc'
+  | 'straight'
+  | 'removePoint'
+  | 'roundCorner'
+  | 'selectAllPieces'
+  | NudgeKey;
 
 export interface KeyInput {
   /** The key's name, for Escape and Enter, whose roles no keymap changes. */
   readonly key: string;
+  /** Where the key is on the keyboard: what tells a held key coming up from another (3.14). */
+  readonly code: string;
   /** The commands this press is, by the keymap: a tool acts on these, not on `key`. */
   readonly means: ReadonlySet<string>;
   readonly shiftKey: boolean;
   readonly ctrlKey: boolean;
 }
+
+/** A modifier pressed on its own, by `KeyboardEvent.key`. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Alt', 'Control', 'Meta', 'AltGraph']);
 
 /** Whether a press means this tool command. */
 export const means = (event: KeyInput, command: ToolKey): boolean => event.means.has(command);
@@ -94,6 +116,31 @@ export interface ToolContext {
    * headless caller with no maker.
    */
   readonly makerDefaults?: () => MakerDefaults;
+  /**
+   * Settings › General › Smart guides (smart-guides spec §5): whether a move
+   * aligns to pieces and guides as well as snapping to points. A function,
+   * like `drawAs`. Read by the alignment 3.16 adds through `decideSnap`;
+   * point snapping is the same either way.
+   *
+   * Absent means on, the preference's default.
+   */
+  readonly smartGuides?: () => boolean;
+  /**
+   * The words for a host piece's centre line (3.18): its centre, or only the
+   * centre of its extent. The app's, as a caption's are (ADR 0018). Absent,
+   * the line is drawn unnamed.
+   */
+  readonly alignmentWords?: (label: AlignLabel) => string;
+  /**
+   * A distance on the board, in the app's words and number format (3.17): a
+   * moved feature's gap to its piece's outline. Absent, no gap is drawn.
+   */
+  readonly distanceWords?: (mm: Mm) => string;
+  /**
+   * A move was kept — a drag's or a nudge's — with what it read when it was
+   * (3.17): the app says it through its live region (smart-guides spec §11).
+   */
+  readonly moved?: (readout: MoveReadout) => void;
 }
 
 /** What a tool takes from the maker's settings: values, never a reference to them. */
@@ -125,7 +172,8 @@ export interface Tool {
    * the Arc or Line tool (3.9a). Anything else leaves shortcuts as they are.
    *
    * Escape is claimed when it gives something up — a gesture, a picked point,
-   * a selection — and left to the window when there is nothing to, where it
+   * a selection — and not when there is nothing to. The manager then takes
+   * it back to Select (QA U11); on Select it is left to the window, where it
    * closes an overlay or leaves focus mode (U.5): one press, one thing.
    */
   onKey?(ctx: ToolContext, event: KeyInput): boolean | void;
@@ -142,6 +190,14 @@ export interface Tool {
   snapExclusions?(ctx: ToolContext): readonly FeatureId[];
 
   /**
+   * Whether the pointer is snapped to points now. A move of a piece grabbed by
+   * its body has no point of its own to put on one, so it lines up by smart
+   * guides alone (3.16), and the router then offers no point and draws no
+   * glyph. Absent means yes.
+   */
+  snapsPoints?(ctx: ToolContext): boolean;
+
+  /**
    * Something the user needs to read, for as long as it is true.
    *
    * Drawn in the status bar rather than on the canvas: canvas text sits at the
@@ -153,6 +209,12 @@ export interface Tool {
    * so a tool cannot explain a refusal differently from everywhere else.
    */
   notice?(ctx: ToolContext): Problem | null;
+
+  /**
+   * While this tool moves something (3.17): how far, and how near the edges
+   * it is. Null between moves, and while a move is refused.
+   */
+  readout?(ctx: ToolContext): MoveReadout | null;
 
   /** Called when the tool is swapped out; must leave no transaction open. */
   onDeactivate?(ctx: ToolContext): void;
@@ -236,7 +298,10 @@ function sameSnap(a: SnapCandidate | null, b: SnapCandidate | null): boolean {
 export class ToolManager {
   private active: Tool;
 
-  /** The snap the last pointer event caught, for the overlay glyph. */
+  /**
+   * The snap the last pointer event caught: for the overlay glyph, and held
+   * by the next event while the cursor stays near it (hysteresis, 3.20).
+   */
   private caught: SnapCandidate | null = null;
 
   /**
@@ -255,6 +320,12 @@ export class ToolManager {
    */
   private readonly failing = new Set<'overlay' | 'notice'>();
 
+  /** The arrow keys' move of the selection (3.14): the board's, whichever tool is active. */
+  private readonly nudge = createNudge();
+
+  /** The tool the board starts with, and Escape returns to (QA U11). */
+  private readonly home: Tool;
+
   constructor(
     private readonly context: ToolContext,
     initial: Tool,
@@ -262,6 +333,7 @@ export class ToolManager {
     private readonly reportError: ToolErrorReporter = reportToConsole,
   ) {
     this.active = initial;
+    this.home = initial;
   }
 
   get activeTool(): Tool {
@@ -270,7 +342,16 @@ export class ToolManager {
 
   /** The active tool's message, if it has one right now. */
   notice(): Problem | null {
-    return this.isolated('notice', () => this.active.notice?.(this.context) ?? null, null);
+    return this.isolated(
+      'notice',
+      () => this.active.notice?.(this.context) ?? this.nudge.notice(this.context),
+      null,
+    );
+  }
+
+  /** The move under way, the active tool's or the arrow keys' (3.17). */
+  readout(): MoveReadout | null {
+    return this.active.readout?.(this.context) ?? this.nudge.readout();
   }
 
   /**
@@ -312,6 +393,8 @@ export class ToolManager {
     const next = this.tools.find((tool) => tool.id === id);
     if (next === undefined || next === this.active) return;
 
+    // A nudge still held is kept first: deactivating rolls back what is open.
+    this.nudge.release(this.context);
     // Deactivating must close any open transaction, or a half-drawn shape
     // would survive into the next tool.
     this.active.onDeactivate?.(this.context);
@@ -332,6 +415,7 @@ export class ToolManager {
    * until the next pointer move (PERF-010).
    */
   reset(): void {
+    this.nudge.release(this.context);
     this.active.onDeactivate?.(this.context);
     this.caught = null;
     this.index = null;
@@ -339,6 +423,8 @@ export class ToolManager {
   }
 
   pointerDown(event: PointerInput): void {
+    // A press begins its own gesture, which would cancel a nudge still held.
+    this.nudge.release(this.context);
     this.active.onPointerDown?.(this.context, this.snapped(event));
   }
 
@@ -378,14 +464,15 @@ export class ToolManager {
     exclude: readonly string[] = this.active.snapExclusions?.(this.context) ?? NOTHING_EXCLUDED,
   ): PointerInput {
     const before = this.caught;
-    this.caught = event.ctrlKey ? null : this.findSnap(event, exclude);
+    const offered = !event.ctrlKey && this.active.snapsPoints?.(this.context) !== false;
+    this.caught = offered ? this.findSnap(event, exclude, before) : null;
 
     // A hovering pointer changes no document, and an idle tool asks for no
     // repaint — so without this the glyph is computed and never drawn until
     // the canvas happens to be dirtied by something else.
     if (!sameSnap(before, this.caught)) this.context.invalidate();
 
-    return this.caught === null ? event : { ...event, at: this.caught.point };
+    return this.caught === null ? event : { ...event, at: this.caught.point, snap: this.caught };
   }
 
   /**
@@ -397,13 +484,18 @@ export class ToolManager {
     return this.snapped(event, exclude);
   }
 
-  private findSnap(event: PointerInput, exclude: readonly string[]): SnapCandidate | null {
+  private findSnap(
+    event: PointerInput,
+    exclude: readonly string[],
+    held: SnapCandidate | null,
+  ): SnapCandidate | null {
     const { resolved, index } = this.snapIndex();
     return snap(index, resolved, event.at, {
       // A pick radius in pixels, so the feel is identical at any zoom — the
       // same rule `hitTest` follows. See CLAUDE.md invariant 1.
       toleranceMm: this.context.viewport.pickToleranceMm(),
       exclude,
+      held,
     });
   }
 
@@ -416,9 +508,57 @@ export class ToolManager {
     return this.index;
   }
 
-  /** Hands a key to the active tool; true when the tool claimed it. */
+  /**
+   * Hands a key to the active tool, and then to the board; true when either
+   * claimed it.
+   *
+   * The board's own keys (3.14) are any tool's, since what is picked stays
+   * picked when another tool is chosen: the arrows nudge the selection, and one
+   * key picks every piece. They wait while a shape is under way — the keys are
+   * then the shape's — and a tool that wants an arrow takes it first, as Edit
+   * Points does.
+   */
   key(event: KeyInput): boolean {
-    return this.active.onKey?.(this.context, event) === true;
+    if (event.key === 'Escape' && this.nudge.cancel(this.context)) return true;
+    // Any other key ends a nudge still held, kept: a command it dispatches
+    // would otherwise roll the move back. A modifier alone is no such key —
+    // Shift added to a held arrow goes on with the same move, in bigger steps.
+    if (!isNudge(event) && !MODIFIER_KEYS.has(event.key)) {
+      this.nudge.release(this.context);
+    }
+    if (this.active.onKey?.(this.context, event) === true) return true;
+    if (this.underway()) return false;
+    // Escape with nothing left to give up leaves the tool for the one the
+    // board starts with, Select (QA U11): a drawing tool otherwise stays on, and the next click on
+    // empty board starts another shape. Mid-shape the tool claimed it above, so
+    // cancelling and then leaving is two presses. Drawing several in a row needs
+    // no Escape between them.
+    if (event.key === 'Escape' && this.active !== this.home) {
+      this.activate(this.home.id);
+      return true;
+    }
+    if (means(event, 'selectAllPieces')) {
+      const { store } = this.context;
+      store.selectParts(selectablePieces(evaluate(store.getState().document.project)));
+      this.context.invalidate();
+      return true;
+    }
+    return this.nudge.keyDown(this.context, event);
+  }
+
+  /** A key has come up, by its place on the keyboard: the last arrow held commits the nudge. */
+  keyUp(code: string): void {
+    this.nudge.keyUp(this.context, code);
+  }
+
+  /**
+   * The keys still down no longer count: the window lost the keyboard, so
+   * their key-ups will never arrive, or a press of the pointer anywhere in the
+   * window is about to start something else. What was nudged is kept, as if
+   * they had come up.
+   */
+  keysLost(): void {
+    this.nudge.release(this.context);
   }
 
   /** Whether the active tool has a shape under way (U.11). */

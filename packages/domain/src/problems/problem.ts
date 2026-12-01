@@ -1,7 +1,7 @@
 import type { Mm } from '@leathercad/core';
 import type { Path, Vec2 } from '@leathercad/geometry';
 
-import type { FeatureId, PartId } from '../feature.js';
+import type { FeatureId, PartId, PocketContent, SeamId, SeamAnchor, SeamSide } from '../feature.js';
 
 /**
  * What the domain knows about something being wrong — as facts, never as a
@@ -55,7 +55,11 @@ export type ParameterName =
   | 'mirror angle'
   | 'pitch'
   | 'start offset'
-  | 'end offset';
+  | 'end offset'
+  | 'tooth length'
+  | 'tooth width'
+  | 'tooth slant'
+  | 'tooth diameter';
 
 /** A contour still being drawn, by what it is being drawn as: it has no name yet. */
 export type DrawnContour = 'outline' | 'seam' | 'cut-out';
@@ -83,7 +87,38 @@ export type CompatibilityRule =
  * catalogue are both typed over it, so a code added here without a
  * registration or a message does not compile.
  */
+interface SeamPairFacts {
+  readonly seamId: SeamId;
+  readonly a: SeamSide & {
+    readonly partId: PartId;
+    readonly partName: string;
+    readonly count: number;
+    readonly lengthMm: Mm;
+  };
+  readonly b: SeamSide & {
+    readonly partId: PartId;
+    readonly partName: string;
+    readonly count: number;
+    readonly lengthMm: Mm;
+  };
+  readonly worstPair: number | null;
+  readonly driftMm: Mm;
+}
+
 export interface ProblemFacts {
+  readonly SEAM_REQUIRES_CLOSED_LINE: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
+  readonly SEAM_HOLE_COUNT_MISMATCH: SeamPairFacts;
+  readonly SEAM_HOLES_DRIFT: SeamPairFacts;
+  readonly SEAM_JOINS_ITSELF: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
+  readonly SEAM_NOT_A_HOLE_SET: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
+  readonly SEAM_HAS_NO_LENGTH: { readonly seamId: SeamId };
+  readonly SEAM_SIDE_MISSING: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
+  readonly SEAM_RUNS_OFF_THE_LINE: {
+    readonly seamId: SeamId;
+    readonly holeSetId: FeatureId;
+    readonly lengthMm: Mm;
+    readonly availableMm: Mm;
+  };
   // ——— Structural (S): refused by commands and the loader ———
   readonly DUPLICATE_ID: { readonly featureId: FeatureId };
   readonly SOURCE_MISSING: About;
@@ -95,6 +130,12 @@ export interface ProblemFacts {
   readonly PART_ALREADY_HAS_OUTER: About & {
     readonly partName: string;
     readonly outerName: string;
+    /**
+     * Asked for a seam allowance from the stitching (U6): the leather between
+     * the outline and the stitching already is one, so there is nothing to
+     * draw as a cut-out instead.
+     */
+    readonly allowance?: true;
   };
   /**
    * S6: an outline or a cut-out has to enclose an area to be cut out.
@@ -194,6 +235,11 @@ export interface ProblemFacts {
   /** X1: sharpening asked of something that is not a rounded corner (3.9d). */
   readonly NOT_A_ROUNDED_CORNER: About;
   /**
+   * X1: a fix offered for a problem (9.17) that no longer applies — the
+   * problem has gone, or the pattern changed so the fix would be another one.
+   */
+  readonly FIX_NO_LONGER_APPLIES: { readonly why: 'resolved' | 'changed' };
+  /**
    * X3: a stitch run or a dimension is attached to a corner the point edit
    * would take away — by removing its point, splitting its rounding, or
    * straightening it. Moving the attachment to another corner is the silent
@@ -230,14 +276,19 @@ export interface ProblemFacts {
       | { readonly requirement: 'finite' | 'positive' | 'non-negative' }
       /** Under a floor the editor enforces too — a pitch finer than any iron (5.6). */
       | { readonly requirement: 'at-least'; readonly minimum: Mm }
+      /** Over a ceiling the editor enforces too — a slit longer than the pitch (9.26). */
+      | { readonly requirement: 'at-most'; readonly maximum: Mm }
     );
   readonly OFFSET_COLLAPSED: About & {
     readonly distanceMm: Mm;
     readonly side: 'inward' | 'outward';
   };
-  readonly OFFSET_UNSUPPORTED: About;
   readonly OFFSET_SPLIT: About & { readonly droppedPieces: number };
-  readonly ANCHOR_MISSING: About & { readonly anchor: number; readonly available: number };
+  readonly ANCHOR_MISSING: About & {
+    readonly anchor: SeamAnchor;
+    readonly available: number;
+    readonly seamId?: SeamId;
+  };
   readonly SOURCE_FAILED: About & { readonly sourceId: FeatureId; readonly sourceName: string };
   readonly GEOMETRY_FAILED: About & { readonly detail: string };
   /** E1: a bent or curved fold has no single line to mirror about. */
@@ -258,7 +309,14 @@ export interface ProblemFacts {
   };
 
   // ——— Design rules (DR): legal, and probably wrong for leather ———
+  readonly TEXT_TOO_SMALL_TO_PRINT: About & {
+    /** The vendored font's capital height at this label's em size, in millimetres. */
+    readonly capHeightMm: Mm;
+    readonly minimumMm: Mm;
+  };
   readonly CONTOUR_SELF_INTERSECTS: About & { readonly crossings: number };
+  /** A cut outline that encloses nothing: its mean width is under `EPS_LENGTH` (`validate`). */
+  readonly CONTOUR_HAS_NO_AREA: About;
   readonly HOLES_OVERLAP: About & {
     /** The nearest two neighbours, centre to centre. */
     readonly spacingMm: Mm;
@@ -270,12 +328,45 @@ export interface ProblemFacts {
   readonly EMPTY_PART: { readonly partId: PartId; readonly partName: string };
   readonly PART_HAS_NO_OUTER_CONTOUR: { readonly partId: PartId; readonly partName: string };
   readonly CUT_OUT_OUTSIDE_PART: About;
-  readonly OUTSIDE_PART: About & { readonly what: 'holes' | 'line' };
+  readonly OUTSIDE_PART: About &
+    (
+      | { readonly what: 'line' }
+      | {
+          readonly what: 'holes';
+          /** Only the end holes of an open hole set are off: its start and end offsets move them (Q47). */
+          readonly atEnds: boolean;
+        }
+    );
   readonly HOLE_TOO_CLOSE_TO_EDGE: About & {
     /** The nearest edge, in millimetres. */
     readonly clearanceMm: Mm;
     readonly minimumMm: Mm;
+    /** Only the end holes of an open hole set are too near: its start and end offsets move them (Q47). */
+    readonly atEnds: boolean;
   };
+  /** DR8: the width between the stitch lines is less than the content's width and the ease. */
+  readonly POCKET_TOO_NARROW: About & {
+    readonly content: PocketContent['kind'];
+    readonly widthMm: Mm;
+    /** The content's width plus the ease. */
+    readonly neededMm: Mm;
+    readonly easeMm: Mm;
+  };
+  /** DR8, asked for by *Holds it fully*: the depth below the opening is less than the content's height (D22: no ease). */
+  readonly POCKET_TOO_SHALLOW: About & {
+    readonly content: PocketContent['kind'];
+    /** From the opening the leather makes, not from the stitch ends. */
+    readonly depthMm: Mm;
+    /** The content's height. */
+    readonly neededMm: Mm;
+  };
+  /**
+   * DR8: the maker said what the pocket holds, and the stitching has no
+   * reading to check it against — no unambiguous U (`width`), or, held
+   * fully, no opening found on the outline (`opening`). Said, so a
+   * requirement is never silently unchecked.
+   */
+  readonly POCKET_NOT_MEASURABLE: About & { readonly reading: 'width' | 'opening' };
 }
 
 export type ProblemCode = keyof ProblemFacts;
@@ -317,6 +408,8 @@ export interface Diagnostic {
   /** Other features the problem involves: what a `SOURCE_FAILED` follows. */
   readonly related: readonly FeatureId[];
   readonly location?: ProblemLocation;
+  /** A warning the maker accepted, its cause unchanged since (9.16). Absent otherwise. */
+  readonly accepted?: true;
 }
 
 /** The feature or part a problem is about, when it is about one. */
@@ -341,6 +434,8 @@ export function subjectOf(p: Problem): {
  * then reads as new, which is the safe way to be wrong.
  */
 function qualifierOf(p: Problem): string | number | undefined {
+  if ('seamId' in p.facts)
+    return `${p.facts.seamId}:${'holeSetId' in p.facts ? p.facts.holeSetId : ''}`;
   switch (p.code) {
     case 'DERIVATION_INCOMPATIBLE':
       return p.facts.rule;
@@ -355,6 +450,8 @@ function qualifierOf(p: Problem): string | number | undefined {
       return p.facts.what;
     case 'ANCHOR_MISSING':
       return p.facts.anchor;
+    case 'POCKET_NOT_MEASURABLE':
+      return p.facts.reading;
     default:
       return undefined;
   }

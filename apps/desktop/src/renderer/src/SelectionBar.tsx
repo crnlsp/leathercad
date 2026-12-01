@@ -1,5 +1,6 @@
 import { drawnBounds, type DocumentStore } from '@leathercad/document';
-import { MIN_HOLES_IN_A_SET, diagnose, evaluate } from '@leathercad/domain';
+import { MIN_HOLES_IN_A_SET, diagnose, evaluate, type Part, type Seam } from '@leathercad/domain';
+import type { Rect } from '@leathercad/geometry';
 import { placeSelectionBar, type CssBox, type ViewportView } from '@leathercad/render';
 import {
   Fragment,
@@ -14,6 +15,9 @@ import {
   type ReactNode,
 } from 'react';
 
+import { PocketReading } from './PocketReading.js';
+import { seamStretchName } from './seams.js';
+import { SeamReading } from './SeamPanel.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { FeatureMark } from './icons/marks.js';
@@ -79,6 +83,7 @@ function emphasise(text: string, value: string): ReactNode {
  */
 export const SelectionBar = memo(function SelectionBar({
   store,
+  onEditSeam,
   tools,
   nextId,
   invalidate,
@@ -86,6 +91,7 @@ export const SelectionBar = memo(function SelectionBar({
   ref,
 }: {
   store: DocumentStore;
+  onEditSeam?: ((seam: Seam) => void) | undefined;
   tools: MakerTools;
   nextId: () => string;
   /** Asks the canvas for a frame, which places the bar again. */
@@ -121,14 +127,20 @@ export const SelectionBar = memo(function SelectionBar({
       place(view, { area, obstacles }, taken, hidden) {
         const bar = barRef.current;
         if (bar === null) return;
+        // Fit a wrapping pocket reading to the available board before placing it.
+        bar.style.maxWidth = area === undefined ? '100%' : `${String(area.right - area.left)}px`;
         const { document, selection: now } = store.getState();
         const current = stitchChain(document.project, now);
-        const bounds =
-          current === null || hidden
-            ? null
-            : drawnBounds(
-                evaluate(document.project),
-                new Set(current.part.features.map((feature) => feature.id)),
+        const resolved = evaluate(document.project);
+        const piece = (part: Part): Rect | null =>
+          drawnBounds(resolved, new Set(part.features.map((feature) => feature.id)));
+        const bounds = current === null || hidden ? null : piece(current.part);
+        // The pieces it should not cover (X33).
+        const others =
+          bounds === null
+            ? []
+            : document.project.parts.flatMap((part) =>
+                part.id === current?.part.id ? [] : (piece(part) ?? []),
               );
         const placed =
           bounds === null
@@ -139,6 +151,7 @@ export const SelectionBar = memo(function SelectionBar({
                 taken,
                 ...(area === undefined ? {} : { area }),
                 obstacles,
+                others,
               });
         if (placed === null) {
           // Hidden is not focusable: focus inside goes back to the board.
@@ -166,6 +179,9 @@ export const SelectionBar = memo(function SelectionBar({
   const resolved = resolvedFor(project)
     .parts.flatMap((part) => part.features)
     .find((entry) => entry.feature.id === chain.holes?.id);
+  const stitch = resolvedFor(project)
+    .parts.flatMap((part) => part.features)
+    .find((entry) => entry.feature.id === chain.stitch?.id);
   const holes = resolved?.ok === true ? resolved.holes : undefined;
   const op =
     chain.holes?.source.kind === 'derived' && chain.holes.source.op.type === 'stitch-holes'
@@ -194,7 +210,15 @@ export const SelectionBar = memo(function SelectionBar({
   const make = (step: StepId): void => {
     runStep(store, nextId, chain, step, tools);
     // The keys stay in the bar, on the next step: F6, Enter, Enter makes two.
-    requestAnimationFrame(focusInside);
+    // A frame later, once the next step's button is drawn — unless the maker
+    // has gone to another control since: a field they went to keeps its keys,
+    // or its Enter would make the next step.
+    requestAnimationFrame(() => {
+      const now = document.activeElement;
+      if (now === null || now === document.body || barRef.current?.contains(now) === true) {
+        focusInside();
+      }
+    });
   };
 
   const facts: ReactNode[] = [];
@@ -325,6 +349,32 @@ export const SelectionBar = memo(function SelectionBar({
           </Fragment>
         ))}
       </p>
+      {stitch?.ok === true && <PocketReading path={stitch.path} compact />}
+      {(project.seams ?? [])
+        .filter(
+          (s) => selection.features.has(s.a.holeSetId) || selection.features.has(s.b.holeSetId),
+        )
+        .map((seam) => {
+          const partner = selection.features.has(seam.a.holeSetId) ? seam.b : seam.a;
+          const piece = project.parts.find((p) =>
+            p.features.some((f) => f.id === partner.holeSetId),
+          );
+          return (
+            <p className="selection-bar-line" data-testid="selection-bar-seam" key={seam.id}>
+              <button
+                type="button"
+                className="selection-bar-button"
+                onClick={() => onEditSeam?.(seam)}
+              >
+                {t('seams.sewnTo', {
+                  piece: piece?.name ?? t('seams.missing'),
+                  stretch: seamStretchName(partner.stretch, t),
+                })}{' '}
+                · <SeamReading project={project} seam={seam} />
+              </button>
+            </p>
+          );
+        })}
       {note !== null && (
         <p id={reasonId} className="selection-bar-reason" data-testid="selection-bar-reason">
           {/* A step that failed is an error in Problems: its glyph as well as its words. */}

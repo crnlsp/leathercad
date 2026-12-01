@@ -6,13 +6,21 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   _electron as electron,
   expect,
+  test,
   type ElectronApplication,
+  type Locator,
   type Page,
 } from '@playwright/test';
 
+import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
+import { expectPieces } from './counts.js';
+import { adoptProfile, e2eExecutable, oneAtATime } from './packagedApp.js';
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../apps/desktop');
+
+/** The apps `launchApp` started that are still running, by the spec file that started each. */
+const running = new Map<ElectronApplication, string>();
 
 /** A new, empty directory for the app to use as its XDG state home. */
 export function freshStateHome(): string {
@@ -70,16 +78,40 @@ export async function launchApp(
     readonly startScreen?: boolean;
   } = {},
 ): Promise<ElectronApplication> {
+  const env = {
+    ...process.env,
+    XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-e2e-')),
+    ...options.env,
+    XDG_STATE_HOME: options.state ?? freshStateHome(),
+  };
+  const args = options.args ?? [];
+  // The development build, or the packaged one the release checks name (R17).
+  const executable = e2eExecutable();
+  if (executable !== undefined && oneAtATime()) {
+    // Off Linux a packaged app has one folder, and runs once per folder. An
+    // app another spec file left running is a leak, and goes; one this file
+    // started, and closed or killed a moment ago, is given time to say so.
+    const file = test.info().file;
+    for (const [other, from] of running) {
+      if (from !== file) await closeApp(other);
+    }
+    for (let wait = 0; running.size > 0 && wait < 50; wait++) {
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    test.skip(
+      running.size > 0,
+      'off Linux a packaged app has one folder, so a second LeatherCAD beside the first is the first',
+    );
+  }
+  if (executable !== undefined) adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
   const app = await electron.launch({
-    args: ['.', ...(options.args ?? [])],
-    cwd: DESKTOP_DIR,
-    env: {
-      ...process.env,
-      XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-e2e-')),
-      ...options.env,
-      XDG_STATE_HOME: options.state ?? freshStateHome(),
-    },
+    ...(executable === undefined
+      ? { args: ['.', ...args], cwd: DESKTOP_DIR }
+      : { executablePath: executable, args: [...args] }),
+    env,
   });
+  running.set(app, test.info().file);
+  app.once('close', () => running.delete(app));
   const namesProject = (options.args ?? []).some((arg) => arg.toLowerCase().endsWith('.lcp'));
   if (options.startScreen !== true && !namesProject) {
     // Waited for, so a test never races it: the start screen, once the app has
@@ -88,7 +120,7 @@ export async function launchApp(
     // the start screen leaves it an Untitled underneath, as before 8.12.
     const window = await app.firstWindow();
     const start = window.getByTestId('start-new');
-    await expect(start.or(window.getByTestId('app-version'))).toBeAttached({ timeout: 30_000 });
+    await expect(start.or(window.getByTestId('project-bar'))).toBeAttached({ timeout: 30_000 });
     if ((await start.count()) > 0) {
       await start.evaluate((button) => (button as HTMLButtonElement).click());
     }
@@ -134,7 +166,7 @@ export async function openApp(
   const window = await app.firstWindow();
   window.on('dialog', (dialog) => void dialog.dismiss().catch(() => undefined));
   await window.waitForLoadState('domcontentloaded');
-  await expect(window.getByTestId('app-version')).not.toBeEmpty();
+  await expect(window.getByTestId('project-menu')).toBeVisible();
   if (options.size !== undefined) {
     await app.evaluate(
       ({ BrowserWindow }, [width, height]) =>
@@ -167,7 +199,7 @@ export async function openSample(window: Page): Promise<void> {
   await window.getByTestId('project-menu').click();
   await window.getByTestId('new-template').click();
   await window.getByTestId('template-builtin:bifold-wallet').dblclick();
-  await expect(window.getByTestId('part-count')).toHaveText('3');
+  await expectPieces(window, '3');
 }
 
 /** `withApp`, with the sample wallet open. */
@@ -195,7 +227,27 @@ export async function drawAPanel(
   await window.mouse.down();
   await window.mouse.move(box.x + left + 150, box.y + 260, { steps: 5 });
   await window.mouse.up();
-  if (parts !== undefined) await expect(window.getByTestId('part-count')).toHaveText(parts);
+  if (parts !== undefined) await expectPieces(window, parts);
+}
+
+/**
+ * Properties › Arrange › Position: where the selection's box is, Left or
+ * Bottom — the one place a shape is placed by typing (QA U9).
+ */
+export function positionField(window: Page, name: 'Left' | 'Bottom'): Locator {
+  return window.getByTestId('property-panel').getByTestId('position-fields').getByLabel(name);
+}
+
+/** A position field's value, in millimetres. */
+export async function readPosition(window: Page, name: 'Left' | 'Bottom'): Promise<number> {
+  return parseNumber(await positionField(window, name).inputValue());
+}
+
+/** Types `mm` into a position field and presses Enter: one move. */
+export async function placeAt(window: Page, name: 'Left' | 'Bottom', mm: number): Promise<void> {
+  const field = positionField(window, name);
+  await field.fill(String(mm));
+  await field.press('Enter');
 }
 
 /**

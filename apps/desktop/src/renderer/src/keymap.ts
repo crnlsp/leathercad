@@ -37,7 +37,16 @@ export type KeyboardLayout = ReadonlyMap<string, string>;
 
 /** Its heading in the shortcut list is `shortcuts.group.<id>`. */
 export type ShortcutGroupId =
-  'file' | 'edit' | 'field' | 'view' | 'window' | 'tools' | 'drawing' | 'editingPoints' | 'parts';
+  | 'file'
+  | 'edit'
+  | 'nudge'
+  | 'field'
+  | 'view'
+  | 'window'
+  | 'tools'
+  | 'drawing'
+  | 'editingPoints'
+  | 'parts';
 
 /**
  * Where a key is heard. The window's commands are dispatched through
@@ -47,8 +56,15 @@ export type ShortcutGroupId =
  * moves moves for the tool too, and a sentence that names one takes it from here. `tree` is the Parts tree's
  * (U.8), heard only while a row has focus. `field` is a text field's own
  * editing (U.20), heard by the field itself and shown in its right-click menu.
+ * `board` is the board's own (3.14): the arrows that nudge, the key that
+ * picks every piece and the keys that copy and paste pieces (8.8b), heard only while the board itself has the focus — a
+ * tree, a menu, the tab strip and a field keep their arrows — and by whichever
+ * tool is active, once it has nothing under way.
  */
-export type Scope = 'window' | 'canvas' | 'polyline' | 'points' | 'tree' | 'field';
+export type Scope = 'window' | 'canvas' | 'board' | 'polyline' | 'points' | 'tree' | 'field';
+
+type NudgeDirection = 'Left' | 'Right' | 'Up' | 'Down';
+type NudgeStep = '' | 'Big' | 'Fine';
 
 export type CommandId =
   | 'newProject'
@@ -73,6 +89,8 @@ export type CommandId =
   | 'toggleProperties'
   | 'focusMode'
   | 'selectionBar'
+  | 'nextProblem'
+  | 'previousProblem'
   | 'settings'
   | 'keyboardShortcuts'
   | 'help'
@@ -88,6 +106,11 @@ export type CommandId =
   | 'copy'
   | 'paste'
   | 'selectAll'
+  | 'selectAllPieces'
+  | 'copyPieces'
+  | 'pastePieces'
+  | 'duplicatePiece'
+  | `nudge${NudgeDirection}${NudgeStep}`
   | `tool.${ToolId}`
   | 'finishPolyline'
   | 'editSizes'
@@ -114,6 +137,8 @@ export interface Command {
    * shortcut shared across platforms, or Esc and Enter, which keep their roles.
    */
   readonly fixed?: true;
+  /** A new default yields to an older saved binding, represented by an empty override. */
+  readonly defaultYields?: true;
 }
 
 const mod = (code: string, shift = false): Binding =>
@@ -121,6 +146,28 @@ const mod = (code: string, shift = false): Binding =>
 const key = (code: string): Binding => ({ code });
 const shifted = (code: string): Binding => ({ code, shift: true });
 const modChar = (char: string): Binding => ({ char, mod: true });
+
+/**
+ * The arrows that move what is selected (3.14): 1 mm alone, 10 mm with Shift,
+ * 0.1 mm with Alt — Option on macOS. A command each, so each can be moved on
+ * its own, and the board acts on the command, never on the modifier held.
+ */
+const NUDGES: readonly Command[] = (
+  [
+    ['', {}],
+    ['Big', { shift: true }],
+    ['Fine', { alt: true }],
+  ] as const
+).flatMap(([step, held]) =>
+  (['Left', 'Right', 'Up', 'Down'] as const).map((direction): Command => ({
+    id: `nudge${direction}${step}`,
+    does: `shortcuts.nudge${direction}${step}`,
+    group: 'nudge',
+    scope: 'board',
+    keys: [{ code: `Arrow${direction}`, ...held }],
+    defaultYields: true,
+  })),
+);
 
 /**
  * Every key LeatherCAD answers to, in one place (U.3; the list was 8.2's).
@@ -192,6 +239,44 @@ export const KEYMAP: readonly Command[] = [
     keys: [key('Escape')],
     fixed: true,
   },
+  // On the board (3.14), where the same key in a field selects its text.
+  {
+    id: 'selectAllPieces',
+    does: 'shortcuts.selectAllPieces',
+    group: 'edit',
+    scope: 'board',
+    keys: [mod('KeyA')],
+    defaultYields: true,
+  },
+  // Whole pieces, into this project or any other tab (8.8b) — on the board,
+  // where a field's same keys copy and paste its text.
+  {
+    id: 'copyPieces',
+    does: 'shortcuts.copyPieces',
+    group: 'edit',
+    scope: 'board',
+    keys: [mod('KeyC')],
+    defaultYields: true,
+  },
+  {
+    id: 'pastePieces',
+    does: 'shortcuts.pastePieces',
+    group: 'edit',
+    scope: 'board',
+    keys: [mod('KeyV')],
+    defaultYields: true,
+  },
+  // The piece, again, beside itself (8.8b): what the right-click menu's
+  // Duplicate does, on the board.
+  {
+    id: 'duplicatePiece',
+    does: 'shortcuts.duplicatePiece',
+    group: 'edit',
+    scope: 'board',
+    keys: [mod('KeyD')],
+    defaultYields: true,
+  },
+  ...NUDGES,
 
   {
     id: 'design',
@@ -268,6 +353,22 @@ export const KEYMAP: readonly Command[] = [
     scope: 'window',
     keys: [key('Backslash')],
     aliases: [key('IntlBackslash')],
+  },
+  {
+    id: 'nextProblem',
+    does: 'shortcuts.nextProblem',
+    group: 'view',
+    scope: 'window',
+    keys: [key('F8')],
+    defaultYields: true,
+  },
+  {
+    id: 'previousProblem',
+    does: 'shortcuts.previousProblem',
+    group: 'view',
+    scope: 'window',
+    keys: [shifted('F8')],
+    defaultYields: true,
   },
   // F6 (U.17, R-14): into the bar under the selected piece and out again,
   // where F6 moves between a window's regions in most apps.
@@ -468,7 +569,7 @@ export type KeyBindings = Readonly<Partial<Record<CommandId, readonly Binding[]>
 export function withBindings(bindings: KeyBindings): readonly Command[] {
   return KEYMAP.map((command) => {
     const keys = bindings[command.id];
-    if (keys === undefined || keys.length === 0) return command;
+    if (keys === undefined || (keys.length === 0 && command.defaultYields !== true)) return command;
     const { aliases: _aliases, ...rest } = command;
     return { ...rest, keys };
   });
@@ -496,6 +597,14 @@ export function currentKeymap(): readonly Command[] {
 export function subscribeKeymap(listener: () => void): () => void {
   keymapListeners.add(listener);
   return () => keymapListeners.delete(listener);
+}
+
+/** A click that adds to or removes from the selection: Shift, or the command key — Ctrl, ⌘ on macOS. */
+export function addsToSelection(
+  event: Pick<KeyPress, 'shiftKey' | 'ctrlKey' | 'metaKey'>,
+  isMac: boolean,
+): boolean {
+  return event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
 }
 
 /** A command's keys. */
@@ -675,6 +784,18 @@ export function meaningsForTools(
   keymap = current,
 ): ReadonlySet<CommandId> {
   return new Set(commandsHearing(event, TOOL_SCOPES, isMac, keymap));
+}
+
+/**
+ * What a press means to the board itself (3.14): its nudges and its *Select
+ * all*, for the board to hear only while it has the focus.
+ */
+export function meaningsOnBoard(
+  event: KeyPress,
+  isMac: boolean,
+  keymap = current,
+): readonly CommandId[] {
+  return commandsHearing(event, ['board'], isMac, keymap);
 }
 
 /** The window's command a key press asks for, if any. */

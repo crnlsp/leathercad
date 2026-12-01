@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
-import { drawAPanel, openApp } from './launchApp.js';
+import { drawAPanel, openApp, readPosition } from './launchApp.js';
+import { expectPieces, expectSelected } from './counts.js';
 
 /** Slice 8.8: the right-click menu, on the board and in Parts. */
 
@@ -21,12 +22,12 @@ test('a right-click selects what is under it and offers what it can take (8.8)',
 
     await rightClick(window, 150, 200);
     await expect(menu(window)).toBeVisible();
-    await expect(window.getByTestId('selected-count')).toHaveText('1');
+    await expectSelected(window, '1', 'pieces');
     await expect(window.getByTestId('context-duplicate-part')).toBeFocused();
 
     await window.getByTestId('context-duplicate-part').click();
     await expect(menu(window)).toBeHidden();
-    await expect(window.getByTestId('part-count')).toHaveText('2');
+    await expectPieces(window, '2');
   } finally {
     await closeApp(app);
   }
@@ -43,19 +44,19 @@ test('a right-click inside a selection keeps all of it, and one undo takes the a
     await window.keyboard.down('Shift');
     await window.mouse.click(box.x + 350, box.y + 200);
     await window.keyboard.up('Shift');
-    await expect(window.getByTestId('selected-count')).toHaveText('2');
+    await expectSelected(window, '2', 'pieces');
 
     await rightClick(window, 350, 200);
-    await expect(window.getByTestId('selected-count')).toHaveText('2');
+    await expectSelected(window, '2', 'pieces');
     await window.getByTestId('context-lock').click();
 
     const locks = window.locator('[data-testid^="feature-locked-"]');
-    await expect(locks.nth(0)).toHaveAttribute('aria-pressed', 'true');
-    await expect(locks.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(locks.nth(0)).toHaveAccessibleName('Unlock');
+    await expect(locks.nth(1)).toHaveAccessibleName('Unlock');
 
     await window.getByTestId('undo').click();
-    await expect(locks.nth(0)).toHaveAttribute('aria-pressed', 'false');
-    await expect(locks.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(locks.nth(0)).toHaveAccessibleName('Lock');
+    await expect(locks.nth(1)).toHaveAccessibleName('Lock');
   } finally {
     await closeApp(app);
   }
@@ -75,9 +76,8 @@ test('a locked piece is still reached by a right-click on the board, to unlock i
     await expect(window.getByTestId('context-delete')).toHaveAttribute('aria-disabled', 'true');
     await window.getByTestId('context-lock').click();
 
-    await expect(window.locator('[data-testid^="feature-locked-"]').first()).toHaveAttribute(
-      'aria-pressed',
-      'false',
+    await expect(window.locator('[data-testid^="feature-locked-"]').first()).toHaveAccessibleName(
+      'Lock',
     );
   } finally {
     await closeApp(app);
@@ -164,7 +164,7 @@ test('Shift+F10 opens the menu about what is selected on the board, wherever foc
     const box = (await window.getByTestId('editor-canvas').boundingBox())!;
     await window.getByTestId('tool-select').click();
     await window.mouse.click(box.x + 150, box.y + 200);
-    await expect(window.getByTestId('selected-count')).toHaveText('1');
+    await expectSelected(window, '1', 'pieces');
 
     // Focus is still on the tool just chosen: the canvas cannot take it.
     await window.getByTestId('tool-select').focus();
@@ -195,10 +195,11 @@ test('flipping a piece from its outline takes its rivet to the mirrored place, a
     await expect(rows).toHaveCount(2);
 
     await rows.nth(0).click();
-    const left = await read('X');
+    const left = await readPosition(window, 'Left');
     const width = await read('Width');
     await rows.nth(1).click();
-    const rivet = await read('X');
+    const rivet = await readPosition(window, 'Left');
+    const diameter = await read('Diameter');
 
     await window.getByTestId('tool-select').click();
     await rightClick(window, 150, 200);
@@ -206,13 +207,17 @@ test('flipping a piece from its outline takes its rivet to the mirrored place, a
 
     await rows.nth(1).click();
     // Three readings each shown to 0.01 mm; the unit tests hold the exact place.
-    expect(await read('X')).toBeCloseTo(2 * (left + width / 2) - rivet, 1);
+    // Its box's left edge, where its right edge was mirrored to.
+    expect(await readPosition(window, 'Left')).toBeCloseTo(
+      2 * (left + width / 2) - rivet - diameter,
+      1,
+    );
     await rows.nth(0).click();
-    expect(await read('X')).toBeCloseTo(left, 2);
+    expect(await readPosition(window, 'Left')).toBeCloseTo(left, 2);
 
     await window.getByTestId('undo').click();
     await rows.nth(1).click();
-    expect(await read('X')).toBeCloseTo(rivet, 2);
+    expect(await readPosition(window, 'Left')).toBeCloseTo(rivet, 2);
   } finally {
     await closeApp(app);
   }
@@ -233,7 +238,7 @@ test('the menu opens from the keyboard on a Parts row, and Escape gives focus ba
     await expect(menu(window)).toBeHidden();
     await expect(row).toBeFocused();
     // Escape closed the menu; it did not also clear the selection.
-    await expect(window.getByTestId('selected-count')).toHaveText('1');
+    await expectSelected(window, '1', 'pieces');
   } finally {
     await closeApp(app);
   }

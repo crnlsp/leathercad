@@ -21,6 +21,14 @@ export const ICON_NAMES = [
   'flip-ud',
   'mirror-lr',
   'mirror-ud',
+  'align-left',
+  'align-centre-x',
+  'align-right',
+  'distribute-x',
+  'align-bottom',
+  'align-centre-y',
+  'align-top',
+  'distribute-y',
   'visible',
   'hidden',
   'locked',
@@ -54,7 +62,13 @@ export const ICON_NAMES = [
   'export',
   'search',
   'menu',
+  'undo',
+  'redo',
   'changed-outside',
+  'scissors',
+  'holes',
+  'spool',
+  'hide',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

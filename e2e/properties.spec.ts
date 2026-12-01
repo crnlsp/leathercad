@@ -50,6 +50,9 @@ test('a hole set reads in the order of the work, and says how its spacing came o
       'mirror-horizontal',
       'delete-feature',
     ];
+    // Scrolled to its end, so the sticky Delete footer sits where it falls in
+    // the panel rather than at the window's foot, over whatever is beneath.
+    await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
     const tops = [];
     for (const id of order) tops.push(await top(window, id));
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
@@ -105,7 +108,7 @@ test('the spacing line says when the spacing is the pitch, and by how much it is
   const app = await launchApp();
   try {
     const window = await app.firstWindow();
-    await expect(window.getByTestId('app-version')).not.toBeEmpty();
+    await expect(window.getByTestId('project-menu')).toBeVisible();
     const panel = window.getByTestId('property-panel');
     const set = async (label: string, value: string): Promise<void> => {
       const input = panel.locator('label', { hasText: new RegExp(`^${label}`) }).locator('input');
@@ -205,14 +208,15 @@ test('with nothing selected, Properties says what the job is (R-05, §7 question
   await withSample([1440, 900], async (window) => {
     const totals = window.getByTestId('property-panel').getByTestId('job-totals');
     await expect(totals).toContainText('Bifold wallet');
-    await expect(totals.getByTestId('job-pieces')).toHaveText('Pieces3 · 4 to cut');
-    await expect(totals.getByTestId('job-holes')).toHaveText('Holes250 · 146 + 52 ×2');
     await expect(totals.getByTestId('job-sheets')).toHaveText('Sheets2 · A4, portrait');
+    const summary = window.getByTestId('property-panel').getByTestId('production-summary');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('4pieces');
+    await expect(summary.getByTestId('production-holes')).toHaveText('250holes');
 
     // A hidden piece is not printed, so it is not cut from these sheets.
     await window.getByTestId('part-visible-pocket').click();
-    await expect(totals.getByTestId('job-pieces')).toHaveText('Pieces3 · 2 to cut');
-    await expect(totals.getByTestId('job-holes')).toHaveText('Holes146');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('2pieces');
+    await expect(summary.getByTestId('production-holes')).toHaveText('146holes');
 
     await expectNoViolations(window, 'the job, with nothing selected');
   });

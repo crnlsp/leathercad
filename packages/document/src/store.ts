@@ -1,5 +1,5 @@
 import { ResourceLimitError } from '@leathercad/core';
-import type { FeatureId, PartId } from '@leathercad/domain';
+import type { FeatureId, PartId, Project } from '@leathercad/domain';
 
 import {
   EMPTY_SELECTION,
@@ -32,6 +32,12 @@ export interface StoreState {
   readonly resourceLimit: ResourceLimitError | null;
 }
 
+/** A step of history, as `onHistory` reports it. */
+export type HistoryEvent =
+  | { readonly kind: 'edit'; readonly label: HistoryLabel }
+  | { readonly kind: 'undo' }
+  | { readonly kind: 'redo' };
+
 const NEW_DOCUMENT: HistoryLabel = { action: 'new-document' };
 const OPEN: HistoryLabel = { action: 'open' };
 
@@ -55,6 +61,7 @@ export class DocumentStore {
 
   private listeners = new Set<() => void>();
   private resetListeners = new Set<() => void>();
+  private historyListeners = new Set<(event: HistoryEvent) => void>();
 
   /**
    * How many steps of history to keep.
@@ -101,6 +108,17 @@ export class DocumentStore {
   }
 
   /**
+   * Told of each step of history as it lands: an edit with its label, or an
+   * undo or a redo — and of nothing else, so a selection or a drag's preview
+   * is not one. For what is remembered only while nothing else is done
+   * (step and repeat, 8.8b), which has to know what came between.
+   */
+  onHistory(listener: (event: HistoryEvent) => void): () => void {
+    this.historyListeners.add(listener);
+    return () => this.historyListeners.delete(listener);
+  }
+
+  /**
    * Applies a command and pushes one history entry. A gesture still under way
    * is cancelled first, so the command applies to what was there before it and
    * the half-finished preview never enters history.
@@ -124,6 +142,7 @@ export class DocumentStore {
       label,
     };
     this.emit();
+    this.said({ kind: 'edit', label });
   }
 
   /**
@@ -173,6 +192,7 @@ export class DocumentStore {
       label: transaction.label,
     };
     this.emit();
+    this.said({ kind: 'edit', label: transaction.label });
   }
 
   /** Abandons a transaction, restoring the state before it began. */
@@ -211,6 +231,7 @@ export class DocumentStore {
     this.future.push(this.present);
     this.present = previous;
     this.emit();
+    this.said({ kind: 'undo' });
   }
 
   redo(): void {
@@ -222,6 +243,7 @@ export class DocumentStore {
     this.past.push(this.present);
     this.present = next;
     this.emit();
+    this.said({ kind: 'redo' });
   }
 
   /**
@@ -248,7 +270,9 @@ export class DocumentStore {
    * so undoing a delete brings back what was deleted, still selected.
    */
   setSelection(selection: Selection): void {
-    this.present = { ...this.present, selection };
+    const held = heldSelection(selection, this.present.document.project);
+    if (held === null) return;
+    this.present = { ...this.present, selection: held };
     this.emit();
   }
 
@@ -287,9 +311,36 @@ export class DocumentStore {
     }
   }
 
+  private said(event: HistoryEvent): void {
+    for (const listener of this.historyListeners) listener(event);
+  }
+
   private emit(): void {
     for (const listener of this.listeners) listener();
   }
+}
+
+/**
+ * What of a selection the document holds; null when it names nothing that is
+ * there. A command refused for a resource limit never makes the ids its caller
+ * selects next — an import's pieces — and selecting them must neither report
+ * pieces that are not there nor drop what was picked before (QA F7).
+ */
+function heldSelection(selection: Selection, project: Project): Selection | null {
+  if (selection.parts.size === 0 && selection.features.size === 0) return selection;
+  const partIds = new Set<PartId>();
+  const featureIds = new Set<FeatureId>();
+  for (const part of project.parts) {
+    partIds.add(part.id);
+    for (const feature of part.features) featureIds.add(feature.id);
+  }
+  const parts = [...selection.parts].filter((id) => partIds.has(id));
+  const features = [...selection.features].filter((id) => featureIds.has(id));
+  if (parts.length === 0 && features.length === 0) return null;
+  if (parts.length === selection.parts.size && features.length === selection.features.size) {
+    return selection;
+  }
+  return { ...selection, parts: new Set(parts), features: new Set(features) };
 }
 
 /**

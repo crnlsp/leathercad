@@ -3,7 +3,7 @@ import { polyline, type Vec2 } from '@leathercad/geometry';
 
 import { DEFAULT_MARGINS, type PaperSize } from './paper.js';
 import type { ExportPath, ExportText } from './scene.js';
-import { APP_NAME, BLOCK, ink, words } from './sheetInk.js';
+import { APP_NAME, BLOCK, ink, printedDate, words } from './sheetInk.js';
 
 /**
  * The page a printer is calibrated from (7.5, docs/printing.md §8.2), as it
@@ -117,7 +117,7 @@ export function calibrationPage(paper: PaperSize, now: Date): CalibrationPage {
     ),
   );
 
-  const date = now.toISOString().slice(0, 10);
+  const date = printedDate(now);
   texts.push(
     words(
       `${date} · ${APP_NAME}`,

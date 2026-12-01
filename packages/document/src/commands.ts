@@ -1,6 +1,14 @@
-import { EPS_LENGTH, approxEq, formatEditable, type Mm, type Ulid } from '@leathercad/core';
+import {
+  EPS_LENGTH,
+  approxEq,
+  cleanName,
+  formatEditable,
+  type Mm,
+  type Ulid,
+} from '@leathercad/core';
 import type {
   Derivation,
+  EndOffsets,
   ExtentRef,
   Feature,
   FeatureId,
@@ -8,6 +16,7 @@ import type {
   FoldLine,
   HardwareHole,
   MarkingLine,
+  PocketRequirement,
   ParametricShape,
   GeometrySource,
   Part,
@@ -27,6 +36,8 @@ import {
   anchorsOf,
   cornerDistances,
   dependentsOf,
+  endOffsetsClearOfTheEdge,
+  seamsDependingOn,
   derivationRefusal,
   evaluate,
   findFeature,
@@ -70,6 +81,16 @@ export function addPart(part: Part): Command {
   return command({ action: 'add', name: part.name }, (document) => ({
     project: { ...document.project, parts: [...document.project.parts, part] },
   }));
+}
+
+/**
+ * Adds a newly drawn piece under its default name, numbered at apply time
+ * against the pieces the document has then (X35): "Panel", then "Panel 2".
+ */
+export function addNewPiece(part: Part): Command {
+  return command({ action: 'add', name: part.name }, (document) =>
+    addPart({ ...part, name: freshPieceName(document.project, part.name) }).apply(document),
+  );
 }
 
 /**
@@ -122,7 +143,9 @@ export function deleteFeatures(ids: Iterable<FeatureId>, resolution?: DeleteReso
   };
 }
 
-export function renameFeature(id: FeatureId, name: string): Command {
+/** Every name is cleaned as it is set (`cleanName`): a typed or pasted one is the trust boundary. */
+export function renameFeature(id: FeatureId, typed: string): Command {
+  const name = cleanName(typed);
   return command({ action: 'rename' }, (document) => ({
     project: mapFeature(document.project, id, (feature) => ({ ...feature, name })),
   }));
@@ -316,10 +339,15 @@ function outlineMotion(project: Project, id: FeatureId, shape: ParametricShape):
  * Moves features by a millimetre delta.
  *
  * The translation case of `transformFeatures`, kept because moving is the
- * common thing and a matrix is a poor way to ask for it.
+ * common thing and a matrix is a poor way to ask for it. The delta is
+ * quantised (invariant 8): a drag's is the pointer's, and a smart guide's
+ * *target − reference* (3.16) is then a whole number of quanta, so what was
+ * on the storage grid stays on it and an edge lined up lands exactly.
  */
 export function translateFeatures(ids: Iterable<FeatureId>, deltaMm: Vec2): Command {
-  return transformFeatures(ids, MatOps.fromTranslation(deltaMm), { action: 'move' });
+  return transformFeatures(ids, MatOps.fromTranslation(Vec2Ops.quantiseVec(deltaMm)), {
+    action: 'move',
+  });
 }
 
 /**
@@ -954,6 +982,19 @@ function transformFeature(feature: Feature, matrix: Mat2x3, withSource = false):
 }
 
 /**
+ * The name a new piece takes: `base`, or — while a piece has it — `base 2`,
+ * `base 3`, the first number no piece has (X35), so five drawn pockets are
+ * five names in Parts, on the sheets and in their captions.
+ */
+export function freshPieceName(project: Project, base: string): string {
+  const taken = new Set(project.parts.map((part) => part.name));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} ${String(n)}`)) n += 1;
+  return `${base} ${String(n)}`;
+}
+
+/**
  * A part holding one parametric shape.
  *
  * The closed/open rule is the same product decision `pathPart` makes for drawn
@@ -1133,14 +1174,12 @@ export function addDrawnStitchLine(
   featureId: FeatureId,
   source: GeometrySource,
 ): Command {
-  return addFeature(partId, {
-    id: featureId,
-    kind: 'stitch-line',
-    name: 'Stitch line',
-    visible: true,
-    locked: false,
-    source,
-  });
+  return addFeature(partId, drawnStitchLine(featureId, source));
+}
+
+/** A drawn stitch line's record, as `addDrawnStitchLine` adds it and an import makes it. */
+export function drawnStitchLine(id: FeatureId, source: GeometrySource): Feature {
+  return { id, kind: 'stitch-line', name: 'Stitch line', visible: true, locked: false, source };
 }
 
 /** Holes along a stitch line, at the pitch of a pricking iron. */
@@ -1171,8 +1210,8 @@ export function addStitchHoles(
             mode: op?.mode ?? 'fit-whole',
             corners: op?.corners ?? 'hole-at-corner',
             ...(op?.ironLabel === undefined ? {} : { ironLabel: op.ironLabel }),
-            ...(op?.startOffsetMm === undefined ? {} : { startOffsetMm: op.startOffsetMm }),
-            ...(op?.endOffsetMm === undefined ? {} : { endOffsetMm: op.endOffsetMm }),
+            ...(op?.tooth === undefined ? {} : { tooth: op.tooth }),
+            ...clearOfTheEdge(document.project, sourceId, op),
           },
         },
       }).apply(document);
@@ -1202,15 +1241,73 @@ export function addHoleRow(partId: PartId, featureId: FeatureId, sourceId: Featu
 
 /** Changes what a derived feature does — the inset, the pitch, the run. */
 export function setDerivation(id: FeatureId, op: Derivation): Command {
-  return command({ action: 'edit-derivation' }, (document) => ({
-    project: mapFeature(document.project, id, (feature) =>
-      feature.kind !== 'text-label' &&
-      feature.kind !== 'measurement' &&
-      feature.source.kind === 'derived'
-        ? { ...feature, source: { ...feature.source, op } }
-        : feature,
-    ),
-  }));
+  return command({ action: 'edit-derivation' }, (document) => {
+    const feature = findFeature(document.project, id)?.feature;
+    if (
+      feature === undefined ||
+      feature.kind === 'text-label' ||
+      feature.kind === 'measurement' ||
+      feature.source.kind !== 'derived'
+    )
+      return document;
+    const candidate: Feature = { ...feature, source: { ...feature.source, op } };
+    if (derivationRefusal(document.project, candidate) !== null) return document;
+    const project = mapFeature(document.project, id, () => candidate);
+    const opened =
+      feature.source.op.type === 'offset' &&
+      feature.source.op.run.kind === 'whole' &&
+      project !== document.project;
+    return { project: opened ? clearHolesOfTheEdge(project, id) : project };
+  });
+}
+
+/**
+ * The offsets a new hole set along this line starts with (U2): those the
+ * caller names, or — where the line is opened on a side and its ends lie on
+ * that edge — what clears its end holes of it. Naming one end is the maker's
+ * choice, and the other is then left unset.
+ */
+function clearOfTheEdge(
+  project: Project,
+  lineId: FeatureId,
+  op: Partial<Extract<Derivation, { type: 'stitch-holes' }>> | undefined,
+): EndOffsets {
+  const { startOffsetMm, endOffsetMm } =
+    op?.startOffsetMm === undefined && op?.endOffsetMm === undefined
+      ? endOffsetsClearOfTheEdge(project, lineId)
+      : op;
+  return {
+    ...(startOffsetMm === undefined ? {} : { startOffsetMm }),
+    ...(endOffsetMm === undefined ? {} : { endOffsetMm }),
+  };
+}
+
+/**
+ * The hole sets along a stitch line just opened on a side, their end holes
+ * moved clear of that edge (U2). A set whose offsets the maker chose keeps
+ * them, and a file's are never touched: only this act sets them.
+ */
+function clearHolesOfTheEdge(project: Project, lineId: FeatureId): Project {
+  const offsets = endOffsetsClearOfTheEdge(project, lineId);
+  if (offsets.startOffsetMm === undefined && offsets.endOffsetMm === undefined) return project;
+  const holeSets = project.parts
+    .flatMap((part) => part.features)
+    .filter((f) => f.source.kind === 'derived' && f.source.sourceId === lineId);
+  return holeSets.reduce(
+    (p, holes) =>
+      mapFeature(p, holes.id, (f) => {
+        if (
+          f.kind !== 'stitch-hole-set' ||
+          f.source.kind !== 'derived' ||
+          f.source.op.type !== 'stitch-holes'
+        )
+          return f;
+        const { startOffsetMm, endOffsetMm } = f.source.op;
+        if (startOffsetMm !== undefined || endOffsetMm !== undefined) return f;
+        return { ...f, source: { ...f.source, op: { ...f.source.op, ...offsets } } };
+      }),
+    project,
+  );
 }
 
 /**
@@ -1224,7 +1321,8 @@ function addDerived(partId: PartId, _sourceId: FeatureId, feature: Feature): Com
   return addFeature(partId, feature);
 }
 
-export function setProjectName(name: string): Command {
+export function setProjectName(typed: string): Command {
+  const name = cleanName(typed);
   return command({ action: 'rename-project' }, (document) => ({
     project: { ...document.project, name },
   }));
@@ -1249,7 +1347,8 @@ export function setPageSetup(paper: PaperName, orientation: Orientation): Comman
   });
 }
 
-export function setPartName(id: PartId, name: string): Command {
+export function setPartName(id: PartId, typed: string): Command {
+  const name = cleanName(typed);
   return command({ action: 'rename-part' }, (document) => ({
     project: mapPart(document.project, id, (part) => ({ ...part, name })),
   }));
@@ -1257,11 +1356,32 @@ export function setPartName(id: PartId, name: string): Command {
 
 export function setPartQuantity(id: PartId, quantity: number): Command {
   return command({ action: 'set-quantity' }, (document) => ({
-    project: mapPart(document.project, id, (part) => ({
-      ...part,
+    project: mapPart(document.project, id, (part) => {
       // A part you cut zero of is a part you should delete instead.
-      quantity: Math.max(1, Math.round(quantity)),
-    })),
+      const cut = Math.max(1, Math.round(quantity));
+      // An odd count is no mirrored pair (Q21): it is cut alike again.
+      if (part.mirroredPair === true && cut % 2 !== 0) {
+        const { mirroredPair: _pair, ...alike } = part;
+        return { ...alike, quantity: cut };
+      }
+      return { ...part, quantity: cut };
+    }),
+  }));
+}
+
+/**
+ * Cut a part as a mirrored pair, half with the template turned over (Q21), or
+ * alike again. A pair needs an even count, so an odd one rounds up to it: one
+ * cut becomes a left and a right.
+ */
+export function setPartMirroredPair(id: PartId, mirrored: boolean): Command {
+  return command({ action: mirrored ? 'cut-mirrored-pair' : 'cut-alike' }, (document) => ({
+    project: mapPart(document.project, id, (part) => {
+      const { mirroredPair: _pair, ...alike } = part;
+      if (!mirrored) return alike;
+      const quantity = part.quantity % 2 === 0 ? part.quantity : part.quantity + 1;
+      return { ...alike, quantity, mirroredPair: true };
+    }),
   }));
 }
 
@@ -1338,8 +1458,18 @@ export function addFoldLine(
   // never reads a preference, so a file folds the same on every machine.
   materialThicknessMm?: Mm,
 ): Command {
-  return addFeature(partId, {
-    id: featureId,
+  return addFeature(partId, foldLine(featureId, source, direction, materialThicknessMm));
+}
+
+/** A fold's record, as `addFoldLine` adds it and an import makes it. */
+export function foldLine(
+  id: FeatureId,
+  source: GeometrySource,
+  direction: FoldLine['direction'],
+  materialThicknessMm?: Mm,
+): Feature {
+  return {
+    id,
     kind: 'fold-line',
     direction,
     name: `Fold (${direction})`,
@@ -1347,7 +1477,7 @@ export function addFoldLine(
     locked: false,
     source,
     ...(materialThicknessMm === undefined ? {} : { materialThicknessMm }),
-  });
+  };
 }
 
 /** How far a new dimension sits off what it measures, before anyone moves it. */
@@ -1450,6 +1580,20 @@ export function allowanceRefusal(project: Project, stitchId: FeatureId): Problem
     return problem('NOT_DERIVED', { featureId: feature.id, featureName: feature.name });
   }
 
+  // A piece cut to an outline has its allowance already — the leather between
+  // the edge and the stitching — and the bar ticks it (U6). Said first, so it
+  // is the one reason whether the stitching is closed or open.
+  const outer = part.features.find((f) => f.kind === 'cut-contour' && f.role === 'outer');
+  if (outer !== undefined) {
+    return problem('PART_ALREADY_HAS_OUTER', {
+      featureId: feature.id,
+      featureName: feature.name,
+      partName: part.name,
+      outerName: outer.name,
+      allowance: true,
+    });
+  }
+
   // Everything else the compatibility table has to say — the run must be
   // whole, the line must be closed — is asked by building the candidate and
   // handing it to the same check the loader uses (S4, S5, S6). One question,
@@ -1515,7 +1659,7 @@ export function addAllowancePart(
 
       const part: Part = {
         id: partId,
-        name: 'Pocket',
+        name: freshPieceName(document.project, 'Pocket'),
         quantity: 1,
         features: [
           {
@@ -1567,15 +1711,20 @@ function allowanceFeature(featureId: FeatureId, stitchId: FeatureId, allowanceMm
  * nothing. `additionRefusal` is how the reason reaches the user.
  */
 export function addCutOut(partId: PartId, featureId: FeatureId, source: GeometrySource): Command {
-  return addFeature(partId, {
-    id: featureId,
+  return addFeature(partId, cutOut(featureId, source));
+}
+
+/** A cut-out's record, as `addCutOut` adds it and an import makes it. */
+export function cutOut(id: FeatureId, source: GeometrySource): Feature {
+  return {
+    id,
     kind: 'cut-contour',
     role: 'inner',
     name: 'Cut-out',
     visible: true,
     locked: false,
     source,
-  });
+  };
 }
 
 /** A printed guide — glue areas, alignment, logo placement. Never cut. */
@@ -1585,15 +1734,24 @@ export function addMarkingLine(
   source: GeometrySource,
   purpose: MarkingLine['purpose'] = 'alignment',
 ): Command {
-  return addFeature(partId, {
-    id: featureId,
+  return addFeature(partId, markingLine(featureId, source, purpose));
+}
+
+/** A marking's record, as `addMarkingLine` adds it and an import makes it. */
+export function markingLine(
+  id: FeatureId,
+  source: GeometrySource,
+  purpose: MarkingLine['purpose'],
+): Feature {
+  return {
+    id,
     kind: 'marking-line',
     purpose,
     name: MARKING_NAMES[purpose],
     visible: true,
     locked: false,
     source,
-  });
+  };
 }
 
 const MARKING_NAMES: Readonly<Record<MarkingLine['purpose'], string>> = {
@@ -1769,6 +1927,17 @@ export function setFoldThickness(id: FeatureId, materialThicknessMm: Mm | undefi
   });
 }
 
+/** What a pocket holds (9.14b); undefined takes the requirement away. */
+export function setPocketRequirement(id: FeatureId, holds: PocketRequirement | undefined): Command {
+  return setFeatureField(id, 'stitch-line', { action: 'change-pocket-requirement' }, (stitch) => {
+    if (holds === undefined) {
+      const { holds: _dropped, ...rest } = stitch;
+      return rest;
+    }
+    return { ...stitch, holds };
+  });
+}
+
 export function setMarkingPurpose(id: FeatureId, purpose: MarkingLine['purpose']): Command {
   return setFeatureField(id, 'marking-line', { action: 'change-marking-purpose' }, (mark) => ({
     ...mark,
@@ -1809,6 +1978,11 @@ export interface DeletePlan {
   /** The requested features that exist, in document order. */
   readonly requested: readonly FeatureId[];
   readonly dependents: readonly PlannedDependent[];
+  readonly seams: readonly {
+    readonly seamId: string;
+    readonly aPartName?: string;
+    readonly bPartName?: string;
+  }[];
 }
 
 /**
@@ -1824,7 +1998,16 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
   const requestedSet = new Set(requested);
 
   const dependentIds = dependentsOf(project, requested);
-  if (dependentIds.length === 0) return { requested, dependents: [] };
+  const seams = seamsDependingOn(project, [...requested, ...dependentIds]).map((seam) => {
+    const a = entries.find((e) => e.feature.id === seam.a.holeSetId)?.part.name;
+    const b = entries.find((e) => e.feature.id === seam.b.holeSetId)?.part.name;
+    return {
+      seamId: seam.id,
+      ...(a === undefined ? {} : { aPartName: a }),
+      ...(b === undefined ? {} : { bPartName: b }),
+    };
+  });
+  if (dependentIds.length === 0) return { requested, dependents: [], seams };
 
   const resolved = new Map(
     evaluate(project)
@@ -1856,7 +2039,7 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
     };
   });
 
-  return { requested, dependents };
+  return { requested, dependents, seams };
 }
 
 /**
@@ -1951,13 +2134,15 @@ export function setPartVisible(partId: PartId, visible: boolean): Command {
  *
  * The copy is placed clear of the original, because a copy drawn exactly on
  * top of its original is invisible and the first thing anyone would do is drag
- * it off. Only the copy's **root** features are moved — the derived ones
- * follow on their own, which is both correct and why this costs nothing.
+ * it off, moved whole as dragging it would (`movePieces`). Given a `stepMm`
+ * (step and repeat, 8.8b) it is placed that far from the original instead: the
+ * maker has already shown where copies go.
  */
 export function duplicatePart(
   partId: PartId,
   newPartId: PartId,
   featureIds: readonly FeatureId[],
+  stepMm: Vec2 | null = null,
 ): Command {
   return {
     label: { action: 'duplicate-part' },
@@ -1976,57 +2161,19 @@ export function duplicatePart(
         part.features.map((feature, i) => [feature.id, featureIds[i]!] as const),
       );
 
-      const features = part.features.map((feature): Feature => {
-        const id = renamed.get(feature.id)!;
-        // Built unlocked, and locked again once it is in place. A copy of a
-        // locked outline is still locked — but the lock belongs to the
-        // finished copy, not to the act of making it, and leaving it on here
-        // would make the placement below refuse itself and drop the copy
-        // exactly on top of the original.
-        const unlocked = { locked: false };
-
-        // Inside the part: follow the copy. Outside it: unchanged, so the copy
-        // points where the original pointed and no reference is created into
-        // or out of the copy. **Every** reference, not only a derivation's
-        // source: a dimension's two ends and a fold mirror's fold once kept
-        // naming the original, so the copy measured the original and folded
-        // about the original's crease, 230 mm off the copy (Q10).
-        const into = (ref: FeatureId): FeatureId => renamed.get(ref) ?? ref;
-
-        // A label's source is its words, so it has nothing to re-point.
-        if (feature.kind === 'text-label') return { ...feature, ...unlocked, id };
-
-        if (feature.kind === 'measurement') {
-          const { a, b } = feature.source;
-          return {
-            ...feature,
-            ...unlocked,
-            id,
-            source: {
-              ...feature.source,
-              a: { ...a, featureId: into(a.featureId) },
-              b: { ...b, featureId: into(b.featureId) },
-            },
-          };
-        }
-
-        if (feature.source.kind !== 'derived') return { ...feature, ...unlocked, id };
-
-        const op = feature.source.op;
-        return {
-          ...feature,
-          ...unlocked,
-          id,
-          source: {
-            ...feature.source,
-            sourceId: into(feature.source.sourceId),
-            op:
-              op.type === 'mirror' && op.axis.kind === 'fold'
-                ? { ...op, axis: { ...op.axis, foldId: into(op.axis.foldId) } }
-                : op,
-          },
-        } as Feature;
-      });
+      // Inside the part: follow the copy. Outside it: unchanged, so the copy
+      // points where the original pointed and no reference is created into or
+      // out of the copy.
+      const into = (ref: FeatureId): FeatureId => renamed.get(ref) ?? ref;
+      // Built unlocked, and locked again once it is in place. A copy of a
+      // locked outline is still locked — but the lock belongs to the finished
+      // copy, not to the act of making it, and leaving it on here would make
+      // the placement below refuse itself and drop the copy exactly on top of
+      // the original.
+      const features = part.features.map((feature): Feature => ({
+        ...repointed(feature, renamed.get(feature.id)!, into),
+        locked: false,
+      }));
 
       const copy: Part = { ...part, id: newPartId, name: `${part.name} copy`, features };
       const withCopy: Project = { ...document.project, parts: [...document.project.parts, copy] };
@@ -2035,24 +2182,83 @@ export function duplicatePart(
         part.features.map((feature, i) => [featureIds[i]!, feature.locked] as const),
       );
 
-      return { project: relock(moveClear(withCopy, copy), newPartId, wasLocked) };
+      const placed =
+        stepMm === null
+          ? moveClear(withCopy, [copy])
+          : movePieces(withCopy, new Set([newPartId]), Vec2Ops.quantiseVec(stepMm));
+      return { project: relock(placed, new Set([newPartId]), wasLocked) };
     },
   };
 }
 
-/** Puts the copies' locks back, once the copy has been placed. */
-function relock(
+/**
+ * A feature under a new id, every reference it makes passed through `into`.
+ *
+ * **Every** reference, not only a derivation's source: a dimension's two ends
+ * and a fold mirror's fold once kept naming the original, so the copy measured
+ * the original and folded about the original's crease, 230 mm off the copy
+ * (Q10). The one place that knows what a feature can point at, for each way of
+ * copying one.
+ */
+export function repointed(
+  feature: Feature,
+  id: FeatureId,
+  into: (ref: FeatureId) => FeatureId,
+): Feature {
+  // A label's source is its words, so it has nothing to re-point.
+  if (feature.kind === 'text-label') return { ...feature, id };
+
+  if (feature.kind === 'measurement') {
+    const { a, b } = feature.source;
+    return {
+      ...feature,
+      id,
+      source: {
+        ...feature.source,
+        a: { ...a, featureId: into(a.featureId) },
+        b: { ...b, featureId: into(b.featureId) },
+      },
+    };
+  }
+
+  if (feature.source.kind !== 'derived') return { ...feature, id };
+
+  const op = feature.source.op;
+  return {
+    ...feature,
+    id,
+    source: {
+      ...feature.source,
+      sourceId: into(feature.source.sourceId),
+      op:
+        op.type === 'mirror' && op.axis.kind === 'fold'
+          ? { ...op, axis: { ...op.axis, foldId: into(op.axis.foldId) } }
+          : op,
+    },
+  } as Feature;
+}
+
+/** Puts the copies' locks back, once the copies have been placed. */
+export function relock(
   project: Project,
-  partId: PartId,
+  partIds: ReadonlySet<PartId>,
   wasLocked: ReadonlyMap<FeatureId, boolean>,
 ): Project {
-  return mapPart(project, partId, (part) => ({
-    ...part,
-    features: part.features.map((feature) => ({
-      ...feature,
-      locked: wasLocked.get(feature.id) ?? feature.locked,
-    })),
-  }));
+  return {
+    ...project,
+    parts: project.parts.map((part) =>
+      partIds.has(part.id)
+        ? {
+            ...part,
+            // Only what a lock changes is rebuilt, so evaluation keeps the rest.
+            features: part.features.map((feature) => {
+              const locked = wasLocked.get(feature.id) ?? feature.locked;
+              return locked === feature.locked ? feature : { ...feature, locked };
+            }),
+          }
+        : part,
+    ),
+  };
 }
 
 /**
@@ -2062,7 +2268,7 @@ function relock(
  * in which case there is nothing to freeze to and the counterpart goes with
  * the fold instead.
  */
-function capturedLineOf(project: Project, foldId: FeatureId): MirrorAxis | null {
+export function capturedLineOf(project: Project, foldId: FeatureId): MirrorAxis | null {
   const entry = evaluate(project)
     .parts.flatMap((part) => part.features)
     .find((e) => e.feature.id === foldId);
@@ -2114,37 +2320,85 @@ function withCapturedAxis(
 /** How far a duplicate sits from the piece it was copied from. */
 const DUPLICATE_GAP_MM = 5;
 
+/** The evaluated box of some parts' features, or `null` when they draw nothing. */
+export function boxOfParts(project: Project, partIds: ReadonlySet<PartId>): Rect | null {
+  return boxOfFeatures(
+    project,
+    new Set(
+      project.parts
+        .filter((part) => partIds.has(part.id))
+        .flatMap((part) => part.features.map((feature) => feature.id)),
+    ),
+  );
+}
+
+/** The evaluated box of some features, or `null` when they draw nothing. */
+export function boxOfFeatures(project: Project, ids: ReadonlySet<FeatureId>): Rect | null {
+  return RectOps.unionAll(
+    evaluate(project)
+      .parts.flatMap((entry) => entry.features)
+      .filter((entry) => ids.has(entry.feature.id))
+      .flatMap((entry) => {
+        const box = entry.ok ? PathOps.bbox(entry.path) : null;
+        return box === null ? [] : [box];
+      }),
+  );
+}
+
 /**
- * Shifts a freshly made copy to the right of everything already drawn.
+ * Shifts freshly made copies to the right of everything already drawn.
  *
  * Measured from the whole project rather than from the original alone, so
  * duplicating the same part twice does not stack two copies in one place.
  */
-function moveClear(project: Project, copy: Part): Project {
-  const resolved = evaluate(project);
-
-  const boxesIn = (partId: PartId): Rect[] =>
-    resolved.parts
-      .filter((entry) => entry.part.id === partId)
-      .flatMap((entry) =>
-        entry.features.flatMap((feature) => {
-          const box = feature.ok ? PathOps.bbox(feature.path) : null;
-          return box === null ? [] : [box];
-        }),
-      );
-
-  const everything = RectOps.unionAll(
-    resolved.parts.flatMap((entry) => boxesIn(entry.part.id)).filter((box) => box !== null),
-  );
-  const mine = RectOps.unionAll(boxesIn(copy.id));
+export function moveClear(project: Project, copies: readonly Part[]): Project {
+  const everything = boxOfParts(project, new Set(project.parts.map((part) => part.id)));
+  const ids = new Set(copies.map((part) => part.id));
+  const mine = boxOfParts(project, ids);
   if (everything === null || mine === null) return project;
 
-  const deltaMm = { x: everything.maxX - mine.minX + DUPLICATE_GAP_MM, y: 0 };
-  // Only what was drawn: a derived feature is refused a move of its own
-  // (X3) and does not need one — it follows what it was built from.
-  const roots = copy.features.filter((f) => f.source.kind !== 'derived').map((f) => f.id);
+  return movePieces(project, ids, { x: everything.maxX - mine.minX + DUPLICATE_GAP_MM, y: 0 });
+}
 
-  return transformFeatures(roots, MatOps.fromTranslation(deltaMm)).apply({ project }).project;
+/**
+ * Moves whole pieces, as dragging them does: every feature in them, so a
+ * mirror whose original moves too carries its axis along (`transformFeature`).
+ * Moving only what was drawn left a mirrored slot's copy mirrored about the
+ * original's line, outside its own piece.
+ *
+ * What a whole-piece move refuses is left where it is — only a reference out
+ * of the pieces does that: a fold mirror folded about another piece's fold, or
+ * a file's derivation from another piece, both of which follow what they
+ * follow anyway.
+ */
+export function movePieces(project: Project, partIds: ReadonlySet<PartId>, deltaMm: Vec2): Project {
+  return moveTogether(
+    project,
+    project.parts
+      .filter((part) => partIds.has(part.id))
+      .flatMap((part) => part.features.map((feature) => feature.id)),
+    deltaMm,
+  );
+}
+
+/**
+ * Moves features as one, leaving where it is only what the move refuses —
+ * as `movePieces` moves pieces, for features pasted into a piece (8.8b-4).
+ */
+export function moveTogether(
+  project: Project,
+  featureIds: readonly FeatureId[],
+  deltaMm: Vec2,
+): Project {
+  const matrix = MatOps.fromTranslation(deltaMm);
+  let ids = featureIds;
+  // Each pass leaves out at least one feature, so this ends.
+  for (;;) {
+    const refused = new Set(refusedTransforms(project, ids, matrix).map((r) => r.featureId));
+    if (refused.size === 0) break;
+    ids = ids.filter((id) => !refused.has(id));
+  }
+  return transformFeatures(ids, matrix).apply({ project }).project;
 }
 
 /**
@@ -2514,7 +2768,8 @@ function resolveDelete(
   const gone = new Set(plan.requested);
   const frozen = new Map<FeatureId, Feature>();
 
-  if (plan.dependents.length === 0) return { gone, frozen, requestedCount: plan.requested.length };
+  if (plan.dependents.length === 0 && plan.seams.length === 0)
+    return { gone, frozen, requestedCount: plan.requested.length };
   if (resolution === undefined) return null;
 
   if (resolution === 'delete-dependents') {
@@ -2584,8 +2839,12 @@ function resolveDelete(
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */
 function applyOutcome(project: Project, outcome: DeleteOutcome): Project {
+  const removed = new Set(seamsDependingOn(project, outcome.gone));
   return {
     ...project,
+    ...(removed.size === 0
+      ? {}
+      : { seams: (project.seams ?? []).filter((seam) => !removed.has(seam)) }),
     parts: project.parts.map((part) =>
       part.features.some((f) => outcome.gone.has(f.id) || outcome.frozen.has(f.id))
         ? {
@@ -2615,7 +2874,8 @@ function deleteLabel(
   return {
     action: 'delete',
     ...what,
-    dependents: outcome.gone.size - outcome.requestedCount,
+    dependents:
+      outcome.gone.size - outcome.requestedCount + seamsDependingOn(project, outcome.gone).length,
     frozen: outcome.frozen.size,
   };
 }

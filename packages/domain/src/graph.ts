@@ -1,5 +1,6 @@
-import type { Feature, FeatureId, Part, PartId, Project } from './feature.js';
+import type { Feature, FeatureId, Part, PartId, Project, Seam } from './feature.js';
 import { problem, problemKey, type CompatibilityRule, type Problem } from './problems/index.js';
+import { seamChangeRefusal } from './seams.js';
 
 /**
  * The reference graph: which feature depends on which, and what may depend on
@@ -11,9 +12,9 @@ import { problem, problemKey, type CompatibilityRule, type Problem } from './pro
  * the same, and they are structural: commands refuse to break them, and the
  * loader refuses files that do (docs/domain-model.md §8.2, S1–S4).
  *
- * Everything here is pure and reads only parameters, never evaluated geometry.
- * A structural rule that depended on whether evaluation happened to succeed
- * would stop being structural.
+ * Derivation rules read parameters. Existing seam references are also checked
+ * through their shared validator before a source edit, so it cannot create
+ * metadata the loader would refuse. Failed seam sides remain outcomes.
  *
  * Refusals are **problems**, not sentences: the words are the message
  * catalogue's (`problems/messages.ts`), which this module cannot import.
@@ -33,7 +34,7 @@ import { problem, problemKey, type CompatibilityRule, type Problem } from './pro
  * graph must be acyclic **across both**. Reading them from one function is what
  * keeps that true without each caller remembering the second kind exists.
  */
-function edgesFrom(feature: Feature): FeatureId[] {
+export function referencesOf(feature: Feature): FeatureId[] {
   if (feature.kind === 'text-label') return [];
 
   // A measurement is the second **references** user: it names two places it
@@ -49,6 +50,14 @@ function edgesFrom(feature: Feature): FeatureId[] {
   return op.type === 'mirror' && op.axis.kind === 'fold'
     ? [feature.source.sourceId, op.axis.foldId]
     : [feature.source.sourceId];
+}
+
+/** Seams are terminal references, with no geometry to freeze (9.6a). */
+export function seamsDependingOn(project: Project, ids: Iterable<FeatureId>): readonly Seam[] {
+  const gone = new Set(ids);
+  return (project.seams ?? []).filter(
+    (seam) => gone.has(seam.a.holeSetId) || gone.has(seam.b.holeSetId),
+  );
 }
 
 /**
@@ -71,7 +80,7 @@ export function dependentsOf(project: Project, ids: Iterable<FeatureId>): Featur
       // Either kind of edge makes this a dependent: a counterpart folded about
       // a fold depends on that fold as surely as on what it mirrors, and
       // deleting the fold has to show it.
-      if (edgesFrom(feature).some((id) => reached.has(id))) {
+      if (referencesOf(feature).some((id) => reached.has(id))) {
         reached.add(feature.id);
         grew = true;
       }
@@ -108,7 +117,10 @@ export function derivationRefusal(project: Project, feature: Feature): Problem |
   }
 
   const rule = compatibilityRefusal(byId, feature, source);
-  return rule === null ? null : problem('DERIVATION_INCOMPATIBLE', { ...about, rule });
+  if (rule !== null) return problem('DERIVATION_INCOMPATIBLE', { ...about, rule });
+  return (project.seams?.length ?? 0) === 0
+    ? null
+    : seamChangeRefusal(project, replaceFeature(project, feature));
 }
 
 /**
@@ -180,7 +192,7 @@ export function graphProblems(project: Project): Problem[] {
     // graph is sound.
     if (feature.source.kind === 'measurement') {
       const about = { featureId: feature.id, featureName: feature.name };
-      const missing = edgesFrom(feature).find((id) => !byId.has(id));
+      const missing = referencesOf(feature).find((id) => !byId.has(id));
       if (missing !== undefined) problems.push(problem('MEASURE_REF_MISSING', about));
       else if (looped.has(feature.id)) problems.push(problem('CYCLE', about));
       continue;
@@ -357,7 +369,7 @@ function wouldLoop(
     seen.add(at);
 
     const feature = byId.get(at);
-    if (feature !== undefined) frontier.push(...edgesFrom(feature));
+    if (feature !== undefined) frontier.push(...referencesOf(feature));
   }
   return false;
 }
@@ -384,7 +396,7 @@ export function featuresOnCycles(byId: ReadonlyMap<FeatureId, Feature>): Set<Fea
   const walk: { id: FeatureId; edges: FeatureId[]; next: number }[] = [];
   /** Starts walking from a feature, unless it has no edges and so is on no cycle. */
   const enter = (id: FeatureId, feature: Feature): void => {
-    const edges = edgesFrom(feature);
+    const edges = referencesOf(feature);
     if (edges.length === 0) return;
     order.set(id, order.size);
     lowest.set(id, order.get(id)!);

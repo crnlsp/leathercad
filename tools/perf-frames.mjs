@@ -46,7 +46,8 @@ const app = await electron.launch({
 });
 try {
   const window = await app.firstWindow();
-  await window.getByTestId('app-version').waitFor();
+  // The strap open: a project's window has no version since #341.
+  await window.getByTestId('parts-count').waitFor();
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]?.setContentSize(1600, 1000),
   );

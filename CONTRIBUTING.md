@@ -28,11 +28,13 @@ directory of its own — on Linux, `XDG_CONFIG_HOME=/tmp/lc-dev pnpm dev`.
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | Typecheck, lint, format, layering, dead code, tests with coverage, performance ceilings, in a minute or two. **Run it before every push** — the pre-push hook does |
+| `pnpm check` | Typecheck, lint, format, layering, dead code, the CI scripts' tests, tests with coverage, performance ceilings, in a minute or two. **Run it before every push** — the pre-push hook does |
 | `pnpm test` | Unit, property, golden, export and snapshot tests. The print checks among them need poppler (`poppler-utils` in most Linux distributions, `poppler` in Homebrew, pacman and Chocolatey); without it they skip, which CI does not allow |
-| `pnpm test:e2e` | Builds, then Playwright drives the real Electron app (with an accessibility scan). Needs a display: on Linux without one, `xvfb-run -a pnpm test:e2e` |
+| `pnpm test:smart` | The Smart Features scenarios alone, in a few seconds: realistic designs, each checked against its whole diagnostic list ([`docs/smart-features.md`](docs/smart-features.md)) |
+| `pnpm test:e2e` | Builds, then Playwright drives the real Electron app (with an accessibility scan). On Linux its windows open on a hidden Xvfb screen, at low CPU priority — see [Running E2E on Linux](#running-e2e-on-linux) |
 | `pnpm test:visual` | Pixel diffs in the pinned Playwright container. Needs Docker and `pnpm build` |
 | `pnpm test:packaged` | Packages the app, then smoke-tests the packaged binary |
+| `pnpm test:release` | Packages the app, then runs the whole E2E suite and the release checklist's scripted checks (`e2e/release-checks/`) against the packaged binary. For a release candidate; `release-checks.yml` runs it on Linux, Windows and macOS |
 | `pnpm package` | This platform's installer, in `apps/desktop/release/` |
 | `pnpm docs:media` | Retakes the README's screenshots and demo from the real app, in the pinned Playwright container, which it gives poppler, ffmpeg, gifsicle and pngquant for the run (needs Docker and the network) |
 | `pnpm bench` | Benchmarks; `bench:compare` against the committed baseline |
@@ -52,18 +54,55 @@ run:
 | `UPDATE_FIXTURES=1` | Rewrites a committed fixture from the code that builds it: the current format version's, the sample project, the print test. Read the diff before committing it |
 | `LEATHERCAD_TEST_TIMEOUT` | Every test's timeout, in milliseconds. Mutation testing sets it ([`docs/testing.md`](docs/testing.md) §3.4) |
 | `LEATHERCAD_RECOVERY_INTERVAL_MS` | How often the app writes a crash-recovery copy. The E2E tests shorten it |
+| `LEATHERCAD_E2E_HEADED=1` | On Linux, the E2E windows open on your own screen instead of a hidden Xvfb one, at normal priority. Playwright's `PWDEBUG` does the same |
 | `LEATHERCAD_RELEASES_URL` | Where the update check asks for the latest release, in place of GitHub ([ADR 0020](docs/adr/0020-update-discovery.md)). The Playwright configs point it at a port nothing listens on |
 
 The scripts set the rest themselves: `LEATHERCAD_BENCH`, `LEATHERCAD_PACKAGE_FOR_E2E` and
 `LEATHERCAD_IN_CONTAINER`.
 
+### Running E2E on Linux
+
+`pnpm test:e2e` and `pnpm test:packaged` never show a window on Linux, so the suite can run
+while you work: `e2e/virtualScreen.ts`, the configs' global setup, starts an Xvfb screen of its
+own (2560 x 1600, 24-bit, larger than any window a test asks for), points the run at it in
+place of your X11 or Wayland session, and lowers the run's priority to niceness 10. It needs Xvfb: `xorg-server-xvfb` on Arch, `xvfb` on Debian and
+Ubuntu, `xorg-x11-server-Xvfb` on Fedora. Windows and macOS have no such screen and show their
+windows as before; GitHub Actions brings its own `xvfb-run`.
+
+To watch a test, or step through it:
+
+```bash
+LEATHERCAD_E2E_HEADED=1 pnpm exec playwright test e2e/keys.spec.ts
+```
+
+```bash
+PWDEBUG=1 pnpm exec playwright test e2e/keys.spec.ts
+```
+
+- *Xvfb could not start (spawn Xvfb ENOENT)*: it is not installed. Install it, or run headed.
+- *Xvfb exited before it was ready*: its own message follows. A stale lock in `/tmp/.X*-lock` from
+  a killed server is harmless; Xvfb picks the next free display.
+- *A window still appears*: the run is headed — check `LEATHERCAD_E2E_HEADED` and `PWDEBUG` — or
+  it is a script that launches the app itself, such as a `tools/perf-*.mjs` run outside its
+  container. Run it as `pnpm hidden-screen node <script>`, which drops the Wayland session so
+  Electron cannot open there; plain `xvfb-run` is not enough under Wayland.
+- *A test passes headed and fails hidden*: it should not; Linux CI runs it under Xvfb too. Look at
+  its trace (`--trace on`) rather than running it headed to get green.
+
 **Translating?** You need none of the rest of this page beyond setting up: the
-[README's Translations section](README.md#translations) is the whole path, and
-`pnpm test locales` checks your file. A translation is offered in the app only once a maintainer
+[translation guide](docs/localization.md) is the whole path, and
+`pnpm test locales` checks your file’s structural integrity; `pnpm locales:report` reports coverage.
+A translation is offered in the app only once a maintainer
 has reviewed it and added it to `SUPPORTED_LANGUAGES`; until then `pnpm dev` shows it as a
 preview. **Adding words to the interface?** They go in
 `apps/desktop/src/locales/en.json` and reach the screen through `t()` — never in the component, and
 never in a package below the app ([ADR 0018](docs/adr/0018-interface-language.md)).
+English is the single source of truth: feature PRs only need to update English. Other catalogues
+may be incomplete and fall back to English; updating them in the same PR is optional. Translation
+PRs can arrive separately. Missing messages and coverage never block development or releases;
+invalid JSON, unknown keys, placeholder mismatches and partial plural families still fail checks.
+Native-speaker corrections are welcome. The [translation guide](docs/localization.md) gives the
+terminology and the side-by-side review command.
 
 ## Branches
 
@@ -161,6 +200,13 @@ refuses. Scopes are the package or area: `geometry`, `domain`, `export`, `deskto
 A pull request fills in the template: what changes and why, how it was checked, and whether the
 docs moved with it.
 
+A commit or pull request made with an AI tool says so in a trailer at the end of its message:
+`Assisted-by: Claude Code`, `Assisted-by: Codex`. It is never a `Co-Authored-By`, which names a
+person who shares authorship. The person who commits is the author and answers for the change.
+Claude Code adds its trailer itself, from `attribution` in `.claude/settings.json`; for any other
+tool, write the trailer by hand and remove any co-author line it adds. Older commits carry
+`Co-Authored-By` trailers from before this convention; history is not rewritten.
+
 ## When a check fails
 
 `pnpm check` runs what CI's *Static checks* and *Tests and coverage* run, so most failures reproduce
@@ -204,7 +250,10 @@ whose version has already shipped, since every item in it is done by then: the r
    entry).
 2. release-please opens or updates a *release* pull request on `main`. Its description is the
    changelog of the next version. Check it names the version the roadmap does — a section with a
-   `feat` in it is the next minor — and that no entry appears twice.
+   `feat` in it is the next minor — and that no entry appears twice. release-please also reads
+   each `feat:` or `fix:` line inside a squash commit's body as an entry of its own, linked to
+   the same commit as that pull request's entry: take those out in a commit on the release
+   branch, keeping the entry that ends in the pull request's number (1.6.0's `21360c9`).
 3. Merging it tags the release. The release workflow then smoke-tests and builds the AppImage,
    the Flatpak, the `.deb`, the Windows installer and the macOS dmg — through `installers.yml`, as
    every pull request does — attests the provenance of each that built, and attaches them with an

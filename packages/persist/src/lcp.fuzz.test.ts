@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { InvalidProjectFileError, loadProject } from './lcp.js';
+import { InvalidProjectFileError, loadProject, zipEpoch } from './lcp.js';
 import { NewerFormatError } from './migrations/index.js';
 
 /**
@@ -80,7 +80,7 @@ function entriesOf(bytes: Uint8Array): Record<string, Uint8Array> {
 }
 
 function rezip(entries: Record<string, Uint8Array>): Uint8Array {
-  return zipSync(entries, { mtime: new Date('1980-01-01T00:00:00.000Z') });
+  return zipSync(entries, { mtime: zipEpoch() });
 }
 
 /** Loads, and reports which of the three permitted outcomes happened. */
@@ -90,11 +90,12 @@ function outcome(bytes: Uint8Array): 'loaded' | 'refused' {
     evaluate(project);
     return 'loaded';
   } catch (error) {
-    if (
-      error instanceof InvalidProjectFileError ||
-      error instanceof NewerFormatError ||
-      error instanceof ResourceLimitError
-    ) {
+    // A refusal the app can word: every one says why, as a fact (U.24h).
+    if (error instanceof InvalidProjectFileError) {
+      expect(error.refusal.kind).toBeTypeOf('string');
+      return 'refused';
+    }
+    if (error instanceof NewerFormatError || error instanceof ResourceLimitError) {
       return 'refused';
     }
     throw error;

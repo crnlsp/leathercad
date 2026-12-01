@@ -7,8 +7,9 @@ import { expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
-import { launchApp } from './launchApp.js';
+import { launchApp, placeAt, positionField } from './launchApp.js';
 import { fromProjectMenu, renameProject } from './projectMenu.js';
+import { expectFeatures, expectPieces } from './counts.js';
 
 /**
  * Slice 4.13: one card holder, drafted the way a maker would, through every
@@ -41,8 +42,13 @@ function num(text: string | null): number {
 async function viewOf(window: Window): Promise<(xMm: number, yMm: number) => [number, number]> {
   const box = (await window.getByTestId('editor-canvas').boundingBox())!;
 
+  // With Ctrl held, which suspends snapping: the point itself, not a line
+  // a few pixels off that the drawing happens to have there.
   const readAt = async (px: number, py: number): Promise<{ x: number; y: number }> => {
-    const [x, y] = (await readoutAt(window, box.x + px, box.y + py)).split(',').map(num);
+    await window.keyboard.down('Control');
+    const read = await readoutAt(window, box.x + px, box.y + py);
+    await window.keyboard.up('Control');
+    const [x, y] = read.split(',').map(num);
     return { x: x!, y: y! };
   };
 
@@ -116,14 +122,13 @@ test('a card holder, from the first outline to the printed page', async () => {
     const window = await first.firstWindow();
     await window.waitForLoadState('domcontentloaded');
     await atDefaultSize(first);
-    await expect(window.getByTestId('app-version')).not.toBeEmpty();
+    await expect(window.getByTestId('project-menu')).toBeVisible();
     await first.evaluate(({ dialog }, path) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
     }, file);
 
     const panel = window.getByTestId('property-panel');
     const problems = window.getByTestId('problems-panel');
-    const features = window.getByTestId('feature-count');
 
     await renameProject(window, 'Wizytownik łączony');
 
@@ -135,24 +140,30 @@ test('a card holder, from the first outline to the printed page', async () => {
       [box.x + 120, box.y + box.height * 0.3],
       [box.x + 340, box.y + box.height * 0.3 + 110],
     );
-    await expect(window.getByTestId('part-count')).toHaveText('1');
+    await expectPieces(window, '1');
 
     // Keep it where it was drawn, on whole millimetres, so everything after
     // can be placed relative to it.
-    const ox = Math.round(num(await field(window, 'X').inputValue()));
-    const oy = Math.round(num(await field(window, 'Y').inputValue()));
-    await type(window, 'X', ox);
-    await type(window, 'Y', oy);
+    const ox = Math.round(num(await positionField(window, 'Left').inputValue()));
+    const oy = Math.round(num(await positionField(window, 'Bottom').inputValue()));
+    await placeAt(window, 'Left', ox);
+    await placeAt(window, 'Bottom', oy);
     await type(window, 'Width', 180);
     await type(window, 'Height', 95);
-    for (const corner of ['↖', '↗', '↙', '↘']) await type(window, corner, 6);
+    for (const corner of [
+      'Top-left corner radius',
+      'Top-right corner radius',
+      'Bottom-left corner radius',
+      'Bottom-right corner radius',
+    ])
+      await type(window, corner, 6);
     await window.getByTestId('part-name').fill('Shell');
 
     // ── Stitched: a derived line at the project's margin, holes along it (A1) ─
     await panel.getByTestId('add-stitch-line').click();
     await expect(field(window, 'Edge margin')).toHaveValue('3.5');
     await panel.getByTestId('add-stitch-holes').click();
-    await expect(features).toHaveText('3');
+    await expectFeatures(window, '3');
 
     holes = (await panel.getByTestId('hole-count').textContent()) ?? '';
     spacing = (await panel.getByTestId('achieved-spacing').textContent()) ?? '';
@@ -166,19 +177,19 @@ test('a card holder, from the first outline to the printed page', async () => {
     let at = await viewOf(window);
     await window.mouse.click(...at(ox + 90, oy + 15));
     await window.mouse.click(...at(ox + 90, oy + 80));
-    await expect(features).toHaveText('4');
+    await expectFeatures(window, '4');
 
     // ── A card slot on the left half, mirrored across the fold (A2) ──────────
     await useTool(window, 'rectangle', 'cut-out');
     await drag(window, at(ox + 20, oy + 55), at(ox + 70, oy + 65));
-    await expect(features).toHaveText('5');
-    await type(window, 'X', ox + 15);
-    await type(window, 'Y', oy + 60);
+    await expectFeatures(window, '5');
+    await placeAt(window, 'Left', ox + 15);
+    await placeAt(window, 'Bottom', oy + 60);
     await type(window, 'Width', 60);
     await type(window, 'Height', 3);
 
     await panel.getByTestId('mirror-across-fold').click();
-    await expect(features).toHaveText('6');
+    await expectFeatures(window, '6');
     await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
     await expect(problems).toContainText('Nothing to fix');
 
@@ -203,14 +214,20 @@ test('a card holder, from the first outline to the printed page', async () => {
     // typed to where it belongs, beside it: the typing is the precise part.
     await useTool(window, 'rectangle', 'stitch-allowance');
     await drag(window, at(ox + 10, oy - 60), at(ox + 60, oy - 25));
-    await expect(window.getByTestId('part-count')).toHaveText('2');
-    await expect(features).toHaveText('8');
+    await expectPieces(window, '2');
+    await expectFeatures(window, '8');
     await expect(panel).toContainText('Stitch line');
-    await type(window, 'X', ox + 210);
-    await type(window, 'Y', oy);
+    await placeAt(window, 'Left', ox + 210);
+    await placeAt(window, 'Bottom', oy);
     await type(window, 'Width', 90);
     await type(window, 'Height', 60);
-    for (const corner of ['↖', '↗', '↙', '↘']) await type(window, corner, 0);
+    for (const corner of [
+      'Top-left corner radius',
+      'Top-right corner radius',
+      'Bottom-left corner radius',
+      'Bottom-right corner radius',
+    ])
+      await type(window, corner, 0);
     // Name and Cut are the piece's (R-05): the stitch line is what this mode
     // leaves selected, so the piece is picked by its heading to be named.
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
@@ -226,7 +243,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     at = await viewOf(window);
     await window.mouse.click(...at(ox + 300, oy));
     await window.mouse.click(...at(ox + 300, oy + 60));
-    await expect(features).toHaveText('9');
+    await expectFeatures(window, '9');
     await expect(panel).toContainText('Dimension');
     await expect(problems).toContainText('Nothing to fix');
 
@@ -236,13 +253,13 @@ test('a card holder, from the first outline to the printed page', async () => {
       .click();
     await type(window, 'Height', 65);
     await expect(problems).toContainText('Nothing to fix');
-    await expect(features).toHaveText('9');
+    await expectFeatures(window, '9');
 
     // ── A label on the shell ─────────────────────────────────────────────────
     await window.getByTestId('parts-list').getByText('Shell').click();
     await useTool(window, 'text');
     await window.mouse.click(...at(ox + 115, oy + 25));
-    await expect(features).toHaveText('10');
+    await expectFeatures(window, '10');
     await panel.getByTestId('label-text').fill('Zszyć przed klejeniem');
     await expect(window.getByTestId('parts-list')).toContainText('Zszyć przed klejeniem');
     await expect(problems).toContainText('Nothing to fix');
@@ -252,11 +269,11 @@ test('a card holder, from the first outline to the printed page', async () => {
     await row(window, /Cut-out/)
       .first()
       .click();
-    await type(window, 'Y', oy + 89);
+    await placeAt(window, 'Bottom', oy + 89);
     // The slot now crosses the stitching, so the line and its holes run into it.
     await expect(problems.getByTestId('count-badge')).toHaveText('2');
     await window.getByTestId('problems-toggle').click();
-    await expect(problems).toContainText('Off the material');
+    await expect(problems).toContainText('Off the leather');
 
     // Clicking selects what is wrong, not what was just edited.
     await problems.getByTestId('problem-row').first().click();
@@ -265,7 +282,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await row(window, /Cut-out/)
       .first()
       .click();
-    await type(window, 'Y', oy + 60);
+    await placeAt(window, 'Bottom', oy + 60);
     await expect(window.getByTestId('count-badge')).toHaveCount(0);
     await expect(problems).toContainText('Nothing to fix');
 
@@ -277,17 +294,17 @@ test('a card holder, from the first outline to the printed page', async () => {
     await expect(dialog).toContainText(/Cut-out/);
     await dialog.getByTestId('delete-freeze').click();
     await expect(dialog).toHaveCount(0);
-    await expect(features).toHaveText('9');
+    await expectFeatures(window, '9');
 
     await window.getByTestId('undo').click();
-    await expect(features).toHaveText('10');
+    await expectFeatures(window, '10');
     await counterpart.click();
     await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
     await expect(problems).toContainText('Nothing to fix');
 
     // ── Saved ────────────────────────────────────────────────────────────────
-    await window.getByTestId('save').click();
-    await expect(window.getByTestId('save-state')).not.toHaveText('Unsaved changes');
+    await window.keyboard.press('ControlOrMeta+S');
+    await expect(window.getByTestId('announce-save')).not.toHaveText('Unsaved changes');
     expect(existsSync(file)).toBe(true);
   } finally {
     await closeApp(first);
@@ -299,7 +316,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     const window = await second.firstWindow();
     await window.waitForLoadState('domcontentloaded');
     await atDefaultSize(second);
-    await expect(window.getByTestId('app-version')).not.toBeEmpty();
+    await expect(window.getByTestId('project-menu')).toBeVisible();
     await second.evaluate(
       ({ dialog, shell }, paths) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [paths.file] });
@@ -313,8 +330,8 @@ test('a card holder, from the first outline to the printed page', async () => {
     const panel = window.getByTestId('property-panel');
     await fromProjectMenu(window, 'open');
 
-    await expect(window.getByTestId('part-count')).toHaveText('2');
-    await expect(window.getByTestId('feature-count')).toHaveText('10');
+    await expectPieces(window, '2');
+    await expectFeatures(window, '10');
     await expect(window.getByTestId('problems-panel')).toContainText('Nothing to fix');
     await expect(window.getByTestId('parts-list')).toContainText('Zszyć przed klejeniem');
 

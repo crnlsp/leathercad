@@ -1,7 +1,12 @@
 import { formatEditable, formatMm } from '@leathercad/core';
-import type { Problem, ProblemCode, ProblemFacts } from '@leathercad/domain';
+import {
+  SEAM_DRIFT_LIMIT_MM,
+  type Problem,
+  type ProblemCode,
+  type ProblemFacts,
+} from '@leathercad/domain';
 
-import type { Translate } from '../../shared/i18n.js';
+import type { MessageKey, Translate } from '../../shared/i18n.js';
 
 /**
  * The message catalogue: the one place a problem becomes words, in the
@@ -17,13 +22,41 @@ import type { Translate } from '../../shared/i18n.js';
 type Describe<K extends ProblemCode> = (facts: ProblemFacts[K], t: Translate) => string;
 
 const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
+  SEAM_REQUIRES_CLOSED_LINE: (_, t) => t('problems.SEAM_REQUIRES_CLOSED_LINE.description'),
+  SEAM_HOLE_COUNT_MISMATCH: (f, t) =>
+    t('problems.SEAM_HOLE_COUNT_MISMATCH.description', {
+      a: f.a.partName,
+      b: f.b.partName,
+      countA: f.a.count,
+      countB: f.b.count,
+    }),
+  SEAM_HOLES_DRIFT: (f, t) =>
+    t('problems.SEAM_HOLES_DRIFT.description', {
+      a: f.a.partName,
+      b: f.b.partName,
+      pair: f.worstPair ?? 0,
+      drift: formatMm(f.driftMm),
+    }),
+  SEAM_NOT_A_HOLE_SET: (_, t) => t('problems.SEAM_NOT_A_HOLE_SET.description'),
+  SEAM_HAS_NO_LENGTH: (_, t) => t('problems.SEAM_HAS_NO_LENGTH.description'),
+  SEAM_SIDE_MISSING: (_, t) => t('problems.SEAM_SIDE_MISSING.description'),
+  SEAM_JOINS_ITSELF: (_, t) => t('problems.SEAM_JOINS_ITSELF.description'),
+  SEAM_RUNS_OFF_THE_LINE: (f, t) =>
+    t('problems.SEAM_RUNS_OFF_THE_LINE.description', {
+      length: formatMm(f.lengthMm),
+      available: formatMm(f.availableMm),
+    }),
   DUPLICATE_ID: (f, t) => t('problems.DUPLICATE_ID.description', f),
   SOURCE_MISSING: (f, t) => t('problems.SOURCE_MISSING.description', f),
   FOLLOWS_ITSELF: (f, t) => t('problems.FOLLOWS_ITSELF.description', f),
   WOULD_LOOP: (f, t) => t('problems.WOULD_LOOP.description', f),
   CYCLE: (f, t) => t('problems.CYCLE.description', f),
   DERIVATION_INCOMPATIBLE: (f, t) => t(`problems.DERIVATION_INCOMPATIBLE.rule.${f.rule}`),
-  PART_ALREADY_HAS_OUTER: (f, t) => t('problems.PART_ALREADY_HAS_OUTER.description', f),
+  PART_ALREADY_HAS_OUTER: (f, t) =>
+    t(`problems.PART_ALREADY_HAS_OUTER.${f.allowance === true ? 'allowance' : 'description'}`, {
+      partName: f.partName,
+      outerName: f.outerName,
+    }),
   CONTOUR_NOT_CLOSED: (f, t) =>
     t(`problems.CONTOUR_NOT_CLOSED.${f.role}${f.closable ? 'Closable' : ''}`, {
       subject: 'drawing' in f ? t(`problems.drawing.${f.drawing}`) : f.featureName,
@@ -53,6 +86,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       radius: formatEditable(f.radiusMm, 2),
     }),
   NOT_A_ROUNDED_CORNER: (f, t) => t('problems.NOT_A_ROUNDED_CORNER.description', f),
+  FIX_NO_LONGER_APPLIES: (f, t) => t(`problems.FIX_NO_LONGER_APPLIES.${f.why}`),
   CORNER_IN_USE: (f, t) => t('problems.CORNER_IN_USE.description', f),
   NOT_DERIVED: (f, t) => t('problems.NOT_DERIVED.description', f),
   DERIVED_MOVED_ALONE: (f, t) => t('problems.DERIVED_MOVED_ALONE.description', f),
@@ -76,11 +110,12 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     // "0" here, and a positive number must not be called zero.
     return f.requirement === 'at-least'
       ? t('problems.PARAMETER_INVALID.at-least', { ...about, minimum: formatMm(f.minimum) })
-      : t(`problems.PARAMETER_INVALID.${f.requirement}`, { ...about, value: typed(f.value) });
+      : f.requirement === 'at-most'
+        ? t('problems.PARAMETER_INVALID.at-most', { ...about, maximum: formatMm(f.maximum) })
+        : t(`problems.PARAMETER_INVALID.${f.requirement}`, { ...about, value: typed(f.value) });
   },
   OFFSET_COLLAPSED: (f, t) =>
     t(`problems.OFFSET_COLLAPSED.${f.side}`, { distance: formatEditable(f.distanceMm, 2) }),
-  OFFSET_UNSUPPORTED: (f, t) => t('problems.OFFSET_UNSUPPORTED.description', f),
   OFFSET_SPLIT: (f, t) =>
     t('problems.OFFSET_SPLIT.description', {
       featureName: f.featureName,
@@ -88,9 +123,11 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       count: f.droppedPieces,
     }),
   ANCHOR_MISSING: (f, t) =>
-    f.available < 1
-      ? t('problems.ANCHOR_MISSING.noCorners')
-      : t('problems.ANCHOR_MISSING.description', { anchor: f.anchor, available: f.available }),
+    typeof f.anchor === 'string'
+      ? t(`problems.ANCHOR_MISSING.${f.anchor}`)
+      : f.available < 1
+        ? t('problems.ANCHOR_MISSING.noCorners')
+        : t('problems.ANCHOR_MISSING.description', { anchor: f.anchor, available: f.available }),
   SOURCE_FAILED: (f, t) => t('problems.SOURCE_FAILED.description', f),
   GEOMETRY_FAILED: (f, t) => t('problems.GEOMETRY_FAILED.description', f),
 
@@ -98,6 +135,14 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'part' : 'label'}`, {
       text: f.text,
       characters: f.characters,
+    }),
+
+  TEXT_TOO_SMALL_TO_PRINT: (f, t) =>
+    t('problems.TEXT_TOO_SMALL_TO_PRINT.description', {
+      featureName: f.featureName,
+      // A warning just below the limit must not round up to the limit it names.
+      height: formatMm(f.capHeightMm, 4),
+      minimum: formatMm(f.minimumMm),
     }),
 
   CONTOUR_SELF_INTERSECTS: (f, t) =>
@@ -130,6 +175,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
           count: f.count,
         }),
   PART_HAS_NO_OUTER_CONTOUR: (f, t) => t('problems.PART_HAS_NO_OUTER_CONTOUR.description', f),
+  CONTOUR_HAS_NO_AREA: (f, t) => t('problems.CONTOUR_HAS_NO_AREA.description', f),
   CUT_OUT_OUTSIDE_PART: (f, t) => t('problems.CUT_OUT_OUTSIDE_PART.description', f),
   OUTSIDE_PART: (f, t) => t(`problems.OUTSIDE_PART.${f.what}`, { featureName: f.featureName }),
   HOLE_TOO_CLOSE_TO_EDGE: (f, t) =>
@@ -140,14 +186,96 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     }),
 
   EMPTY_PART: (f, t) => t('problems.EMPTY_PART.description', f),
+  POCKET_TOO_NARROW: (f, t) =>
+    t(`problems.POCKET_TOO_NARROW.${f.content}`, {
+      featureName: f.featureName,
+      width: shortOf(f.widthMm, f.neededMm),
+      ease: formatMm(f.easeMm),
+      needed: formatMm(f.neededMm),
+    }),
+  POCKET_TOO_SHALLOW: (f, t) =>
+    t(`problems.POCKET_TOO_SHALLOW.${f.content}`, {
+      featureName: f.featureName,
+      depth: shortOf(f.depthMm, f.neededMm),
+      needed: formatMm(f.neededMm),
+    }),
+  POCKET_NOT_MEASURABLE: (f, t) =>
+    t(`problems.POCKET_NOT_MEASURABLE.${f.reading}`, { featureName: f.featureName }),
 };
 
-/** The sentence for a problem. */
-export function describeProblem(p: Problem, t: Translate): string {
+// The catalogue above supplies the reason with the occurrence's facts and
+// variants. Refusals keep their existing message; every listed code needs a fix
+// too, held to the domain registry by the 9.15 audit.
+const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
+  SEAM_HOLE_COUNT_MISMATCH: 'problems.SEAM_HOLE_COUNT_MISMATCH.fix',
+  SEAM_HOLES_DRIFT: (_, t) =>
+    t('problems.SEAM_HOLES_DRIFT.fix', { limit: formatMm(SEAM_DRIFT_LIMIT_MM) }),
+  SEAM_SIDE_MISSING: 'problems.SEAM_SIDE_MISSING.fix',
+  SEAM_JOINS_ITSELF: 'problems.SEAM_JOINS_ITSELF.fix',
+  SEAM_RUNS_OFF_THE_LINE: 'problems.SEAM_RUNS_OFF_THE_LINE.fix',
+  PARAMETER_INVALID: 'problems.PARAMETER_INVALID.fix',
+  OFFSET_COLLAPSED: 'problems.OFFSET_COLLAPSED.fix',
+  OFFSET_SPLIT: 'problems.OFFSET_SPLIT.fix',
+  ANCHOR_MISSING: (f, t) =>
+    t(
+      typeof f.anchor === 'string'
+        ? 'problems.ANCHOR_MISSING.endpointFix'
+        : 'problems.ANCHOR_MISSING.fix',
+    ),
+  SOURCE_FAILED: 'problems.SOURCE_FAILED.fix',
+  GEOMETRY_FAILED: 'problems.GEOMETRY_FAILED.fix',
+  FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',
+  TEXT_GLYPH_MISSING: (f, t) =>
+    t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'fixPart' : 'fixLabel'}`),
+  TEXT_TOO_SMALL_TO_PRINT: 'problems.TEXT_TOO_SMALL_TO_PRINT.fix',
+  CONTOUR_SELF_INTERSECTS: 'problems.CONTOUR_SELF_INTERSECTS.fix',
+  CONTOUR_HAS_NO_AREA: 'problems.CONTOUR_HAS_NO_AREA.fix',
+  HOLES_OVERLAP: 'problems.HOLES_OVERLAP.fix',
+  HOLE_SPACING_DEVIATION: 'problems.HOLE_SPACING_DEVIATION.fix',
+  HOLE_SPACING_UNEVEN: 'problems.HOLE_SPACING_UNEVEN.fix',
+  HOLE_COUNT_TOO_LOW: 'problems.HOLE_COUNT_TOO_LOW.fix',
+  EMPTY_PART: 'problems.EMPTY_PART.fix',
+  PART_HAS_NO_OUTER_CONTOUR: 'problems.PART_HAS_NO_OUTER_CONTOUR.fix',
+  CUT_OUT_OUTSIDE_PART: 'problems.CUT_OUT_OUTSIDE_PART.fix',
+  // Only the end holes at fault: the offsets move them, where the inset moves every hole (Q47).
+  OUTSIDE_PART: (f, t) =>
+    t(
+      f.what === 'holes' && f.atEnds
+        ? 'problems.OUTSIDE_PART.fixEnds'
+        : 'problems.OUTSIDE_PART.fix',
+    ),
+  HOLE_TOO_CLOSE_TO_EDGE: (f, t) =>
+    t(f.atEnds ? 'problems.HOLE_TOO_CLOSE_TO_EDGE.fixEnds' : 'problems.HOLE_TOO_CLOSE_TO_EDGE.fix'),
+  POCKET_TOO_NARROW: 'problems.POCKET_TOO_NARROW.fix',
+  POCKET_TOO_SHALLOW: 'problems.POCKET_TOO_SHALLOW.fix',
+  POCKET_NOT_MEASURABLE: 'problems.POCKET_NOT_MEASURABLE.fix',
+};
+
+/** The facts and reason, and an action for every listed problem (9.15). */
+export function problemExplanation(
+  p: Problem,
+  t: Translate,
+): {
+  readonly why: string;
+  readonly fix: string | null;
+} {
   // The union of entries cannot be narrowed by `p.code` alone; the catalogue's
   // mapped type is what guarantees this entry takes these facts.
+  // A code that is no own key (`toString`, `__proto__`) would call the prototype's.
+  if (!Object.hasOwn(CATALOGUE, p.code)) throw new RangeError(`Unknown problem code ${p.code}`);
   const describe = CATALOGUE[p.code] as Describe<ProblemCode>;
-  return describe(p.facts as never, t);
+  const why = describe(p.facts as never, t);
+  const fix = Object.hasOwn(FIXES, p.code)
+    ? (FIXES[p.code] as MessageKey | Describe<ProblemCode>)
+    : undefined;
+  if (fix === undefined) return { why, fix: null };
+  return { why, fix: typeof fix === 'string' ? t(fix) : fix(p.facts as never, t) };
+}
+
+/** One complete message for every surface, including Properties and export notices. */
+export function describeProblem(p: Problem, t: Translate): string {
+  const { why, fix } = problemExplanation(p, t);
+  return fix === null ? why : `${why} ${fix}`;
 }
 
 /** A few words naming the kind of problem, for a list. */
@@ -167,6 +295,19 @@ export function describeProblemWithSubject(p: Problem, t: Translate): string {
   return name === undefined || sentence.includes(name)
     ? sentence
     : t('problems.withSubject', { name, sentence });
+}
+
+/**
+ * A measurement that falls short, never rounded up to the figure it misses:
+ * 89.59996 mm against 89.60 mm reads 89.5999 mm, not 89.60 (as Q34's text
+ * height). Only ever given a value under the need, so cutting the digits off
+ * keeps it under.
+ */
+function shortOf(measuredMm: number, neededMm: number): string {
+  const shown = formatMm(measuredMm);
+  return shown === formatMm(neededMm)
+    ? formatMm(Math.floor(measuredMm * 10_000) / 10_000, 4)
+    : shown;
 }
 
 /** Enough precision to recognise a typed value, without float noise. */

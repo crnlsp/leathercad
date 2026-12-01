@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { OpenSession, RecentOutcome } from '@leathercad/platform';
@@ -7,6 +7,7 @@ import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
 import log from 'electron-log/main';
 
 import { IPC } from '../shared/ipc.js';
+import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
 import { stateDirectory } from './diagnostics.js';
 import type { PathGrants, PathUse } from './pathGrants.js';
@@ -88,9 +89,10 @@ export function registerPlatformHandlers(
     const granted: string[] = [];
     for (const path of paths.slice(0, 20)) {
       if (!isProjectPath(path) || !existsSync(path)) continue;
-      grants.grant(path);
-      granted.push(path);
-      log.info(`granted a dropped project: ${JSON.stringify(path)}`);
+      const real = grants.grant(path);
+      if (real === null) continue;
+      granted.push(real);
+      log.info(`granted a dropped project: ${JSON.stringify(real)}`);
     }
     return granted;
   });
@@ -101,8 +103,10 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.readTemplate, (_event, id: unknown) =>
     typeof id === 'string' ? templates.read(id) : null,
   );
-  ipcMain.handle(IPC.saveTemplate, (_event, name: unknown, data: Uint8Array, replace: unknown) =>
-    typeof name === 'string' ? templates.save(name, data, replace === true) : { kind: 'invalid' },
+  ipcMain.handle(IPC.saveTemplate, (_event, name: unknown, data: unknown, replace: unknown) =>
+    typeof name === 'string' && data instanceof Uint8Array
+      ? templates.save(name, data, replace === true)
+      : { kind: 'invalid' },
   );
   ipcMain.handle(IPC.removeTemplate, async (_event, id: unknown) => {
     if (typeof id === 'string') await templates.remove(id);
@@ -129,14 +133,13 @@ export function registerPlatformHandlers(
         ? await dialog.showOpenDialog(window, { ...options, properties: ['openFile'] })
         : await dialog.showOpenDialog({ ...options, properties: ['openFile'] });
       const chosen = result.canceled ? null : (result.filePaths[0] ?? null);
-      if (chosen !== null) grants.grant(chosen);
-      return chosen;
+      return chosen === null ? null : grants.grant(chosen);
     }),
   );
 
   // Managing templates (8.14). A template is named by its id; a name is
-  // checked as a file name; import and export ask in the main process's own
-  // dialogs and copy here, so the renderer never names a path. Only *Edit
+  // checked as a file name; export asks in the main process's own dialog and
+  // copies here, so the renderer never names a template's path. Only *Edit
   // template* hands one over, the maker's own template's, granted as a
   // dialog's choice is, so Save writes the template.
   ipcMain.handle(IPC.renameTemplate, (_event, id: unknown, name: unknown) =>
@@ -166,17 +169,12 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.templateUsed, async (_event, id: unknown) => {
     if (typeof id === 'string') await templates.used(id);
   });
-  ipcMain.handle(IPC.importTemplate, (_event, options: Electron.OpenDialogOptions) =>
-    oneDialog.run(null, async () => {
-      const window = getWindow();
-      const asked = { ...options, properties: ['openFile' as const] };
-      const result = window
-        ? await dialog.showOpenDialog(window, asked)
-        : await dialog.showOpenDialog(asked);
-      const chosen = result.canceled ? null : (result.filePaths[0] ?? null);
-      if (chosen === null || !isProjectPath(chosen)) return null;
-      return templates.importFrom(chosen);
-    }),
+  // Import's file is chosen in the open dialog, read and checked in the app
+  // like any project it opens (X29); only bytes that loaded arrive here.
+  ipcMain.handle(IPC.importTemplate, (_event, name: unknown, data: unknown) =>
+    typeof name === 'string' && data instanceof Uint8Array
+      ? templates.importAs(name, data)
+      : { kind: 'invalid' },
   );
   ipcMain.handle(IPC.exportTemplate, (_event, id: unknown, options: Electron.SaveDialogOptions) =>
     oneDialog.run(false, async () => {
@@ -193,8 +191,7 @@ export function registerPlatformHandlers(
   );
   ipcMain.handle(IPC.editTemplate, (_event, id: unknown) => {
     const path = typeof id === 'string' ? templates.fileOf(id) : null;
-    if (path !== null) grants.grant(path);
-    return path;
+    return path === null ? null : grants.grant(path);
   });
   ipcMain.handle(IPC.showTemplate, (_event, id: unknown) => {
     const path = typeof id === 'string' ? templates.fileOf(id) : null;
@@ -211,13 +208,12 @@ export function registerPlatformHandlers(
       ? await dialog.showSaveDialog(window, options)
       : await dialog.showSaveDialog(options);
     const chosen = result.canceled ? null : (result.filePath ?? null);
-    if (chosen !== null) {
-      grants.grant(
-        chosen,
-        (options.filters ?? []).flatMap((filter) => filter.extensions),
-      );
-    }
-    return chosen;
+    return chosen === null
+      ? null
+      : grants.grant(
+          chosen,
+          (options.filters ?? []).flatMap((filter) => filter.extensions),
+        );
   }
 
   ipcMain.handle(IPC.openInExternalViewer, async (_event, path: unknown) => {
@@ -292,6 +288,11 @@ export function registerPlatformHandlers(
     }
   });
   ipcMain.handle(IPC.getRecoveryIntervalMs, () => recoveryIntervalMs());
+  // Nothing to narrow: the verb carries no argument. It only ever keeps files.
+  ipcMain.handle(IPC.windowFailed, () => {
+    log.error('the window failed to draw; its recovery copies are kept for the next start');
+    recovery.windowFailed();
+  });
 
   ipcMain.handle(IPC.takeLaunchFile, () => takeLaunchFile());
 
@@ -329,7 +330,7 @@ export function registerPlatformHandlers(
   });
   ipcMain.handle(IPC.trashProjectFile, async (_event, path: unknown) => {
     const target = guard(grants, path, 'write');
-    if (!isProjectPath(target)) throw new Error('Only a project file is moved to the Trash.');
+    if (!isProjectPath(target)) throw new Error(REFUSAL.notAProject);
     await shell.trashItem(target);
     await preferences.forgetRecent(target);
     log.info(`moved a project file to the Trash: ${JSON.stringify(target)}`);
@@ -377,11 +378,21 @@ export function registerPlatformHandlers(
   // opened because it is on this list — `openRecent` checks — so the
   // renderer cannot name its way to any other file.
   ipcMain.handle(IPC.getRecentFiles, () =>
-    // The pinned first, in the order pinned (8.12), then the recent ones.
-    [
-      ...preferences.pinnedFiles.map((path) => ({ path, pinned: true })),
-      ...preferences.recentFiles.map((path) => ({ path, pinned: false })),
-    ].map((entry) => ({ ...entry, shown: shownPath(entry.path, app.getPath('home')) })),
+    // The pinned first, in the order pinned (8.12), then the recent ones, each
+    // with when it was last saved (U.23): a file moved away has no date.
+    Promise.all(
+      [
+        ...preferences.pinnedFiles.map((path) => ({ path, pinned: true })),
+        ...preferences.recentFiles.map((path) => ({ path, pinned: false })),
+      ].map(async (entry) => ({
+        ...entry,
+        shown: shownPath(entry.path, app.getPath('home')),
+        modified: await stat(entry.path).then(
+          (info) => info.mtimeMs,
+          () => null,
+        ),
+      })),
+    ),
   );
   ipcMain.handle(IPC.openRecent, (_event, path: unknown) =>
     typeof path === 'string' ? openRecent(path) : 'unlisted',

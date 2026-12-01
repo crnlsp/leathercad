@@ -1,21 +1,13 @@
-import { ResourceLimitError } from '@leathercad/core';
-import { setProjectName, type Document } from '@leathercad/document';
+import { setProjectName, type Command, type Document } from '@leathercad/document';
 import { exportReadiness, type ExportReadiness, type Project } from '@leathercad/domain';
 import { exportDxf, exportSvg, type ExportRole, type TiledPart } from '@leathercad/export';
-import {
-  CURRENT_FORMAT_VERSION,
-  InvalidProjectFileError,
-  LCP_EXTENSION,
-  NewerFormatError,
-  loadProject,
-} from '@leathercad/persist';
+import { LCP_EXTENSION, loadProject } from '@leathercad/persist';
 import type { PlatformHost, TabCamera, TemplateSave } from '@leathercad/platform';
 import { useCallback, useRef, useState } from 'react';
 
-import type { Translate } from '../../shared/i18n.js';
+import { SOURCE_LOCALE, createI18n, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
-import { writePdf, PdfWriterError } from './pdfWriter.js';
-import { describeProblemWithSubject } from './problemText.js';
+import { writePdf } from './pdfWriter.js';
 import {
   isUnnamed,
   nextUntitled,
@@ -25,9 +17,13 @@ import {
 } from './projectTabs.js';
 import { drawingSceneFor, sheetPlanFor } from './sheets.js';
 
+// The unnamed tab’s placeholder is translated. A filename becomes persisted
+// project data, so its default stays English (ADR 0018).
+const UNNAMED_FILE = createI18n(SOURCE_LOCALE).t('app.untitled');
+
 /** A save or an export that reached the disk. A new one for every write. */
 export interface Written {
-  readonly kind: 'save' | 'export';
+  readonly kind: 'save' | 'export' | 'template';
   readonly path: string;
   /** Counts writes, so writing the same file twice is acknowledged twice. */
   readonly serial: number;
@@ -36,38 +32,6 @@ export interface Written {
 /** The last part of a path, on any platform: Windows' separator is a backslash. */
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
-}
-
-/**
- * A file error in the interface's words (ADR 0018). A file from a newer
- * version, and a design whose reference graph is broken, are said in full;
- * anything below that — bytes that are not an archive, a schema violation,
- * the operating system refusing a write — is said as it was reported.
- */
-export function fileErrorText(error: unknown, t: Translate): string {
-  if (error instanceof ResourceLimitError) {
-    return t('file.resourceLimit', {
-      resource: t(`file.resources.${error.resource}`),
-      limit: error.limit,
-    });
-  }
-  if (error instanceof NewerFormatError) {
-    return t(error.savedBy === undefined ? 'file.newer' : 'file.newerNamed', {
-      version: error.savedBy ?? '',
-      format: error.fileVersion,
-      current: CURRENT_FORMAT_VERSION,
-    });
-  }
-  if (error instanceof InvalidProjectFileError && error.problems.length > 0) {
-    const problems = error.problems.map((p) => describeProblemWithSubject(p, t)).join(' ');
-    return t('file.invalid', { problems });
-  }
-  if (error instanceof PdfWriterError) {
-    return t(error.kind === 'failed' ? 'file.pdfFailed' : 'file.pdfUnavailable', {
-      reason: error.detail,
-    });
-  }
-  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -132,6 +96,8 @@ export function useProjectFile(
   t: Translate,
   /** What went wrong opening a project with no tab open to say it in (8.12); null once one opens. */
   onStartError: (error: unknown) => void,
+  /** Initialise the window's tool for a newly created tab, never for a tab switch (Q41). */
+  onNewTab: (tab: ProjectTab) => void,
 ): {
   /** True once the project is written; false when the maker cancelled or the write failed. */
   save: (tab: ProjectTab, forcePrompt?: boolean) => Promise<boolean>;
@@ -150,13 +116,18 @@ export function useProjectFile(
   /** Starts an empty, untitled project in a tab of its own. */
   newProject: () => void;
   /**
+   * A new untitled project with `first` as its first undo step — an
+   * import's (9.20) — framed whole when shown.
+   */
+  newWith: (first: Command) => void;
+  /**
    * A new project from a template (8.12), in a tab of its own: untitled and
    * unchanged, so Save asks where and closing it untouched asks nothing, and
    * a project of its own, with a new id. The template is never written.
    */
   newFromTemplate: (id: string) => Promise<void>;
-  /** Saves a tab's project as one of the maker's templates (8.12). */
-  saveAsTemplate: (tab: ProjectTab, name: string, replace: boolean) => Promise<TemplateSave>;
+  /** Saves a project — a tab's, or pieces of one (9.7) — as one of the maker's templates (8.12). */
+  saveAsTemplate: (project: Project, name: string, replace: boolean) => Promise<TemplateSave>;
   /**
    * Opens a recovered project **untitled and unsaved** (5.3b): it has no path,
    * so *Save* asks where, and the file it once came from is never written.
@@ -223,9 +194,10 @@ export function useProjectFile(
         tab.cameras.restore = restore.camera;
       }
       tabs.open(tab);
+      onNewTab(tab);
       onStartError(null);
     },
-    [onStartError, tabFor, tabs],
+    [onNewTab, onStartError, tabFor, tabs],
   );
 
   const save = useCallback(
@@ -237,7 +209,7 @@ export function useProjectFile(
         if (target === null || forcePrompt) {
           target = await platform.showSaveDialog({
             title: t('file.saveTitle'),
-            defaultPath: `${tab.store.getState().document.project.name || t('app.untitled')}.${LCP_EXTENSION}`,
+            defaultPath: `${tab.store.getState().document.project.name || UNNAMED_FILE}.${LCP_EXTENSION}`,
             filters: [{ name: t('file.project'), extensions: [LCP_EXTENSION] }],
           });
           // A cancelled dialog is not an error; it is the user changing their
@@ -419,9 +391,23 @@ export function useProjectFile(
   );
 
   const newProject = useCallback(() => {
-    tabs.add(tabFor(blank(), nextUntitled(tabs.tabs)));
+    const tab = tabFor(blank(), nextUntitled(tabs.tabs));
+    tabs.add(tab);
+    onNewTab(tab);
     onStartError(null);
-  }, [blank, onStartError, tabFor, tabs]);
+  }, [blank, onNewTab, onStartError, tabFor, tabs]);
+
+  const newWith = useCallback(
+    (first: Command) => {
+      const tab = tabFor(blank(), nextUntitled(tabs.tabs));
+      tab.store.dispatch(first);
+      tab.cameras.frameDrawing = true;
+      tabs.add(tab);
+      onNewTab(tab);
+      onStartError(null);
+    },
+    [blank, onNewTab, onStartError, tabFor, tabs],
+  );
 
   const adoptRecovered = useCallback(
     (project: Project) => {
@@ -431,10 +417,11 @@ export function useProjectFile(
       tab.savedDocument = null;
       tab.cameras.frameDrawing = true;
       tabs.open(tab);
+      onNewTab(tab);
       onStartError(null);
       return tab;
     },
-    [onStartError, tabFor, tabs],
+    [onNewTab, onStartError, tabFor, tabs],
   );
 
   const reload = useCallback(
@@ -464,8 +451,9 @@ export function useProjectFile(
       copy.savedDocument = null;
       copy.cameras.frameDrawing = true;
       tabs.add(copy);
+      onNewTab(copy);
     },
-    [blank, tabFor, tabs],
+    [blank, onNewTab, tabFor, tabs],
   );
 
   const newFromTemplate = useCallback(
@@ -487,15 +475,17 @@ export function useProjectFile(
   );
 
   const saveAsTemplate = useCallback(
-    async (tab: ProjectTab, name: string, replace: boolean): Promise<TemplateSave> => {
+    async (project: Project, name: string, replace: boolean): Promise<TemplateSave> => {
       const bytes = await encodeProject({
-        project: tab.store.committedDocument.project,
+        project,
         applicationVersion: appVersion,
         at: new Date().toISOString(),
       });
-      return host().saveTemplate(name, bytes, replace);
+      const saved = await host().saveTemplate(name, bytes, replace);
+      if (saved.kind === 'saved') wrote('template', saved.name);
+      return saved;
     },
-    [appVersion, host],
+    [appVersion, host, wrote],
   );
 
   const restoreKept = useCallback(
@@ -511,13 +501,14 @@ export function useProjectFile(
         tab.cameras.restore = restore.camera;
         tab.cameras.frameDrawing = true;
         tabs.open(tab);
+        onNewTab(tab);
         return tab;
       } catch {
         // A copy that does not load is not worth a start that fails over it.
         return null;
       }
     },
-    [tabFor, tabs],
+    [onNewTab, tabFor, tabs],
   );
 
   return {
@@ -531,6 +522,7 @@ export function useProjectFile(
     open,
     openPath,
     newProject,
+    newWith,
     adoptRecovered,
     exportPdfFile,
     exportDrawingFile,

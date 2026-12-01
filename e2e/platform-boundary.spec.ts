@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -52,11 +59,15 @@ test('the renderer cannot read, write or open a file nobody chose', async () => 
     expect(await attempt('view', secret)).toBe('refused');
     expect(readFileSync(secret, 'utf8')).toBe('not yours');
 
-    // The user chooses a file; that file, and only that file, is usable.
-    await window.evaluate(() => window.platform!.showSaveDialog({ title: 'Export PDF' }));
-    expect(await attempt('write', chosen)).toBe('done');
+    // The user chooses a file; that file, and only that file, is usable — by
+    // the path the dialog hands back, its real one (R17), as the app uses it.
+    const granted = join(realpathSync.native(dir), 'chosen.pdf');
+    expect(
+      await window.evaluate(() => window.platform!.showSaveDialog({ title: 'Export PDF' })),
+    ).toBe(granted);
+    expect(await attempt('write', granted)).toBe('done');
     expect(existsSync(chosen)).toBe(true);
-    expect(await attempt('view', chosen)).toBe('done');
+    expect(await attempt('view', granted)).toBe('done');
     expect(await attempt('read', secret)).toBe('refused');
 
     // Open Recent opens only what is on the recent list (8.7): naming a file

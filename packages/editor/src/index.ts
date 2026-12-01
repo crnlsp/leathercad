@@ -17,16 +17,34 @@ export type {
   ToolContext,
 } from './tool.js';
 export { ToolManager } from './tool.js';
+export type { AlignLabel } from './align.js';
+export type { Clearance, MoveReadout } from './distances.js';
 
-export { featuresWithin, hitTest } from './hitTest.js';
+export { featuresWithin, pickAt } from './hitTest.js';
 
-export type { SnapCandidate, SnapIndex, SnapIndexOptions, SnapKind, SnapOptions } from './snap.js';
-export { buildSnapIndex, snap, snapGlyph } from './snap.js';
+export type {
+  AxisCandidate,
+  AxisKind,
+  IndexedCandidate,
+  Measured,
+  SnapCandidate,
+  Snapped,
+  SnapIndex,
+  SnapIndexOptions,
+  SnapKind,
+  SnapOptions,
+  SnapSource,
+} from './snap.js';
+export { buildSnapIndex, decideSnap, snap, snapGlyph } from './snap.js';
 
 export { createArcTool } from './tools/arcTool.js';
 export { createCircleTool } from './tools/circleTool.js';
 export type { EditPointsOptions } from './tools/editPointsTool.js';
-export { createEditPointsTool, DEFAULT_EDIT_POINTS } from './tools/editPointsTool.js';
+export {
+  createEditPointsTool,
+  DEFAULT_EDIT_POINTS,
+  pointsUnderEdit,
+} from './tools/editPointsTool.js';
 export type { DrawCommit, DrawMode, DrawnSource } from './tools/commitDrawn.js';
 export {
   createDrawCommit,

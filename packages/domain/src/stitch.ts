@@ -5,11 +5,12 @@ import {
   planDistribution,
   subPath,
   type Path,
+  type DistributedPoint,
   type Vec2,
 } from '@leathercad/geometry';
 
 import { cornerDistances } from './anchors.js';
-import type { Derivation } from './feature.js';
+import type { Derivation, Tooth } from './feature.js';
 
 /**
  * What distribution reads of a hole set's op: the pitch and the policy, not
@@ -46,6 +47,8 @@ export const MIN_PITCH_MM: Mm = 0.5;
  * because a parameter survives regeneration by definition.
  */
 export interface StitchHole {
+  /** Arc length from the original stitch line's start, never persisted. */
+  readonly alongMm: Mm;
   readonly point: Vec2;
   /** Along the run, for orienting a diamond chisel later. */
   readonly tangent: Vec2;
@@ -89,6 +92,13 @@ export interface StitchHoles {
    * mirrored row's op is its mirror, not the row's.
    */
   readonly radiusMm?: Mm;
+  /**
+   * The iron's nominal pitch, on a stitch hole set and its mirrors: what the
+   * board sizes a nominal slit from. Carried for the same reason as `radiusMm`.
+   */
+  readonly pitchMm?: Mm;
+  /** The iron's tooth, on a stitch hole set given one and its mirrors (9.26, D26). */
+  readonly tooth?: Tooth;
 }
 
 /**
@@ -121,7 +131,9 @@ export function distributeHoles(line: Path, op: Distribution, usedHoles = 0): St
     );
   }
   checkResourceLimit('segments', line.segments.length);
-  const runs = op.corners === 'hole-at-corner' ? splitAtCorners(line) : [line];
+  const sections =
+    op.corners === 'hole-at-corner' ? cornerRuns(line) : [{ path: line, startMm: 0 }];
+  const runs = sections.map((section) => section.path);
 
   // Count every candidate across every run before allocating the first one.
   // Shared corner candidates count too: this bounds work, not just final holes.
@@ -145,11 +157,19 @@ export function distributeHoles(line: Path, op: Distribution, usedHoles = 0): St
     const lengthMm = measure.totalLength();
     if (approxZero(lengthMm, EPS_LENGTH)) continue;
 
+    // The offsets move the line's own end holes in (Q47): the first run's
+    // start and the last run's end. Given to every run, they took the hole off
+    // every corner too. A ring cut at its corners has no ends; one not cut,
+    // continuous, takes the start offset as its phase.
+    const first = run === runs[0];
+    const last = run === runs.at(-1);
+    const startOffsetMm = first && (!line.closed || run.closed) ? op.startOffsetMm : undefined;
+    const endOffsetMm = last && !line.closed ? op.endOffsetMm : undefined;
     const distribution = distributeAlongPath(measure, {
       mode: op.mode,
       pitchMm: op.pitchMm,
-      ...(op.startOffsetMm === undefined ? {} : { startOffsetMm: op.startOffsetMm }),
-      ...(op.endOffsetMm === undefined ? {} : { endOffsetMm: op.endOffsetMm }),
+      ...(startOffsetMm === undefined ? {} : { startOffsetMm }),
+      ...(endOffsetMm === undefined ? {} : { endOffsetMm }),
       closed: run.closed,
     });
 
@@ -159,7 +179,9 @@ export function distributeHoles(line: Path, op: Distribution, usedHoles = 0): St
 
     for (let ordinal = 0; ordinal < points.length; ordinal++) {
       const p = points[ordinal]!;
-      holes.push({ point: p.point, tangent: p.tangent, runIndex, ordinal });
+      const distance = sections[runIndex]!.startMm + p.distance;
+      const alongMm = line.closed ? distance % totalLength : distance;
+      holes.push({ point: p.point, tangent: p.tangent, runIndex, ordinal, alongMm });
     }
 
     // Every hole on the run, the corner holes at both its ends included: what
@@ -180,7 +202,11 @@ export function distributeHoles(line: Path, op: Distribution, usedHoles = 0): St
   // an open run has one fewer gap than holes. Counting per run and adding up
   // misses the gap that spans each corner, which belongs to neither run.
   const intervals = line.closed ? deduped.length : Math.max(1, deduped.length - 1);
-  const achievedPitchMm = deduped.length > 0 ? totalLength / intervals : 0;
+  // An open line's ends left clear by its offsets are not stitched (Q47).
+  const stitchedMm = line.closed
+    ? totalLength
+    : totalLength - (op.startOffsetMm ?? 0) - (op.endOffsetMm ?? 0);
+  const achievedPitchMm = deduped.length > 0 ? stitchedMm / intervals : 0;
 
   return {
     holes: deduped,
@@ -228,10 +254,15 @@ export function rowOfHoles(
  * caller does not have to special-case it.
  */
 export function splitAtCorners(line: Path): readonly Path[] {
-  const corners = cornerDistances(line);
-  if (corners.length === 0) return [line];
+  return cornerRuns(line).map((run) => run.path);
+}
 
-  const runs: Path[] = [];
+/** Keep the source distance with each run, including when empty runs disappear. */
+function cornerRuns(line: Path): readonly { readonly path: Path; readonly startMm: Mm }[] {
+  const corners = cornerDistances(line);
+  if (corners.length === 0) return [{ path: line, startMm: 0 }];
+
+  const runs: { path: Path; startMm: Mm }[] = [];
   for (let i = 0; i < corners.length; i++) {
     const from = corners[i]!;
     const to = corners[(i + 1) % corners.length]!;
@@ -240,22 +271,23 @@ export function splitAtCorners(line: Path): readonly Path[] {
     // the last, which no corner pair covers.
     if (!line.closed && i === corners.length - 1) continue;
 
-    runs.push(subPath(line, from, to));
+    runs.push({ path: subPath(line, from, to), startMm: from });
   }
 
   if (!line.closed) {
     const total = PathOps.length(line);
-    runs.unshift(subPath(line, 0, corners[0]!));
-    runs.push(subPath(line, corners[corners.length - 1]!, total));
+    runs.unshift({ path: subPath(line, 0, corners[0]!), startMm: 0 });
+    const lastCorner = corners[corners.length - 1]!;
+    runs.push({ path: subPath(line, lastCorner, total), startMm: lastCorner });
   }
 
-  return runs.filter((r) => r.segments.length > 0);
+  return runs.filter((r) => r.path.segments.length > 0);
 }
 
 function dropSharedStart(
-  points: readonly { point: Vec2; tangent: Vec2 }[],
+  points: readonly DistributedPoint[],
   placed: readonly StitchHole[],
-): readonly { point: Vec2; tangent: Vec2 }[] {
+): readonly DistributedPoint[] {
   const last = placed[placed.length - 1];
   const first = points[0];
   if (last === undefined || first === undefined) return points;

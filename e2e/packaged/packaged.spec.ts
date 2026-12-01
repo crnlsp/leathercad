@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { packagedExecutable } from '../packagedApp.js';
 import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../printTest.js';
+import { expectPieces } from '../counts.js';
 
 /**
  * The packaged app, not the development build.
@@ -25,30 +27,6 @@ import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../pri
  */
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop');
-const RELEASE = resolve(DESKTOP_DIR, 'release');
-
-/**
- * Where `pnpm package:dir` leaves the app on this platform (8.6a): a loose
- * executable on Linux and Windows, one inside the .app bundle on macOS — whose
- * directory is named for the architecture it was built on.
- */
-function packagedExecutable(): string {
-  switch (process.platform) {
-    case 'win32':
-      return join(RELEASE, 'win-unpacked', 'leathercad.exe');
-    case 'darwin': {
-      const built = ['mac-universal', 'mac-arm64', 'mac']
-        .map((dir) => join(RELEASE, dir, 'LeatherCAD.app', 'Contents', 'MacOS'))
-        .find((dir) => existsSync(dir));
-      const binary = built === undefined ? undefined : readdirSync(built)[0];
-      return built === undefined || binary === undefined
-        ? join(RELEASE, 'mac-*', 'LeatherCAD.app')
-        : join(built, binary);
-    }
-    default:
-      return join(RELEASE, 'linux-unpacked', 'leathercad');
-  }
-}
 
 /**
  * The binary an installer put in place (B4), when `installers.yml` has
@@ -97,13 +75,40 @@ test.afterAll(async () => {
 test('starts, and reports the packaged version through the bridge', async () => {
   const window = await app.firstWindow();
   await window.waitForLoadState('domcontentloaded');
-  // On its start screen (8.12), then a project, whose status bar has the version.
+  // On its start screen (8.12), then a project, whose About has the version.
   await expect(window.getByTestId('start-screen')).toBeVisible();
   await expect(window).toHaveTitle('LeatherCAD');
   await window.getByTestId('start-new').click();
   await expect(window).toHaveTitle('Untitled — LeatherCAD');
   await expect(window.getByTestId('bridge-error')).toHaveCount(0);
-  await expect(window.getByTestId('app-version')).toContainText(VERSION);
+  await window.getByTestId('help-menu').click();
+  await window.getByTestId('help-about').click();
+  await expect(window.getByTestId('about-version')).toContainText(VERSION);
+  // Closed again: the tests after this one share the window, and About's
+  // backdrop would take their clicks.
+  const about = window.getByTestId('about-dialog');
+  await about.getByTestId('about-close').click();
+  await expect(about).toHaveCount(0);
+});
+
+test('About shows the third-party notices the package ships, not the development fallback (8.6b)', async () => {
+  // Found by R17: the main process read them from beside the renderer in
+  // app.asar, where the package has none, so About said they are "written by
+  // a production build" in every release since U.20. The development build has
+  // them there, so only the packaged app shows it.
+  const window = await app.firstWindow();
+  await window.getByTestId('help-menu').click();
+  await window.getByTestId('help-about').click();
+  const about = window.getByTestId('about-dialog');
+  await about.getByTestId('about-notices').click();
+  const notices = window.getByTestId('notices');
+  await expect(notices.getByTestId('notices-text')).toContainText(
+    'LeatherCAD — third-party notices',
+  );
+  await window.keyboard.press('Escape');
+  await expect(notices).toHaveCount(0);
+  await about.getByTestId('about-close').click();
+  await expect(about).toHaveCount(0);
 });
 
 test('loads from the app origin with the sandbox and CSP intact (R6)', async () => {
@@ -259,7 +264,7 @@ test('draws a panel and writes it to a PDF', async () => {
     await window.mouse.down();
     await window.mouse.move(box!.x + 400, box!.y + 330, { steps: 5 });
     await window.mouse.up();
-    await expect(window.getByTestId('part-count')).toHaveText('1');
+    await expectPieces(window, '1');
 
     await window.getByTestId('export-pdf').click();
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);

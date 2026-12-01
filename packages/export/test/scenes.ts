@@ -5,6 +5,8 @@ import {
   type LayerRole,
   type Part,
   type Project,
+  type SeamMarks,
+  type Tooth,
 } from '@leathercad/domain';
 import {
   PathOps,
@@ -146,6 +148,54 @@ export const MIXED_PROJECT: Project = {
     partOf('strap', [outlineOf('o4', 275, 25)]),
   ],
 };
+
+/**
+ * A pocket sewn to a panel along one side (9.13): its marks, when asked for,
+ * fall on both pieces.
+ */
+export function sewnProject(marks?: SeamMarks): Project {
+  const side = (holeSetId: string) => ({
+    holeSetId,
+    stretch: { kind: 'between' as const, fromAnchor: 0, toAnchor: 1 },
+  });
+  return {
+    id: 'sewn',
+    name: 'Sewn',
+    settings: DEFAULT_SETTINGS,
+    parts: [
+      partOf('panel', [outlineOf('o1', 100, 70), inset('s1', 'o1', 3), holesOn('h1', 's1')]),
+      partOf('pocket', [outlineOf('o2', 100, 40), inset('s2', 'o2', 3), holesOn('h2', 's2')]),
+    ],
+    seams: [
+      { id: 'seam', a: side('h2'), b: side('h1'), ...(marks === undefined ? {} : { marks }) },
+    ],
+  };
+}
+
+/**
+ * `sewnProject` with its irons said (9.26): the panel's holes pricked by an
+ * inverse Japanese iron, a slit, and the pocket's by a round prong.
+ */
+export function toothedProject(): Project {
+  const teeth: Readonly<Record<string, Tooth>> = {
+    h1: { kind: 'slit', lengthMm: 2.387, widthMm: 0.4, slantDeg: -45 },
+    h2: { kind: 'round', diameterMm: 1.2 },
+  };
+  const sewn = sewnProject();
+  return {
+    ...sewn,
+    parts: sewn.parts.map((part) => ({
+      ...part,
+      features: part.features.map((feature) => {
+        const tooth = teeth[feature.id];
+        if (tooth === undefined || feature.kind !== 'stitch-hole-set') return feature;
+        const { source } = feature;
+        if (source.kind !== 'derived' || source.op.type !== 'stitch-holes') return feature;
+        return { ...feature, source: { ...source, op: { ...source.op, tooth } } };
+      }),
+    })),
+  };
+}
 
 export const mixedScene = (): ExportScene =>
   buildExportScene(evaluate(MIXED_PROJECT), MIXED_PROJECT.name);

@@ -25,6 +25,12 @@ export interface SaveDialogOptions {
  *
  * Implemented by `apps/desktop` over Electron IPC. Application code depends on
  * this interface only.
+ *
+ * Every path it hands over to open or save — a dialog's choice, the launch
+ * file, the session's, `onOpenFile`'s, a dropped project, a template's file —
+ * is the file's real path: links followed, and the case the disk keeps. One
+ * file has one path, so the application finds a project open already by it
+ * (R17). The recent list's paths are only names to show and to hand back.
  */
 export interface PlatformHost {
   /** Reads a file. Rejects if it does not exist. */
@@ -123,6 +129,14 @@ export interface PlatformHost {
 
   /** How often to write a recovery copy while there is unsaved work, in ms. */
   getRecoveryIntervalMs(): Promise<number>;
+
+  /**
+   * The window's whole interface failed to draw (QA2): it stays open, blank
+   * but for a notice, and its unsaved-changes question is gone with it. The
+   * session's recovery copies, and any written after this, are kept through
+   * the quit that follows, for the next start to offer.
+   */
+  windowFailed(): Promise<void>;
 
   /**
    * Listens for a choice from macOS's native menu (8.5a, 8.7) — Linux and
@@ -302,11 +316,11 @@ export interface PlatformHost {
   templateUsed(id: string): Promise<void>;
 
   /**
-   * A `.lcp` chosen in a dialog, as one of the maker's templates (8.14). The
-   * main process asks and copies: the renderer sees no path. Null when the
-   * maker cancels.
+   * A project's bytes, chosen with `showOpenDialog` and read and checked by
+   * the app (X29), as one of the maker's templates (8.14) under the first free
+   * name of `name`.
    */
-  importTemplate(options: OpenDialogOptions): Promise<TemplateSave | null>;
+  importTemplate(name: string, data: Uint8Array): Promise<TemplateSave>;
 
   /** A template written to a file chosen in a dialog; false when the maker cancels. */
   exportTemplate(id: string, options: SaveDialogOptions): Promise<boolean>;
@@ -398,8 +412,8 @@ export interface KeptSession {
 
 /**
  * Whether a newer LeatherCAD has been released (8.9) — a fact, which the app
- * words. `managed`: something else keeps this copy up to date (the Flatpak,
- * Flathub), so the app never asks. `failed` covers no network, GitHub
+ * words. `managed`: something else keeps this copy up to date — Flathub the
+ * Flatpak, the Microsoft Store its MSIX package (B5) — so the app never asks. `failed` covers no network, GitHub
  * refusing and an answer that could not be read: none of them is news.
  */
 export type UpdateStatus =
@@ -413,7 +427,10 @@ export type UpdateStatus =
       readonly url: string;
     } & UpdateAnswer)
   | { readonly state: 'failed' }
-  | { readonly state: 'managed' };
+  | { readonly state: 'managed'; readonly by: Updater };
+
+/** What keeps a managed copy up to date (B5). */
+export type Updater = 'flathub' | 'store';
 
 /**
  * When an answer came, and when the app will ask again (8.9). Until `againAt`
@@ -474,6 +491,8 @@ export interface RecentFile {
   readonly shown: string;
   /** Pinned to the top of the list (8.12): kept there, and by *Clear list*. */
   readonly pinned: boolean;
+  /** When the file was last written, in ms (U.23); null when it cannot be read. */
+  readonly modified: number | null;
 }
 
 /** How the maker likes the app (slice 8.2). None of it is the document's. */
@@ -490,6 +509,12 @@ export interface Preferences {
    * its key does nothing.
    */
   readonly selectionBar: boolean;
+  /**
+   * Whether a move aligns to pieces and guides as well as snapping to points
+   * (3.20, smart-guides spec §5). On by default. An application preference,
+   * never in a project.
+   */
+  readonly smartGuides: boolean;
   /**
    * Closing the window keeps unsaved projects for the next start rather than
    * asking about them (8.12), as Notepad does. Off unless the maker turns it on.
@@ -536,6 +561,13 @@ export interface Preferences {
    */
   readonly leatherThicknessMm: number | null;
   /**
+   * The ease a new pocket requirement starts with (9.14b): room beyond what
+   * the pocket holds, for the leather's thickness and the stitching's pull.
+   * Copied into the requirement, never read by evaluation. `null` until the
+   * maker sets one: their allowance, and none is invented.
+   */
+  readonly pocketEaseMm: number | null;
+  /**
    * The keys the maker changed in Settings › Keyboard shortcuts (U.12), by
    * the app's command id: each one's keys in place of its defaults. Only what
    * differs is kept, so a new default reaches a command the maker never moved.
@@ -569,6 +601,13 @@ export interface Iron {
   readonly id: string;
   readonly name: string;
   readonly pitchMm: number;
+  /**
+   * What its teeth are (9.26): the style that fills a new hole set's tooth at
+   * this pitch. Absent is French, as every iron was before styles existed and
+   * as the starter irons are. The domain's `IronStyle`, restated here because
+   * the platform sits below the domain.
+   */
+  readonly style?: 'french' | 'japanese' | 'round';
 }
 
 /**
@@ -590,6 +629,7 @@ export const STARTER_IRONS: readonly Iron[] = [
 export const DEFAULT_PREFERENCES: Preferences = {
   legendOpen: true,
   selectionBar: true,
+  smartGuides: true,
   keepUnsaved: false,
   templateSort: 'name',
   templateShow: 'all',
@@ -602,6 +642,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   defaultIronId: 'ks-3.85',
   stitchMarginMm: 3.5,
   leatherThicknessMm: null,
+  pocketEaseMm: null,
   keyBindings: {},
   exportRoles: null,
 };

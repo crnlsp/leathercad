@@ -63,7 +63,7 @@ const app = await electron.launch({
   },
 });
 const window = await app.firstWindow();
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
 await window.waitForTimeout(500);
 // The board repaints once its typeface has loaded: not before that.

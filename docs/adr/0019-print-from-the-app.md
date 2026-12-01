@@ -59,7 +59,8 @@ PDF on its standard input:
 
 ```bash
 lp -d <printer> -t <project> -n <copies> -P <sheets> \
-   -o media=<paper> -o print-scaling=none -o fit-to-page=false
+   -o media=<paper> -o print-scaling=none -o fit-to-page=false \
+   -o print-color-mode=monochrome
 ```
 
 These run through `execFile`, never a shell, with `LC_ALL=C` because their output is parsed. The

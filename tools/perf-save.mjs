@@ -21,7 +21,7 @@
  * `tools/perf-retention.mjs` says.
  */
 /* global PerformanceObserver, performance, requestAnimationFrame */
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -36,9 +36,11 @@ const option = (name, fallback) => {
 const source = option('--project', resolve(root, 'fixtures/perf/traced-40x500.lcp'));
 const appDir = option('--app', resolve(root, 'apps/desktop'));
 const label = args[0] ?? 'run';
-const file = join(mkdtempSync(join(tmpdir(), 'lc-perf-save-')), 'Project.lcp');
+// One directory for the run, removed at its end, as perf-soak.mjs does.
+const home = mkdtempSync(join(tmpdir(), 'lc-perf-save-'));
+const file = join(home, 'Project.lcp');
 copyFileSync(source, file);
-const state = mkdtempSync(join(tmpdir(), 'lc-perf-save-state-'));
+const state = join(home, 'state');
 const recovery = join(state, 'leathercad', 'recovery');
 
 const app = await electron.launch({
@@ -52,21 +54,22 @@ const app = await electron.launch({
   cwd: appDir,
   env: {
     ...process.env,
-    XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'lc-perf-')),
+    XDG_CONFIG_HOME: join(home, 'config'),
     XDG_STATE_HOME: state,
     LEATHERCAD_RECOVERY_INTERVAL_MS: '3000',
   },
 });
 const window = await app.firstWindow();
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await window.waitForTimeout(1500);
 
 /** Draws a panel, which is unsaved work, beside the last, and waits until the project has it. */
 let panels = 0;
 async function edit() {
-  const count = window.getByTestId('part-count');
-  const before = Number(await count.textContent());
+  // Parts says the count as a phrase ("40 pieces"): the text changes when the count does.
+  const count = window.getByTestId('parts-count');
+  const before = await count.textContent();
   await window.getByTestId('tool-rectangle').click();
   const box = await window.getByTestId('editor-canvas').boundingBox();
   const left = box.x + 100 + 40 * (panels++ % 20);
@@ -75,10 +78,10 @@ async function edit() {
   await window.mouse.move(left + 30, box.y + 220, { steps: 3 });
   await window.mouse.up();
   await window.keyboard.press('Escape');
-  for (let n = 0; n < 200 && Number(await count.textContent()) === before; n++) {
+  for (let n = 0; n < 200 && (await count.textContent()) === before; n++) {
     await window.waitForTimeout(25);
   }
-  if (Number(await count.textContent()) === before) throw new Error('the panel was not drawn');
+  if ((await count.textContent()) === before) throw new Error('the panel was not drawn');
 }
 
 async function watch() {
@@ -155,3 +158,4 @@ await app.evaluate(({ BrowserWindow }) => {
   for (const each of BrowserWindow.getAllWindows()) each.destroy();
 });
 await app.close();
+rmSync(home, { recursive: true, force: true, maxRetries: 5 });

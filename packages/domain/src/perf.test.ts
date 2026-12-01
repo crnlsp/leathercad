@@ -4,7 +4,9 @@ import { diagnose } from './diagnose.js';
 import { evaluate, resolvedFeatures } from './evaluate.js';
 import { validate } from './validate.js';
 import type { Project } from './feature.js';
-import { bag, strap, tracedOutline } from './workloads.js';
+import { bag, seamedBag, seamedBifold, strap, svgPattern, tracedOutline } from './workloads.js';
+import { resolveSeam, seamVerdict } from './seams.js';
+import { alignmentMarks } from './alignmentMarks.js';
 
 /** Milliseconds for one cold `diagnose` — the memo is per project object. */
 function timeDiagnose(project: Project): number {
@@ -14,6 +16,35 @@ function timeDiagnose(project: Project): number {
 }
 
 describe('regeneration budget', () => {
+  it('reuses every unchanged seam after an unrelated edit (9.6a)', () => {
+    const project = seamedBag();
+    const seams = project.seams ?? [];
+    const before = seams.map((seam) => resolveSeam(project, seam));
+    const edited = { ...project, name: 'Renamed' };
+    seams.forEach((seam, i) => expect(resolveSeam(edited, seam)).toBe(before[i]));
+  });
+  it('reuses all forty seam verdicts and diagnostics after an unrelated edit (9.6b)', () => {
+    const project = seamedBag();
+    const seams = project.seams ?? [];
+    const before = seams.map((seam) => seamVerdict(project, seam));
+    const diagnostics = diagnose(project).filter((d) => 'seamId' in d.problem.facts);
+    const edited = { ...project, name: 'Unrelated' };
+    seams.forEach((seam, i) => expect(seamVerdict(edited, seam)).toBe(before[i]));
+    diagnose(edited)
+      .filter((d) => 'seamId' in d.problem.facts)
+      .forEach((d, i) => expect(d).toBe(diagnostics[i]));
+  });
+  it('reuses all forty seams’ alignment marks after an unrelated edit (9.13)', () => {
+    const marked = seamedBag();
+    const project = {
+      ...marked,
+      seams: (marked.seams ?? []).map((seam) => ({ ...seam, marks: { kind: 'ends' as const } })),
+    };
+    const before = alignmentMarks(evaluate(project));
+    expect(before).toHaveLength(160);
+    const after = alignmentMarks(evaluate({ ...project, name: 'Unrelated' }));
+    after.forEach((mark, i) => expect(mark).toBe(before[i]));
+  });
   it('rebuilds a chain of three thousand holes well inside 50 ms', () => {
     // ~11.6 m of stitch line at 3.85 mm — a long strap stitched both sides.
     // Warmed once, then the best of three: an edit in the app runs warm, and a
@@ -83,5 +114,24 @@ describe('what an edit costs the panel', () => {
     expect([...resolvedFeatures(resolved)].length).toBe(3);
     expect(diagnose(project)).toEqual(expect.arrayContaining([...diagnostics]));
     expect(validateMs).toBeLessThan(500);
+  });
+});
+
+describe('1.7’s workloads are what PERF-018 records', () => {
+  it('a bifold of six pieces sews six seams, each pairing every hole exactly', () => {
+    const project = seamedBifold();
+    expect(project.parts).toHaveLength(6);
+    const verdicts = (project.seams ?? []).map((seam) => seamVerdict(project, seam));
+    expect(verdicts).toHaveLength(6);
+    for (const verdict of verdicts) {
+      expect(verdict).toMatchObject({ ok: true, severity: 'info', driftMm: 0 });
+      if (verdict.ok) expect(verdict.countA).toBe(verdict.countB);
+    }
+  });
+  it('svgPattern(300), fixtures/perf/svg-300.svg, has three hundred shapes', () => {
+    expect(svgPattern(300).match(/<(path|rect) /g)).toHaveLength(300);
+  });
+  it('the board of 200 pieces is the bag at 200', () => {
+    expect(bag(200).parts).toHaveLength(200);
   });
 });

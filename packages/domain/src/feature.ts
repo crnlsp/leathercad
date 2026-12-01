@@ -6,6 +6,38 @@ import type { Orientation, PaperName } from './paper.js';
 
 export type FeatureId = Ulid;
 export type PartId = Ulid;
+export type SeamId = Ulid;
+
+/** Existing corner index, or a geometric endpoint of an open line (D17). */
+export type SeamAnchor = number | 'start' | 'end';
+
+/** Which holes are sewn, independent of either piece's position on the board. */
+export interface SeamSide {
+  readonly holeSetId: FeatureId;
+  readonly stretch:
+    | { readonly kind: 'whole' }
+    | { readonly kind: 'between'; readonly fromAnchor: SeamAnchor; readonly toAnchor: SeamAnchor }
+    | { readonly kind: 'from'; readonly anchor: SeamAnchor; readonly toward: 'next' | 'previous' };
+}
+
+/**
+ * Which paired holes carry an alignment mark (9.13), counted from the first
+ * pair as at the bench: the first and last pair, or every `n`th pair — pairs
+ * n, 2n, 3n…, as the board numbers every fifth while a seam is shown.
+ */
+export type SeamMarks = { readonly kind: 'ends' } | { readonly kind: 'every'; readonly n: number };
+
+/**
+ * Manufacturing metadata; no geometry is stored here (9.6a). The marks it
+ * asks for print (9.13, format 13); where they fall is derived from the holes.
+ */
+export interface Seam {
+  readonly id: SeamId;
+  readonly a: SeamSide;
+  readonly b: SeamSide;
+  /** Absent: no marks, as every seam before format 13. */
+  readonly marks?: SeamMarks;
+}
 
 /**
  * A parametric primitive.
@@ -52,6 +84,24 @@ export type ParametricShape =
     };
 
 /**
+ * What one tooth of an iron cuts (9.26, D25): a slit — a French or Japanese
+ * iron's blade, or a diamond chisel's — or a round prong's hole.
+ *
+ * A slit's `slantDeg` is its long axis's angle to the stitch line,
+ * counter-clockwise from the direction of travel: positive is a standard iron
+ * (`/` along a line drawn left to right), negative an inverse one (D28).
+ * `widthMm` is the blade's thickness across the slit.
+ */
+export type Tooth =
+  | {
+      readonly kind: 'slit';
+      readonly lengthMm: Mm;
+      readonly widthMm: Mm;
+      readonly slantDeg: number;
+    }
+  | { readonly kind: 'round'; readonly diameterMm: Mm };
+
+/**
  * How a derived feature is built from the one it follows.
  *
  * One source, one operation. The chain in this product is two links deep —
@@ -81,6 +131,13 @@ export type Derivation =
       readonly endOffsetMm?: Mm;
       /** Cosmetic, so the panel can say "KS Blade 3.85". Never read as geometry. */
       readonly ironLabel?: string;
+      /**
+       * The shape each tooth of the iron leaves (9.26, D25): values, as the
+       * pitch is, never a style's name. Absent means the iron was not said
+       * (D26): the board draws the nominal French slit and every file keeps
+       * its centre marks.
+       */
+      readonly tooth?: Tooth;
     }
   | {
       /**
@@ -325,9 +382,43 @@ export interface CutContour extends FeatureBase {
   readonly role: 'outer' | 'inner';
 }
 
+/**
+ * What a pocket is for (9.14b): a payment card, whose size is the standard's
+ * and not stored, or a size the maker typed — width across the opening,
+ * height into the pocket.
+ */
+export type PocketContent =
+  | { readonly kind: 'id-1' }
+  | { readonly kind: 'size'; readonly widthMm: Mm; readonly heightMm: Mm };
+
+/**
+ * The maker's statement that this stitching makes a pocket for something
+ * (9.14b), checked by DR8 on every evaluation. Metadata: it changes nothing
+ * drawn, cut or printed, so it keeps the format version (file-format §4.5
+ * rule 3). Nothing the rule measures is stored.
+ */
+export interface PocketRequirement {
+  readonly content: PocketContent;
+  /**
+   * The room the maker leaves beyond the content's size, theirs and never
+   * invented: copied from Settings › My tools when set there, else 0.
+   * Counted against the width only (D22): it is the leather wrapping the
+   * content's faces. Leather thickness and the stitching's pull are not
+   * counted otherwise (9.1).
+   */
+  readonly easeMm: Mm;
+  /**
+   * Whether the content must go in below the opening. Off, depth is reported
+   * and not judged: a card holder lets its cards stand proud (D15).
+   */
+  readonly fully: boolean;
+}
+
 /** Where the thread runs, normally set in 3-4 mm from the edge. */
 export interface StitchLine extends FeatureBase {
   readonly kind: 'stitch-line';
+  /** Absent: the maker has said nothing about what it holds. */
+  readonly holds?: PocketRequirement;
 }
 
 /** Where the leather bends rather than being cut. */
@@ -443,6 +534,11 @@ export interface Part {
   readonly id: PartId;
   readonly name: string;
   readonly quantity: number;
+  /**
+   * Cut as a mirrored pair (Q21): half the count with the template turned
+   * over. Only on an even count; absent for a piece cut alike.
+   */
+  readonly mirroredPair?: true;
   readonly features: readonly Feature[];
 }
 
@@ -486,6 +582,23 @@ export interface Project {
   readonly parts: readonly Part[];
   /** Absent in projects made before guides existed. */
   readonly guides?: readonly Guide[];
+  readonly seams?: readonly Seam[];
+  /** Warnings the maker weighed and accepted (9.16). Absent: none. */
+  readonly acceptedWarnings?: readonly AcceptedWarning[];
+}
+
+/** A value as JSON holds it: what an acceptance stores of a warning's cause. */
+export type Cause =
+  null | boolean | number | string | readonly Cause[] | { readonly [key: string]: Cause };
+
+/**
+ * A warning the maker accepted (9.16): which problem, and what it was found
+ * from — so it returns when that changes, though its key does not (SF-H6).
+ * Metadata: nothing drawn, cut or printed reads it.
+ */
+export interface AcceptedWarning {
+  readonly problemKey: string;
+  readonly cause: Cause;
 }
 
 /** The layer role a feature kind belongs to. One kind, one role, always. */

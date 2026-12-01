@@ -15,7 +15,12 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
-import { selectionForRightClick, selectionMenu, type SelectionActions } from './contextMenu.js';
+import {
+  boardMenu,
+  selectionForRightClick,
+  selectionMenu,
+  type SelectionActions,
+} from './contextMenu.js';
 import type { MenuEntry, MenuItem } from './menus.js';
 
 /** Two panels, the first with a stitch line following its outline, and an empty part. */
@@ -36,7 +41,9 @@ function actions(): SelectionActions & { dispatched: Command[] } {
   return {
     dispatched,
     dispatch: (command) => dispatched.push(command),
-    duplicatePart: vi.fn(),
+    duplicatePieces: vi.fn(),
+    copyPieces: vi.fn(),
+    saveAsTemplate: vi.fn(),
     deleteFeatures: vi.fn(),
     deletePart: vi.fn(),
   };
@@ -85,6 +92,8 @@ describe('the right-click menu (8.8)', () => {
       entries.map((entry) => (entry.kind === 'item' ? entry.id : entry.kind));
     const expected = [
       'context-duplicate-part',
+      'context-copy-pieces',
+      'context-save-template',
       'separator',
       'context-flip-horizontal',
       'context-flip-vertical',
@@ -164,14 +173,63 @@ describe('the right-click menu (8.8)', () => {
     expect(on.dispatched[0]!.apply(document)).not.toBe(document);
   });
 
-  it('duplicates the part a selection is in, and refuses a selection across parts', () => {
-    const { entries, on } = menu(selectionOf(['cut-a', 'stitch-a']));
-    item(entries, 'context-duplicate-part').onChoose();
-    expect(on.duplicatePart).toHaveBeenCalledWith('a');
+  it('duplicates the pieces a selection is in, one or several, by the board’s key (8.8b)', () => {
+    for (const picked of [
+      ['cut-a', 'stitch-a'],
+      ['cut-a', 'cut-b'],
+    ]) {
+      const { entries, on } = menu(selectionOf(picked));
+      const duplicate = item(entries, 'context-duplicate-part');
+      duplicate.onChoose();
+      expect(on.duplicatePieces).toHaveBeenCalledOnce();
+      expect(duplicate.refusal).toBeUndefined();
+      expect(duplicate.keys).toBe('duplicatePiece');
+    }
+  });
 
-    expect(
-      item(menu(selectionOf(['cut-a', 'cut-b'])).entries, 'context-duplicate-part').refusal,
-    ).toBeDefined();
+  it('copies the pieces a selection is in, however many, named by count (8.8b)', () => {
+    const { entries, on } = menu(selectionOf(['cut-a', 'cut-b']));
+
+    expect(item(entries, 'context-copy-pieces').label).toBe('Copy 2 pieces');
+    item(entries, 'context-copy-pieces').onChoose();
+    expect(on.copyPieces).toHaveBeenCalledOnce();
+  });
+
+  it('saves the pieces a selection is in as a template, and refuses features alone (9.7)', () => {
+    const { entries, on } = menu(selectionOf(['cut-a', 'cut-b']));
+    const save = item(entries, 'context-save-template');
+    expect(save.label).toBe('Save 2 pieces as template…');
+    expect(save.refusal).toBeUndefined();
+    save.onChoose();
+    expect(on.saveAsTemplate).toHaveBeenCalledOnce();
+
+    const loose = item(menu(selectionOf(['stitch-a'])).entries, 'context-save-template');
+    expect(loose.refusal).toBe('Select the whole piece to save it as a template.');
+  });
+
+  it('offers Paste beside Copy once something is copied, and not before (8.8b)', () => {
+    const onChoose = vi.fn();
+    const on = { ...actions(), paste: { kind: 'pieces', count: 1, onChoose } } as const;
+
+    const { entries } = menu(selectionOf(['cut-a']), project(), on);
+    item(entries, 'context-paste-pieces').onChoose();
+
+    expect(item(entries, 'context-paste-pieces').label).toBe('Paste piece');
+    expect(onChoose).toHaveBeenCalledOnce();
+    expect(() => item(menu(selectionOf(['cut-a'])).entries, 'context-paste-pieces')).toThrow();
+  });
+
+  it('copies and duplicates features picked in one piece as features, and pastes them so (8.8b-4)', () => {
+    const on = { ...actions(), paste: { kind: 'features', count: 2, onChoose: vi.fn() } } as const;
+    const { entries } = menu(selectionOf(['stitch-a']), project(), on);
+
+    expect(item(entries, 'context-copy-pieces').label).toBe('Copy feature');
+    expect(item(entries, 'context-duplicate-part').label).toBe('Duplicate');
+    expect(item(entries, 'context-paste-pieces').label).toBe('Paste 2 features');
+    // The outline stands for its piece.
+    const outline = menu(selectionOf(['cut-a', 'stitch-a'])).entries;
+    expect(item(outline, 'context-copy-pieces').label).toBe('Copy piece');
+    expect(item(outline, 'context-duplicate-part').label).toBe('Duplicate part');
   });
 
   it('deletes selected features through the one delete path, and a part as a part', () => {
@@ -204,5 +262,16 @@ describe('the right-click menu (8.8)', () => {
     for (const id of ['context-flip-horizontal', 'context-lock', 'context-visible']) {
       expect(item(entries, id).refusal).toBe('The part is empty');
     }
+  });
+});
+
+describe('the right-click menu on empty board (8.8b)', () => {
+  it('is Paste alone, once something is copied, and nothing before', () => {
+    const paste = { kind: 'pieces', count: 3, onChoose: vi.fn() } as const;
+
+    expect(boardMenu(createI18n('en'), paste).map((e) => e.kind === 'item' && e.label)).toEqual([
+      'Paste 3 pieces',
+    ]);
+    expect(boardMenu(createI18n('en'), undefined)).toEqual([]);
   });
 });

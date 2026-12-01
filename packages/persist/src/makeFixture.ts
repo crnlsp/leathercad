@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Project } from '@leathercad/domain';
+import { DEFAULT_SETTINGS, type Project, type Tooth } from '@leathercad/domain';
 import { polyline, uniformRadii } from '@leathercad/geometry';
 
 /**
@@ -708,6 +708,109 @@ export function fixtureProjectV12(): Project {
               overall('belt-height', 'vertical', { x: 'min', y: 'min' }, { x: 'min', y: 'max' }),
             ],
           },
+    ),
+  };
+}
+
+/**
+ * Version 13 — alignment marks (9.13).
+ *
+ * The pocket's stitching gets its holes and is sewn to the panel's, with a
+ * mark at every fifth pair. What the file holds is which pairs; where the
+ * marks fall is read from the holes on every load.
+ */
+export function fixtureProjectV13(): Project {
+  const previous = fixtureProjectV12();
+  return {
+    ...previous,
+    id: 'fixture-v13',
+    name: 'Format baseline v13',
+    parts: previous.parts.map((part) =>
+      part.id !== 'part-pocket'
+        ? part
+        : {
+            ...part,
+            features: [
+              ...part.features,
+              {
+                id: 'holes-2',
+                kind: 'stitch-hole-set' as const,
+                name: 'Stitch holes',
+                visible: true,
+                locked: false,
+                source: {
+                  kind: 'derived' as const,
+                  sourceId: 'stitch-2',
+                  op: {
+                    type: 'stitch-holes' as const,
+                    pitchMm: 3.85,
+                    mode: 'fit-whole' as const,
+                    corners: 'hole-at-corner' as const,
+                  },
+                },
+              },
+            ],
+          },
+    ),
+    seams: [
+      {
+        id: 'seam-1',
+        a: {
+          holeSetId: 'holes-2',
+          stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+        },
+        b: { holeSetId: 'holes-1', stretch: { kind: 'from', anchor: 0, toward: 'next' } },
+        marks: { kind: 'every', n: 5 },
+      },
+    ],
+  };
+}
+
+/**
+ * Version 14 — the iron's tooth (9.26).
+ *
+ * The panel's holes are pricked by an inverse Japanese iron, a slit, and the
+ * pocket's by a round prong. What the file holds is the tooth's values; the
+ * outlines a laser cuts are drawn from them on every export.
+ */
+export function fixtureProjectV14(): Project {
+  const previous = fixtureProjectV13();
+  const teeth: Readonly<Record<string, Tooth>> = {
+    'holes-1': { kind: 'slit', lengthMm: 2.387, widthMm: 0.4, slantDeg: -45 },
+    'holes-2': { kind: 'round', diameterMm: 1.2 },
+  };
+  return {
+    ...previous,
+    id: 'fixture-v14',
+    name: 'Format baseline v14',
+    parts: previous.parts.map((part) => ({
+      ...part,
+      features: part.features.map((feature) => {
+        const tooth = teeth[feature.id];
+        if (tooth === undefined || feature.kind !== 'stitch-hole-set') return feature;
+        const { source } = feature;
+        if (source.kind !== 'derived' || source.op.type !== 'stitch-holes') return feature;
+        return { ...feature, source: { ...source, op: { ...source.op, tooth } } };
+      }),
+    })),
+  };
+}
+
+/**
+ * Version 15 — a piece cut as a mirrored pair (Q21).
+ *
+ * The pocket, cut twice, is a left and a right: one with the template turned
+ * over. What the file holds is the flag; the caption that says so is worded on
+ * every print.
+ */
+export function fixtureProjectV15(): Project {
+  const previous = fixtureProjectV14();
+  return {
+    ...previous,
+    id: 'fixture-v15',
+    name: 'Format baseline v15',
+    parts: previous.parts.map((part) =>
+      part.id === 'part-pocket' ? { ...part, mirroredPair: true as const } : part,
     ),
   };
 }

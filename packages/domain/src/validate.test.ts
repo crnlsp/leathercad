@@ -1,13 +1,24 @@
+import { EPS_LENGTH, QUANTUM_MM } from '@leathercad/core';
 import { PathOps, uniformRadii, type Path, type Vec2 } from '@leathercad/geometry';
+import { FONT } from '@leathercad/typography';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { diagnose } from './diagnose.js';
 import { evaluate, type ResolvedProject } from './evaluate.js';
-import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './feature.js';
+import {
+  DEFAULT_SETTINGS,
+  type Feature,
+  type ParametricShape,
+  type Part,
+  type PocketRequirement,
+  type Project,
+  type Tooth,
+} from './feature.js';
 import type { Diagnostic } from './problems/index.js';
 import type { RunReport, StitchHoles } from './stitch.js';
-import { MIN_HOLE_EDGE_CLEARANCE_MM, validate } from './validate.js';
+import { materialOf } from './material.js';
+import { MIN_HOLE_EDGE_CLEARANCE_MM, edgeClearance, validate } from './validate.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
 
@@ -207,6 +218,107 @@ describe('CONTOUR_SELF_INTERSECTS', () => {
       codes(evaluate(project([panel(200, 120, 0), drawn('stitch-line', figureOfEight, true)]))),
     ).toEqual([]);
   });
+
+  it('regression: a repeated corner is not a crossing, and the piece stitches as without it (QA4 F4)', () => {
+    // Reported as crossing itself at (100, 0), and its stitch line collapsed:
+    // OFFSET_COLLAPSED, then SOURCE_FAILED for the holes.
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 70 },
+      { x: 0, y: 70 },
+    ];
+    const repeated = [corners[0]!, corners[1]!, corners[1]!, corners[2]!, corners[3]!];
+
+    expect(
+      codes(evaluate(project([drawn('cut-contour', repeated, true), stitchLine(), holeSet()]))),
+    ).toEqual(
+      codes(evaluate(project([drawn('cut-contour', corners, true), stitchLine(), holeSet()]))),
+    );
+    expect(codes(evaluate(project([drawn('cut-contour', repeated, true)])))).toEqual([]);
+  });
+});
+
+// ——— CONTOUR_HAS_NO_AREA ————————————————————————————————————————————————————
+
+describe('CONTOUR_HAS_NO_AREA', () => {
+  const at = (x: number, y: number): Vec2 => ({ x, y });
+
+  it('regression: a piece scaled to nothing is an error on its outline (QA4 F5)', () => {
+    // An SVG rectangle under scale(0) imported as 0.0 × 0.0 mm, with nothing
+    // to fix.
+    const nothing = [at(0, 0), at(0, 0), at(0, 0), at(0, 0)];
+
+    const [diagnostic, ...rest] = validate(
+      evaluate(project([drawn('cut-contour', nothing, true)])),
+    );
+
+    expect(rest).toEqual([]);
+    expect(diagnostic).toMatchObject({
+      problem: {
+        code: 'CONTOUR_HAS_NO_AREA',
+        facts: { featureId: 'cut-1', featureName: 'Outline' },
+      },
+      severity: 'error',
+      partId: 'part-0',
+      featureId: 'cut-1',
+    });
+    expect(diagnostic!.location?.kind).toBe('path');
+  });
+
+  it('regression: a rectangle flattened onto a line is an error (QA4 F5, a singular matrix)', () => {
+    const flat = [at(0, 0), at(10, 0), at(10, 0), at(0, 0)];
+
+    expect(codes(evaluate(project([drawn('cut-contour', flat, true)])))).toEqual([
+      'CONTOUR_HAS_NO_AREA',
+    ]);
+  });
+
+  it('says nothing about the narrowest strip a maker can store', () => {
+    const strip = [at(0, 0), at(100, 0), at(100, QUANTUM_MM), at(0, QUANTUM_MM)];
+
+    expect(codes(evaluate(project([drawn('cut-contour', strip, true)])))).toEqual([]);
+  });
+
+  it('leaves a figure of eight, whose lobes cancel, to CONTOUR_SELF_INTERSECTS', () => {
+    expect(codes(evaluate(project([drawn('cut-contour', figureOfEight, true)])))).toEqual([
+      'CONTOUR_SELF_INTERSECTS',
+    ]);
+  });
+
+  it('any outline with no area is an error the maker sees, wherever and however long', () => {
+    // Points along one line — a shape under a singular matrix — or all in one
+    // place, under scale(0). Going out and back over itself, the line is
+    // also where it crosses itself, and that is the problem it is given.
+    const arbFlat = fc
+      .tuple(
+        fc.array(fc.double({ min: -2000, max: 2000, noNaN: true }), {
+          minLength: 2,
+          maxLength: 8,
+        }),
+        fc.record({
+          x: fc.double({ min: -2000, max: 2000, noNaN: true }),
+          y: fc.double({ min: -2000, max: 2000, noNaN: true }),
+        }),
+        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+        fc.constantFrom(0, 1),
+      )
+      .map(([along, origin, angle, reach]) =>
+        along.map((t) =>
+          at(origin.x + reach * t * Math.cos(angle), origin.y + reach * t * Math.sin(angle)),
+        ),
+      );
+
+    fc.assert(
+      fc.property(arbFlat, (points) => {
+        const found = codes(evaluate(project([drawn('cut-contour', points, true)])));
+
+        expect(found).toHaveLength(1);
+        expect(['CONTOUR_HAS_NO_AREA', 'CONTOUR_SELF_INTERSECTS']).toContain(found[0]);
+      }),
+      { numRuns: 300 },
+    );
+  });
 });
 
 // ——— Stitching —————————————————————————————————————————————————————————————
@@ -399,6 +511,92 @@ describe('TEXT_GLYPH_MISSING', () => {
     };
     expect(codes(evaluate(project([panel(), label])))).toEqual([]);
   });
+});
+
+describe('printed text legibility (DR5, Q34)', () => {
+  const label = (sizeMm: number, text = 'Hi', rotationRad = 0): Feature => ({
+    ...base('label-1', 'Label'),
+    kind: 'text-label',
+    source: { kind: 'text', text, at: { x: 20, y: 20 }, sizeMm, rotationRad },
+  });
+  const warnings = (feature: Feature) =>
+    diagnose(project([panel(), feature])).filter(
+      (d) => d.problem.code === 'TEXT_TOO_SMALL_TO_PRINT',
+    );
+  const sizeForCapHeight = (height: number) => (height * FONT.unitsPerEm) / FONT.capHeight;
+
+  it('warns exactly below 1.5 mm cap height, whatever the letters or turn', () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(fc.constantFrom(14_999, 15_000, 15_001), fc.integer({ min: 1, max: 50_000 })),
+        fc.constantFrom('Hi', 'gjyp', 'AG'),
+        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+        (ticks, text, rotation) => {
+          const found = warnings(label(sizeForCapHeight(ticks * QUANTUM_MM), text, rotation));
+          expect(found).toHaveLength(ticks < 15_000 ? 1 : 0);
+        },
+      ),
+    );
+  });
+
+  it.each([14_999, 15_000, 15_001])('handles the cap-height threshold at %i quanta', (ticks) => {
+    expect(warnings(label(sizeForCapHeight(ticks * QUANTUM_MM)))).toHaveLength(
+      ticks < 15_000 ? 1 : 0,
+    );
+  });
+
+  it('judges printed capitals rather than the nominal em size (1.5 mm is still too small)', () => {
+    expect(warnings(label(1.5))).toHaveLength(1);
+    expect(warnings(label(2.15))).toEqual([]);
+  });
+
+  it.each([21_488, 21_489, 21_490, 21_491])(
+    'judges a stored em size of %i quanta by its capital height',
+    (ticks) => {
+      // These are the stored sizes on either side of a 1.5 mm printed capital
+      // in the vendored face, rather than unquantised inverse font metrics.
+      expect(warnings(label(ticks * QUANTUM_MM))).toHaveLength(ticks < 21_490 ? 1 : 0);
+    },
+  );
+
+  it('warns for Hi at one quantum of cap height with no rotation (Q34 counterexample)', () => {
+    expect(warnings(label(sizeForCapHeight(QUANTUM_MM), 'Hi', 0))).toHaveLength(1);
+  });
+
+  it('locates even a minimum-size label and reports its cap height and the readable minimum', () => {
+    const resolved = evaluate(project([panel(), label(QUANTUM_MM)]));
+    const found = validate(resolved).filter((d) => d.problem.code === 'TEXT_TOO_SMALL_TO_PRINT');
+    const entry = resolved.parts[0]?.features.find((f) => f.feature.id === 'label-1');
+    if (entry?.ok !== true) throw new Error('The label did not resolve');
+
+    expect(found).toEqual([
+      {
+        problem: {
+          code: 'TEXT_TOO_SMALL_TO_PRINT',
+          facts: {
+            featureId: 'label-1',
+            featureName: 'Label',
+            capHeightMm: (QUANTUM_MM * FONT.capHeight) / FONT.unitsPerEm,
+            minimumMm: 1.5,
+          },
+        },
+        severity: 'warning',
+        partId: 'part-0',
+        featureId: 'label-1',
+        related: [],
+        location: { kind: 'path', path: entry.path },
+      },
+    ]);
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'leaves an invalid size %s to evaluation',
+    (size) => {
+      const found = diagnose(project([panel(), label(size)]));
+      expect(found.some((d) => d.problem.code === 'PARAMETER_INVALID')).toBe(true);
+      expect(found.some((d) => d.problem.code === 'TEXT_TOO_SMALL_TO_PRINT')).toBe(false);
+    },
+  );
 });
 
 // ——— Part rules (DR1, DR2) ————————————————————————————————————————————————
@@ -619,6 +817,15 @@ describe('the rules about a part and its material', () => {
       expect(codes(evaluate(project([panel(), rivetAt(8)])))).toEqual([]);
     });
 
+    it('does not warn about stitching inset exactly the minimum, whatever the offset rounds to', () => {
+      // An inset of 1.5 mm measured 1.4999999999999911 mm from the edge (9.17).
+      for (const radius of [0, 4, 8]) {
+        expect(
+          codes(evaluate(project([panel(105, 75, radius), stitchLine(1.5), holeSet()]))),
+        ).not.toContain('HOLE_TOO_CLOSE_TO_EDGE');
+      }
+    });
+
     it('measures to a cut-out’s edge as readily as to the outline', () => {
       // A rivet whose rim is 1 mm outside the slot: far from the outline, far
       // too near the hole. Both are edges the leather can tear to.
@@ -631,6 +838,68 @@ describe('the rules about a part and its material', () => {
         diagnostic!.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE' &&
           diagnostic!.problem.facts.clearanceMm,
       ).toBeCloseTo(1, 6);
+    });
+
+    it('reads a stitch hole on a cut-out’s edge as on the leather, 0 mm clear, from any side (D29)', () => {
+      // A square window, 40 to 60 by 27 to 47, and stitching run up to it
+      // from each side, ending with a hole on its edge. One verdict, whichever
+      // side — not an error on two and a warning on the other two.
+      const window: Feature = {
+        ...base('window-1', 'Window'),
+        kind: 'cut-contour',
+        role: 'inner',
+        source: {
+          kind: 'path',
+          path: PathOps.polyline(
+            [
+              { x: 40, y: 27 },
+              { x: 60, y: 27 },
+              { x: 60, y: 47 },
+              { x: 40, y: 47 },
+            ],
+            true,
+          ),
+        },
+      };
+      const runs: readonly (readonly [Vec2, Vec2])[] = [
+        [
+          { x: 20, y: 37 },
+          { x: 40, y: 37 },
+        ],
+        [
+          { x: 80, y: 37 },
+          { x: 60, y: 37 },
+        ],
+        [
+          { x: 50, y: 7 },
+          { x: 50, y: 27 },
+        ],
+        [
+          { x: 50, y: 67 },
+          { x: 50, y: 47 },
+        ],
+      ];
+      for (const [from, to] of runs) {
+        const found = validate(
+          evaluate(
+            project([
+              panel(),
+              window,
+              drawn('stitch-line', [from, to], false),
+              holeSet('stitch-1'),
+            ]),
+          ),
+        ).filter((d) => d.featureId === 'holes-1');
+
+        expect(
+          found.map((d) => [d.problem.code, d.severity]),
+          `to ${to.x}, ${to.y}`,
+        ).toEqual([['HOLE_TOO_CLOSE_TO_EDGE', 'warning']]);
+        expect(
+          found[0]!.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE' &&
+            found[0]!.problem.facts.clearanceMm,
+        ).toBeCloseTo(0, 6);
+      }
     });
 
     it('says nothing about a hole off the material — that is a different problem', () => {
@@ -933,7 +1202,573 @@ describe('a hardware hole is measured by its rim, not its centre (Q33)', () => {
       ),
     );
   });
+
+  it('gives the editor the verdict and clearance validation reports, wherever the hole is (3.17)', () => {
+    // The live readout reads `edgeClearance`; Problems reads `validate`. Not
+    // kept clear of the thresholds: the two must agree to the last bit.
+    fc.assert(
+      fc.property(
+        fc.double({ min: -0.1, max: 1.1, noNaN: true }),
+        fc.double({ min: -0.1, max: 1.1, noNaN: true }),
+        fc.double({ min: 0.5, max: 10, noNaN: true }),
+        fc.boolean(),
+        (u, v, radius, withSlot) => {
+          const slot: Feature = {
+            ...base('hole-1', 'Thumb slot'),
+            kind: 'cut-contour',
+            role: 'inner',
+            source: {
+              kind: 'shape',
+              shape: { type: 'circle', centre: { x: 70, y: 37 }, radius: 12 },
+            },
+          };
+          const features = [panel(105, 75, 8), ...(withSlot ? [slot] : [])];
+          const hole = hardware({ x: 105 * u, y: 75 * v }, radius);
+          const resolved = evaluate(project([...features, hole]));
+          const [part] = resolved.parts;
+          const entry = part!.features.find((each) => each.feature.id === 'rivet-1');
+          if (entry?.ok !== true) throw new Error('the rivet did not resolve');
+
+          const found = edgeClearance(entry, materialOf(part!));
+          const expected = verdict(holeCodes(...features, hole));
+          const said: Verdict =
+            found === null || found.off.length > 0
+              ? 'outside'
+              : found.tight.length > 0
+                ? 'too-close'
+                : 'fine';
+
+          expect(said).toBe(expected);
+          if (expected === 'too-close') {
+            expect(found?.clearanceMm).toBe(clearanceOf(...features, hole));
+          }
+        },
+      ),
+    );
+  });
 });
+
+// ——— A mirrored hardware hole is a hole too (Q45) ———————————————————————————
+
+describe('a mirrored hardware hole is checked like its original (Q45)', () => {
+  const rivet = (centre: Vec2, radius: number): Feature => ({
+    ...base('rivet-a', 'Rivet'),
+    kind: 'hardware-hole',
+    hardwareType: 'rivet',
+    source: { kind: 'shape', shape: { type: 'circle', centre, radius } },
+  });
+
+  /** Mirrors `sourceId` across the vertical line x = `x`. */
+  const mirrorOf = (id: string, sourceId: string, x: number): Feature => ({
+    ...base(id, 'Rivet'),
+    kind: 'hardware-hole',
+    hardwareType: 'rivet',
+    source: {
+      kind: 'derived',
+      sourceId,
+      op: {
+        type: 'mirror',
+        axis: { kind: 'line', origin: { x, y: 0 }, angleRad: Math.PI / 2 },
+        glideMm: 0,
+      },
+    },
+  });
+
+  /** The hole codes and clearance reported on one feature. */
+  const verdictOn = (found: readonly Diagnostic[], id: string) =>
+    found
+      .filter((d) => d.featureId === id)
+      .map((d) => ({
+        code: d.problem.code,
+        clearanceMm:
+          d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE' ? d.problem.facts.clearanceMm : undefined,
+      }));
+
+  it('reports a mirror that lands off the leather, though its original is fine', () => {
+    const found = validate(
+      evaluate(
+        project([
+          panel(105, 75, 0),
+          rivet({ x: 20, y: 37 }, 2),
+          mirrorOf('rivet-b', 'rivet-a', 110),
+        ]),
+      ),
+    );
+
+    expect(verdictOn(found, 'rivet-a')).toEqual([]);
+    expect(verdictOn(found, 'rivet-b')).toEqual([{ code: 'OUTSIDE_PART', clearanceMm: undefined }]);
+  });
+
+  it('checks a mirror of a mirror too', () => {
+    const found = validate(
+      evaluate(
+        project([
+          panel(105, 75, 0),
+          rivet({ x: 20, y: 37 }, 2),
+          mirrorOf('rivet-b', 'rivet-a', 52.5),
+          mirrorOf('rivet-c', 'rivet-b', 0),
+        ]),
+      ),
+    );
+
+    expect(verdictOn(found, 'rivet-c')).toEqual([{ code: 'OUTSIDE_PART', clearanceMm: undefined }]);
+  });
+
+  it('gives a hole and its mirror across the piece the same verdict and clearance', () => {
+    // The panel is symmetric about x = width / 2, so the mirror sits exactly
+    // where the hole would after the piece is turned over: whatever is said
+    // of one must be said of the other.
+    fc.assert(
+      fc.property(
+        fc.double({ min: 20, max: 400, noNaN: true }),
+        fc.double({ min: 20, max: 400, noNaN: true }),
+        fc.double({ min: -0.05, max: 1.05, noNaN: true }),
+        fc.double({ min: -0.05, max: 1.05, noNaN: true }),
+        fc.double({ min: 0.5, max: 8, noNaN: true }),
+        (width, height, u, v, radius) => {
+          const found = validate(
+            evaluate(
+              project([
+                panel(width, height, 8),
+                rivet({ x: width * u, y: height * v }, radius),
+                mirrorOf('rivet-b', 'rivet-a', width / 2),
+              ]),
+            ),
+          );
+          const original = verdictOn(found, 'rivet-a');
+          const mirrored = verdictOn(found, 'rivet-b');
+
+          expect(mirrored.map((d) => d.code)).toEqual(original.map((d) => d.code));
+          mirrored.forEach((d, i) => {
+            if (d.clearanceMm !== undefined) {
+              expect(d.clearanceMm).toBeCloseTo(original[i]!.clearanceMm!, 6);
+            }
+          });
+        },
+      ),
+    );
+  });
+});
+
+// ——— A stitch tooth is the hole it cuts (Q46) —————————————————————————————————
+
+describe('a stitch tooth that cuts through the edge is off the leather (Q46)', () => {
+  /** Turns a point about the origin, so a piece can face any way. */
+  const turn = (p: Vec2, angle: number): Vec2 => ({
+    x: p.x * Math.cos(angle) - p.y * Math.sin(angle),
+    y: p.x * Math.sin(angle) + p.y * Math.cos(angle),
+  });
+
+  /** A 100 × 60 square-cornered piece, turned by `angle`. */
+  const piece = (angle = 0): Feature =>
+    drawn(
+      'cut-contour',
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 60 },
+        { x: 0, y: 60 },
+      ].map((p) => turn(p, angle)),
+      true,
+    );
+
+  /** A straight stitch line `inset` above the bottom edge, drawn left to right. */
+  const alongTheBottom = (inset: number, angle = 0): Feature =>
+    drawn(
+      'stitch-line',
+      [
+        { x: 20, y: inset },
+        { x: 80, y: inset },
+      ].map((p) => turn(p, angle)),
+      false,
+    );
+
+  const toothedHoles = (tooth: Tooth, pitchMm = 3.85): Feature => ({
+    ...base('holes-1', 'Stitch holes'),
+    kind: 'stitch-hole-set',
+    source: {
+      kind: 'derived',
+      sourceId: 'stitch-1',
+      op: { type: 'stitch-holes', pitchMm, mode: 'fit-whole', corners: 'continuous', tooth },
+    },
+  });
+
+  const prong = (diameterMm: number): Tooth => ({ kind: 'round', diameterMm });
+  const slit = (lengthMm: number, slantDeg = 45, widthMm = 0.4): Tooth => ({
+    kind: 'slit',
+    lengthMm,
+    widthMm,
+    slantDeg,
+  });
+
+  const onHoles = (...features: Feature[]) =>
+    validate(evaluate(project(features)))
+      .filter(
+        (d) => d.problem.code === 'OUTSIDE_PART' || d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE',
+      )
+      .map((d) => ({
+        code: d.problem.code,
+        severity: d.severity,
+        points: d.location?.kind === 'points' ? d.location.points.length : 0,
+        clearanceMm:
+          d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE' ? d.problem.facts.clearanceMm : undefined,
+      }));
+
+  const holeCount = (...features: Feature[]): number => {
+    const set = evaluate(project(features)).parts[0]!.features.find(
+      (f) => f.feature.id === 'holes-1',
+    );
+    return set?.ok === true ? (set.holes?.count ?? 0) : 0;
+  };
+
+  it('reports a 4 mm prong 1.6 mm in as off the leather, at every hole (SF-K4)', () => {
+    const features = [panel(100, 60, 0), stitchLine(1.6), toothedHoles(prong(4))];
+    const count = holeCount(...features);
+
+    expect(count).toBeGreaterThan(50);
+    expect(onHoles(...features)).toEqual([
+      { code: 'OUTSIDE_PART', severity: 'error', points: count, clearanceMm: undefined },
+    ]);
+  });
+
+  it('says nothing once the prong is raised to clear its own radius', () => {
+    expect(onHoles(panel(100, 60, 0), stitchLine(2), toothedHoles(prong(4)))).toEqual([]);
+  });
+
+  it('reports a slit whose tip cuts the edge, though its centre clears it', () => {
+    // A 3 mm slit at 45° reaches 1.06 mm across the line: 0.8 mm in, it cuts.
+    expect(onHoles(piece(), alongTheBottom(0.8), toothedHoles(slit(3))).map((d) => d.code)).toEqual(
+      ['OUTSIDE_PART'],
+    );
+  });
+
+  it('measures clearance from the centre still, for a tooth that stays on the leather', () => {
+    // The same slit 1.2 mm in clears the edge by 0.14 mm: too close, said from
+    // the centre (the backlog's D32 asks whether to measure from the tooth).
+    const [found, ...rest] = onHoles(piece(), alongTheBottom(1.2), toothedHoles(slit(3)));
+
+    expect(rest).toEqual([]);
+    expect(found?.code).toBe('HOLE_TOO_CLOSE_TO_EDGE');
+    expect(found?.clearanceMm).toBeCloseTo(1.2, 9);
+  });
+
+  it('takes a tooth whose tip touches the edge as on the leather (D29)', () => {
+    // Square to the line, a 2 mm slit's tip lands on the edge 1 mm away.
+    expect(
+      onHoles(piece(), alongTheBottom(1), toothedHoles(slit(2, 90))).map((d) => d.code),
+    ).toEqual(['HOLE_TOO_CLOSE_TO_EDGE']);
+    // A thousandth further and it cuts.
+    expect(
+      onHoles(piece(), alongTheBottom(1), toothedHoles(slit(2.002, 90))).map((d) => d.code),
+    ).toEqual(['OUTSIDE_PART']);
+  });
+
+  it('reports a toothed hole centred on the cut edge as off; one whose iron is not said stays a warning (D29)', () => {
+    const onTheEdge = (holes: Feature) =>
+      onHoles(piece(), alongTheBottom(0), holes).map((d) => d.code);
+
+    expect(onTheEdge(toothedHoles(slit(1.9)))).toEqual(['OUTSIDE_PART']);
+    expect(onTheEdge(toothedHoles(prong(1.2)))).toEqual(['OUTSIDE_PART']);
+    expect(onTheEdge(holeSet())).toEqual(['HOLE_TOO_CLOSE_TO_EDGE']);
+  });
+
+  it('reports a tooth that cuts into a cut-out', () => {
+    const window: Feature = {
+      ...base('window-1', 'Window'),
+      kind: 'cut-contour',
+      role: 'inner',
+      source: {
+        kind: 'shape',
+        shape: {
+          type: 'rect',
+          origin: { x: 10, y: 30 },
+          width: 80,
+          height: 20,
+          radii: uniformRadii(0),
+          rotation: 0,
+        },
+      },
+    };
+    // 0.5 mm below the window's bottom edge, with a slit reaching 0.67 mm.
+    expect(
+      onHoles(piece(), window, alongTheBottom(29.5), toothedHoles(slit(1.9))).map((d) => d.code),
+    ).toEqual(['OUTSIDE_PART']);
+  });
+
+  it('reports a blade one storage quantum thin that crosses the edge', () => {
+    // Nothing of it is a quantum inside its own outline, but its tip is 0.5 mm
+    // past the edge: judged by the inradius, it was never off.
+    expect(
+      onHoles(piece(), alongTheBottom(0.5), toothedHoles(slit(2, 90, QUANTUM_MM))).map(
+        (d) => d.code,
+      ),
+    ).toEqual(['OUTSIDE_PART']);
+  });
+
+  it('reports a tooth with a cut-out smaller than itself inside it, at that hole alone', () => {
+    // The line's first hole is at (20, 10); its 3 mm slit, along the line,
+    // runs from x 18.5 to 21.5 and holds the 0.1 mm pinhole at (21, 10) whole.
+    const pinhole: Feature = {
+      ...base('pin-1', 'Pinhole'),
+      kind: 'cut-contour',
+      role: 'inner',
+      source: { kind: 'shape', shape: { type: 'circle', centre: { x: 21, y: 10 }, radius: 0.05 } },
+    };
+
+    expect(onHoles(piece(), pinhole, alongTheBottom(10), toothedHoles(slit(3, 0)))).toEqual([
+      { code: 'OUTSIDE_PART', severity: 'error', points: 1, clearanceMm: undefined },
+    ]);
+  });
+
+  it('reads a mirrored hole set’s tooth, which a mirror carries from its source', () => {
+    const mirrored: Feature = {
+      ...base('holes-2', 'Stitch holes'),
+      kind: 'stitch-hole-set',
+      source: {
+        kind: 'derived',
+        sourceId: 'holes-1',
+        op: {
+          type: 'mirror',
+          axis: { kind: 'line', origin: { x: 0, y: 31.25 }, angleRad: 0 },
+          glideMm: 0,
+        },
+      },
+    };
+    // The source sits 3 mm in, clear; its mirror lands 0.5 mm below the top.
+    const found = validate(
+      evaluate(project([piece(), alongTheBottom(3), toothedHoles(prong(2)), mirrored])),
+    );
+
+    expect(found.filter((d) => d.featureId === 'holes-1')).toEqual([]);
+    expect(found.filter((d) => d.featureId === 'holes-2').map((d) => d.problem.code)).toEqual([
+      'OUTSIDE_PART',
+    ]);
+  });
+
+  // —— Properties ——
+
+  /** Kept clear of the thresholds, where the answer is decided by the last bit. */
+  const MARGIN = 1e-3;
+
+  const arbTooth: fc.Arbitrary<{ tooth: Tooth; pitchMm: number }> = fc
+    .double({ min: 2, max: 7, noNaN: true })
+    .chain((pitchMm) =>
+      fc
+        .oneof(
+          fc
+            .record({
+              length: fc.double({ min: 0.2, max: 1, noNaN: true }),
+              widthMm: fc.double({ min: 0.1, max: 1.5, noNaN: true }),
+              slantDeg: fc.double({ min: -180, max: 180, noNaN: true }),
+            })
+            .map(({ length, widthMm, slantDeg }) => slit(length * pitchMm, slantDeg, widthMm)),
+          fc.double({ min: 0.3, max: 6, noNaN: true }).map(prong),
+        )
+        .map((tooth) => ({ tooth, pitchMm })),
+    );
+
+  /** How far a tooth reaches across a straight line it sits on, square to it. */
+  const reachAcross = (tooth: Tooth): number => {
+    if (tooth.kind === 'round') return tooth.diameterMm / 2;
+    const slant = (tooth.slantDeg * Math.PI) / 180;
+    return Math.max(
+      (tooth.lengthMm / 2) * Math.abs(Math.sin(slant)),
+      (tooth.widthMm / 2) * Math.abs(Math.cos(slant)),
+    );
+  };
+
+  const outside = (found: ReturnType<typeof onHoles>) =>
+    found.some((d) => d.code === 'OUTSIDE_PART');
+
+  it('says a tooth is off exactly when it reaches past the edge, however the piece faces', () => {
+    fc.assert(
+      fc.property(
+        arbTooth,
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+        ({ tooth, pitchMm }, inset, angle) => {
+          const overMm = reachAcross(tooth) - inset;
+          fc.pre(Math.abs(overMm) > MARGIN);
+
+          const found = onHoles(
+            piece(angle),
+            alongTheBottom(inset, angle),
+            toothedHoles(tooth, pitchMm),
+          );
+          expect(outside(found)).toBe(overMm > 0);
+        },
+      ),
+    );
+  });
+
+  it('never turns a pass into OUTSIDE_PART when a toothed set moves inward', () => {
+    fc.assert(
+      fc.property(
+        arbTooth,
+        fc.double({ min: 0, max: 10, noNaN: true }),
+        fc.double({ min: 0, max: 10, noNaN: true }),
+        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+        ({ tooth, pitchMm }, inset, further, angle) => {
+          const at = (mm: number) =>
+            outside(onHoles(piece(angle), alongTheBottom(mm, angle), toothedHoles(tooth, pitchMm)));
+          if (!at(inset)) expect(at(inset + further)).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it('asks the edge nothing more for a tooth that clears it than for a hole with no tooth', () => {
+    // PERF-005: a tooth is measured against the edges only where the hole's
+    // centre is nearer an edge than the tooth reaches. Starter teeth 3.5 mm in
+    // never are, so a long strap's toothed holes cost what its points cost.
+    const readsOf = (holes: Feature): number => {
+      const resolved = evaluate(project([panel(1000, 40, 4), stitchLine(3.5), holes]));
+      const reads = { count: 0 };
+      const part = resolved.parts[0]!;
+      const counted = part.features.map((entry) =>
+        entry.ok && entry.feature.kind === 'cut-contour'
+          ? { ...entry, path: countedPath(entry.path, reads) }
+          : entry,
+      );
+      validate({ ...resolved, parts: [{ ...part, features: counted }] });
+      return reads.count;
+    };
+
+    expect(readsOf(toothedHoles(slit(2.39)))).toBe(readsOf(holeSet()));
+    expect(readsOf(toothedHoles(prong(1.2)))).toBe(readsOf(holeSet()));
+  });
+});
+
+// ——— The end holes of an open run (Q47) ————————————————————————————————————
+
+describe('a hole problem says when only the end holes of an open run are at fault (Q47)', () => {
+  /** Holes on the drawn stitch line, a hole at every corner, moved in from its ends. */
+  const holesMovedIn = (startOffsetMm?: number, endOffsetMm?: number): Feature => ({
+    ...base('holes-1', 'Stitch holes'),
+    kind: 'stitch-hole-set',
+    source: {
+      kind: 'derived',
+      sourceId: 'stitch-1',
+      op: {
+        type: 'stitch-holes',
+        pitchMm: 3.85,
+        mode: 'fit-whole',
+        corners: 'hole-at-corner',
+        ...(startOffsetMm === undefined ? {} : { startOffsetMm }),
+        ...(endOffsetMm === undefined ? {} : { endOffsetMm }),
+      },
+    },
+  });
+
+  /** What the edge rules say of a 100 × 60 square-cornered piece stitched along `line`. */
+  const edgeProblems = (line: Vec2[], closed: boolean, holes = holesMovedIn()) =>
+    validate(evaluate(project([panel(100, 60, 0), drawn('stitch-line', line, closed), holes])))
+      .map((d) => d.problem)
+      .filter((p) => p.code === 'OUTSIDE_PART' || p.code === 'HOLE_TOO_CLOSE_TO_EDGE')
+      // The stitch line past the edge is its own problem; these are the holes'.
+      .filter((p) => p.facts.featureId === 'holes-1');
+
+  /** The pocket, open at the top: down, across and up, 3 mm in, from edge to edge. */
+  const openAtTheTop: Vec2[] = [
+    { x: 3, y: 60 },
+    { x: 3, y: 3 },
+    { x: 97, y: 3 },
+    { x: 97, y: 60 },
+  ];
+
+  it('says so of a pocket whose two end holes sit on the cut edge', () => {
+    expect(edgeProblems(openAtTheTop, false)).toEqual([
+      expect.objectContaining({
+        code: 'HOLE_TOO_CLOSE_TO_EDGE',
+        facts: expect.objectContaining({ atEnds: true, clearanceMm: 0 }),
+      }),
+    ]);
+  });
+
+  it('says so of an end hole past the edge', () => {
+    const past = [{ x: 3, y: 61 }, ...openAtTheTop.slice(1, 3), { x: 97, y: 55 }];
+    expect(edgeProblems(past, false)).toEqual([
+      expect.objectContaining({
+        code: 'OUTSIDE_PART',
+        facts: expect.objectContaining({ what: 'holes', atEnds: true }),
+      }),
+    ]);
+  });
+
+  it('does not, where a hole between the ends is at fault too', () => {
+    // Along the bottom 1 mm in: every hole is too near, not only the ends.
+    const bottom = [
+      { x: 0, y: 1 },
+      { x: 100, y: 1 },
+    ];
+    expect(edgeProblems(bottom, false)).toEqual([
+      expect.objectContaining({
+        code: 'HOLE_TOO_CLOSE_TO_EDGE',
+        facts: expect.objectContaining({ atEnds: false }),
+      }),
+    ]);
+  });
+
+  it('does not, on a closed line, which has no ends', () => {
+    const allRound = [
+      { x: 1, y: 1 },
+      { x: 99, y: 1 },
+      { x: 99, y: 59 },
+      { x: 1, y: 59 },
+    ];
+    expect(edgeProblems(allRound, true)).toEqual([
+      expect.objectContaining({ facts: expect.objectContaining({ atEnds: false }) }),
+    ]);
+  });
+
+  it('does not, of a hardware hole', () => {
+    const rivet: Feature = {
+      ...base('rivet-1', 'Rivet 4 mm'),
+      kind: 'hardware-hole',
+      hardwareType: 'rivet',
+      source: { kind: 'shape', shape: { type: 'circle', centre: { x: 3, y: 37 }, radius: 2 } },
+    };
+    const found = validate(evaluate(project([panel(105, 75, 0), rivet]))).find(
+      (d) => d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE',
+    );
+    expect(found?.problem.facts).toMatchObject({ atEnds: false });
+  });
+
+  it('clears once the end holes are moved in, for any straight run from edge to edge', () => {
+    // Moved in by less than the minimum, the ends are still too near and said
+    // to be the ends; by the minimum or more, nothing is said.
+    fc.assert(
+      fc.property(
+        fc.double({ min: 3, max: 57, noNaN: true }),
+        fc.double({ min: 0, max: 1.4, noNaN: true }),
+        fc.double({ min: MIN_HOLE_EDGE_CLEARANCE_MM, max: 10, noNaN: true }),
+        (y, short, enough) => {
+          const across = [
+            { x: 0, y },
+            { x: 100, y },
+          ];
+          const tooNear = edgeProblems(across, false, holesMovedIn(short, short));
+          expect(tooNear).toHaveLength(1);
+          expect(tooNear[0]?.facts).toMatchObject({ atEnds: true });
+          expect(edgeProblems(across, false, holesMovedIn(enough, enough))).toEqual([]);
+        },
+      ),
+    );
+  });
+});
+
+/** A path whose segments count every time one is read. */
+function countedPath(p: Path, reads: { count: number }): Path {
+  return {
+    closed: p.closed,
+    segments: new Proxy([...p.segments], {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads.count++;
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    }),
+  };
+}
 
 describe('validation reused across revisions (PERF-005)', () => {
   /** A marking line with nothing to cut it from. */
@@ -1336,3 +2171,201 @@ describe('validation reused across revisions (PERF-005)', () => {
     expect(reads.count).toBeLessThan(1000);
   });
 });
+
+// ——— Pocket requirements (DR8, 9.14b) ———————————————————————————————————————
+
+describe('a pocket holds what it is for (DR8)', () => {
+  /** The card holder's pocket (D19): 99.0 mm between stitch lines, its opening 44.3487 mm above the bottom stitching. */
+  const cardHolderPocket = (holds?: PocketRequirement): Feature[] => [
+    outlineOf({
+      ...rectShape(0, -60, 105, 47.3487),
+      radii: { bottomLeft: 4, bottomRight: 4, topLeft: 3, topRight: 3 },
+    }),
+    {
+      ...base('stitch-1', 'Stitch line'),
+      kind: 'stitch-line',
+      source: {
+        kind: 'derived',
+        sourceId: 'cut-1',
+        op: {
+          type: 'offset',
+          distanceMm: 3,
+          side: 'inward',
+          run: { kind: 'between', fromAnchor: 2, toAnchor: 1 },
+        },
+      },
+      ...(holds === undefined ? {} : { holds }),
+    },
+  ];
+  /** The bifold's card pocket (D20): 89.0 mm between drawn stitch lines, 53 mm deep, 4 mm under the opening. */
+  const bifoldPocket = (holds?: PocketRequirement, width = 89): Feature[] => [
+    outlineOf(rectShape(-3, -60, width + 6, 60)),
+    {
+      ...drawn(
+        'stitch-line',
+        [
+          { x: 0, y: -4 },
+          { x: 0, y: -57 },
+          { x: width, y: -57 },
+          { x: width, y: -4 },
+        ],
+        false,
+      ),
+      ...(holds === undefined ? {} : { holds }),
+    } as Feature,
+  ];
+  const card = (easeMm: number, fully = false): PocketRequirement => ({
+    content: { kind: 'id-1' },
+    easeMm,
+    fully,
+  });
+  const pocketCodes = (features: Feature[]) =>
+    diagnose(project(features))
+      .filter((d) => d.problem.code.startsWith('POCKET_'))
+      .map((d) => d.problem);
+
+  it('flags the bifold and not the card holder for an ID-1 card with 4 mm ease', () => {
+    expect(pocketCodes(cardHolderPocket(card(4)))).toEqual([]);
+    expect(pocketCodes(bifoldPocket(card(4)))).toEqual([
+      {
+        code: 'POCKET_TOO_NARROW',
+        facts: {
+          featureId: 'stitch-1',
+          featureName: 'Stitch line',
+          content: 'id-1',
+          widthMm: 89,
+          neededMm: 89.6,
+          easeMm: 4,
+        },
+      },
+    ]);
+  });
+
+  it('says nothing about a pocket whose maker said nothing about it', () => {
+    expect(pocketCodes(cardHolderPocket())).toEqual([]);
+    expect(pocketCodes(bifoldPocket(undefined, 50))).toEqual([]);
+  });
+
+  it('warns exactly when the width is under the content and the ease, by storage quanta', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 100_000 }),
+        fc.integer({ min: -3, max: 3 }),
+        (easeTicks, offsetTicks) => {
+          // The bifold is 89 mm across; the content plus ease sits a few quanta either side.
+          const easeMm = easeTicks * QUANTUM_MM;
+          const widthMm = 89 - easeMm + offsetTicks * QUANTUM_MM;
+          if (widthMm <= 0) return;
+          const found = pocketCodes(
+            bifoldPocket({
+              content: { kind: 'size', widthMm, heightMm: 20 },
+              easeMm,
+              fully: false,
+            }),
+          );
+          expect(found.map((p) => p.code)).toEqual(offsetTicks > 0 ? ['POCKET_TOO_NARROW'] : []);
+        },
+      ),
+    );
+  });
+
+  it('reports depth without judging it unless the content goes in fully (D15)', () => {
+    // A 53.98 mm card stands 9.6313 mm proud of the card holder's opening, as it is meant to.
+    expect(pocketCodes(cardHolderPocket(card(0)))).toEqual([]);
+    const fully = pocketCodes(cardHolderPocket(card(1, true)));
+    expect(fully).toHaveLength(1);
+    expect(fully[0]?.code).toBe('POCKET_TOO_SHALLOW');
+    const facts = fully[0]?.facts as { depthMm: number; neededMm: number };
+    expect(Math.abs(facts.depthMm - 44.3487)).toBeLessThanOrEqual(EPS_LENGTH);
+    expect(facts.neededMm).toBe(53.98);
+  });
+
+  it('judges depth by the content alone: ease is room across the pocket, not under it (D22)', () => {
+    // The bifold's card sits 3.02 mm below its opening. A 4 mm ease is the leather
+    // wrapping the card's two faces, which costs width; counted on depth it would
+    // call a pocket that holds its card fully too shallow.
+    expect(
+      pocketCodes(
+        bifoldPocket({ ...card(4, true), content: { kind: 'size', widthMm: 80, heightMm: 53.98 } }),
+      ),
+    ).toEqual([]);
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 200_000 }), (easeTicks) => {
+        const holds = (heightMm: number): PocketRequirement => ({
+          content: { kind: 'size', widthMm: 40, heightMm },
+          easeMm: easeTicks * QUANTUM_MM,
+          fully: true,
+        });
+        expect(pocketCodes(bifoldPocket(holds(57)))).toEqual([]);
+        expect(pocketCodes(bifoldPocket(holds(57 + QUANTUM_MM))).map((p) => p.code)).toEqual([
+          'POCKET_TOO_SHALLOW',
+        ]);
+      }),
+      { numRuns: 30 },
+    );
+  });
+
+  it('judges a full pocket from its opening, never from its stitch ends', () => {
+    // 53 mm of stitching, 57 mm below the opening: a 55 mm card goes in fully, a 57.0001 mm one does not.
+    const holds = (heightMm: number): PocketRequirement => ({
+      content: { kind: 'size', widthMm: 80, heightMm },
+      easeMm: 0,
+      fully: true,
+    });
+    expect(pocketCodes(bifoldPocket(holds(55)))).toEqual([]);
+    expect(pocketCodes(bifoldPocket(holds(57)))).toEqual([]);
+    expect(pocketCodes(bifoldPocket(holds(57 + QUANTUM_MM))).map((p) => p.code)).toEqual([
+      'POCKET_TOO_SHALLOW',
+    ]);
+  });
+
+  it('says a requirement cannot be checked rather than passing it silently', () => {
+    const all: Feature[] = [panel(), { ...stitchLine(), holds: card(4) } as Feature];
+    expect(pocketCodes(all)).toEqual([
+      {
+        code: 'POCKET_NOT_MEASURABLE',
+        facts: { featureId: 'stitch-1', featureName: 'Stitch line', reading: 'width' },
+      },
+    ]);
+  });
+
+  it('says a full pocket cannot be checked when its stitching is off the leather', () => {
+    const [, stitch] = bifoldPocket(card(4, true), 89);
+    const elsewhere = outlineOf(rectShape(500, 0, 50, 50));
+    const found = pocketCodes([elsewhere, stitch!]).filter((p) => p.code !== 'POCKET_TOO_NARROW');
+    expect(found).toEqual([
+      {
+        code: 'POCKET_NOT_MEASURABLE',
+        facts: { featureId: 'stitch-1', featureName: 'Stitch line', reading: 'opening' },
+      },
+    ]);
+  });
+
+  it('places the warning on the stitching it is about', () => {
+    const found = diagnose(project(bifoldPocket(card(4)))).find(
+      (d) => d.problem.code === 'POCKET_TOO_NARROW',
+    );
+    expect(found).toMatchObject({ severity: 'warning', partId: 'part-0', featureId: 'stitch-1' });
+    expect(found?.location?.kind).toBe('path');
+  });
+});
+
+function outlineOf(shape: ParametricShape): Feature {
+  return {
+    ...base('cut-1', 'Outline'),
+    kind: 'cut-contour',
+    role: 'outer',
+    source: { kind: 'shape', shape },
+  };
+}
+
+function rectShape(x: number, y: number, width: number, height: number) {
+  return {
+    type: 'rect' as const,
+    origin: { x, y },
+    width,
+    height,
+    radii: uniformRadii(0),
+    rotation: 0,
+  };
+}

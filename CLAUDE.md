@@ -15,7 +15,8 @@ Violating any of these is a bug, even if tests pass.
 2. **Y is up.** The screen flip is defined in exactly one place — `worldToScreen` in
    `render/src/view.ts` — and applied by the two screen backends, `render/src/canvas2d/*` and
    `render/src/svg/*`, which never derive a flip of their own. `export/src/svg/*` has its own,
-   because a file has no viewport. PDF and DXF are Y-up already and need no flip.
+   because a file has no viewport, and so will `packages/import`, reading one (ADR 0023). PDF and
+   DXF are Y-up already and need no flip.
 3. **`packages/geometry` is pure.** No DOM, no canvas, no colour, no file formats, no state, no
    randomness, no clock. It may import only `packages/core`.
 4. **Derived geometry is never persisted.** Files store parameters; evaluation recomputes paths and
@@ -23,7 +24,7 @@ Violating any of these is a bug, even if tests pass.
 5. **Only commands mutate the document.** Tools dispatch; React components read. No component and no
    tool writes to the document store directly.
 6. **Never print through the webview.** No `window.print()`, no CSS `@page`. PDFs are generated as
-   vector content by `packages/export/pdf`. See `docs/printing.md` §2.
+   vector content by `packages/export/src/pdf`. See `docs/printing.md` §2.
 7. **No float equality.** Use `approxEq` and the epsilons from `packages/core/src/epsilon.ts`. Never
    define a local epsilon.
 8. **Quantise user input** to 1e-4 mm via `quantise()` before storing it.
@@ -35,12 +36,16 @@ Violating any of these is a bug, even if tests pass.
 
 ```bash
 pnpm dev              # run the app (electron-vite, with HMR)
-pnpm check            # typecheck + lint + format:check + depcruise + knip + test:coverage + test:perf — before a slice is done
+pnpm check            # typecheck + lint + format:check + depcruise + knip + test:tools + test:coverage + test:perf — before a slice is done
 pnpm test             # unit + property + export + SVG snapshot + format fixtures
-pnpm test locales     # a translation against English: keys, placeholders, plural forms (ADR 0018)
-pnpm test:e2e         # builds, then Playwright drives the real Electron app (incl. the axe scan)
+pnpm test locales     # structural integrity: keys, placeholders, plural forms (ADR 0018)
+pnpm test:smart       # the Smart Features scenarios alone: whole diagnostic lists for real designs (docs/smart-features.md)
+pnpm locales:report   # informational logical-message coverage; missing translations never fail CI
+pnpm test:e2e         # builds, then Playwright drives the real Electron app (incl. the axe scan); hidden Xvfb on Linux, LEATHERCAD_E2E_HEADED=1 to watch
+pnpm hidden-screen <cmd>  # Linux: runs a command that launches the app on a hidden Xvfb screen, at low priority (needs Xvfb)
 pnpm test:visual      # pixel diffs in the pinned Playwright container; needs `pnpm build` and Docker
 pnpm test:packaged    # packages the app, then smoke-tests the packaged binary
+pnpm test:release     # packages the app, then the whole E2E suite and the release checklist's scripted checks against it (R17)
 pnpm docs:media       # retakes the README's screenshots and demo from the real app, in the pinned Playwright container (needs Docker)
 pnpm package          # this platform's installer, in apps/desktop/release/: AppImage, NSIS .exe, or dmg (ADR 0014)
 pnpm build
@@ -58,6 +63,12 @@ pnpm icons:generate   # render apps/desktop/build/icon.svg to .png/.ico/.icns (n
 `pnpm test:visual --update-snapshots` rewrites the pixel references. Look at every changed image
 before committing it. A baseline from `pnpm bench:baseline` only compares on the machine that
 recorded it.
+
+**Never open the app on the maintainer's screen from a script.** On Linux `pnpm test:e2e`,
+`pnpm test:packaged` and `pnpm test:release` hide their own windows. Anything else that launches Electron — a scratch
+screenshot script, a `tools/perf-*.mjs` run outside its container — runs as
+`pnpm hidden-screen node <script>`: plain `xvfb-run` is not enough on a Wayland session, where
+Electron ignores `DISPLAY`. Under it `page.screenshot()` works. Only `pnpm dev` is for watching.
 
 Two long-lived branches: **`main` is production** — what is released — and **`develop` is
 development**. Work lands on `develop`; `develop` reaches `main` through a pull request only when
@@ -100,8 +111,16 @@ apps/desktop  Electron main/preload/renderer, React panels — the ONLY package 
 
 `print`, `ui` and `cli` are reserved in `.dependency-cruiser.cjs` but not created: pagination and
 tiling live in `export`, and the React UI in `apps/desktop/src/renderer`.
+`import` (→ core, geometry, domain) converts a plain SVG tree to millimetre paths, headlessly,
+with no XML dependency, and sorts them into pieces by role (9.20a–b, ADR 0023); the renderer parses
+and previews; the bytes are bounded, decoded and their entities checked before parsing (9.20c).
 
 No package below them imports `ui`, `editor` or `apps/desktop`. `export` and `print` run headless.
+
+`tests/smart-features` is a workspace of tests, not a layer: projects built with `document`'s
+commands, saved through `persist`, and checked against `domain`'s whole diagnostic list
+(`docs/smart-features.md` §6). Nothing imports it but R16's E2E journeys, which hold the app's
+saved projects to its diagnostic-list matcher (`e2e/journeys.ts`).
 
 ## Conventions
 
@@ -128,7 +147,10 @@ No package below them imports `ui`, `editor` or `apps/desktop`. `export` and `pr
   into a sentence: it is a `{{placeholder}}` or a tooltip's `keys`, read from the keymap
   (`renderer/src/keymap.ts`), so it follows the layout and the platform. A translation file is
   not a supported language: only an entry in `SUPPORTED_LANGUAGES`, added after review, makes it
-  one, and until then only `pnpm dev` shows it, as a preview. See ADR 0018.
+  one, and until then only `pnpm dev` shows it, as a preview. English is the single source of
+  truth: feature PRs need only update English. Registered languages may omit whole messages and
+  fall back to English; coverage never blocks development or releases. Partial plural families and
+  other structural errors still fail. See ADR 0018 and `docs/localization.md`.
 
 ## Terminology
 
@@ -158,8 +180,11 @@ Before starting a slice, read `docs/roadmap.md` and whichever of these applies:
 | Phase 4's model (derivations, deletion, validation) | `docs/superpowers/specs/2026-09-15-phase-4-reconciliation-design.md`, ADRs 0009–0013, `docs/domain-model.md` §8 |
 | Changing what UI Foundations built, F.0–F.7 | `docs/history/roadmap-to-1.0.md` § *Checkpoint — the UI/UX audit*, and the four specs it links |
 | The paper workflow and the window's bars (F.8, 7.4a–7.4d) | `docs/superpowers/specs/2026-09-24-sheets-workflow-design.md`; Design and Sheets stay separate views |
+| The main screen's three rows, Print's ready state, Draw as groups (MS.1–MS.7) | `docs/superpowers/plans/2026-11-23-main-screen.md` and the spec it links; the `main-screen` agent carries one task |
 | Changing what the UI refinement built, U.1–U.20 (1.5) | `docs/superpowers/plans/2026-10-08-ui-refinement.md` — the slice's section says why it is as it is — and the requirements and mockups it links |
+| 1.7's slices — 3.13–3.20, 8.8b, 9.6, 9.7, 9.12–9.20, 9.26, Q34, Q41–Q49, U.21–U.26, R11–R18, PERF-018 | `docs/superpowers/plans/2026-11-03-release-1.7.md` and the four specs it links |
 | Tests | `docs/testing.md` |
+| A design rule, a seam or pocket check, a requirement, or how they are shown | `docs/smart-features.md` — a new rule needs its row in the applicability matrix (§6) |
 | Interface text, languages, Settings → Language | `docs/adr/0018-interface-language.md` |
 | Commits, pull requests, releases | `CONTRIBUTING.md` |
 
@@ -184,5 +209,8 @@ something in this file or in `docs/`, update it in the same commit.
   `docs/print-verification-log.md`.
 - Do not put private data in anything that leaves the machine — commits, pull requests, comments,
   docs, fixtures, screenshots. That means no `claude.ai/code/session_…` links, email addresses,
-  home-directory paths, hostnames, or tokens. A `Co-Authored-By` trailer or a "Generated with
-  Claude Code" line is fine.
+  home-directory paths, hostnames, or tokens.
+- Do not credit an AI tool as a co-author. A commit or pull request it helped with ends with an
+  `Assisted-by: <tool>` trailer — `Assisted-by: Claude Code`, `Assisted-by: Codex` — never a
+  `Co-Authored-By`, whatever the tool adds by default. Claude Code writes its trailer from
+  `attribution` in `.claude/settings.json`. See `CONTRIBUTING.md` § Commits and pull requests.

@@ -8,6 +8,7 @@
 
 export {
   ACCENT,
+  ALIGNMENT_MARK,
   CANVAS,
   DASH_LEGIBLE_PX,
   DENSITY,
@@ -50,6 +51,7 @@ export { EDGE_PX, extentOf, itemsReachingView, reachesView, unionExtent } from '
 export type { DisplayItem, DisplayList, Stroke } from './displayList.js';
 export {
   ROLE_STROKES,
+  boardTextItem,
   documentTextItem,
   dotsItem,
   markerItem,
@@ -92,3 +94,7 @@ export type {
 export { VALUE_CHIPS, placeValueChips } from './valueChips.js';
 export type { PlacedSelectionBar, SelectionBarInput } from './selectionBar.js';
 export { placeSelectionBar } from './selectionBar.js';
+
+export { cornerNumbers } from './cornerNumbers.js';
+export { seamOverlay } from './seamOverlay.js';
+export { alignmentTick } from './alignmentTick.js';

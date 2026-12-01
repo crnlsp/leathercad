@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, stat, unlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
+import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
 import { projectFileName, renameProjectFile } from './renameFile.js';
 
@@ -161,17 +162,20 @@ export class Templates {
     return saved;
   }
 
-  /** A `.lcp` from anywhere, chosen in a dialog, as one of the maker's, named for its file. */
-  async importFrom(path: string): Promise<TemplateSave> {
-    const data = await readFile(path);
-    const name = basename(path).replace(/\.lcp$/i, '');
-    return this.saveFree(name, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+  /**
+   * A project from anywhere, as one of the maker's, under the first free name
+   * of `name`: what *Import template…* makes. The app has read and checked the
+   * bytes already — that is where a file is trusted (`loadProject`) — so what
+   * is listed here always opens.
+   */
+  async importAs(name: string, data: Uint8Array): Promise<TemplateSave> {
+    return this.saveFree(name, data);
   }
 
   /** A template written to a file chosen in a dialog, to share it. */
   async exportTo(id: string, path: string): Promise<void> {
     const from = this.pathOf(id);
-    if (from === null) throw new Error('No such template.');
+    if (from === null) throw new Error(REFUSAL.noSuchTemplate);
     // Over a file the maker chose, which may be one they already had: whole or untouched.
     await writeFileAtomic(path, await readFile(from));
   }

@@ -13,6 +13,8 @@ import {
 import type { FeatureId, PartId, Problem, Project } from '@leathercad/domain';
 
 import type { I18n, Translate } from '../../shared/i18n.js';
+import { copyScope } from './piecesClipboard.js';
+import { sewableIds } from './seams.js';
 import { FLIP_ICON } from './icons/arrange.js';
 import type { MenuEntry } from './menus.js';
 import { describeProblem } from './problemText.js';
@@ -36,11 +38,46 @@ export function selectionForRightClick(selection: Selection, clicked: RightClick
 
 /** The handlers the menu's items run: the ones every other way to do them runs. */
 export interface SelectionActions {
+  sewTogether?: () => void;
   dispatch(command: Command): void;
-  duplicatePart(partId: PartId): void;
+  /** The selected pieces, or features in one (8.8b-4): what Ctrl+D does too. */
+  duplicatePieces(): void;
+  /** Copies what `copyScope` says the selection takes, for any open project (8.8b). */
+  copyPieces(): void;
+  /** Saves the selected pieces as one of the maker's templates (9.7). */
+  saveAsTemplate(): void;
+  /** What was copied, when anything was: *Paste* puts it where the menu was opened. */
+  paste?: PasteChoice | undefined;
   /** Asks first when something depends on them (ADR 0009). */
   deleteFeatures(ids: readonly FeatureId[]): void;
   deletePart(partId: PartId): void;
+}
+
+/** The pieces, or features (8.8b-4), waiting to be pasted, and the paste (8.8b). */
+export interface PasteChoice {
+  readonly kind: 'pieces' | 'features';
+  readonly count: number;
+  readonly onChoose: () => void;
+}
+
+function pasteItem({ t }: I18n, paste: PasteChoice): MenuEntry {
+  return {
+    kind: 'item',
+    id: 'context-paste-pieces',
+    label: t(paste.kind === 'pieces' ? 'contextMenu.paste' : 'contextMenu.pasteFeatures', {
+      count: paste.count,
+    }),
+    keys: 'pastePieces',
+    onChoose: paste.onChoose,
+  };
+}
+
+/**
+ * The menu of a right-click on empty board (8.8b): only what needs no
+ * selection, which is *Paste* — so there is none until something is copied.
+ */
+export function boardMenu(i18n: I18n, paste: PasteChoice | undefined): MenuEntry[] {
+  return paste === undefined ? [] : [pasteItem(i18n, paste)];
 }
 
 /**
@@ -53,11 +90,12 @@ export interface SelectionActions {
  * every feature in it.
  */
 export function selectionMenu(
-  { t }: I18n,
+  i18n: I18n,
   project: Project,
   selection: Selection,
   actions: SelectionActions,
 ): MenuEntry[] {
+  const { t } = i18n;
   const wholeParts = selection.parts.size > 0;
   const parts = project.parts.filter((part) =>
     wholeParts
@@ -68,6 +106,10 @@ export function selectionMenu(
     .flatMap((part) => part.features)
     .filter((feature) => wholeParts || selection.features.has(feature.id));
   const ids = features.map((feature) => feature.id);
+
+  // Features in one piece are copied and duplicated on their own (8.8b-4).
+  const scope = copyScope(project, selection);
+  const loose = scope?.kind === 'features';
 
   const empty = features.length === 0 ? t('contextMenu.emptyPart') : undefined;
   // Mixed is not all: a half-locked selection is offered Lock, as other
@@ -84,15 +126,48 @@ export function selectionMenu(
     onChoose: () => actions.dispatch(flipFeatures(ids, axis)),
   });
 
+  const sewing: MenuEntry[] =
+    !wholeParts &&
+    sewableIds(project, selection.features).length > 0 &&
+    actions.sewTogether !== undefined
+      ? [
+          {
+            kind: 'item',
+            id: 'context-sew',
+            label: t('seams.make'),
+            onChoose: actions.sewTogether,
+          },
+          { kind: 'separator' },
+        ]
+      : [];
   return [
+    ...sewing,
     {
       kind: 'item',
       id: 'context-duplicate-part',
-      label: t('actions.duplicatePart'),
+      label: loose ? t('actions.duplicate') : t('actions.duplicatePart'),
       icon: 'duplicate',
-      refusal:
-        parts.length === 1 ? undefined : t('contextMenu.spansParts', { count: parts.length }),
-      onChoose: () => actions.duplicatePart(parts[0]!.id),
+      keys: 'duplicatePiece',
+      onChoose: actions.duplicatePieces,
+    },
+    // Under the hand where Duplicate is, for this project or another (8.8b).
+    {
+      kind: 'item',
+      id: 'context-copy-pieces',
+      label: loose
+        ? t('contextMenu.copyFeatures', { count: scope.ids.size })
+        : t('contextMenu.copy', { count: parts.length }),
+      keys: 'copyPieces',
+      onChoose: actions.copyPieces,
+    },
+    ...(actions.paste === undefined ? [] : [pasteItem(i18n, actions.paste)]),
+    // Pieces, for any project to come (9.7); features alone are not a piece.
+    {
+      kind: 'item',
+      id: 'context-save-template',
+      label: t('contextMenu.saveAsTemplate', { count: parts.length }),
+      refusal: loose ? t('contextMenu.saveAsTemplateFeatures') : undefined,
+      onChoose: actions.saveAsTemplate,
     },
     { kind: 'separator' },
     flip('horizontal'),

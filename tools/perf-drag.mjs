@@ -47,7 +47,7 @@ const app = await electron.launch({
   },
 });
 const window = await app.firstWindow();
-await window.getByTestId('part-count').waitFor();
+await window.getByTestId('parts-count').waitFor();
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
 await window.waitForTimeout(800);
 await window.evaluate(() => {
@@ -169,4 +169,9 @@ async function drag(name, fromMm) {
 
 await drag('piece', { x: 9, y: 300 });
 await drag('guide', { x: 150, y: 300 });
+// Destroyed first, as perf-pdf.mjs does: a window left to close itself can keep the app, and this,
+// from ending.
+await app.evaluate(({ BrowserWindow }) => {
+  for (const w of BrowserWindow.getAllWindows()) w.destroy();
+});
 await app.close();

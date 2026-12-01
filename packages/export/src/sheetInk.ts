@@ -12,6 +12,16 @@ import { describeSheetNumbers, sheetLabel, type Assembly, type SheetPlan } from 
 
 export const APP_NAME = 'LeatherCAD';
 
+/**
+ * `now` as the YYYY-MM-DD a maker's calendar shows: the local day, not
+ * `toISOString`'s UTC one, which west of Greenwich is tomorrow by evening and
+ * east of it yesterday by morning (#347).
+ */
+export function printedDate(now: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${String(now.getFullYear())}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 /** The gauge's lines: black, 0.2 mm, solid. */
 export const BLOCK: PrintStyle = { widthMm: 0.2, dashMm: [], grey: 0 };
 const JOIN: PrintStyle = {
@@ -152,7 +162,7 @@ export function sheetInk(
           );
   const { lines, mark } = layout;
   texts.push(words(identity, size, { x: lines.x, y: lines.top }, right));
-  const date = now.toISOString().slice(0, 10);
+  const date = printedDate(now);
   texts.push(
     words(
       `${date} · ${scaleOf(correction)} · ${APP_NAME}`,

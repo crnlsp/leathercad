@@ -6,6 +6,7 @@ import {
   selectedFeatureIds,
   type Command,
   type PathPointEdit,
+  type Selection,
 } from '@leathercad/document';
 import {
   cornerSites,
@@ -19,6 +20,7 @@ import { PathOps, polyline, type Path, type Vec2 } from '@leathercad/geometry';
 import { CANVAS, dotsItem, pathItem, type DisplayItem, type DisplayList } from '@leathercad/render';
 
 import { hitTest } from '../hitTest.js';
+import { isNudge } from '../nudge.js';
 import { means, type Tool, type ToolContext } from '../tool.js';
 
 /** A handle's side, in screen pixels: big enough to grab, small beside a stitch hole. */
@@ -195,6 +197,11 @@ export function createEditPointsTool(
         return busy;
       }
 
+      // The arrows are this tool's, and do nothing yet (3.14): with a corner
+      // picked they will move the corner, so they must not move the whole
+      // feature here — the maker editing a point would see the piece jump.
+      if (isNudge(event)) return true;
+
       // R reshapes the picked corner: rounds a sharp one to the work bar's
       // radius, sharpens a rounded one (3.9d). Only when a corner is picked —
       // otherwise R is the Rectangle tool's, as the polyline leaves A and L
@@ -325,24 +332,39 @@ function reshapeAt(
  */
 function soleSelected(ctx: ToolContext): FeatureId | null {
   const { selection, document } = ctx.store.getState();
+  return soleIn(document.project, selection);
+}
+
+function soleIn(project: Project, selection: Selection): FeatureId | null {
   const selected =
     selection.features.size === 0 && selection.parts.size === 1
-      ? pieceScope(document.project, selectedFeatureIds(document.project, selection)).about
+      ? pieceScope(project, selectedFeatureIds(project, selection)).about
       : [...selection.features];
   return selected.length === 1 ? selected[0]! : null;
 }
 
-/** The selected feature's drawn path, when its points can be edited. */
-function editable(ctx: ToolContext): { id: FeatureId; path: Path } | null {
-  const id = soleSelected(ctx);
+/**
+ * The drawn path Edit points puts its handles on: the sole selection, when its
+ * points can be edited. What the Parts row marks as being edited (U.22).
+ */
+export function pointsUnderEdit(
+  project: Project,
+  selection: Selection,
+): { id: FeatureId; path: Path } | null {
+  const id = soleIn(project, selection);
   if (id === null) return null;
-  const project = ctx.store.getState().document.project;
   if (pointEditingRefusal(project, id) !== null) return null;
 
   const found = findFeature(project, id);
   if (found === null || !found.feature.visible) return null;
   const { source } = found.feature;
   return source.kind === 'path' ? { id, path: source.path } : null;
+}
+
+/** The selected feature's drawn path, when its points can be edited. */
+function editable(ctx: ToolContext): { id: FeatureId; path: Path } | null {
+  const { selection, document } = ctx.store.getState();
+  return pointsUnderEdit(document.project, selection);
 }
 
 /** The nearest point within reach, by index, or `null`. */

@@ -1,7 +1,8 @@
 import { problemKey, type Diagnostic, type Project } from '@leathercad/domain';
+import type { ReactNode } from 'react';
 
 import { useI18n } from './i18n.js';
-import { describeProblem, problemTitle } from './problemText.js';
+import { problemExplanation, problemTitle } from './problemText.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import { MarkOf } from './icons/marks.js';
 
@@ -10,13 +11,15 @@ import { MarkOf } from './icons/marks.js';
  *
  * One component, because the problems panel and the property panel must not be
  * able to describe the same problem differently (X7). The words come from the
- * domain's catalogue; this decides only the arrangement.
+ * app's catalogue; this decides only the arrangement.
  */
 export function ProblemRows({
   diagnostics,
   project,
   onGoTo,
   showWhere = true,
+  current = null,
+  action,
 }: {
   diagnostics: readonly Diagnostic[];
   project: Project;
@@ -27,6 +30,10 @@ export function ProblemRows({
   onGoTo?: (diagnostic: Diagnostic) => void;
   /** Whether to name the part and feature. Off in the property panel, which already has. */
   showWhere?: boolean;
+  /** Stable identity of the problem being walked in the drawer (9.15). */
+  current?: string | null;
+  /** A control under the message, such as a fix (9.17). Rows that go somewhere have none. */
+  action?: (diagnostic: Diagnostic) => ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -40,12 +47,29 @@ export function ProblemRows({
                 .flatMap((part) => part.features)
                 .find((feature) => feature.id === diagnostic.featureId);
         const key = problemKey(diagnostic.problem);
+        const { why, fix } = problemExplanation(diagnostic.problem, t);
         const body = (
           <>
-            <span className={`problem-mark severity-${diagnostic.severity}`} aria-hidden="true" />
+            <span
+              className={
+                diagnostic.accepted === true
+                  ? 'problem-mark accepted'
+                  : `problem-mark severity-${diagnostic.severity}`
+              }
+              aria-hidden="true"
+            />
             <SeverityGlyph severity={diagnostic.severity} />
             <span className="problem-text selectable">
-              <span className="problem-title">{problemTitle(diagnostic.problem.code, t)}</span>
+              <span className="problem-title">
+                {problemTitle(diagnostic.problem.code, t)}
+                {/* Weighed by the maker, and not counted, until its cause changes (9.16). */}
+                {diagnostic.accepted === true && (
+                  <span className="problem-accepted" data-testid="problem-accepted">
+                    {' · '}
+                    {t('problems.accepted')}
+                  </span>
+                )}
+              </span>
               {showWhere && where !== null && (
                 <span className="problem-where">
                   {/* The feature it is about, named by the mark the tree uses. */}
@@ -53,7 +77,16 @@ export function ProblemRows({
                   {where}
                 </span>
               )}
-              <span className="problem-message">{describeProblem(diagnostic.problem, t)}</span>
+              <span className="problem-message">
+                <span className="problem-why">{why}</span>
+                {fix !== null && (
+                  <>
+                    {' '}
+                    <span className="problem-fix">{fix}</span>
+                  </>
+                )}
+              </span>
+              {onGoTo === undefined && action?.(diagnostic)}
             </span>
           </>
         );
@@ -68,6 +101,8 @@ export function ProblemRows({
             data-testid="problem-row"
             data-code={diagnostic.problem.code}
             data-severity={diagnostic.severity}
+            data-accepted={diagnostic.accepted}
+            aria-current={key === current ? true : undefined}
             onClick={() => onGoTo(diagnostic)}
           >
             {body}
@@ -79,6 +114,7 @@ export function ProblemRows({
             data-testid="problem-row"
             data-code={diagnostic.problem.code}
             data-severity={diagnostic.severity}
+            data-accepted={diagnostic.accepted}
           >
             {body}
           </div>
@@ -95,5 +131,13 @@ function locate(project: Project, diagnostic: Diagnostic): string | null {
   if (diagnostic.featureId === undefined) return part.name;
 
   const feature = part.features.find((f) => f.id === diagnostic.featureId);
-  return feature === undefined ? part.name : `${part.name} › ${feature.name}`;
+  const names = [feature === undefined ? part.name : `${part.name} › ${feature.name}`];
+  if ('seamId' in diagnostic.problem.facts) {
+    for (const id of diagnostic.related ?? []) {
+      const owner = project.parts.find((p) => p.features.some((f) => f.id === id));
+      const other = owner?.features.find((f) => f.id === id);
+      if (owner !== undefined && other !== undefined) names.push(`${owner.name} › ${other.name}`);
+    }
+  }
+  return names.join(' · ');
 }

@@ -82,12 +82,17 @@ conformance suite for the replacement.
   `apps/desktop/src/shared/i18n.ts`, on `Intl`, shared by the renderer (`useI18n()`) and the main
   process (macOS's menu, its dialogs). Keys are typed from `en.json`. The languages offered are
   `SUPPORTED_LANGUAGES`, a registry the project owns, not the files: a file with no entry is a
-  translation in progress, shown only by `pnpm dev`. Nothing below `apps/desktop`
+  translation in progress, shown only by `pnpm dev`. English is authoritative: other catalogues
+  may omit messages, falling back to English with English plural rules for the whole family.
+  Structural validation blocks errors; informational coverage never requires feature PRs to update
+  translations. Nothing below `apps/desktop`
   has words for the interface: a problem is a code and facts, an undo step a `HistoryLabel`, a
   part's print status a `PartPrintStatus`, and the app words each one. The paper's words — the PDF
   footer, part captions — are the export's, and stay English while the vendored glyphs are Latin.
   The Design board's captions are the app's: `buildDisplayList` takes a `caption` function and
-  places what it returns (R-01).
+  places what it returns (R-01). Pieces laid on one another share one stack of captions above
+  the highest of them (`captionStacks`, U17), so no caption is written over another or over the
+  holes beneath; paper lays pieces apart and needs none.
 
 ### 1.4 Supporting tools
 
@@ -161,6 +166,8 @@ Strict, one-directional dependency graph. An arrow means "may import".
      domain   ──depends on──▶ typography, to ask whether a string can be printed (DR5)
      render   ──depends on──▶ typography, for document text and part captions
      export   ──depends on──▶ domain, geometry, render (captions, display-list types), typography
+     import   ──depends on──▶ core, geometry   (headless: a plain tree in, pieces out — ADR 0023;
+                                                 domain allowed by rule 9, not used yet)
      print    ──depends on──▶ export
      ui, cli  ──depend on───▶ platform, for file and dialog access
      cli      ──depends on──▶ everything except ui/editor/desktop
@@ -170,10 +177,15 @@ Strict, one-directional dependency graph. An arrow means "may import".
 The React panels and dialogs live in `apps/desktop/src/renderer`; pagination, tiling and the sheet
 plan live in `export`; and there is no CLI yet. The rules below hold for them the day they exist.
 
-**Import has no package yet.** When SVG import arrives (roadmap 9.20) it is the mirror of `export`:
-headless, above `domain` and `geometry`, reading untrusted bytes at a boundary as the loader does,
-and with its own Y flip, as `export/svg` has. Its XML parser is a new dependency, so it begins with
-an ADR, and the layering rules gain a line for it then.
+**Import exists from 9.20a** as the mirror of `export`:
+headless, above `domain` and `geometry`, reading untrusted input at a boundary as the loader does,
+and with its own Y flip, as `export/svg` has. It parses nothing itself: the renderer's `DOMParser`
+reads the XML and hands it a plain tree of elements and attributes, and no XML dependency is added
+([ADR 0023](adr/0023-svg-parsed-by-the-platform.md), which also sets the order the file crosses
+the boundary in). 9.20a converts the plain tree; 9.20b sorts it into pieces by role (`assignRoles`), and the renderer
+parses (`svgTree.ts`) and previews it before one command imports it. 9.20c bounds the bytes, decodes
+them strictly and checks the entities before the parser sees them (`svgText`), and tests a
+hostile-file corpus against Electron's own parser (`e2e/svg-untrusted.spec.ts`).
 
 ### The rules, enforced by dependency-cruiser in CI
 
@@ -190,6 +202,9 @@ an ADR, and the layering rules gain a line for it then.
 7. `platform` may import only `core`. It declares the OS boundary; it never implements it.
 8. `typography` may import only `core` and `geometry`, and parses no font at run time: its glyph data
    is generated and committed ([ADR 0011](adr/0011-one-vendored-typeface-outlined-on-paper.md)).
+9. `import` may import only `core`, `geometry` and `domain`, and no Node built-in; its TypeScript
+   configuration has no DOM library. It converts a plain tree and never parses XML itself
+   ([ADR 0023](adr/0023-svg-parsed-by-the-platform.md)).
 
 Not a dependency-cruiser rule, but held the same way: **no package speaks the interface's
 language.** A package reports facts; `apps/desktop` words them (ADR 0018). The locale files sit in
@@ -345,6 +360,11 @@ exception by design: a project dropped on the window (8.12) is granted on the re
 its path, since the main process cannot see a drop, so only a `.lcp` that exists is, and each is
 logged.
 
+A path is granted, and handed to the renderer, as the file's real path: links followed, and the
+case the disk keeps. The renderer finds a project open already by its path, so one file must have
+one: through a linked folder — or on macOS anywhere under `/var`, which Finder names by
+`/private/var` — the same project otherwise opened twice, two tabs to save over one file (R17).
+
 Electron security posture, non-negotiable: `contextIsolation: true`, `nodeIntegration: false`,
 `sandbox: true`, a preload exposing only the typed `PlatformHost` channel, and a strict CSP with no
 remote content loaded anywhere. The renderer makes no network request: the app's one, the update
@@ -429,8 +449,8 @@ A pointer move renders nothing of React's but what shows the pointer (PERF-007).
 and the rulers' tick are painted from refs. The point under the pointer, and where the pointer is
 over the canvas, are `PointerValue`s (`renderer/src/pointerValue.ts`): the board sets them, and
 only the status bar's readout and a notice beside the pointer subscribe. What the window's status
-carries — the zoom, a tool's notice, the sheet under the pointer, a shape's sizes while it is
-drawn — changes far less often, and is set only when it changes.
+carries — the zoom, a tool's notice, the sheet under the pointer, the Parts row of what a click
+would take (U.22), a shape's sizes while it is drawn — changes far less often, and is set only when it changes.
 
 DPR handling: back the canvas at `cssSize * dpr`. Every screen-constant size — a stroke, a halo, a
 dash in pixels, a glyph, a label, the grid and the rulers — is in **CSS pixels**, and each screen
@@ -481,26 +501,30 @@ window's match agree on every layout.
 Every tool carries an explicit `state` discriminant — `'idle' | 'awaiting-second-corner' | …` —
 rather than a scatter of booleans. This one convention prevents most of the mess that canvas tools
 accumulate. Every tool must handle Escape by rolling back its transaction and returning to `idle`.
+An Escape the tool does not claim — it had nothing to give up — is the `ToolManager`'s: on any
+tool but Select it goes back to Select (QA U11), so cancelling a shape and then leaving the tool is
+two presses, and shapes drawn one after another need none.
 
 Ephemeral drawing state (points placed so far) lives in the tool, not in the document. A half-drawn
 polyline is not part of the file.
 
 ### 6.4 Snapping
 
-A pure function, fully testable without a canvas:
+One model, in `packages/editor/src/snap.ts` (3.20; the smart-guides spec §5 is its design). A
+candidate is a point (`SnapCandidate`) or an axis value, `x = c` or `y = c` (`AxisCandidate`), and
+names its source — the features or guides it lies on — so a drag can exclude what it moves and an
+overlay can say what was caught. `decideSnap`, a pure function, picks from them by **one priority
+table**, `PRIORITY`: point kinds first, endpoint to grid, then the alignment kinds. A point within
+tolerance wins both axes; otherwise each axis is decided on its own. Within a kind the nearest
+wins, and a tie in distance goes to the candidate earlier in document order, so the answer never
+depends on the order candidates were found in. Explicit priority is what makes snapping feel
+deliberate rather than random.
 
-```ts
-function snap(
-  cursorMm: Vec2,
-  candidates: SnapIndex,
-  toleranceMm: number,
-  enabled: SnapKindSet,
-): SnapResult | null;   // { point, kind, sourceId }
-```
-
-Priority order when several candidates are within tolerance: **vertex/endpoint → intersection →
-midpoint → centre → on-path projection → guide → grid**. Explicit priority is what makes snapping
-feel deliberate rather than random.
+**Hysteresis.** What the previous pointer event caught holds while the cursor stays within 1.5 ×
+tolerance and nothing of a higher kind comes within tolerance, so a cursor between two targets no
+longer flips between them. It depends only on the previous result, never on time. The router
+(`ToolManager`) hands each event's result to the next; Ctrl, leaving the board, a tool change and
+a reload let go of it.
 
 Tolerance is defined in *pixels* (default 10 px) and converted to mm through the viewport, so
 snapping feels the same at every zoom level. Candidates come from a spatial index (a uniform grid
@@ -540,7 +564,7 @@ features belong to — and selection only ever chooses *where* something goes, n
 ([Phase 4 reconciliation](superpowers/specs/2026-09-15-phase-4-reconciliation-design.md) §3.8).
 
 **A picked part is a real selection everywhere** (Q29). It stands for every feature in it
-(`selectedFeatureIds`): the board highlights them, the status bar counts "1 part selected",
+(`selectedFeatureIds`): the board highlights them, Parts counts it,
 Properties shows the part — its outline's size, its problems, its name and Cut, *Arrange*'s Flip and
 *Delete part* — and the Delete key deletes the part whole. Rotate, Scale, Flip and the right-click
 menu take it as the piece, Scale keeping what in it is made to a size its size (Q31); Shift-click and

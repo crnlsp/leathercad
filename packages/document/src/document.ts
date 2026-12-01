@@ -50,6 +50,22 @@ export function selectedFeatureIds(project: Project, selection: Selection): Feat
 }
 
 /**
+ * What a Shift-click makes of the selection, on the board or in Parts: `ids`
+ * join it or, when all of them are already picked, leave it. A picked part
+ * counts as the features it stands for.
+ */
+export function toggledFeatureIds(
+  project: Project,
+  selection: Selection,
+  ids: readonly FeatureId[],
+): Set<FeatureId> {
+  const next = new Set(selectedFeatureIds(project, selection));
+  if (ids.every((id) => next.has(id))) for (const id of ids) next.delete(id);
+  else for (const id of ids) next.add(id);
+  return next;
+}
+
+/**
  * The drawn extent, in millimetres, of every feature the board draws — or of
  * those in `only` among them: what Fit drawing and Fit selection frame (U.4).
  * A hidden feature is not drawn, so it is not framed. Null when nothing is.
@@ -99,6 +115,11 @@ export function command(label: HistoryLabel, apply: (document: Document) => Docu
 
 /** Every kind of step in the undo history. An id: the app has the words for each (ADR 0018). */
 export type HistoryAction =
+  | 'add-seam'
+  | 'edit-seam'
+  | 'remove-seam'
+  | 'accept-warning'
+  | 'unaccept-warning'
   | 'add-guide'
   | 'edit-guide'
   | 'delete-guide'
@@ -135,6 +156,12 @@ export type HistoryAction =
   | 'mirror-across-fold'
   | 'duplicate'
   | 'duplicate-part'
+  | 'paste'
+  | 'duplicate-pieces'
+  | 'insert-pieces'
+  | 'paste-features'
+  | 'duplicate-features'
+  | 'import'
   | 'follow'
   | 'follow-another'
   | 'edit-shape'
@@ -144,8 +171,11 @@ export type HistoryAction =
   | 'resize-label'
   | 'change-paper'
   | 'set-quantity'
+  | 'cut-mirrored-pair'
+  | 'cut-alike'
   | 'change-fold-direction'
   | 'change-fold-thickness'
+  | 'change-pocket-requirement'
   | 'change-marking-purpose'
   | 'change-hardware-type'
   | 'move-point'
@@ -153,7 +183,8 @@ export type HistoryAction =
   | 'remove-point'
   | 'round-corner'
   | 'sharpen-corner'
-  | 'convert-to-path';
+  | 'convert-to-path'
+  | 'fix';
 
 /**
  * A step of the undo history, as facts: what was done, and the name or the
@@ -161,6 +192,7 @@ export type HistoryAction =
  * interface's language (ADR 0018), and a document is the same in every one.
  */
 export interface HistoryLabel {
+  readonly otherName?: string;
   readonly action: HistoryAction;
   /** What it acted on, by name: *Add Outline*, *Duplicate Strap*. */
   readonly name?: string;

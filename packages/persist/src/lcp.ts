@@ -6,6 +6,7 @@ import {
   checkProjectSize,
   graphProblems,
   partStructureProblems,
+  seamStructureProblems,
   type Problem,
 } from '@leathercad/domain';
 
@@ -16,8 +17,16 @@ import { ManifestSchema, ProjectSchema, type Manifest } from './schema.js';
 export const LCP_MIME = 'application/vnd.leathercad.project';
 export const LCP_EXTENSION = 'lcp';
 
-/** The earliest date the ZIP format can encode. */
-const ZIP_EPOCH = new Date('1980-01-01T00:00:00.000Z');
+/**
+ * The earliest date the ZIP format can encode, 1980-01-01 00:00, as every
+ * entry's timestamp. ZIP stores local wall time and fflate reads the Date's
+ * local fields, so this is built from local fields, on each save: a fixed
+ * UTC instant fell to 1979 west of Greenwich, and fflate refused to save
+ * (#347), and east of it gave other bytes.
+ */
+export function zipEpoch(): Date {
+  return new Date(1980, 0, 1);
+}
 
 const MIMETYPE_ENTRY = 'mimetype';
 const MANIFEST_ENTRY = 'manifest.json';
@@ -30,18 +39,53 @@ export interface SaveOptions {
   readonly createdUtc?: string;
 }
 
+/**
+ * Why a file was refused, as a fact the app puts into the maker's words
+ * (ADR 0018). The error's message says the same in English, for a log and a
+ * test, and never reaches the screen.
+ */
+export type FileRefusal =
+  /** The bytes are not a ZIP archive: another kind of file, or one cut short. */
+  | { readonly kind: 'not-an-archive' }
+  /** An archive, but its `mimetype` names something other than a project. */
+  | { readonly kind: 'not-a-project' }
+  /** An archive without one of the entries a project has. */
+  | { readonly kind: 'entry-missing'; readonly entry: string }
+  /** An entry that is not JSON. */
+  | { readonly kind: 'not-json'; readonly entry: string }
+  /** JSON that breaks the format's schema; `where` holds the first paths, as `parts[2].name`. */
+  | { readonly kind: 'schema'; readonly entry: string; readonly where: readonly string[] }
+  /** A design whose reference graph is broken: the error's `problems` say how. */
+  | { readonly kind: 'design' }
+  /** A copy on the clipboard that is not what was copied (`readPieces`, `readFeatures`). */
+  | { readonly kind: 'not-the-copy' };
+
 export class InvalidProjectFileError extends Error {
   /**
-   * `problems` are the design's, when its reference graph is what is broken —
-   * facts the app puts into the maker's words (ADR 0018). Empty for a file
-   * broken below that: bytes, JSON, the schema, which the message describes.
+   * `problems` are the design's, when its reference graph is what is broken
+   * (`refusal.kind` is `design`); empty for a file broken below that.
    */
   constructor(
     message: string,
+    readonly refusal: FileRefusal,
     readonly problems: readonly Problem[] = [],
   ) {
     super(message);
     this.name = 'InvalidProjectFileError';
+  }
+}
+
+/**
+ * A project `saveProject` will not write, because `loadProject` would refuse
+ * the file (QA2): a size beyond the format's limits, or a number JSON cannot
+ * hold and would write as `null`. `reason` is the loader's refusal of the file
+ * it would have been. Nothing is written, so the file it was to replace stays
+ * as it was.
+ */
+export class UnsavableProjectError extends Error {
+  constructor(readonly reason: InvalidProjectFileError) {
+    super(`Not saved, as the file would not open: ${reason.message}`);
+    this.name = 'UnsavableProjectError';
   }
 }
 
@@ -52,8 +96,35 @@ export class InvalidProjectFileError extends Error {
  * Evaluation recomputes all of it on load, which keeps files small, keeps them
  * free of stale data, and means an improved algorithm improves every existing
  * file. See CLAUDE.md invariant 4.
+ *
+ * **Never a file its own loader refuses** (QA2): the document is checked, as
+ * written, exactly as `loadProject` checks it, and an `UnsavableProjectError`
+ * is thrown instead of bytes that would open as damaged. A `ResourceLimitError`
+ * passes through as the loader would throw it.
  */
 export function saveProject(project: Project, options: SaveOptions): Uint8Array {
+  const document = stableJson(project);
+  // The text as written, not the project: JSON writes Infinity as null, and
+  // rounds to six decimals, either of which the schema can then refuse.
+  try {
+    checkedProject(JSON.parse(document));
+  } catch (error) {
+    if (error instanceof InvalidProjectFileError) throw new UnsavableProjectError(error);
+    throw error;
+  }
+  return archiveOf(document, options);
+}
+
+/**
+ * The archive `saveProject` writes, without its check: how a test makes a
+ * file the loader must refuse. Never for the app, which saves only through
+ * `saveProject`.
+ */
+export function writeUnchecked(project: Project, options: SaveOptions): Uint8Array {
+  return archiveOf(stableJson(project), options);
+}
+
+function archiveOf(document: string, options: SaveOptions): Uint8Array {
   const timestamp = options.now().toISOString();
   const manifest: Manifest = {
     formatVersion: CURRENT_FORMAT_VERSION,
@@ -70,13 +141,13 @@ export function saveProject(project: Project, options: SaveOptions): Uint8Array 
       // without unzipping.
       [MIMETYPE_ENTRY]: [strToU8(LCP_MIME), { level: 0 }],
       [MANIFEST_ENTRY]: strToU8(stableJson(manifest)),
-      [DOCUMENT_ENTRY]: strToU8(stableJson(project)),
+      [DOCUMENT_ENTRY]: strToU8(document),
     },
     // A fixed entry timestamp keeps the archive byte-identical across saves
     // of an unchanged document, so .lcp files diff cleanly in git. The real
     // save time lives in the manifest, where it is readable. ZIP only encodes
     // dates from 1980, so that is the epoch used here.
-    { mtime: ZIP_EPOCH },
+    { mtime: zipEpoch() },
   );
 }
 
@@ -100,6 +171,7 @@ export function loadProject(bytes: Uint8Array): LoadedProject {
     if (error instanceof ResourceLimitError) throw error;
     throw new InvalidProjectFileError(
       `Not a readable .lcp archive: ${error instanceof Error ? error.message : String(error)}`,
+      { kind: 'not-an-archive' },
     );
   }
 
@@ -107,10 +179,11 @@ export function loadProject(bytes: Uint8Array): LoadedProject {
   if (mimetype !== undefined && strFromU8(mimetype).trim() !== LCP_MIME) {
     throw new InvalidProjectFileError(
       `Not a LeatherCAD project: mimetype reads "${strFromU8(mimetype).trim()}".`,
+      { kind: 'not-a-project' },
     );
   }
 
-  const manifest = parseEntry(entries, MANIFEST_ENTRY, ManifestSchema, 'manifest');
+  const manifest = parseEntry(entries, MANIFEST_ENTRY, ManifestSchema);
   const rawDocument = parseJson(entries, DOCUMENT_ENTRY);
   checkJsonSize(rawDocument);
 
@@ -126,10 +199,16 @@ export function loadProject(bytes: Uint8Array): LoadedProject {
   // migrations exist to rescue.
   const migrated = migrate(rawDocument, manifest.formatVersion);
 
-  const result = ProjectSchema.safeParse(migrated);
-  if (!result.success) {
-    throw new InvalidProjectFileError(`document.json is not valid: ${describe(result.error)}`);
-  }
+  return { project: checkedProject(migrated), manifest };
+}
+
+/**
+ * The checks every project the app holds has passed: the schema, then its
+ * reference graph. What a file is refused for, and a pasted piece too.
+ */
+export function checkedProject(raw: unknown): Project {
+  const result = ProjectSchema.safeParse(raw);
+  if (!result.success) throw schemaRefusal(DOCUMENT_ENTRY, result.error);
 
   // The schema checks the shape of the file; this checks its reference graph
   // (S1–S4). A file can satisfy one and break the other, and everything past
@@ -140,15 +219,16 @@ export function loadProject(bytes: Uint8Array): LoadedProject {
     ...graphProblems(result.data as Project),
     // S5 and S6: one outline per part, and outlines that enclose something.
     ...partStructureProblems(result.data as Project),
+    ...seamStructureProblems(result.data as Project),
   ];
   if (problems.length > 0) {
     throw new InvalidProjectFileError(
       `document.json is not valid: ${problems.map(named).join('; ')}`,
+      { kind: 'design' },
       problems,
     );
   }
-
-  return { project: result.data as Project, manifest };
+  return result.data as Project;
 }
 
 /** A problem for the log: its code, and the feature or part it is about. */
@@ -161,19 +241,23 @@ function named(p: Problem): string {
 /** Reads only the manifest — cheap, and enough for a version check. */
 export function readManifest(bytes: Uint8Array): Manifest {
   const entries = readArchive(bytes, [MANIFEST_ENTRY]);
-  return parseEntry(entries, MANIFEST_ENTRY, ManifestSchema, 'manifest');
+  return parseEntry(entries, MANIFEST_ENTRY, ManifestSchema);
 }
 
 function parseJson(entries: Record<string, Uint8Array>, name: string): unknown {
   const raw = entries[name];
   if (raw === undefined) {
-    throw new InvalidProjectFileError(`The archive has no ${name}.`);
+    throw new InvalidProjectFileError(`The archive has no ${name}.`, {
+      kind: 'entry-missing',
+      entry: name,
+    });
   }
   try {
     return JSON.parse(strFromU8(raw));
   } catch (error) {
     throw new InvalidProjectFileError(
       `${name} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      { kind: 'not-json', entry: name },
     );
   }
 }
@@ -184,36 +268,43 @@ function parseEntry<T>(
   schema: {
     safeParse(value: unknown): { success: true; data: T } | { success: false; error: unknown };
   },
-  label: string,
 ): T {
   const result = schema.safeParse(parseJson(entries, name));
-  if (!result.success) {
-    throw new InvalidProjectFileError(`The ${label} is not valid: ${describe(result.error)}`);
-  }
+  if (!result.success) throw schemaRefusal(name, result.error);
   return result.data;
 }
 
-/**
- * A path-qualified message.
- *
- * "parts[2].features[0].source.width: expected number, received string" tells
- * someone what to fix; "invalid file" tells them to give up.
- */
-function describe(error: unknown): string {
-  const issues = (error as { issues?: Array<{ path: Array<string | number>; message: string }> })
-    .issues;
-  if (issues === undefined || issues.length === 0) return String(error);
+interface Issue {
+  readonly path: ReadonlyArray<PropertyKey>;
+  readonly message: string;
+}
 
-  return issues
-    .slice(0, 5)
-    .map((issue) => {
-      const where = issue.path
-        .map((part) => (typeof part === 'number' ? `[${part}]` : `.${part}`))
-        .join('')
-        .replace(/^\./, '');
-      return where === '' ? issue.message : `${where}: ${issue.message}`;
-    })
-    .join('; ');
+/**
+ * A refusal naming where the schema broke.
+ *
+ * "parts[2].features[0].source.width" tells someone what to fix; "invalid
+ * file" tells them to give up. The path is a fact; zod's own words about it
+ * stay in the message, for the log.
+ */
+function schemaRefusal(entry: string, error: unknown): InvalidProjectFileError {
+  const issues = ((error as { issues?: readonly Issue[] }).issues ?? []).slice(0, 5);
+  const where = issues.map((issue) =>
+    issue.path
+      .map((part) => (typeof part === 'number' ? `[${part}]` : `.${String(part)}`))
+      .join('')
+      .replace(/^\./, ''),
+  );
+  const said =
+    issues.length === 0
+      ? String(error)
+      : issues
+          .map((issue, i) => (where[i] === '' ? issue.message : `${where[i]}: ${issue.message}`))
+          .join('; ');
+  return new InvalidProjectFileError(`${entry} is not valid: ${said}`, {
+    kind: 'schema',
+    entry,
+    where: where.filter((path) => path !== ''),
+  });
 }
 
 /**

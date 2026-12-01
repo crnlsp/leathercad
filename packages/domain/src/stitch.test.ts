@@ -1,4 +1,4 @@
-import { RESOURCE_LIMITS, ResourceLimitError } from '@leathercad/core';
+import { EPS_POINT, RESOURCE_LIMITS, ResourceLimitError } from '@leathercad/core';
 import { PathOps, Shapes, offsetPath, uniformRadii } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -32,6 +32,53 @@ const CONTINUOUS: HoleOp = { pitchMm: 3.85, mode: 'fit-whole', corners: 'continu
 const AT_CORNERS: HoleOp = { pitchMm: 3.85, mode: 'fit-whole', corners: 'hole-at-corner' };
 
 describe('stitch holes', () => {
+  it('keeps original arc lengths when an empty corner run is omitted (9.6a)', () => {
+    const path = PathOps.open([
+      { kind: 'line', a: { x: 0, y: 0 }, b: { x: 0, y: 0 } },
+      { kind: 'arc', centre: { x: 0, y: 0 }, radius: 0, startAngle: 0, sweepAngle: Math.PI / 2 },
+      { kind: 'line', a: { x: 0, y: 0 }, b: { x: 20, y: 0 } },
+      { kind: 'line', a: { x: 20, y: 0 }, b: { x: 20, y: 20 } },
+    ]);
+    const holes = distributeHoles(path, { ...AT_CORNERS, pitchMm: 4 }).holes;
+    expect(holes.map((hole) => hole.alongMm)).toEqual(Array.from({ length: 11 }, (_, i) => i * 4));
+  });
+  it('records each hole at its arc length on the original line, including corners and phase wrap (9.6a)', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 20, max: 300, noNaN: true }),
+        fc.double({ min: 20, max: 300, noNaN: true }),
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        fc.constantFrom('continuous', 'hole-at-corner'),
+        fc.double({ min: 0, max: 20, noNaN: true }),
+        (width, height, radius, corners, startOffsetMm) => {
+          const path = rectStitchLine(width, height, radius, 2);
+          const measure = PathOps.measure(path);
+          const result = distributeHoles(path, { ...CONTINUOUS, corners, startOffsetMm });
+          for (const hole of result.holes) {
+            const at = measure.pointAtDistance(hole.alongMm);
+            expect(Math.hypot(at.x - hole.point.x, at.y - hole.point.y)).toBeLessThanOrEqual(
+              EPS_POINT,
+            );
+          }
+        },
+      ),
+    );
+  });
+
+  it('records increasing distances along an open line across its corners (9.6a)', () => {
+    const path = PathOps.polyline(
+      [
+        { x: 0, y: 20 },
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 20 },
+      ],
+      false,
+    );
+    const holes = distributeHoles(path, { ...AT_CORNERS, pitchMm: 4 }).holes;
+    expect(holes.map((hole) => hole.alongMm)).toEqual(Array.from({ length: 21 }, (_, i) => i * 4));
+  });
+
   it('distributes a whole number of holes round a closed line', () => {
     const line = rectStitchLine(105, 75, 8, 3.5);
     const holes = holesOn(line, CONTINUOUS);
@@ -187,6 +234,86 @@ describe('stitch holes', () => {
       ),
       { numRuns: 200 },
     );
+  });
+});
+
+describe('start and end offsets move the end holes of an open line, and only those (Q47)', () => {
+  /** A pocket's stitching: down, across and up, turning at two corners. */
+  const pocket = (depth: number, width: number) =>
+    PathOps.polyline(
+      [
+        { x: 0, y: depth },
+        { x: 0, y: 0 },
+        { x: width, y: 0 },
+        { x: width, y: depth },
+      ],
+      false,
+    );
+  const hasHoleAt = (holes: ReturnType<typeof distributeHoles>, x: number, y: number) =>
+    holes.holes.some((h) => Math.hypot(h.point.x - x, h.point.y - y) <= EPS_POINT);
+
+  it('keeps a hole on every corner, the first and last holes moved in from the ends', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 20, max: 80, noNaN: true }),
+        fc.double({ min: 20, max: 150, noNaN: true }),
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        (depth, width, startOffsetMm, endOffsetMm) => {
+          const holes = distributeHoles(pocket(depth, width), {
+            ...AT_CORNERS,
+            startOffsetMm,
+            endOffsetMm,
+          });
+          expect(hasHoleAt(holes, 0, 0)).toBe(true);
+          expect(hasHoleAt(holes, width, 0)).toBe(true);
+          expect(hasHoleAt(holes, 0, depth - startOffsetMm)).toBe(true);
+          expect(hasHoleAt(holes, width, depth - endOffsetMm)).toBe(true);
+          expect(holes.holes[0]?.alongMm).toBeCloseTo(startOffsetMm, 9);
+        },
+      ),
+    );
+  });
+
+  it('leaves the run between the corners as it was', () => {
+    const plain = distributeHoles(pocket(57, 94), AT_CORNERS);
+    const movedIn = distributeHoles(pocket(57, 94), {
+      ...AT_CORNERS,
+      startOffsetMm: 3,
+      endOffsetMm: 3,
+    });
+    expect(movedIn.runs[1]).toEqual(plain.runs[1]);
+    expect(movedIn.runs[0]?.lengthMm).toBeCloseTo(57, 9);
+  });
+
+  it('reports the spacing of the holes, not of the ends left clear', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        fc.double({ min: 0, max: 8, noNaN: true }),
+        (startOffsetMm, endOffsetMm) => {
+          const holes = distributeHoles(pocket(57, 94), {
+            ...AT_CORNERS,
+            startOffsetMm,
+            endOffsetMm,
+          });
+          const first = holes.holes[0]!.alongMm;
+          const last = holes.holes.at(-1)!.alongMm;
+          expect(holes.achievedPitchMm).toBeCloseTo((last - first) / (holes.count - 1), 9);
+        },
+      ),
+    );
+  });
+
+  it('moves both ends of a line with no corners, as before', () => {
+    const holes = distributeHoles(straightRun(40), {
+      ...AT_CORNERS,
+      mode: 'exact-pitch',
+      startOffsetMm: 3,
+      endOffsetMm: 4,
+    });
+    expect(holes.holes[0]?.point.x).toBeCloseTo(3, 9);
+    expect(holes.holes.at(-1)?.point.x).toBeLessThanOrEqual(36 + EPS_POINT);
   });
 });
 

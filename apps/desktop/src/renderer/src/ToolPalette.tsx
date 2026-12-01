@@ -1,3 +1,6 @@
+import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
 import { TOOL_GROUPS } from './tools.js';
@@ -15,9 +18,10 @@ import { ToolIcon } from './icons/ToolIcon.js';
  * It used to sit above the parts tree and compete with it for height, which is
  * how the tree could shrink to nothing (audit §3.3). In its own column it never
  * scrolls and never competes (UI Foundations §7.1). **Expanded**, 152 px: label
- * and shortcut. **Collapsed**, 56 px: the icon, with its key as a corner badge
- * and the name and the guidance in the tooltip. In focus mode (U.5) it stays
- * collapsed, and has no toggle of its own.
+ * and shortcut; a label too long for one line, as several translations are,
+ * wraps, and its shortcut follows it (R17). **Collapsed**, 56 px: the icon,
+ * with its key as a corner badge and the name and the guidance in the tooltip.
+ * In focus mode (U.5) it stays collapsed, and has no toggle of its own.
  */
 export function ToolPalette({
   activeId,
@@ -37,9 +41,13 @@ export function ToolPalette({
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const toggle = collapsed ? t('tools.showNames') : t('tools.hideNames');
+  const [tight, rail] = useRailFit(view, collapsed);
   return (
     <nav
-      className={collapsed ? 'rail collapsed' : 'rail'}
+      ref={rail}
+      className={['rail', collapsed ? 'collapsed' : '', tight ? 'tight' : '']
+        .filter((name) => name !== '')
+        .join(' ')}
       data-testid="tool-rail"
       aria-label={t('tools.label')}
     >
@@ -69,13 +77,19 @@ export function ToolPalette({
                   aria-label={collapsed ? name : undefined}
                   onClick={() => onSelect(tool.id)}
                 >
-                  {/* Icon and label and shortcut expanded; the icon with the
-                      shortcut as a corner badge collapsed (decisions §4.3). */}
+                  {/* Icon and label and shortcut expanded, the shortcut after
+                      the name's last line; the icon with the shortcut as a
+                      corner badge collapsed (decisions §4.3). */}
                   <span className="tool-face">
                     <ToolIcon toolId={tool.id} size={collapsed ? 20 : 16} />
-                    {!collapsed && name}
+                    {!collapsed && (
+                      <span className="tool-name">
+                        {name}
+                        <KeyCap command={`tool.${tool.id}`} />
+                      </span>
+                    )}
                   </span>
-                  <KeyCap command={`tool.${tool.id}`} />
+                  {collapsed && <KeyCap command={`tool.${tool.id}`} />}
                 </button>
               </Tooltip>
             );
@@ -105,4 +119,40 @@ export function ToolPalette({
       )}
     </nav>
   );
+}
+
+/**
+ * Whether the rail takes its tight layout — less space around its groups, an
+ * expanded rail's headings drawn as rules and its tools 24 px — because its
+ * own does not fit the rail's height. Measured, not set at a window height:
+ * what the rail needs depends on the language, a long name taking two lines
+ * (R17); a 650 px threshold fitted only English, and not even that from 651
+ * to 671 px. Read with the tight layout off, and applied in the frame the
+ * size changed in, before it is painted.
+ */
+function useRailFit(
+  view: 'design' | 'sheets',
+  collapsed: boolean,
+): readonly [boolean, (rail: HTMLElement | null) => void] {
+  const [tight, setTight] = useState(false);
+  const [rail, setRail] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (rail === null) return;
+    const measure = (): void => {
+      const shown = rail.classList.contains('tight');
+      rail.classList.remove('tight');
+      const overflows = rail.scrollHeight > rail.clientHeight;
+      rail.classList.toggle('tight', shown);
+      setTight(overflows);
+    };
+    measure();
+    const observer = new ResizeObserver(() => flushSync(measure));
+    // The rail as the window changes; its groups as their words do.
+    for (const element of [rail, ...rail.children]) observer.observe(element);
+    return () => observer.disconnect();
+    // The view and the names change which groups there are.
+  }, [rail, view, collapsed]);
+
+  return [tight, setRail];
 }

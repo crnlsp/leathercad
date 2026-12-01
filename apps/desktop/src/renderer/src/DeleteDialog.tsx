@@ -50,7 +50,7 @@ export function DeleteDialog({
           if (event.key === 'Escape') onCancel();
         }}
       >
-        <h3 id="delete-dialog-title">{t('deleteDialog.title', { what })}</h3>
+        <h2 id="delete-dialog-title">{t('deleteDialog.title', { what })}</h2>
         <p>{t('deleteDialog.follow')}</p>
 
         {groupByPart(plan.dependents).map((group) => (
@@ -66,6 +66,25 @@ export function DeleteDialog({
             </ul>
           </section>
         ))}
+
+        {plan.seams.length > 0 && (
+          <section className="dialog-group">
+            <div className="dialog-part">{t('deleteDialog.seams')}</div>
+            <ul>
+              {plan.seams.map((seam) => (
+                <li key={seam.seamId}>
+                  <b>
+                    {t('deleteDialog.seam', {
+                      a: seam.aPartName ?? t('deleteDialog.missingSide'),
+                      b: seam.bPartName ?? t('deleteDialog.missingSide'),
+                    })}
+                  </b>{' '}
+                  <span className="dialog-note">{t('deleteDialog.note.seam')}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="dialog-actions">
           <button

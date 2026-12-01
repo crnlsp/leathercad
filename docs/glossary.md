@@ -2,7 +2,8 @@
 
 Craft vocabulary used throughout the code and docs. Use these terms exactly; do not invent
 synonyms. Where a term has a specific meaning in this codebase that differs from casual usage, that
-is called out.
+is called out. Interface translations and distinctions such as pattern/template, pitch/spacing
+and Flip/Mirror are maintained in the [translation style guide](localization.md#canonical-terminology).
 
 ## Leatherwork terms
 
@@ -25,9 +26,21 @@ Sometimes called the "stitch groove" line when it is physically grooved into the
 
 **Stitch hole** — One hole in the leather through which thread passes. Round for an awl or round
 punch; for a pricking iron or diamond chisel, a narrow slot slanted at roughly 40–45° to the stitch
-line and about half the pitch long (makers publish cutting angles of 40–43°, and tooth widths of
-1.6 mm at 3.0, 1.9 mm at 3.85). The canvas draws a hole this way, from a nominal iron: the model
-records the pitch but not the tooth.
+line. A hole set records its iron's **tooth** (9.26): a slit's length, blade width and slant, or a
+round prong's diameter, filled from a style the maker picks in My tools and editable after. What
+makers publish, and what each style fills (checked 2026-11-17):
+
+- **French** — half the pitch long, a 0.4 mm blade, at 45°. Pro Atelier Plus lists tooth widths of
+  1.6 mm at 3.0, 1.75 at 3.38 and 1.9 at 3.85, and a 43° cutting angle; F.7's sources agree.
+- **Japanese** (diamond) — 0.62 of the pitch long. Sinabroks lists 2.1 mm at 3.0 and 3.38 and
+  2.4 mm at 3.85 and above (0.62 of 3.85); Craft-sha sizes its irons by the blade, half the
+  pitch, as the Phoenix leather shop explains. They disagree; Sinabroks' 3.85 is the commoner
+  pitch's figure. No Japanese maker found publishes a slant or a blade width, so French's 45°
+  and 0.4 mm are kept.
+- **Round** — a 1.2 mm prong at every pitch: WUTA lists its round heads at about 1.0–1.3 mm,
+  KemovanCraft at 1.2–1.4 mm, tapered.
+
+A **standard** iron leans `/` along a line drawn left to right; an **inverse** one leans `\`.
 
 **Saddle stitch** — The hand stitch used in most leatherwork: two needles, one thread, passing
 through the same hole from both sides. Relevant because both mating pieces must have *the same
@@ -35,7 +48,20 @@ number of holes* in the same positions.
 
 **Seam** — Two runs of stitching that are sewn to each other: on two pieces, or on one piece folded
 over itself. Saddle-stitched, both runs must have the same number of holes. Not the same as a *seam
-allowance*. Designed in [domain-model.md](domain-model.md) §7, not modelled yet (roadmap 9.6).
+allowance*. Modelled in [domain-model.md](domain-model.md) §7 (9.6a–b).
+
+**Alignment mark** — A short tick printed on both pieces of a seam at the same paired hole — the
+first and last pair, or every *n*th — so the pieces line up when glued and stitched (9.13). It
+lies across the stitch line, into the leather, in the marking layer. Not a notch in the cut edge,
+and not a *registration mark*, which joins sheets of paper.
+
+**Pocket opening** — Where a pocket's content goes in: the edge of the leather above the stitching,
+not the line joining the stitch ends. The app finds it straight out from each stitch end to the
+outline, and takes the lower side (9.14b).
+
+**Ease** — The room a maker leaves beyond what a pocket holds, for the leather's thickness and the
+stitching's pull. Theirs, from *Settings › My tools* or typed on the requirement; never invented by
+the app. A pocket that **holds** something is checked against the content's size plus its ease.
 
 **Seam allowance** — The margin of material outside the stitch line, between the stitching and the
 cut edge. In this codebase it is modelled as a *derivation direction*: a cut contour derived
@@ -68,8 +94,8 @@ line and pricked by an iron. Its pitch is the maker's, not an iron's; what it ac
 **Alignment mark** — A mark at the same place on two pieces that are sewn together — at a hole, a
 corner or a point along the seam — so they line up when glued and stitched. Printed on the template
 and transferred to the leather, never cut: a notch in an edge that will be finished is a flaw. About
-leather pieces; compare **registration mark**, which is about paper. Drawn by hand today, as a
-marking line whose purpose is *Alignment*; marks derived from a seam are roadmap 9.13.
+leather pieces; compare **registration mark**, which is about paper. Drawn by hand as a marking
+line whose purpose is *Alignment*, or derived from a seam's paired holes (9.13).
 
 **Gusset** — A side panel that gives a bag or case its depth. The classic source of thickness-math
 errors, because its length must account for the material thickness it wraps around.

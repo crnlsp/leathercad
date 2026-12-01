@@ -20,10 +20,17 @@ export type { LayerRole } from './layerRole.js';
 export { LAYER_ROLES, isCutting } from './layerRole.js';
 
 export type {
+  AcceptedWarning,
+  Cause,
   CutContour,
   Feature,
   FeatureBase,
   FeatureId,
+  Seam,
+  SeamAnchor,
+  SeamId,
+  SeamMarks,
+  SeamSide,
   FeatureKind,
   FoldLine,
   GeometrySource,
@@ -43,12 +50,15 @@ export type {
   Run,
   Part,
   PartId,
+  PocketContent,
+  PocketRequirement,
   Project,
   ProjectSettings,
   StitchLine,
   TextLabel,
   TextSource,
   FeatureSource,
+  Tooth,
 } from './feature.js';
 export {
   DEFAULT_SETTINGS,
@@ -61,6 +71,7 @@ export {
 export type { GuideSide } from './guides.js';
 export {
   guideCrossing,
+  guidePlaceAxes,
   guideSides,
   guideThrough,
   parallelGuide,
@@ -74,13 +85,27 @@ export { draftDimensionLine } from './dimensionLine.js';
 
 export { motionBetween, transformShape, transformTextSource } from './transformShape.js';
 
+export type { EdgeClearance } from './validate.js';
 export {
+  edgeClearance,
+  MIN_HOLE_EDGE_CLEARANCE_MM,
   MIN_HOLES_IN_A_SET,
   SPACING_DEVIATION_FRACTION,
   SPACING_UNEVEN_FRACTION,
   validate,
 } from './validate.js';
 export { diagnose } from './diagnose.js';
+export { acceptance } from './accepted.js';
+export type { AlignmentMark } from './alignmentMarks.js';
+export { alignmentMarks } from './alignmentMarks.js';
+export {
+  seamVerdict,
+  SEAM_DRIFT_LIMIT_MM,
+  seamChangeRefusal,
+  resolveSeam,
+  seamRefusal,
+  seamStructureProblems,
+} from './seams.js';
 export {
   badgesOf,
   countBySeverity,
@@ -91,6 +116,16 @@ export {
 } from './badges.js';
 export { diagnosticTarget, MIN_FRAME_MM, type DiagnosticTarget } from './diagnosticTarget.js';
 export { exportReadiness, type ExportReadiness, type OmittedFeature } from './exportReadiness.js';
+export { overlappingParts } from './overlappingParts.js';
+export { turnedOver } from './mirroredPair.js';
+export {
+  THREAD_ROUND_MM,
+  THREAD_STITCH_FACTOR,
+  productionSummary,
+  type HardwareLine,
+  type ProductionPiece,
+  type ProductionSummary,
+} from './productionSummary.js';
 
 export type { CornerSite } from './anchors.js';
 export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './anchors.js';
@@ -98,13 +133,18 @@ export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './a
 export type { Material } from './material.js';
 export { distanceToEdge, isOnMaterial, materialOf } from './material.js';
 
+export type { EndOffsets } from './openRunOffsets.js';
+export { endOffsetsClearOfTheEdge } from './openRunOffsets.js';
+
 export {
   dependentsOf,
+  seamsDependingOn,
   crossPartRefusal,
   derivationRefusal,
   enclosesArea,
   followRefusal,
   graphProblems,
+  referencesOf,
 } from './graph.js';
 
 export { additionRefusal, hasOuterContour, partStructureProblems } from './partStructure.js';
@@ -131,5 +171,16 @@ export { PROBLEM_CODES, problem, problemKey, sameProblem, subjectOf } from './pr
 
 export type { RunReport, StitchHole, StitchHoles } from './stitch.js';
 export { MIN_PITCH_MM, distributeHoles, splitAtCorners } from './stitch.js';
+export type { IronStyle } from './tooth.js';
+export { IRON_STYLES, toothOfStyle, toothOutline } from './tooth.js';
 
 export { checkProjectSize } from './resourceSize.js';
+
+export {
+  ID1_CARD,
+  contentSize,
+  fitsAcross,
+  pocketOpening,
+  pocketSize,
+  type PocketSize,
+} from './pocket.js';

@@ -1,4 +1,4 @@
-import { createIdFactory, formatMm, formatNumber } from '@leathercad/core';
+import { createIdFactory, formatMm, formatNumber, ResourceLimitError } from '@leathercad/core';
 import {
   DocumentStore,
   deleteFeatures,
@@ -7,19 +7,23 @@ import {
   drawnBounds,
   duplicatePart,
   emptyDocument,
+  importPieces,
   isEmptySelection,
   selectedFeatureIds,
   planDelete,
   setProjectName,
   type DeleteResolution,
   type Document,
+  type DrawnPiece,
 } from '@leathercad/document';
+import { SvgImportError, type SvgElement } from '@leathercad/import';
 import {
   badgesOf,
   countBySeverity,
   diagnose,
   diagnosticTarget,
   evaluate,
+  problemKey,
   type Diagnostic,
   type Project,
 } from '@leathercad/domain';
@@ -33,39 +37,64 @@ import {
 } from '@leathercad/platform';
 import { rolesNamed } from '@leathercad/export';
 import type { Vec2 } from '@leathercad/geometry';
-import { loadProject } from '@leathercad/persist';
+import { InvalidProjectFileError, loadProject } from '@leathercad/persist';
 import { zoomPercent } from '@leathercad/render';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import {
   DEFAULT_EDIT_POINTS,
   DEFAULT_HARDWARE,
+  pointsUnderEdit,
   type DrawMode,
   type EditPointsOptions,
   type HardwareOptions,
+  type MoveReadout,
 } from '@leathercad/editor';
 
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
+import { SeamWorkflow, sewableIds, sewingSides } from './seams.js';
+import { SeamPanel } from './SeamPanel.js';
 import { CanvasHost, type CanvasHandle, type CanvasStatus, type CanvasView } from './CanvasHost.js';
 import { CanvasLegend } from './CanvasLegend.js';
-import { selectionForRightClick, selectionMenu, type RightClicked } from './contextMenu.js';
+import {
+  boardMenu,
+  selectionForRightClick,
+  selectionMenu,
+  type RightClicked,
+} from './contextMenu.js';
+import {
+  copyNotice,
+  copySelection,
+  copyScope,
+  duplicateSelection,
+  pasteClipboard,
+  selectCopies,
+  type PiecesClipboard,
+  type Copied,
+} from './piecesClipboard.js';
+import { insertPieces, PIECE_TAG, pieceTemplate } from './partLibrary.js';
 import { listenForContextMenuKeys } from './keyboardContextMenu.js';
+import { refusalText, svgName } from './svgImport.js';
+import { SvgImportDialog, type ImportTarget } from './SvgImportDialog.js';
+import { svgTree } from './svgTree.js';
 import { DeleteDialog } from './DeleteDialog.js';
 import { ContextMenu } from './Menu.js';
 import { TextFieldMenu } from './TextFieldMenu.js';
+import { Icon } from './icons/Icon.js';
 import { ExportDialog } from './ExportDialog.js';
 import { ExportNotice } from './ExportNotice.js';
 import { PrintPreview } from './PrintPreview.js';
+import { AreaBoundary } from './Failure.js';
+import { fileErrorText } from './fileErrorText.js';
 import {
-  fileErrorText,
   fileName,
   useProjectFile,
   type DrawingFormat,
   type ExportReport,
 } from './useProjectFile.js';
-import { AppControls, ProjectBar, windowTitle } from './ProjectBar.js';
+import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
 import { MessageDialog } from './MessageDialog.js';
@@ -77,6 +106,7 @@ import {
   type TemplateChoice,
 } from './TemplateDialog.js';
 import { StartScreen } from './StartScreen.js';
+import { importedName } from './templates.js';
 import {
   ProjectTabs,
   isDirty,
@@ -93,15 +123,17 @@ import { PartsList } from './PartsList.js';
 import { PointerValue, usePointerValue } from './pointerValue.js';
 import { historyText } from './historyText.js';
 import { describeProblem } from './problemText.js';
+import { deltaWords } from './moveWords.js';
 import { ProblemsPanel } from './ProblemsPanel.js';
+import { nextDiagnostic } from './problemNavigation.js';
 import { PropertyPanel } from './PropertyPanel.js';
 import { SheetsParts, SheetsProperties } from './SheetsPanels.js';
 import { selectedParts } from './sheetContents.js';
-import { ToolOptions } from './ToolOptions.js';
+import { ToolOptions, WorkHead, useWorkRowFit } from './ToolOptions.js';
 import { ToolPalette } from './ToolPalette.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
-import { VersionButton } from './VersionButton.js';
 import { WrittenNote } from './WrittenNote.js';
+import { HelpButton } from './HelpButton.js';
 import { I18nProvider } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
@@ -121,7 +153,7 @@ import { isTyping, pressesControl } from './shortcuts.js';
 import { useRecovery } from './useRecovery.js';
 import { getPlatformHost } from './platformBridge.js';
 import { OptionHints } from './OptionHintsRow.js';
-import { SHEETS_HINTS, hintsFor } from './optionHints.js';
+import { ALL_KEYS, SHEETS_HINTS, hintsFor } from './optionHints.js';
 import { chipSubject } from './outlineSizes.js';
 import { ALL_TOOLS, DRAWING_TOOL_IDS } from './tools.js';
 import { Tooltip } from './Tooltip.js';
@@ -156,11 +188,13 @@ export function App({
 }) {
   useEffect(() => listenForContextMenuKeys(IS_MAC), []);
   const [version, setVersion] = useState<string | null>(null);
-  const [bridgeError, setBridgeError] = useState<string | null>(null);
+  // Wrapped, so an error that is itself a falsy value still counts as one.
+  const [bridgeError, setBridgeError] = useState<{ error: unknown } | null>(null);
   const [status, setStatus] = useState<CanvasStatus | null>(null);
   // The point under the pointer, which only the readout reads: a move renders
   // it, not the window (PERF-007).
   const [cursor] = useState(() => new PointerValue<Vec2 | null>(null));
+  const [move] = useState(() => new PointerValue<MoveReadout | null>(null));
   const [toolId, setToolId] = useState<string>('rectangle');
 
   // The open projects (8.12): one tab each, and the one the window shows.
@@ -204,6 +238,11 @@ export function App({
    * side can show it too (7.4d). View state, never saved.
    */
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+  /**
+   * The Parts row of what the board's pointer would take (U.22). Changes with the pointer, so it
+   * is kept out of React state, as the readout's point is (PERF-007). Never saved.
+   */
+  const [boardHoverRow] = useState(() => new PointerValue<string | null>(null));
   /** The tool the board had when the maker went to the sheets, to give back. */
   const designToolRef = useRef<string>('rectangle');
 
@@ -302,12 +341,14 @@ export function App({
       defaultIronId: preferences.defaultIronId,
       stitchMarginMm: preferences.stitchMarginMm,
       leatherThicknessMm: preferences.leatherThicknessMm,
+      pocketEaseMm: preferences.pocketEaseMm,
     }),
     [
       preferences.irons,
       preferences.defaultIronId,
       preferences.stitchMarginMm,
       preferences.leatherThicknessMm,
+      preferences.pocketEaseMm,
     ],
   );
   // The bar under the selected piece (U.17), unless Settings › Appearance turned it off.
@@ -391,9 +432,52 @@ export function App({
   const storeState = mirror.store === store ? mirror.state : store.getState();
   useEffect(() => store.subscribe(() => setMirror({ store, state: store.getState() })), [store]);
 
+  const seamWorkflow = useMemo(() => new SeamWorkflow(store), [store]);
+  useEffect(() => () => seamWorkflow.dispose(), [seamWorkflow]);
+  const seamDraft = useSyncExternalStore(seamWorkflow.subscribe, seamWorkflow.snapshot);
+  const [highlightedSeam, setHighlightedSeam] = useState<string | null>(null);
+  const sewingIds =
+    storeState.selection.parts.size === 0
+      ? sewableIds(storeState.document.project, storeState.selection.features)
+      : [];
+  const showSeamProperties = () => {
+    if (layout.properties !== 'docked' && open !== 'properties')
+      togglePanel('properties', 'keyboard');
+  };
+  const startSewing = () => {
+    const [a, b] = sewingIds;
+    if (a === undefined) return;
+    const project = store.getState().document.project;
+    seamWorkflow.open({ id: nextId(), ...sewingSides(project, a, b) }, false);
+    showSeamProperties();
+  };
+  const selectedSeams = (storeState.document.project.seams ?? []).filter(
+    (s) =>
+      storeState.selection.features.has(s.a.holeSetId) ||
+      storeState.selection.features.has(s.b.holeSetId),
+  );
+  const shownSeam =
+    seamDraft?.seam ??
+    selectedSeams.find((s) => s.id === highlightedSeam) ??
+    selectedSeams[0] ??
+    null;
+
   // What went wrong opening a project from the start screen, where no tab is
   // there to say it (8.12).
   const [startError, setStartError] = useState<unknown>(null);
+  // A project new in a tab — Ctrl+N, + › New, the Project menu, a template,
+  // Open, a recent one, the start screen — takes the keys to its board from
+  // wherever they were: a size typed next draws, and Enter presses nothing
+  // left behind (X20, QA7). Every way in comes through here.
+  const boardWanted = useRef(false);
+  const startTab = useCallback((opened: ProjectTab) => {
+    boardWanted.current = true;
+    const initial = opened.untitled > 0 ? 'rectangle' : 'select';
+    // A tab restored on Sheets must bring Select back to Design too, rather
+    // than the drawing tool the window last used (Q41).
+    designToolRef.current = initial;
+    setToolId(opened.view === 'sheets' ? 'select' : initial);
+  }, []);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -402,6 +486,7 @@ export function App({
     blank,
     t,
     setStartError,
+    startTab,
   );
   // Read from the tab, which the store's mirror re-renders for.
   const dirty = isDirty(tab);
@@ -612,10 +697,69 @@ export function App({
       .catch(() => undefined);
   }, [storeState, tabs, t]);
 
+  /**
+   * An SVG pattern (9.20b): chosen in the app's own dialog, which grants the
+   * path, read by the main process, parsed here, and previewed before
+   * anything reaches a project. What cannot be read is said, and changes
+   * nothing.
+   */
+  const [svgImport, setSvgImport] = useState<{ tree: SvgElement; name: string } | null>(null);
+  // The file being parsed: the parser holds the window, about two seconds
+  // at the byte ceiling, and sorting into pieces up to as long again (ADR 0023).
+  const [svgReading, setSvgReading] = useState<string | null>(null);
+  const importSvg = useCallback(async () => {
+    try {
+      const host = getPlatformHost();
+      const path = await host.showOpenDialog({
+        title: t('svgImport.openTitle'),
+        filters: [{ name: t('svgImport.fileType'), extensions: ['svg'] }],
+      });
+      if (path === null) return;
+      const name = svgName(path);
+      const bytes = await host.readFile(path);
+      setSvgReading(name);
+      // After the next paint, so the window says it is working before it stops.
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+      // Cleared in the same render that previews it, which sorts the pieces.
+      setSvgImport({ tree: svgTree(bytes), name });
+    } catch (error) {
+      setNotice({
+        title: t('svgImport.refusedTitle'),
+        text:
+          error instanceof SvgImportError || error instanceof ResourceLimitError
+            ? refusalText(error, i18n)
+            : fileErrorText(error, t),
+      });
+    } finally {
+      setSvgReading(null);
+    }
+  }, [i18n, t]);
+
   // The templates (8.12): the picker, open with what the main process listed,
   // and the tab being saved as one.
   const [templateList, setTemplateList] = useState<readonly TemplateChoice[] | null>(null);
-  const [savingTemplate, setSavingTemplate] = useState<ProjectTab | null>(null);
+  // What *Save as template…* saves, and its name to begin with: a tab's
+  // project, or pieces of one (9.7) with what their copy could not take.
+  const [savingTemplate, setSavingTemplate] = useState<{
+    project: Project;
+    name: string;
+    copied?: Copied;
+  } | null>(null);
+  const saveTabAsTemplate = (tab: ProjectTab | null): void =>
+    setSavingTemplate(
+      tab === null
+        ? null
+        : {
+            project: tab.store.committedDocument.project,
+            // The project's own name, as the summary calls it: *Untitled 2* only tells tabs apart.
+            name:
+              tab.file.path === null && isUnnamed(tab.store.committedDocument.project.name)
+                ? t('app.untitled')
+                : tabName(tab, t),
+          },
+    );
+  // The picker chooses pieces to insert (9.7) rather than a project to start.
+  const [insertingPieces, setInsertingPieces] = useState(false);
   // Each template read and loaded, so the picker can draw it. One that does
   // not load is still listed, without its picture.
   const listTemplates = useCallback(async (): Promise<TemplateChoice[]> => {
@@ -635,7 +779,17 @@ export function App({
       }),
     );
   }, []);
+  // The start screen's cards (U.23), read again each time it shows, with the
+  // recent projects: a template saved or pinned since changes them.
+  const [startChoices, setStartChoices] = useState<readonly TemplateChoice[]>([]);
+  const refreshStart = useCallback(() => {
+    refreshRecent();
+    void listTemplates()
+      .then(setStartChoices)
+      .catch(() => undefined);
+  }, [refreshRecent, listTemplates]);
   const showTemplates = useCallback(() => {
+    setInsertingPieces(false);
     void listTemplates()
       .then(setTemplateList)
       .catch(() => undefined);
@@ -707,12 +861,36 @@ export function App({
           .then(refresh)
           .catch(() => undefined);
       },
+      // Read and loaded here, as opening a project is, before anything is
+      // written (X29): what is listed always opens.
       importFile: async () => {
-        await host.importTemplate({
+        const path = await host.showOpenDialog({
           title: t('templates.importTitle'),
           filters: [{ name: t('file.project'), extensions: ['lcp'] }],
         });
-        await refresh();
+        if (path === null) return null;
+        try {
+          const data = await host.readFile(path);
+          const { project } = loadProject(data);
+          evaluate(project);
+          let saved = await host.importTemplate(importedName(project.name, path), data);
+          // A project's name no file can have is listed under its file's.
+          if (saved.kind === 'invalid')
+            saved = await host.importTemplate(projectNameOf(path), data);
+          if (saved.kind === 'exists') return { problem: t('templates.exists', saved) };
+          if (saved.kind === 'invalid') {
+            return { problem: t('templates.invalid', { name: projectNameOf(path) }) };
+          }
+          await refresh();
+          return { imported: `mine:${saved.name}` };
+        } catch (error) {
+          return {
+            problem: t('templates.importRefused', {
+              name: projectNameOf(path),
+              reason: fileErrorText(error, t),
+            }),
+          };
+        }
       },
     };
   }, [file, listTemplates, t, templateList]);
@@ -724,6 +902,16 @@ export function App({
     tabMenuAt === null ? undefined : openTabs.find((each) => each.id === tabMenuAt.id);
   const [trashing, setTrashing] = useState<ProjectTab | null>(null);
 
+  // A rename of a saved project's file under way, resolving to whether the name
+  // took. Ctrl+S from the rename field waits for it, then saves to the renamed file.
+  const pendingRename = useRef<Promise<boolean> | null>(null);
+  // Runs `action` once a rename under way has finished, and not at all if it
+  // was refused (its own message stays): what Ctrl+S and ☰ › Save both do.
+  const afterPendingRename = useCallback((action: () => void) => {
+    const rename = pendingRename.current;
+    if (rename === null) action();
+    else void rename.then((took) => (took ? action() : undefined));
+  }, []);
   const renamed = useCallback(
     (next: string | null) => {
       const named = tabs.active;
@@ -732,7 +920,7 @@ export function App({
       if (back) requestAnimationFrame(() => projectMenuRef.current?.focus());
       if (named === null || next === null) return;
       if (next.trim() === named.store.getState().document.project.name.trim()) return;
-      void (async () => {
+      const run = (async (): Promise<boolean> => {
         // A project with a file renames its file too (8.12) — never over
         // another: then nothing is renamed, and the maker is told why. A
         // name cleared leaves the file as it is; the tab shows its name.
@@ -742,22 +930,27 @@ export function App({
             const outcome = await getPlatformHost().renameProjectFile(path, next);
             if (outcome.kind === 'exists') {
               setRenameRefusal(t('rename.exists', { file: outcome.file }));
-              return;
+              return false;
             }
             if (outcome.kind === 'invalid') {
               setRenameRefusal(t('rename.invalid', { name: next.trim() }));
-              return;
+              return false;
             }
             tabs.update(named.id, (each) => {
               each.file = { ...each.file, path: outcome.path };
             });
           } catch (error) {
             setRenameRefusal(t('rename.failed', { reason: fileErrorText(error, t) }));
-            return;
+            return false;
           }
         }
         named.store.dispatch(setProjectName(next.trim()));
+        return true;
       })();
+      pendingRename.current = run;
+      void run.finally(() => {
+        if (pendingRename.current === run) pendingRename.current = null;
+      });
     },
     [renaming, setRenameRefusal, t, tabs],
   );
@@ -883,6 +1076,17 @@ export function App({
     return () => window.clearInterval(timer);
   }, [started, keepSessionNow, openTabs, active]);
 
+  // Once the new tab's board is drawn, and after a menu or dialog closing
+  // with it has given its focus back (`startTab`).
+  useEffect(() => {
+    if (!boardWanted.current || active === null) return;
+    boardWanted.current = false;
+    // A dialog open over the new tab keeps the keys — the crash-recovery offer
+    // at launch, or a refusal — and its own buttons where they start.
+    if (document.querySelector('[aria-modal="true"]') !== null) return;
+    document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+  }, [active]);
+
   // A recent project (8.2, 8.7), a second launch's (8.11), macOS's open-file:
   // the main process chose and granted the path, and it opens in a tab.
   useEffect(() => getPlatformHost().onOpenFile((path) => void openPath(path)), [openPath]);
@@ -981,6 +1185,11 @@ export function App({
       .then(setUpdates)
       .catch(() => undefined);
   }, []);
+  // The mark is news about Updates, so the menu's Settings opens there while it shows.
+  const openSettings = useCallback(
+    () => setSettings(updates.state === 'available' ? 'updates' : 'general'),
+    [updates.state],
+  );
   const checkUpdates = useCallback(
     () =>
       getPlatformHost()
@@ -995,7 +1204,7 @@ export function App({
       try {
         setVersion(await getPlatformHost().getAppVersion());
       } catch (error) {
-        setBridgeError(error instanceof Error ? error.message : String(error));
+        setBridgeError({ error });
       }
     })();
   }, []);
@@ -1023,6 +1232,66 @@ export function App({
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
 
+  // A cursor in this tab's diagnostic list, not a selected feature: the same
+  // feature can have multiple problems, and another tab may reuse its ids.
+  // Only ids: remembering a closed tab's store would retain its undo history.
+  const [problemCursor, setProblemCursor] = useState<{
+    readonly tabId: string;
+    readonly key: string;
+  } | null>(null);
+  const problemTabId = tab.id;
+  const currentProblem = problemCursor?.tabId === problemTabId ? problemCursor.key : null;
+
+  /** Select the subject, frame the evidence, and show the shared explanation. */
+  const goToDiagnostic = useCallback(
+    (diagnostic: Diagnostic) => {
+      const focusedAtRequest = document.activeElement;
+      const project = store.getState().document.project;
+      const target = diagnosticTarget(evaluate(project), diagnostic);
+      if ('seamId' in diagnostic.problem.facts && diagnostic.problem.facts.seamId !== undefined)
+        setHighlightedSeam(diagnostic.problem.facts.seamId);
+      setProblemCursor({ tabId: problemTabId, key: problemKey(diagnostic.problem) });
+      if (target.subject.kind === 'feature') store.select([target.subject.featureId]);
+      else store.selectParts([target.subject.partId]);
+      setFocus(false);
+      setProblemsOpen(true);
+      showView('design');
+      // The drawer and a switch from Sheets can resize the board. Frame and
+      // focus after that layout; rapid requests follow the latest current row.
+      requestAnimationFrame(() => {
+        if (tabs.active?.id !== problemTabId) return;
+        const row = document.querySelector<HTMLElement>(
+          '[data-testid="problems-panel"] [aria-current="true"]',
+        );
+        if (row === null) return;
+        if (target.bounds !== null) canvasRef.current?.frame(target.bounds);
+        // A field or another control may have received focus while layout
+        // settled. The pending navigation must not take its next key.
+        const focusedNow = document.activeElement;
+        // Another handler can focus a field during the same key event,
+        // before our request was recorded. That field keeps focus too.
+        if (isTyping(focusedNow)) return;
+        if (focusedNow !== focusedAtRequest && focusedNow !== document.body) return;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: 'nearest' });
+      });
+    },
+    [store, problemTabId, tabs, showView, setFocus],
+  );
+
+  const navigateProblems = useCallback(
+    (direction: -1 | 1) => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
+      const next = nextDiagnostic(
+        diagnose(store.getState().document.project),
+        currentProblem,
+        direction,
+      );
+      if (next !== null) goToDiagnostic(next);
+    },
+    [store, currentProblem, goToDiagnostic],
+  );
+
   useEffect(() => {
     // Through the keymap (U.3): each key by where it is on the keyboard, a
     // letter by the letter it types.
@@ -1044,7 +1313,7 @@ export function App({
       sheets: () => showView('sheets'),
       // The shortcut map (8.2), where many apps keep it: in Settings (8.7).
       keyboardShortcuts: () => setSettings('shortcuts'),
-      settings: () => setSettings('general'),
+      settings: openSettings,
       help: () => helpRef.current?.click(),
       // The view (8.4b, U.4): zoom in and out, fit, and true size.
       zoomIn: () => runZoom('zoomIn'),
@@ -1052,6 +1321,8 @@ export function App({
       fit: () => runZoom('fit'),
       fitSelection: () => runZoom('fitSelection'),
       trueSize: () => runZoom('trueSize'),
+      nextProblem: () => navigateProblems(1),
+      previousProblem: () => navigateProblems(-1),
       // The panels (U.5): `[`, `]`, and `\` for focus mode.
       toggleParts: () => togglePanel('parts', 'keyboard'),
       toggleProperties: () => togglePanel('properties', 'keyboard'),
@@ -1062,7 +1333,10 @@ export function App({
     };
     const onKey = (event: KeyboardEvent): void => {
       // A field's keys are its own, and so is a focused button's Space (U.12).
-      if (isTyping(event.target) || pressesControl(event)) return;
+      // Save is the exception to a field's keys: there is no Save button to
+      // reach for, and a name typed is unsaved work (MS.2).
+      const savesFromField = isTyping(event.target) && commandFor(event, IS_MAC) === 'save';
+      if ((isTyping(event.target) && !savesFromField) || pressesControl(event)) return;
       // Esc, once nothing before it claimed it — a menu, a field, a dialog,
       // the overlay it was pressed in, or a tool giving something up: an
       // overlay closes, then focus mode ends.
@@ -1091,13 +1365,25 @@ export function App({
       const action = actions[command];
       if (action === undefined) return;
       event.preventDefault();
-      action();
+      // Leaving the field first commits what is pending in it (a number
+      // typed, a name), synchronously, so the file holds it.
+      const field = savesFromField && event.target instanceof HTMLElement ? event.target : null;
+      field?.blur();
+      // A rename the blur started (a saved project's file moves) finishes
+      // first, and a refused one saves nothing: its own message stays.
+      afterPendingRename(() => {
+        action();
+        // The save has started: the maker's place is the field they typed in.
+        if (field?.isConnected) field.focus();
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [
     file,
     tabs,
+    afterPendingRename,
+    openSettings,
     closeTab,
     moveActiveTab,
     reopenTab,
@@ -1113,6 +1399,7 @@ export function App({
     setFocus,
     closeOverlay,
     selectionBarOn,
+    navigateProblems,
   ]);
 
   // macOS's native menu (8.7) sends what the platform keeps there; each runs
@@ -1123,35 +1410,12 @@ export function App({
         if (action === 'undo') store.undo();
         else if (action === 'redo') store.redo();
         else if (action === 'about') setAboutOpen(true);
-        else setSettings('general');
+        else openSettings();
       }),
-    [store],
+    [store, openSettings],
   );
 
   const handleStatus = useCallback((next: CanvasStatus) => setStatus(next), []);
-
-  /**
-   * Going to a problem: **select the subject, frame the evidence.**
-   *
-   * The two differ whenever a feature failed to build — its diagnostic points
-   * at what it was built *from*, because that is the geometry that exists and
-   * the thing to edit — and the selection still follows what the row says the
-   * problem is about, so clicking the same row twice selects the same feature.
-   */
-  const goToDiagnostic = useCallback(
-    (diagnostic: Diagnostic) => {
-      const project = store.getState().document.project;
-      const target = diagnosticTarget(evaluate(project), diagnostic);
-
-      if (target.subject.kind === 'feature') store.select([target.subject.featureId]);
-      else store.selectParts([target.subject.partId]);
-
-      // A problem is in the design: show it on the board.
-      showView('design');
-      if (target.bounds !== null) canvasRef.current?.frame(target.bounds);
-    },
-    [store, showView],
-  );
 
   // A delete waiting on a decision about what follows it (ADR 0009). Null when
   // no dialog is open.
@@ -1172,7 +1436,7 @@ export function App({
       // no question. The command refuses it too — this is what keeps the user
       // from being asked (S7).
       if (deleteRefusal(project, ids) !== null) return;
-      if (plan.dependents.length === 0) {
+      if (plan.dependents.length === 0 && plan.seams.length === 0) {
         store.dispatch(deleteFeatures(ids));
         store.clearSelection();
         return;
@@ -1190,7 +1454,7 @@ export function App({
       const project = store.getState().document.project;
       if (deleteRefusal(project, ids) !== null) return;
       const plan = planDelete(project, ids);
-      if (plan.dependents.length === 0) {
+      if (plan.dependents.length === 0 && plan.seams.length === 0) {
         store.dispatch(deletePart(partId));
         store.clearSelection();
         return;
@@ -1200,8 +1464,9 @@ export function App({
     [store],
   );
 
+  // `step` is where step and repeat (8.8b) puts the copy, from its original.
   const requestDuplicatePart = useCallback(
-    (partId: string) => {
+    (partId: string, step: Vec2 | null = null) => {
       const part = store.getState().document.project.parts.find((p) => p.id === partId);
       if (part === undefined) return;
 
@@ -1209,25 +1474,165 @@ export function App({
       // description of an edit: one per feature, in document order.
       const newPartId = nextId();
       const featureIds = part.features.map(() => nextId());
-      store.dispatch(duplicatePart(partId, newPartId, featureIds));
+      store.dispatch(duplicatePart(partId, newPartId, featureIds, step));
       // The copy is what you are now working on.
       store.selectParts([newPartId]);
+      tab.steps.remember({ kind: 'pieces', ids: new Set([newPartId]) }, step ?? undefined);
     },
-    [store, nextId],
+    [store, tab, nextId],
+  );
+
+  // Ctrl+D and the menu's Duplicate, one undo step. One piece goes the way it
+  // always has (a name with "copy"); several go through copy and paste, so
+  // their seams, mirrors and references are the paste's, and so do features
+  // in one piece, into it (8.8b-4). Right after a duplicate that was then
+  // moved, the same key repeats the move (step and repeat, 8.8b): the new copy
+  // is that far on from the one duplicated.
+  const duplicateSelected = useCallback(() => {
+    const { document, selection } = store.getState();
+    const scope = copyScope(document.project, selection);
+    if (scope === null) return;
+    const step = tab.steps.stepFor(scope);
+    if (scope.kind === 'pieces' && scope.ids.size === 1) {
+      requestDuplicatePart([...scope.ids][0]!, step);
+      return;
+    }
+    const made = duplicateSelection(document.project, selection, nextId, step);
+    if (made === null) return;
+    store.dispatch(made.command);
+    selectCopies(store, made.copies);
+    tab.steps.remember(made.copies, step ?? undefined);
+    // What came as drawn shapes, or was left out, said of the copies just made.
+    const said = copyNotice(made.copied, i18n, 'duplicate');
+    if (said !== null) setNotice({ title: t('pieces.duplicatedTitle'), text: said });
+  }, [store, tab, nextId, requestDuplicatePart, i18n, t]);
+
+  /**
+   * Pieces copied in any tab, for *Paste* in any other (8.8b): the window's,
+   * not a tab's, so switching tabs keeps it.
+   */
+  const [piecesClipboard, setPiecesClipboard] = useState<PiecesClipboard | null>(null);
+  const copyPieces = useCallback(() => {
+    const { document, selection } = store.getState();
+    const copied = copySelection(document.project, selection);
+    if (copied === null) return;
+    // A copy of only what cannot come brings nothing to paste: said, not held.
+    if (copied.clipboard.count > 0) setPiecesClipboard(copied.clipboard);
+    // What the paste will not bring as it was is said now, before it is pasted.
+    const said = copyNotice(copied, i18n, 'copy');
+    if (said !== null) setNotice({ title: t('pieces.copiedTitle'), text: said });
+  }, [store, i18n, t]);
+  const pastePieces = useCallback(
+    (at: Vec2 | null) => {
+      if (piecesClipboard === null) return;
+      // Features go into the piece the selection is in (8.8b-4), and into
+      // none when it is in none, or in several.
+      const { document, selection } = store.getState();
+      const [into, ...more] = selectedParts(document.project, selection);
+      let pasted: ReturnType<typeof pasteClipboard>;
+      try {
+        pasted = pasteClipboard(piecesClipboard, nextId, at, more.length === 0 ? into : undefined);
+      } catch (error) {
+        if (!(error instanceof InvalidProjectFileError)) throw error;
+        setNotice({ title: t('pieces.pasteFailedTitle'), text: t('pieces.pasteFailed') });
+        return;
+      }
+      if (pasted === null) {
+        setNotice({ title: t('pieces.pasteIntoTitle'), text: t('pieces.pasteInto') });
+        return;
+      }
+      store.dispatch(pasted.command);
+      // What was pasted is what you are now working on, as a duplicate is.
+      selectCopies(store, pasted.copies);
+    },
+    [piecesClipboard, nextId, store, t],
+  );
+
+  /** *Save as template…* on pieces (9.7): only them, as *Copy* takes them. */
+  const savePiecesAsTemplate = (): void => {
+    const { document, selection } = store.getState();
+    const partIds = [...selectedParts(document.project, selection)];
+    const [only] =
+      partIds.length === 1 ? document.project.parts.filter((p) => p.id === partIds[0]) : [];
+    const name = only?.name ?? document.project.name;
+    const { project, copied } = pieceTemplate(document.project, partIds, nextId(), name);
+    setSavingTemplate({ project, name, copied });
+  };
+
+  /**
+   * *Insert pieces from template…* (9.7): the chosen pieces through 8.8b's
+   * paste, one undo step, selected and framed as an import's are.
+   */
+  const insertFromTemplate = (id: string, partIds: readonly string[]): void => {
+    const template = templateList?.find((choice) => choice.entry.id === id)?.project;
+    setTemplateList(null);
+    if (template === null || template === undefined) return;
+    const made = insertPieces(template, partIds, nextId);
+    store.dispatch(made.command);
+    selectCopies(store, made.copies);
+    runZoom('fitSelection');
+    const said = copyNotice(made.copied, i18n, 'duplicate');
+    if (said !== null) setNotice({ title: t('templates.insertedTitle'), text: said });
+    // It leads *Recently used*, as a project made from it would (8.14).
+    void getPlatformHost()
+      .templateUsed(id)
+      .catch(() => undefined);
+  };
+
+  /**
+   * An import's pieces, as one undo step (9.20b): into the open project,
+   * selected and framed as a paste is, or as a new project's first step.
+   * Folds take the maker's leather, as the fold tool's do.
+   */
+  const importPiecesInto = useCallback(
+    (pieces: readonly DrawnPiece[], target: ImportTarget) => {
+      setSvgImport(null);
+      const made = importPieces(pieces, nextId, preferences.leatherThicknessMm ?? undefined);
+      if (target === 'new') {
+        file.newWith(made.command);
+        return;
+      }
+      store.dispatch(made.command);
+      // Refused — the open project and these pieces need too many sheets: the
+      // status bar says so, and the selection and the view stay as they were.
+      if (store.getState().resourceLimit !== null) return;
+      store.selectParts(made.partIds);
+      runZoom('fitSelection');
+    },
+    [file, nextId, preferences.leatherThicknessMm, runZoom, store],
   );
 
   /**
    * The right-click menu (8.8), open at a point, or closed. One for the board
-   * and the Parts list: both right-clicks come here.
+   * and the Parts list: both right-clicks come here. `boardAt` is where on the
+   * board it was opened, for *Paste* (8.8b); `empty` when that was empty board.
    */
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    boardAt: Vec2 | null;
+    empty: boolean;
+  } | null>(null);
   const openContextMenu = useCallback(
-    (clicked: RightClicked, at: { x: number; y: number }) => {
+    (clicked: RightClicked, at: { x: number; y: number }, boardAt?: Vec2) => {
       store.setSelection(selectionForRightClick(store.getState().selection, clicked));
-      setContextMenu(at);
+      setContextMenu({ ...at, boardAt: boardAt ?? null, empty: false });
     },
     [store],
   );
+  const openBoardMenu = useCallback(
+    (at: { x: number; y: number }, boardAt: Vec2) =>
+      setContextMenu({ ...at, boardAt, empty: true }),
+    [],
+  );
+  const pasteChoice =
+    piecesClipboard === null || contextMenu === null
+      ? undefined
+      : {
+          kind: piecesClipboard.kind,
+          count: piecesClipboard.count,
+          onChoose: () => pastePieces(contextMenu.boardAt),
+        };
 
   // What was under way on one tab is not the next one's (8.12): reset as the
   // window renders the next, like the store's mirror.
@@ -1255,7 +1660,8 @@ export function App({
       const at = canvasRef.current?.selectionPoint() ?? null;
       if (at === null) return;
       event.preventDefault();
-      setContextMenu(at);
+      // No point on the board was chosen: a paste from it lands as Duplicate places.
+      setContextMenu({ ...at, boardAt: null, empty: false });
     };
     window.addEventListener('contextmenu', onKeyboardMenu);
     return () => window.removeEventListener('contextmenu', onKeyboardMenu);
@@ -1300,17 +1706,20 @@ export function App({
         ? undefined
         : t('zoom.nothingSelected');
 
-  // The work bar's hints (U.11): the active tool's, for what is selected and whether a
-  // shape is between its clicks.
+  const activeTool = ALL_TOOLS.find((entry) => entry.id === toolId)?.id ?? 'select';
+  // What the tool row keeps as the window narrows, in the spec's order (MS.7).
+  const [workFit, workBar] = useWorkRowFit(view === 'design' && DRAWING_TOOL_IDS.has(toolId));
+  // The tool's hints in the status bar (U.11, MS.5): the active tool's, for what is
+  // selected and whether a shape is between its clicks.
   const toolHints = useMemo(
     () =>
       hintsFor({
-        tool: ALL_TOOLS.find((entry) => entry.id === toolId)?.id ?? 'select',
+        tool: activeTool,
         selected: !isEmptySelection(storeState.selection),
         sizable: chipSubject(storeState.document.project, storeState.selection) !== null,
         underway: status?.underway ?? false,
       }),
-    [toolId, storeState.selection, storeState.document, status?.underway],
+    [activeTool, storeState.selection, storeState.document, status?.underway],
   );
 
   // The pieces the Sheets view's panels show as picked (U.9): the board's selection.
@@ -1319,10 +1728,9 @@ export function App({
     [storeState.document, storeState.selection],
   );
 
-  const featureCount = storeState.document.project.parts.reduce(
-    (total, part) => total + part.features.length,
-    0,
-  );
+  // An area that failed to draw tries again after the maker's next step (QA2):
+  // an Undo, another selection, another tab or view.
+  const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
     <I18nProvider value={i18n}>
@@ -1339,13 +1747,71 @@ export function App({
               onNew={newProject}
               onNewFromTemplate={showTemplates}
               onOpen={() => void openProject()}
+              onImportSvg={() => void importSvg()}
+              onSave={() =>
+                afterPendingRename(() => (active === null ? undefined : void file.save(active)))
+              }
               onSaveAs={() => (active === null ? undefined : void file.save(active, true))}
-              onSaveAsTemplate={() => setSavingTemplate(active)}
+              onInsertPieces={() => {
+                setInsertingPieces(true);
+                void listTemplates()
+                  .then(setTemplateList)
+                  .catch(() => undefined);
+              }}
+              onSaveAsTemplate={() => saveTabAsTemplate(active)}
               onRename={setRenaming}
               // The main process checks it is on the list, grants it, and
               // hands it back through onOpenFile, which opens it in a tab.
               onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onSettings={openSettings}
+              updateAvailable={updates.state === 'available'}
             />
+          }
+          history={
+            hasProject ? (
+              <div className="toolbar history" data-testid="history-group">
+                {/* Names what it will undo. Disabled needs no reason beyond its own
+              label: there is nothing to undo. */}
+                <Tooltip
+                  text={
+                    storeState.undoLabel === null
+                      ? null
+                      : t('work.undoTooltip', { action: historyText(storeState.undoLabel, t) })
+                  }
+                  keys="undo"
+                >
+                  <button
+                    type="button"
+                    className="tool quiet icon-only"
+                    data-testid="undo"
+                    aria-label={t('work.undo')}
+                    disabled={!storeState.canUndo}
+                    onClick={() => store.undo()}
+                  >
+                    <Icon of="undo" />
+                  </button>
+                </Tooltip>
+                <Tooltip
+                  text={
+                    storeState.redoLabel === null
+                      ? null
+                      : t('work.redoTooltip', { action: historyText(storeState.redoLabel, t) })
+                  }
+                  keys="redo"
+                >
+                  <button
+                    type="button"
+                    className="tool quiet icon-only"
+                    data-testid="redo"
+                    aria-label={t('work.redo')}
+                    disabled={!storeState.canRedo}
+                    onClick={() => store.redo()}
+                  >
+                    <Icon of="redo" />
+                  </button>
+                </Tooltip>
+              </div>
+            ) : null
           }
           add={
             <NewTabMenu
@@ -1364,56 +1830,60 @@ export function App({
           onClose={(id) => void closeTab(id)}
           onTabMenu={(id, at) => setTabMenuAt({ id, ...at })}
           onMove={(id, index) => tabs.move(id, index)}
-          // On the start screen there is no project bar: Settings and Help
-          // stand at the strip's end, F1 and the update mark with them.
-          trailing={
-            hasProject ? null : (
-              <AppControls
-                helpRef={helpRef}
-                onAbout={() => setAboutOpen(true)}
-                onSettings={() =>
-                  setSettings(updates.state === 'available' ? 'updates' : 'general')
-                }
-                updateAvailable={updates.state === 'available'}
-              />
-            )
-          }
         />
         {/* Not before the start has opened the last session's tabs: the start
             screen would show for a moment before them. */}
         {active === null ? (
           !started ? null : (
-            <StartScreen
-              recent={recent}
-              onRefreshRecent={refreshRecent}
-              error={startError === null ? null : fileErrorText(startError, t)}
-              onNew={newProject}
-              onNewFromTemplate={showTemplates}
-              onOpen={() => void openProject()}
-              onOpenRecent={(path) =>
-                void getPlatformHost()
-                  .openRecent(path)
-                  .then(refreshRecent)
-                  .catch(() => undefined)
-              }
-              onPin={(path, pinned) =>
-                void getPlatformHost()
-                  .pinRecent(path, pinned)
-                  .then(refreshRecent)
-                  .catch(() => undefined)
-              }
-              onRemove={(path) =>
-                void getPlatformHost()
-                  .removeRecent(path)
-                  .then(refreshRecent)
-                  .catch(() => undefined)
-              }
-            />
+            <>
+              <StartScreen
+                recent={recent}
+                templates={startChoices}
+                onRefresh={refreshStart}
+                error={startError === null ? null : fileErrorText(startError, t)}
+                onNew={newProject}
+                onUseTemplate={(id) => void file.newFromTemplate(id)}
+                onNewFromTemplate={showTemplates}
+                onOpen={() => void openProject()}
+                onOpenRecent={(path) =>
+                  void getPlatformHost()
+                    .openRecent(path)
+                    .then(refreshRecent)
+                    .catch(() => undefined)
+                }
+                onPin={(path, pinned) =>
+                  void getPlatformHost()
+                    .pinRecent(path, pinned)
+                    .then(refreshRecent)
+                    .catch(() => undefined)
+                }
+                onRemove={(path) =>
+                  void getPlatformHost()
+                    .removeRecent(path)
+                    .then(refreshRecent)
+                    .catch(() => undefined)
+                }
+              />
+              <footer className="app-status" data-testid="status-bar">
+                <span className="status-left">
+                  {/* One item, so the row's gap does not part the "v" from the number. */}
+                  <span>
+                    v<span data-testid="app-version">{version ?? '…'}</span>
+                  </span>
+                </span>
+                <HelpButton
+                  helpRef={helpRef}
+                  onShortcuts={() => setSettings('shortcuts')}
+                  onAbout={() => setAboutOpen(true)}
+                />
+              </footer>
+            </>
           )
         ) : (
           <>
             <ProjectBar
               project={storeState.document.project}
+              selection={storeState.selection}
               store={store}
               dirty={dirty}
               saved={tab.file.path !== null}
@@ -1423,91 +1893,40 @@ export function App({
               counts={counts}
               settled={!store.inTransaction}
               onShowProblems={showProblems}
-              helpRef={helpRef}
-              onAbout={() => setAboutOpen(true)}
-              // The mark is news about Updates, so the button opens there while it shows.
-              onSettings={() => setSettings(updates.state === 'available' ? 'updates' : 'general')}
-              updateAvailable={updates.state === 'available'}
-              onSave={() => void file.save(tab)}
               onExport={() => void exportPdf()}
               onExportSvg={() => setExporting('svg')}
               onExportDxf={() => setExporting('dxf')}
               onPrint={() => setPrinting(true)}
             />
 
-            {/* The work bar (F.8): what the maker is doing right now — history, the
-          active tool's options and its hints (U.11). The project and
-          its output are the bar above's; nothing here is about files. */}
+            {/* The work bar (F.8): the active tool — its name above the rail, its
+          options, and the way to every key (MS.5). The project and its output
+          are the bar above's; nothing here is about files. */}
             <div
-              className="work-bar"
+              ref={workBar}
+              className={layout.railNames ? 'work-bar' : 'work-bar rail-collapsed'}
               data-testid="work-bar"
               role="region"
               aria-label={t('work.region')}
             >
-              <div className="toolbar history" data-testid="history-group">
-                {/* Names what it will undo. Disabled needs no reason beyond its own
-              label: there is nothing to undo. */}
-                <Tooltip
-                  text={
-                    storeState.undoLabel === null
-                      ? null
-                      : t('work.undoTooltip', { action: historyText(storeState.undoLabel, t) })
-                  }
-                  keys="undo"
-                >
-                  <button
-                    type="button"
-                    className="tool"
-                    data-testid="undo"
-                    disabled={!storeState.canUndo}
-                    onClick={() => store.undo()}
-                  >
-                    {t('work.undo')}
-                  </button>
-                </Tooltip>
-                <Tooltip
-                  text={
-                    storeState.redoLabel === null
-                      ? null
-                      : t('work.redoTooltip', { action: historyText(storeState.redoLabel, t) })
-                  }
-                  keys="redo"
-                >
-                  <button
-                    type="button"
-                    className="tool"
-                    data-testid="redo"
-                    disabled={!storeState.canRedo}
-                    onClick={() => store.redo()}
-                  >
-                    {t('work.redo')}
-                  </button>
-                </Tooltip>
-              </div>
+              <WorkHead toolId={activeTool} names={layout.railNames} />
               {view === 'design' ? (
-                <>
-                  <ToolOptions
-                    toolId={toolId}
-                    drawAs={drawAs}
-                    onDrawAs={setDrawAs}
-                    hardware={hardware}
-                    onHardware={setHardware}
-                    points={pointOptions}
-                    onPoints={setPointOptions}
-                  />
-                  {/* What the active tool does with a click, a drag and a key, true for that
-                tool and no other (F.1), and for the state it is in (U.11). The lowest
-                ranked give way as the bar narrows, whole; "all keys" never does. */}
-                  <OptionHints hints={toolHints} testId="tool-how-to" />
-                </>
+                <ToolOptions
+                  toolId={toolId}
+                  drawAs={drawAs}
+                  onDrawAs={setDrawAs}
+                  hardware={hardware}
+                  onHardware={setHardware}
+                  points={pointOptions}
+                  onPoints={setPointOptions}
+                  fit={workFit}
+                />
               ) : (
-                <>
-                  <OptionHints hints={SHEETS_HINTS} testId="sheets-hint" />
-                  {/* The plan in words, for a screen reader: the sheet count, what is taped and
-                  what is left off now sit in Parts and Properties. */}
-                  <SheetsSummary project={storeState.document.project} />
-                </>
+                /* The plan in words, for a screen reader: the sheet count, what is taped and
+                  what is left off now sit in Parts and Properties. */
+                <SheetsSummary project={storeState.document.project} />
               )}
+              <OptionHints hints={ALL_KEYS} testId="all-keys" shown={workFit.allKeys} />
             </div>
 
             <div
@@ -1551,45 +1970,54 @@ export function App({
               {/* A panel's place in the DOM, docked or not (F.2): no panel is ever
               removed. Esc pressed inside it, open over the board, closes it. */}
               <div className="panel-slot" onKeyDown={overlayKeys('parts')}>
-                {view === 'sheets' ? (
-                  <SheetsParts
-                    store={store}
-                    project={storeState.document.project}
-                    printStatus={printStatusFor(storeState.document.project)}
-                    selected={sheetsSelected}
-                    hoveredPart={hoveredPart}
-                    onHoverPart={setHoveredPart}
-                    toggle={
-                      <PanelToggle
-                        panel="parts"
-                        shown
-                        onToggle={(press) => togglePanel('parts', press, true)}
-                      />
-                    }
-                  />
-                ) : (
-                  <PartsList
-                    // Made again for each tab, from the folds that tab keeps (PERF-016).
-                    key={tab.id}
-                    store={store}
-                    project={storeState.document.project}
-                    folds={tab.folds}
-                    selected={storeState.selection.features}
-                    selectedParts={storeState.selection.parts}
-                    badges={badges}
-                    printStatus={printStatusFor(storeState.document.project)}
-                    onRemovePart={requestDeletePart}
-                    onDuplicatePart={requestDuplicatePart}
-                    onContextMenu={openContextMenu}
-                    toggle={
-                      <PanelToggle
-                        panel="parts"
-                        shown
-                        onToggle={(press) => togglePanel('parts', press, true)}
-                      />
-                    }
-                  />
-                )}
+                <AreaBoundary area="panel" testArea="parts" retryOn={retryOn}>
+                  {view === 'sheets' ? (
+                    <SheetsParts
+                      store={store}
+                      project={storeState.document.project}
+                      printStatus={printStatusFor(storeState.document.project)}
+                      selected={sheetsSelected}
+                      hoveredPart={hoveredPart}
+                      onHoverPart={setHoveredPart}
+                      toggle={
+                        <PanelToggle
+                          panel="parts"
+                          shown
+                          onToggle={(press) => togglePanel('parts', press, true)}
+                        />
+                      }
+                    />
+                  ) : (
+                    <PartsList
+                      // Made again for each tab, from the folds that tab keeps (PERF-016).
+                      key={tab.id}
+                      store={store}
+                      project={storeState.document.project}
+                      folds={tab.folds}
+                      selected={storeState.selection.features}
+                      selectedParts={storeState.selection.parts}
+                      hoveredRow={boardHoverRow}
+                      editing={
+                        toolId === 'points'
+                          ? (pointsUnderEdit(storeState.document.project, storeState.selection)
+                              ?.id ?? null)
+                          : null
+                      }
+                      badges={badges}
+                      printStatus={printStatusFor(storeState.document.project)}
+                      onRemovePart={requestDeletePart}
+                      onDuplicatePart={requestDuplicatePart}
+                      onContextMenu={openContextMenu}
+                      toggle={
+                        <PanelToggle
+                          panel="parts"
+                          shown
+                          onToggle={(press) => togglePanel('parts', press, true)}
+                        />
+                      }
+                    />
+                  )}
+                </AreaBoundary>
               </div>
               {/* The drawing is what the window is for: its main landmark. A press
               on it closes a panel open over it. */}
@@ -1598,116 +2026,147 @@ export function App({
                 aria-label={t('app.drawing')}
                 onPointerDown={open === null ? undefined : () => closeOverlay('pointer')}
               >
-                <CanvasHost
-                  // Made again for each tab: its tools and gestures are that
-                  // project's, and its cameras the tab's (8.12).
-                  key={tab.id}
-                  cameras={tab.cameras}
-                  ref={canvasRef}
-                  store={store}
-                  view={view}
-                  hoveredPart={hoveredPart}
-                  onHoverPart={setHoveredPart}
-                  toolId={toolId}
-                  nextId={nextId}
-                  onToolChange={chooseTool}
-                  onStatus={handleStatus}
-                  cursor={cursor}
-                  panelOver={open}
-                  selectionBar={selectionBarOn ? tools : null}
-                  drawAs={drawAs}
-                  makerDefaults={makerDefaults}
-                  hardware={hardware}
-                  pointOptions={pointOptions}
-                  requestDelete={requestDelete}
-                  requestDeletePart={requestDeletePart}
-                  onContextMenu={openContextMenu}
-                >
-                  {/* The legend explains the board's marks; the sheets are ink. */}
-                  {view === 'design' && (
-                    <CanvasLegend
-                      project={storeState.document.project}
-                      open={legendOpen}
-                      onToggle={toggleLegend}
-                    />
-                  )}
-                  {status !== null && (
-                    <ZoomControl
-                      percent={status.zoomPercent}
-                      run={runZoom}
-                      zoomTo={zoomTo}
-                      fitSelectionRefusal={fitSelectionRefusal}
-                    />
-                  )}
-                  {tab.file.outside !== undefined && tab.file.path !== null && (
-                    <OutsideChangeBar
-                      change={tab.file.outside}
-                      file={fileName(tab.file.path)}
-                      onReload={() =>
-                        void confirmDiscard('reload', tab).then((proceed) =>
-                          proceed ? file.reload(tab) : undefined,
-                        )
-                      }
-                      onSave={() => void file.save(tab)}
-                      onKeep={() =>
-                        tabs.update(tab.id, (each) => {
-                          const { outside: _outside, ...rest } = each.file;
-                          each.file = rest;
-                        })
-                      }
-                    />
-                  )}
-                </CanvasHost>
-                <ProblemsPanel
-                  project={storeState.document.project}
-                  diagnostics={diagnostics}
-                  counts={counts}
-                  onGoTo={goToDiagnostic}
-                  open={problemsOpen}
-                  onToggle={() => setProblemsOpen((open) => !open)}
-                />
-              </main>
-              <div className="panel-slot" onKeyDown={overlayKeys('properties')}>
-                {view === 'sheets' ? (
-                  <SheetsProperties
+                <AreaBoundary area="board" testArea="board" retryOn={retryOn}>
+                  <CanvasHost
+                    // Made again for each tab: its tools and gestures are that
+                    // project's, and its cameras the tab's (8.12).
+                    key={tab.id}
+                    seam={shownSeam}
+                    onEditSeam={(seam) => {
+                      seamWorkflow.open(seam, true);
+                      showSeamProperties();
+                    }}
+                    cameras={tab.cameras}
+                    ref={canvasRef}
                     store={store}
-                    project={storeState.document.project}
-                    selected={sheetsSelected}
-                    toggle={
-                      <PanelToggle
-                        panel="properties"
-                        shown
-                        onToggle={(press) => togglePanel('properties', press, true)}
-                      />
-                    }
-                  />
-                ) : (
-                  <PropertyPanel
-                    store={store}
-                    project={storeState.document.project}
-                    selected={storeState.selection.features}
-                    selectedParts={storeState.selection.parts}
-                    diagnostics={diagnostics}
+                    view={view}
+                    hoveredPart={hoveredPart}
+                    onHoverPart={setHoveredPart}
+                    hoverRow={boardHoverRow}
+                    toolId={toolId}
                     nextId={nextId}
+                    onToolChange={chooseTool}
+                    onStatus={handleStatus}
+                    cursor={cursor}
+                    move={move}
+                    panelOver={open}
+                    selectionBar={selectionBarOn ? tools : null}
+                    drawAs={drawAs}
+                    makerDefaults={makerDefaults}
+                    smartGuides={preferences.smartGuides}
+                    hardware={hardware}
+                    pointOptions={pointOptions}
                     requestDelete={requestDelete}
                     requestDeletePart={requestDeletePart}
-                    tools={tools}
-                    onTools={changePreferences}
-                    guidesMode={toolId === 'guide'}
-                    drawingPiece={
-                      DRAWING_TOOL_IDS.has(toolId) &&
-                      (drawAs === 'outline' || drawAs === 'stitch-allowance')
-                    }
-                    sizing={status?.sizing ?? null}
-                    toggle={
-                      <PanelToggle
-                        panel="properties"
-                        shown
-                        onToggle={(press) => togglePanel('properties', press, true)}
+                    onContextMenu={openContextMenu}
+                    onBoardContextMenu={openBoardMenu}
+                    onCopyPieces={copyPieces}
+                    onPastePieces={pastePieces}
+                    onDuplicatePiece={duplicateSelected}
+                  >
+                    {/* The legend explains the board's marks; the sheets are ink. */}
+                    {view === 'design' && (
+                      <CanvasLegend
+                        project={storeState.document.project}
+                        open={legendOpen}
+                        onToggle={toggleLegend}
                       />
-                    }
+                    )}
+                    {status !== null && (
+                      <ZoomControl
+                        percent={status.zoomPercent}
+                        run={runZoom}
+                        zoomTo={zoomTo}
+                        fitSelectionRefusal={fitSelectionRefusal}
+                      />
+                    )}
+                    {tab.file.outside !== undefined && tab.file.path !== null && (
+                      <OutsideChangeBar
+                        change={tab.file.outside}
+                        file={fileName(tab.file.path)}
+                        onReload={() =>
+                          void confirmDiscard('reload', tab).then((proceed) =>
+                            proceed ? file.reload(tab) : undefined,
+                          )
+                        }
+                        onSave={() => void file.save(tab)}
+                        onKeep={() =>
+                          tabs.update(tab.id, (each) => {
+                            const { outside: _outside, ...rest } = each.file;
+                            each.file = rest;
+                          })
+                        }
+                      />
+                    )}
+                  </CanvasHost>
+                </AreaBoundary>
+                <AreaBoundary area="panel" testArea="problems" retryOn={retryOn}>
+                  <ProblemsPanel
+                    project={storeState.document.project}
+                    diagnostics={diagnostics}
+                    counts={counts}
+                    onGoTo={goToDiagnostic}
+                    current={currentProblem}
+                    onNavigate={navigateProblems}
+                    open={problemsOpen}
+                    onToggle={() => setProblemsOpen((open) => !open)}
                   />
-                )}
+                </AreaBoundary>
+              </main>
+              <div className="panel-slot" onKeyDown={overlayKeys('properties')}>
+                <AreaBoundary area="panel" testArea="properties" retryOn={retryOn}>
+                  {view === 'sheets' ? (
+                    <SheetsProperties
+                      store={store}
+                      project={storeState.document.project}
+                      selected={sheetsSelected}
+                      toggle={
+                        <PanelToggle
+                          panel="properties"
+                          shown
+                          onToggle={(press) => togglePanel('properties', press, true)}
+                        />
+                      }
+                    />
+                  ) : (
+                    <PropertyPanel
+                      seamPanel={
+                        <SeamPanel
+                          store={store}
+                          project={storeState.document.project}
+                          selected={storeState.selection.features}
+                          workflow={seamWorkflow}
+                          draft={seamDraft}
+                          onSew={sewingIds.length > 0 ? startSewing : null}
+                          onHighlight={setHighlightedSeam}
+                        />
+                      }
+                      store={store}
+                      project={storeState.document.project}
+                      selected={storeState.selection.features}
+                      selectedParts={storeState.selection.parts}
+                      diagnostics={diagnostics}
+                      nextId={nextId}
+                      requestDelete={requestDelete}
+                      requestDeletePart={requestDeletePart}
+                      tools={tools}
+                      onTools={changePreferences}
+                      guidesMode={toolId === 'guide'}
+                      drawingPiece={
+                        DRAWING_TOOL_IDS.has(toolId) &&
+                        (drawAs === 'outline' || drawAs === 'stitch-allowance')
+                      }
+                      sizing={status?.sizing ?? null}
+                      toggle={
+                        <PanelToggle
+                          panel="properties"
+                          shown
+                          onToggle={(press) => togglePanel('properties', press, true)}
+                        />
+                      }
+                    />
+                  )}
+                </AreaBoundary>
               </div>
               {layout.properties === 'strip' && (
                 <PropertiesStrip
@@ -1727,74 +2186,6 @@ export function App({
             </div>
 
             <footer className="app-status" data-testid="status-bar">
-              {/*
-          The counts stay put whatever else is being said. A notice used to
-          replace them, which was harmless while every notice was a momentary
-          refusal — but "select a part first" stands for as long as it is true,
-          and hiding how many parts exist while telling the user to pick one is
-          the wrong way round.
-        */}
-              <span className="status-left">
-                <span data-testid="status-counts">
-                  <VersionButton version={version} updates={updates} onCheck={checkUpdates} />
-                  <span className="sep">·</span>
-                  <b data-testid="part-count">{storeState.document.project.parts.length}</b>{' '}
-                  {t('status.partsCount', { count: storeState.document.project.parts.length })}
-                  <span className="sep">·</span>
-                  <b data-testid="feature-count">{featureCount}</b>{' '}
-                  {t('status.features', { count: featureCount })}
-                  <span className="sep">·</span>
-                  {/* A part picked by its heading is a selection too (Q29), and says so. */}
-                  {storeState.selection.features.size === 0 &&
-                  storeState.selection.parts.size > 0 ? (
-                    <>
-                      <b data-testid="selected-count">{storeState.selection.parts.size}</b>{' '}
-                      {t('status.partsSelected', { count: storeState.selection.parts.size })}
-                    </>
-                  ) : (
-                    <>
-                      <b data-testid="selected-count">
-                        {storeState.selection.guide === undefined
-                          ? storeState.selection.features.size
-                          : 1}
-                      </b>{' '}
-                      {t('status.selected')}
-                    </>
-                  )}
-                  {diagnostics.length > 0 && (
-                    <>
-                      <span className="sep">·</span>
-                      <b className="status-error" data-testid="problem-count">
-                        {diagnostics.length}
-                      </b>{' '}
-                      {t('status.problems', { count: diagnostics.length })}
-                    </>
-                  )}
-                  {tab.file.path !== null && (
-                    <>
-                      <span className="sep">·</span>
-                      <span data-testid="file-path">{fileName(tab.file.path)}</span>
-                    </>
-                  )}
-                </span>
-                {storeState.resourceLimit !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(storeState.resourceLimit, t)}
-                  </span>
-                ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice">
-                    {describeProblem(status.notice, t)}
-                  </span>
-                ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error">
-                    {bridgeError ?? fileErrorText(tab.file.error, t)}
-                  </span>
-                ) : null}
-                {tab.file.error === null && storeState.resourceLimit === null && (
-                  <WrittenNote written={file.written} />
-                )}
-              </span>
-
               {/* Always all three (R-04): whatever shape a panel is in, its chip
               reaches it, so nothing is ever out of reach. */}
               <span className="status-panels" role="group" aria-label={t('status.panels')}>
@@ -1827,6 +2218,34 @@ export function App({
                 />
               </span>
 
+              <span className="status-left">
+                {storeState.resourceLimit !== null ? (
+                  <span className="status-error" data-testid="file-error" role="alert">
+                    {fileErrorText(storeState.resourceLimit, t)}
+                  </span>
+                ) : status?.notice !== null && status?.notice !== undefined ? (
+                  <span className="status-error" data-testid="tool-notice">
+                    {describeProblem(status.notice, t)}
+                  </span>
+                ) : bridgeError !== null || tab.file.error !== null ? (
+                  <span className="status-error" data-testid="file-error">
+                    {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
+                  </span>
+                ) : null}
+                {tab.file.error === null && storeState.resourceLimit === null && (
+                  <WrittenNote written={file.written} />
+                )}
+              </span>
+
+              {/* What the active tool does with a click, a drag and a key, true for that
+              tool and no other (F.1), and for the state it is in (U.11). The lowest
+              ranked give way as the bar narrows, whole. */}
+              {view === 'design' ? (
+                <OptionHints hints={toolHints} testId="tool-how-to" />
+              ) : (
+                <OptionHints hints={SHEETS_HINTS} testId="sheets-hint" />
+              )}
+              <MoveStatus move={move} t={t} />
               <span className="status-right" data-testid="cursor-readout">
                 {view === 'sheets' ? (
                   status?.sheet === null || status?.sheet === undefined ? (
@@ -1838,91 +2257,184 @@ export function App({
                   <CursorReadout cursor={cursor} />
                 )}
               </span>
+              <HelpButton
+                helpRef={helpRef}
+                onShortcuts={() => setSettings('shortcuts')}
+                onAbout={() => setAboutOpen(true)}
+              />
             </footer>
           </>
         )}
 
         {/* A menu about nothing is not shown. */}
-        {contextMenu !== null && !isEmptySelection(storeState.selection) && (
-          <ContextMenu
-            key={`${String(contextMenu.x)},${String(contextMenu.y)}`}
-            at={contextMenu}
-            label={t('contextMenu.label')}
-            testId="context-menu"
-            entries={selectionMenu(i18n, storeState.document.project, storeState.selection, {
-              dispatch: (command) => store.dispatch(command),
-              duplicatePart: requestDuplicatePart,
-              deleteFeatures: requestDelete,
-              deletePart: requestDeletePart,
-            })}
-            onClose={() => setContextMenu(null)}
-          />
-        )}
+        {contextMenu !== null &&
+          (contextMenu.empty
+            ? pasteChoice !== undefined
+            : !isEmptySelection(storeState.selection)) && (
+            <AreaBoundary
+              area="dialog"
+              testArea="context-menu"
+              retryOn={[]}
+              onClose={() => setContextMenu(null)}
+            >
+              <ContextMenu
+                key={`${String(contextMenu.x)},${String(contextMenu.y)}`}
+                at={contextMenu}
+                label={t('contextMenu.label')}
+                testId="context-menu"
+                entries={
+                  contextMenu.empty
+                    ? boardMenu(i18n, pasteChoice)
+                    : selectionMenu(i18n, storeState.document.project, storeState.selection, {
+                        dispatch: (command) => store.dispatch(command),
+                        sewTogether: startSewing,
+                        duplicatePieces: duplicateSelected,
+                        copyPieces,
+                        saveAsTemplate: savePiecesAsTemplate,
+                        paste: pasteChoice,
+                        deleteFeatures: requestDelete,
+                        deletePart: requestDeletePart,
+                      })
+                }
+                onClose={() => setContextMenu(null)}
+              />
+            </AreaBoundary>
+          )}
 
         {/* A text field's own (U.20): Cut, Copy, Paste and Select all. */}
         <TextFieldMenu />
 
         {settings !== null && (
-          <SettingsDialog
-            section={settings}
-            onSection={setSettings}
-            preferences={preferences}
-            onPreferences={changePreferences}
-            systemLanguages={systemLanguages}
-            recentCount={recent.length}
-            onClearRecent={() =>
-              void getPlatformHost()
-                .clearRecent()
-                .then(refreshRecent)
-                .catch(() => undefined)
-            }
+          <AreaBoundary
+            area="dialog"
+            testArea="settings"
+            retryOn={[]}
             onClose={() => setSettings(null)}
-            nextId={nextId}
-            updates={updates}
-            onCheckUpdates={checkUpdates}
-          />
+          >
+            <SettingsDialog
+              section={settings}
+              onSection={setSettings}
+              preferences={preferences}
+              onPreferences={changePreferences}
+              systemLanguages={systemLanguages}
+              recentCount={recent.length}
+              onClearRecent={() =>
+                void getPlatformHost()
+                  .clearRecent()
+                  .then(refreshRecent)
+                  .catch(() => undefined)
+              }
+              onClose={() => setSettings(null)}
+              nextId={nextId}
+              updates={updates}
+              onCheckUpdates={checkUpdates}
+            />
+          </AreaBoundary>
         )}
 
         {aboutOpen && (
-          <AboutDialog version={version} updates={updates} onClose={() => setAboutOpen(false)} />
+          <AreaBoundary
+            area="dialog"
+            testArea="about"
+            retryOn={[]}
+            onClose={() => setAboutOpen(false)}
+          >
+            <AboutDialog version={version} updates={updates} onClose={() => setAboutOpen(false)} />
+          </AreaBoundary>
         )}
 
         {templateList !== null && (
-          <TemplateDialog
-            templates={templateList}
-            sort={preferences.templateSort}
-            show={preferences.templateShow}
-            onOrder={(templateSort, templateShow) =>
-              changePreferences({ templateSort, templateShow })
-            }
-            pinnedFolded={preferences.templatePinnedFolded}
-            onFoldPinned={(templatePinnedFolded) => changePreferences({ templatePinnedFolded })}
-            actions={templateActions}
+          <AreaBoundary
+            area="dialog"
+            testArea="templates"
+            retryOn={[]}
             onClose={() => setTemplateList(null)}
-          />
+          >
+            <TemplateDialog
+              templates={templateList}
+              sort={preferences.templateSort}
+              show={preferences.templateShow}
+              onOrder={(templateSort, templateShow) =>
+                changePreferences({ templateSort, templateShow })
+              }
+              pinnedFolded={preferences.templatePinnedFolded}
+              onFoldPinned={(templatePinnedFolded) => changePreferences({ templatePinnedFolded })}
+              actions={templateActions}
+              insert={insertingPieces ? insertFromTemplate : undefined}
+              onClose={() => setTemplateList(null)}
+            />
+          </AreaBoundary>
         )}
 
         {savingTemplate !== null && (
-          <SaveTemplateDialog
-            initialName={tabName(savingTemplate, t)}
-            onSave={async (name, replace) => {
-              const outcome = await file
-                .saveAsTemplate(savingTemplate, name, replace)
-                .catch((error: unknown) => ({ kind: 'failed' as const, error }));
-              if (outcome.kind === 'failed') {
-                return { said: fileErrorText(outcome.error, t), taken: false };
-              }
-              if (outcome.kind === 'saved') {
-                setSavingTemplate(null);
-                return null;
-              }
-              if (outcome.kind === 'exists') {
-                return { said: t('templates.exists', { name: outcome.name }), taken: true };
-              }
-              return { said: t('templates.invalid', { name: name.trim() }), taken: false };
-            }}
+          <AreaBoundary
+            area="dialog"
+            testArea="save-template"
+            retryOn={[]}
             onClose={() => setSavingTemplate(null)}
-          />
+          >
+            <SaveTemplateDialog
+              initialName={savingTemplate.name}
+              onSave={async (name, replace) => {
+                const { project, copied } = savingTemplate;
+                const outcome = await file
+                  .saveAsTemplate(project, name, replace)
+                  .then(async (saved) => {
+                    // Pieces are tagged so, beside what the maker said of it before (9.7).
+                    if (saved.kind === 'saved' && copied !== undefined) {
+                      const host = getPlatformHost();
+                      const id = `mine:${saved.name}`;
+                      const was = (await host.listTemplates()).find((entry) => entry.id === id);
+                      await host.describeTemplate(id, was?.description ?? '', [
+                        ...(was?.tags ?? []),
+                        PIECE_TAG,
+                      ]);
+                    }
+                    return saved;
+                  })
+                  .catch((error: unknown) => ({ kind: 'failed' as const, error }));
+                if (outcome.kind === 'failed') {
+                  return { said: fileErrorText(outcome.error, t), taken: false };
+                }
+                if (outcome.kind === 'saved') {
+                  setSavingTemplate(null);
+                  const said = copied === undefined ? null : copyNotice(copied, i18n, 'duplicate');
+                  if (said !== null) setNotice({ title: t('templates.savedTitle'), text: said });
+                  return null;
+                }
+                if (outcome.kind === 'exists') {
+                  return { said: t('templates.exists', { name: outcome.name }), taken: true };
+                }
+                return { said: t('templates.invalid', { name: name.trim() }), taken: false };
+              }}
+              onClose={() => setSavingTemplate(null)}
+            />
+          </AreaBoundary>
+        )}
+
+        {svgReading !== null && (
+          <div className="dialog-backdrop">
+            <p className="dialog" role="status" data-testid="svg-import-reading">
+              {t('svgImport.reading', { name: svgReading })}
+            </p>
+          </div>
+        )}
+
+        {svgImport !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="svg-import"
+            retryOn={[]}
+            onClose={() => setSvgImport(null)}
+          >
+            <SvgImportDialog
+              tree={svgImport.tree}
+              name={svgImport.name}
+              canImportIntoOpen={hasProject}
+              onCancel={() => setSvgImport(null)}
+              onImport={importPiecesInto}
+            />
+          </AreaBoundary>
         )}
 
         {notice !== null && (
@@ -1932,48 +2444,55 @@ export function App({
         )}
 
         {tabMenuAt !== null && menuTab !== undefined && (
-          <TabContextMenu
-            key={`${tabMenuAt.id}:${String(tabMenuAt.x)},${String(tabMenuAt.y)}`}
-            tab={menuTab}
-            at={tabMenuAt}
-            othersOpen={openTabs.length > 1}
-            actions={{
-              rename: (how) => {
-                tabs.activate(menuTab.id);
-                setRenaming(how ?? 'pointer');
-              },
-              save: () => void file.save(menuTab),
-              saveAs: () => void file.save(menuTab, true),
-              saveAsTemplate: () => setSavingTemplate(menuTab),
-              reload: () =>
-                void confirmDiscard('reload', menuTab).then((proceed) =>
-                  proceed ? file.reload(menuTab) : undefined,
-                ),
-              duplicate: () => file.duplicate(menuTab),
-              showInFolder: () => {
-                if (menuTab.file.path !== null) {
-                  void getPlatformHost()
-                    .showInFolder(menuTab.file.path)
-                    .catch(() => undefined);
-                }
-              },
-              copyPath: () => {
-                if (menuTab.file.path !== null) {
-                  void navigator.clipboard.writeText(menuTab.file.path).catch(() => undefined);
-                }
-              },
-              trash: () => setTrashing(menuTab),
-              close: () => void closeTab(menuTab.id),
-              closeOthers: () =>
-                void (async () => {
-                  for (const other of tabs.tabs.filter((each) => each !== menuTab)) {
-                    // Each asks about its own unsaved work; Cancel keeps it and goes on.
-                    await closeTab(other.id);
-                  }
-                })(),
-            }}
+          <AreaBoundary
+            area="dialog"
+            testArea="tab-menu"
+            retryOn={[]}
             onClose={() => setTabMenuAt(null)}
-          />
+          >
+            <TabContextMenu
+              key={`${tabMenuAt.id}:${String(tabMenuAt.x)},${String(tabMenuAt.y)}`}
+              tab={menuTab}
+              at={tabMenuAt}
+              othersOpen={openTabs.length > 1}
+              actions={{
+                rename: (how) => {
+                  tabs.activate(menuTab.id);
+                  setRenaming(how ?? 'pointer');
+                },
+                save: () => void file.save(menuTab),
+                saveAs: () => void file.save(menuTab, true),
+                saveAsTemplate: () => saveTabAsTemplate(menuTab),
+                reload: () =>
+                  void confirmDiscard('reload', menuTab).then((proceed) =>
+                    proceed ? file.reload(menuTab) : undefined,
+                  ),
+                duplicate: () => file.duplicate(menuTab),
+                showInFolder: () => {
+                  if (menuTab.file.path !== null) {
+                    void getPlatformHost()
+                      .showInFolder(menuTab.file.path)
+                      .catch(() => undefined);
+                  }
+                },
+                copyPath: () => {
+                  if (menuTab.file.path !== null) {
+                    void navigator.clipboard.writeText(menuTab.file.path).catch(() => undefined);
+                  }
+                },
+                trash: () => setTrashing(menuTab),
+                close: () => void closeTab(menuTab.id),
+                closeOthers: () =>
+                  void (async () => {
+                    for (const other of tabs.tabs.filter((each) => each !== menuTab)) {
+                      // Each asks about its own unsaved work; Cancel keeps it and goes on.
+                      await closeTab(other.id);
+                    }
+                  })(),
+              }}
+              onClose={() => setTabMenuAt(null)}
+            />
+          </AreaBoundary>
         )}
 
         {trashing !== null && trashing.file.path !== null && (
@@ -2011,39 +2530,60 @@ export function App({
         )}
 
         {printing && (
-          <PrintPreview
-            project={storeState.document.project}
-            store={store}
-            appVersion={version ?? '0.0.0'}
-            diagnostics={diagnostics}
-            // A problem chosen there is gone to, as from the drawer.
-            onGoTo={(diagnostic) => {
-              setPrinting(false);
-              goToDiagnostic(diagnostic);
-            }}
-            // Where the app cannot print itself: the bytes previewed are the
-            // bytes saved, and the export's own notice follows.
-            onSavePdf={(bytes) => {
-              setPrinting(false);
-              void file.exportPdfFile(bytes).then(setExportNotice);
-            }}
+          <AreaBoundary
+            area="dialog"
+            testArea="print-preview"
+            retryOn={[]}
             onClose={() => setPrinting(false)}
-          />
+          >
+            <PrintPreview
+              project={storeState.document.project}
+              store={store}
+              appVersion={version ?? '0.0.0'}
+              diagnostics={diagnostics}
+              // A problem chosen there is gone to, as from the drawer.
+              onGoTo={(diagnostic) => {
+                setPrinting(false);
+                goToDiagnostic(diagnostic);
+              }}
+              // Where the app cannot print itself: the bytes previewed are the
+              // bytes saved, and the export's own notice follows.
+              onSavePdf={(bytes) => {
+                setPrinting(false);
+                void file.exportPdfFile(bytes).then(setExportNotice);
+              }}
+              onClose={() => setPrinting(false)}
+            />
+          </AreaBoundary>
         )}
 
         {exporting !== null && (
-          <ExportDialog
-            project={storeState.document.project}
-            format={exporting}
-            roles={exportRoles}
-            onRoles={(roles) => changePreferences({ exportRoles: roles })}
-            onExport={() => void exportDrawing(exporting)}
-            onCancel={() => setExporting(null)}
-          />
+          <AreaBoundary
+            area="dialog"
+            testArea="export"
+            retryOn={[]}
+            onClose={() => setExporting(null)}
+          >
+            <ExportDialog
+              project={storeState.document.project}
+              format={exporting}
+              roles={exportRoles}
+              onRoles={(roles) => changePreferences({ exportRoles: roles })}
+              onExport={() => void exportDrawing(exporting)}
+              onCancel={() => setExporting(null)}
+            />
+          </AreaBoundary>
         )}
 
         {exportNotice !== null && (
-          <ExportNotice report={exportNotice} onClose={() => setExportNotice(null)} />
+          <AreaBoundary
+            area="dialog"
+            testArea="export-notice"
+            retryOn={[]}
+            onClose={() => setExportNotice(null)}
+          >
+            <ExportNotice report={exportNotice} onClose={() => setExportNotice(null)} />
+          </AreaBoundary>
         )}
 
         {recovery.offer !== null && (
@@ -2058,45 +2598,69 @@ export function App({
         )}
 
         {pendingAll !== null && (
-          <UnsavedProjectsDialog
-            names={pendingAll.tabs.map((each) => tabName(each, t))}
-            onSaveAll={() => {
-              const unsaved = pendingAll.tabs;
-              setPendingAll(null);
-              void saveAllThenClose(unsaved).then((saved) => pendingAll.resolve(saved));
-            }}
-            onDiscard={() => {
-              setPendingAll(null);
-              pendingAll.resolve(true);
-            }}
-            onCancel={() => {
+          <AreaBoundary
+            area="dialog"
+            testArea="unsaved-projects"
+            retryOn={[]}
+            onClose={() => {
               setPendingAll(null);
               pendingAll.resolve(false);
             }}
-          />
+          >
+            <UnsavedProjectsDialog
+              names={pendingAll.tabs.map((each) => tabName(each, t))}
+              onSaveAll={() => {
+                const unsaved = pendingAll.tabs;
+                setPendingAll(null);
+                void saveAllThenClose(unsaved).then((saved) => pendingAll.resolve(saved));
+              }}
+              onDiscard={() => {
+                setPendingAll(null);
+                pendingAll.resolve(true);
+              }}
+              onCancel={() => {
+                setPendingAll(null);
+                pendingAll.resolve(false);
+              }}
+            />
+          </AreaBoundary>
         )}
 
         {pendingDiscard !== null && (
-          <UnsavedChangesDialog
-            projectName={tabName(pendingDiscard.tab, t)}
-            action={pendingDiscard.action}
-            // Saving an untitled project asks where; backing out of that asks
-            // nothing further and changes nothing.
-            onSave={() =>
-              void file.save(pendingDiscard.tab).then((saved) => pendingDiscard.resolve(saved))
-            }
-            onDiscard={() => pendingDiscard.resolve(true)}
-            onCancel={() => pendingDiscard.resolve(false)}
-          />
+          <AreaBoundary
+            area="dialog"
+            testArea="unsaved-changes"
+            retryOn={[]}
+            onClose={() => pendingDiscard.resolve(false)}
+          >
+            <UnsavedChangesDialog
+              projectName={tabName(pendingDiscard.tab, t)}
+              action={pendingDiscard.action}
+              // Saving an untitled project asks where; backing out of that asks
+              // nothing further and changes nothing.
+              onSave={() =>
+                void file.save(pendingDiscard.tab).then((saved) => pendingDiscard.resolve(saved))
+              }
+              onDiscard={() => pendingDiscard.resolve(true)}
+              onCancel={() => pendingDiscard.resolve(false)}
+            />
+          </AreaBoundary>
         )}
 
         {pendingDelete !== null && (
-          <DeleteDialog
-            what={describeDelete(storeState.document.project, pendingDelete, t)}
-            plan={planDelete(storeState.document.project, pendingDelete.ids)}
-            onResolve={resolvePendingDelete}
-            onCancel={() => setPendingDelete(null)}
-          />
+          <AreaBoundary
+            area="dialog"
+            testArea="delete"
+            retryOn={[]}
+            onClose={() => setPendingDelete(null)}
+          >
+            <DeleteDialog
+              what={describeDelete(storeState.document.project, pendingDelete, t)}
+              plan={planDelete(storeState.document.project, pendingDelete.ids)}
+              onResolve={resolvePendingDelete}
+              onCancel={() => setPendingDelete(null)}
+            />
+          </AreaBoundary>
         )}
       </div>
     </I18nProvider>
@@ -2111,6 +2675,17 @@ export function App({
 function CursorReadout({ cursor }: { cursor: PointerValue<Vec2 | null> }) {
   const at = usePointerValue(cursor);
   return at === null ? '— , —' : `${formatNumber(at.x, 2)} , ${formatMm(at.y)}`;
+}
+
+/** How far the move under way has gone (3.17), beside the cursor's place; nothing between moves. */
+function MoveStatus({ move, t }: { move: PointerValue<MoveReadout | null>; t: Translate }) {
+  const readout = usePointerValue(move);
+  if (readout === null) return null;
+  return (
+    <span className="status-move" data-testid="move-readout">
+      {deltaWords(readout, t)}
+    </span>
+  );
 }
 
 function cameraOf(tab: ProjectTab): TabCamera | null {

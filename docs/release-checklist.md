@@ -9,8 +9,8 @@ dialog and the paper — and whether the workflow makes sense to a leatherworker
 gets there. A release of only fixes elsewhere needs checks 1 and 3 on one platform. How a release
 is cut is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#changelog-and-releases).
 
-**Last updated:** 2026-11-02, for check 16.7, a display-density change on a real monitor
-(PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
+**Last updated:** 2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
+check 16.7, a display-density change on a real monitor (PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
 label and *The build*: what CI's packaged smoke test does not run; before that 2026-10-18, for
 check 14, recovery after a renderer dies on macOS; before that for check 13, ⌘A on macOS (U.20),
 the Flatpak among the release's files, and R10 left unverified for 1.5. First written for 1.0
@@ -25,7 +25,7 @@ the Flatpak among the release's files, and R10 left unverified for 1.5. First wr
   pull request. A release never ships part of its section. A hotfix ships none of it: its scope is
   its own `fix` commits (`CONTRIBUTING.md`, *Changelog and releases*).
 - **The build.** The installer or AppImage from `pnpm package` (or the release workflow) at the
-  commit under test. Note the version shown in the status bar. On Arch, once `leathercad-bin` is
+  commit under test. Note the version shown in Help › *About LeatherCAD*. On Arch, once `leathercad-bin` is
   on the AUR, test that package instead of the AppImage: the print check then measures the file
   makers install. On Ubuntu, install the `.deb` with `sudo apt install ./LeatherCAD-*.deb`.
   CI's packaged smoke test (`installers.yml`) never ran these bytes: it drives a sibling build of
@@ -35,6 +35,11 @@ the Flatpak among the release's files, and R10 left unverified for 1.5. First wr
   The `.deb` is tested one step further: a sibling `.deb` is installed with apt on the runner,
   started with Chromium's sandbox on, and removed again. Installing the file itself, and the dmg
   on an Intel Mac, are checked here and nowhere else.
+- **The scripted half.** `release-checks.yml` runs on the release pull request: every step below
+  that needs no paper and no person's eye, scripted in `e2e/release-checks/` (each test is named
+  for its check), with the whole E2E suite, on the packaged app on Linux and on GitHub's Windows
+  and macOS runners. Read its report first: a step it fails is a bug to look at before the paper.
+  It replaces no step here — a runner is not a maker's computer, and has no printer.
 - **Tools:**
   - a steel rule graduated in 0.5 mm — not a tape;
   - a pen, tape, scissors or a knife;
@@ -56,7 +61,7 @@ Any one of these is a blocker:
   Windows: from the viewer at 100 % / Actual size).
 - The Print Preview offering any scale choice, or showing sheets that differ from the Sheets view.
 - The sheet count, the numbering or what is on a sheet differs between:
-  - the paper button and the Sheets tab;
+  - the paper field and the Sheets tab;
   - the Sheets view;
   - the PDF.
 - Anything magenta on paper. Magenta is screen-only furniture.
@@ -107,11 +112,12 @@ ones (`gh issue list --label known-issue`).
 ### 1. Start-up
 
 1. The window title reads **Untitled — LeatherCAD**.
-2. The top bar has three zones: the project menu, whose button is the name, and its save state and
-   *Save*; *Design | Sheets* in the middle; the paper button, *Export PDF* and *Print* — the only
-   primary button, in the paper's colour, its second half a check — then Settings and Help.
-3. The second bar holds the work: *Undo*, *Redo* and *Draw as*.
-4. The paper button reads **1 × A4 portrait**, and the Sheets tab **1**.
+2. The window has three rows. The first is the tab strip: **☰** (with *Settings…* last),
+   *Undo*, *Redo* and the project's tab. The second holds the *Design | Sheets* tabs, then the paper
+   field, *Export PDF* and *Print* — green only while nothing needs fixing, its second half a
+   check. The third is the tool row: the active tool and *Draw as*. Help is the **?** at the
+   status bar's right, and the panel chips *Parts*, *Focus*, *Properties* lead its left.
+3. The paper field reads **Paper 1 × A4 portrait**, and the Sheets tab **1**.
 
 ### 2. An empty project
 
@@ -140,9 +146,17 @@ Follow the procedure in [`print-verification-log.md`](print-verification-log.md)
    - the sheets read *Sheet 1 of 3*, *Sheet 2 of 3*, *Sheet 3 of 3* at their foot;
    - each sheet carries what the Sheets view showed on it.
 
+4. **1.6's printing, I to M:** with `fixtures/projects/paper-check-assembly.lcp` and the log's
+   section *1.6's printing — checks I to M (R11)*, record its row:
+   - the hole row: each hole **4.0**, first to last **100.0**;
+   - the panel taped 2 × 2, assembled on its crosses and arrows: **300.0 × 300.0**;
+   - the assembly map says *not to scale* and is not cut from;
+   - calibrate, print the print test corrected, and A to F still read as expected;
+   - *Remove correction*, print again: uncorrected.
+
 ### 4. Every paper, on the print test
 
-For each paper, check three things agree: the paper button's count, the Sheets view's summary, and
+For each paper, check three things agree: the paper field's count, the Sheets view's summary, and
 the PDF's page count.
 
 | Paper | Portrait | Landscape |
@@ -170,7 +184,7 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    190 mm A4 prints across, so they print a quarter turned, whole, on two sheets. On A4 landscape
    they are as drawn.
 2. **On the paper you really print on:**
-   - the number on the paper button and the Sheets tab;
+   - the number in the paper field and on the Sheets tab;
    - the number of sheets in the Sheets view;
    - the PDF's page count.
 
@@ -192,7 +206,8 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    - The Sheets view shows it as a 2 × 2 group.
    - The board shows its joins both ways, labelled *Tape join*.
 2. Print it, and assemble the four sheets on the crosses. The centre cross meets on all four.
-3. Measure **300.0 × 300.0**.
+3. Measure **300.0 × 300.0**. Check **J** of the print-verification log does this on
+   `fixtures/projects/paper-check-assembly.lcp`: record it there.
 
 ### 7. Printing one sheet again
 
@@ -218,8 +233,8 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    paper, and the other way round.
    - The viewer may scale it; the gauge must show that it did.
    - Record the viewer's behaviour. This is a procedure finding, not a software blocker.
-2. **Long names.** Long part and project names never hide the project menu, *Save*, *Design |
-   Sheets*, the paper button, *Export PDF* or *Print* at any window size: a long name gives way,
+2. **Long names.** Long part and project names never hide **☰**, *Undo*, *Redo*, *Design |
+   Sheets*, the paper field, *Export PDF* or *Print* at any window size: a long name gives way,
    and its tooltip says it whole.
 3. **Undo.** Undo after a paper change brings back the previous paper, in one step.
 4. **Unsaved work.** Closing with unsaved changes asks first. Save, reopen, and everything —
@@ -244,6 +259,15 @@ forward, and no second tab opens. Minimise the window and double-click again: it
 from the Start menu or the launcher while it runs: the window comes forward, and nothing else
 happens. On Linux, the file manager calls the file a *LeatherCAD project*.
 
+Since R14, each of those file managers — Explorer, Finder, Files — shows a `.lcp` with LeatherCAD's
+document icon (a sheet carrying the card pocket), not the app's icon or a generic document's. On
+Windows, also pin LeatherCAD to the taskbar from its Start menu entry, close it, start it from the
+pin and open a saved project: the window belongs to the pin — one taskbar button, not a second one
+beside it — and right-clicking the pin lists the project under *Recent*. The installer's
+*Properties → Details* and the Start menu entry's tooltip say *Leathercraft patterns that print at
+exact 1:1 scale*, not *Electron shell for LeatherCAD* (a shortcut kept from an earlier version
+keeps the earlier tooltip).
+
 ### 12. The window's edited flag, on macOS
 
 Since 1.5 (U.7). On a **real Mac**, with the packaged dmg. Not Linux, where Electron ignores the
@@ -254,9 +278,9 @@ flag; not the test host or the end-to-end mock, which replace it.
 3. *Save*: the dot clears.
 
 **R10** left 1.5 unverified on 2026-10-18, by the maintainer's decision: no Mac was at hand. It is
-a level-3 item (see above) in [`roadmap.md`](roadmap.md)'s 1.6 *Release engineering*, not a planned
-one, so the release gate does not wait for it. Tick it in the pull request that records a pass on a
-Mac, with the macOS version and the date.
+a level-3 item (see above) in [`roadmap.md`](roadmap.md)'s *Collected from makers, and decided*,
+not a planned one, so the release gate does not wait for it. Tick it in the pull request that
+records a pass on a Mac, with the macOS version and the date.
 
 ### 13. ⌘A outside a text field, on macOS
 
@@ -292,8 +316,10 @@ A failure is lost work, which is a blocker above.
 
 Since 8.11–8.14, on each platform, with the packaged app.
 
-1. Start the app: the start screen shows, headed *Start new project*, with *New project from
-   scratch*, *New project from template*, *Open existing project* and the recent projects.
+1. Start the app: the start screen shows, headed *New project*, with *All templates…* and
+   *Open existing project* beside it; the *New project* card first, its Ctrl+N in the key cap
+   Open's Ctrl+O wears, then the templates drawn as cards; and the recent projects, each with its
+   date. Enter on a card, or Ctrl+N from an open project, opens one with the focus on the board.
 2. Open two saved projects and start a new one: three tabs, the new one *Untitled*. Edit two of
    them. Ctrl+Page Down and Ctrl+Page Up go round them (⌘ on macOS); each keeps its own drawing,
    undo, Design or Sheets view and zoom.
@@ -319,16 +345,14 @@ Since 8.11–8.14, on each platform, with the packaged app.
 13. Turn on Settings › General › *Keep unsaved projects when closing*, make an untitled project
     with a drawing, and close the window: nothing is asked. Start again: it is back, unsaved, and
     each tab is on its view and zoom.
-14. *New project › from template…*: the card holder opens *Untitled*, unchanged, with no problems;
-    *Save* asks where. *Save as template…* the project under a name already used: it asks before
-    replacing. The maker's template is in the picker, and removing it there takes it off.
 14. *New project from template…*: each template that ships opens, untitled, with nothing to fix in
-    Problems. *Save as template…* on a project of yours: it is listed under *Mine*, and a
+    Problems, and *Save* asks where. *Save as template…* on a project of yours: it is listed under *Mine*, and a
     second save under the same name asks before replacing it. In the picker, search, *Show*
     and *Sort* narrow and order the list, and open the same way next time; describe and tag one of
-    yours through *Edit details…*; rename, pin, duplicate, export and remove (then *Undo*) it from
-    the icons above its details, and import one; *Edit template* opens it,
-    and Save writes the template.
+    yours through *Edit description and tags…*, beside its drawing; rename, pin, duplicate, export
+    and remove (then *Undo*) it from the icons above its details; import one, listed under its
+    project's name and chosen, and a file that is not a project, refused with the reason;
+    *Edit pattern* opens it, and Save writes the template.
 
 ### 16. Performance, on every platform
 
@@ -368,5 +392,5 @@ Note each platform's result beside its row in the log, or say which check could 
   release* line in the notes that says which. The notes also list the open `known-issue` issues:
   the release workflow adds both, between two comment markers, and takes them out and writes them
   again when a build is re-run.
-- The installers are not code-signed, by decision ([`roadmap.md`](roadmap.md), *Release
-  engineering*); [`getting-started.md`](getting-started.md) tells makers how to open them.
+- The installers are not code-signed, by decision ([`roadmap.md`](roadmap.md), *Collected
+  from makers, and decided*); [`getting-started.md`](getting-started.md) tells makers how to open them.

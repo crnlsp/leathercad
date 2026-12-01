@@ -35,7 +35,13 @@ export interface TemplateActions {
   readonly show: (id: string) => void;
   /** Removes it for good: only once the moment to undo it has passed. */
   readonly remove: (id: string) => void;
-  readonly importFile: () => Promise<void>;
+  /**
+   * A project chosen from disk, read and checked, as one of the maker's: its
+   * id, the words of why it was refused, or null when the maker cancelled.
+   */
+  readonly importFile: () => Promise<
+    { readonly imported: string } | { readonly problem: string } | null
+  >;
 }
 
 /** Each order's words, in the order the Sort menu lists them. */
@@ -91,6 +97,7 @@ export function TemplateDialog({
   pinnedFolded,
   onFoldPinned,
   actions,
+  insert,
   onClose,
 }: {
   templates: readonly TemplateChoice[];
@@ -102,6 +109,11 @@ export function TemplateDialog({
   pinnedFolded: boolean;
   onFoldPinned: (folded: boolean) => void;
   actions: TemplateActions;
+  /**
+   * *Insert pieces from template…* (9.7): the picker chooses pieces of a
+   * template to insert into the open project, rather than a project to start.
+   */
+  insert?: ((id: string, partIds: readonly string[]) => void) | undefined;
   onClose: () => void;
 }) {
   const i18n = useI18n();
@@ -170,15 +182,55 @@ export function TemplateDialog({
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = ordered.find((row) => row.entry.id === picked) ?? ordered[0] ?? null;
   const at = chosen === null ? -1 : ordered.indexOf(chosen);
-  const choose = (index: number): void => {
-    const row = ordered[(index + ordered.length) % ordered.length];
-    if (row === undefined) return;
-    setPicked(row.entry.id);
+  const pick = (id: string): void => {
+    setPicked(id);
     requestAnimationFrame(() =>
       list.current
-        ?.querySelector<HTMLElement>(`[data-template="${CSS.escape(row.entry.id)}"]`)
+        ?.querySelector<HTMLElement>(`[data-template="${CSS.escape(id)}"]`)
         ?.scrollIntoView({ block: 'nearest' }),
     );
+  };
+  const choose = (index: number): void => {
+    const row = ordered[(index + ordered.length) % ordered.length];
+    if (row !== undefined) pick(row.entry.id);
+  };
+
+  // An import is chosen once it is listed, in view whatever the list showed;
+  // a refused one says why, here, until the next try (X29).
+  const [importProblem, setImportProblem] = useState<string | null>(null);
+  const importFile = (): void => {
+    setImportProblem(null);
+    void actions.importFile().then((outcome) => {
+      if (outcome === null) return;
+      if ('problem' in outcome) {
+        setImportProblem(outcome.problem);
+        return;
+      }
+      setQuery('');
+      if (show === 'builtin') onOrder(sort, 'all');
+      if (pinnedFolded) onFoldPinned(false);
+      pick(outcome.imported);
+    });
+  };
+  // Sort and Show earn their weight once the maker has templates of their
+  // own; until then they are quiet (X11).
+  const ownCount = rows.filter((row) => row.entry.kind === 'mine').length;
+
+  // The chosen template's pieces left out of an insert, forgotten as another is chosen.
+  const [skipped, setSkipped] = useState<{ id: string; parts: ReadonlySet<string> } | null>(null);
+  const kept = (row: Row): readonly string[] =>
+    (row.project?.parts ?? [])
+      .map((part) => part.id)
+      .filter((id) => skipped?.id !== row.entry.id || !skipped.parts.has(id));
+  const toggle = (row: Row, partId: string): void => {
+    const parts = new Set(skipped?.id === row.entry.id ? skipped.parts : []);
+    if (!parts.delete(partId)) parts.add(partId);
+    setSkipped({ id: row.entry.id, parts });
+  };
+  const insertCount = chosen === null ? 0 : kept(chosen).length;
+  const use = (row: Row): void => {
+    if (insert === undefined) actions.use(row.entry.id);
+    else if (kept(row).length > 0) insert(row.entry.id, kept(row));
   };
 
   const order = (nextSort: TemplateSort, nextShow: TemplateShow): void =>
@@ -208,31 +260,36 @@ export function TemplateDialog({
     return (
       <div
         key={row.entry.id}
-        role="option"
-        id={`template-option-${String(ordered.indexOf(row))}`}
-        aria-selected={selected}
-        tabIndex={-1}
         className="template-choice"
-        data-template={row.entry.id}
-        data-testid={`template-${row.entry.id}`}
+        data-selected={selected}
         onClick={() => setPicked(row.entry.id)}
-        onDoubleClick={() => actions.use(row.entry.id)}
+        onDoubleClick={() => use(row)}
       >
-        <span className="template-preview small" aria-hidden="true">
-          {preview !== null && <img src={preview} alt="" width={64} height={42} />}
-        </span>
-        <span className="template-text">
-          <span className="template-name">
-            <Marked text={row.name} query={query} />
+        <div
+          role="option"
+          id={`template-option-${String(ordered.indexOf(row))}`}
+          aria-selected={selected}
+          tabIndex={-1}
+          className="template-option"
+          data-template={row.entry.id}
+          data-testid={`template-${row.entry.id}`}
+        >
+          <span className="template-preview small" aria-hidden="true">
+            {preview !== null && <img src={preview} alt="" width={64} height={42} />}
           </span>
-          <span className="template-meta">
-            {row.entry.kind === 'builtin'
-              ? t('templates.builtInBadge')
-              : t('templates.changedOn', {
-                  date: dates.format(row.entry.changed ?? row.entry.created ?? 0),
-                })}
+          <span className="template-text">
+            <span className="template-name">
+              <Marked text={row.name} query={query} />
+            </span>
+            <span className="template-meta">
+              {row.entry.kind === 'builtin'
+                ? t('templates.builtInBadge')
+                : t('templates.changedOn', {
+                    date: dates.format(row.entry.changed ?? row.entry.created ?? 0),
+                  })}
+            </span>
           </span>
-        </span>
+        </div>
         {/* The pointer's shortcut, as on the start screen. The keyboard pins
             from the details' row of actions, so an option holds no control. */}
         <button
@@ -270,8 +327,11 @@ export function TemplateDialog({
             event.target instanceof HTMLInputElement && event.target !== search.current
               ? true
               : event.target instanceof HTMLTextAreaElement;
+          const reading =
+            event.target instanceof Element &&
+            event.target.closest('.template-detail-body') !== null;
           if (event.key === 'Escape') onClose();
-          else if (typing) return;
+          else if (typing || reading) return;
           else if (event.key === 'ArrowDown') choose(at + 1);
           else if (event.key === 'ArrowUp') choose(at - 1);
           else if (
@@ -279,7 +339,7 @@ export function TemplateDialog({
             chosen !== null &&
             !(event.target instanceof HTMLButtonElement)
           ) {
-            actions.use(chosen.entry.id);
+            use(chosen);
           } else if (
             event.key === 'Delete' &&
             event.target !== search.current &&
@@ -291,20 +351,27 @@ export function TemplateDialog({
         }}
       >
         <div className="template-head">
-          <h3 id="template-dialog-title">{t('templates.title')}</h3>
+          <h2 id="template-dialog-title">
+            {t(insert === undefined ? 'templates.title' : 'templates.insertTitle')}
+          </h2>
           <Tooltip text={t('templates.importTooltip')}>
             <button
               type="button"
               className="tool"
               data-testid="template-import"
-              onClick={() => void actions.importFile()}
+              onClick={importFile}
             >
               {t('templates.import')}
             </button>
           </Tooltip>
         </div>
+        {importProblem !== null && (
+          <p className="status-error" role="alert" data-testid="template-import-problem">
+            {importProblem}
+          </p>
+        )}
 
-        <div className="template-bar">
+        <div className={ownCount === 0 ? 'template-bar quiet' : 'template-bar'}>
           <div
             className="segmented template-show"
             role="group"
@@ -327,7 +394,7 @@ export function TemplateDialog({
             label={t('templates.sortChosen', { sort: t(SORT_WORDS[sort]) })}
             tooltip={t('templates.sortLabel')}
             testId="template-sort"
-            className="tool template-filter"
+            className={ownCount === 0 ? 'tool quiet template-filter' : 'tool template-filter'}
             align="end"
             entries={(Object.keys(SORT_WORDS) as TemplateSort[]).map((each): MenuEntry => ({
               kind: 'item',
@@ -337,8 +404,13 @@ export function TemplateDialog({
               onChoose: () => order(each, show),
             }))}
           >
-            <span className="template-filter-label">{t('templates.sortLabel')}</span>
+            <span className="template-filter-label">
+              {t('templates.sortChosen').split('{{sort}}')[0]}
+            </span>
             <span className="template-filter-value">{t(SORT_WORDS[sort])}</span>
+            <span className="template-filter-label">
+              {t('templates.sortChosen').split('{{sort}}')[1]}
+            </span>
             <Icon of="chevron-down" size={12} />
           </MenuButton>
         </div>
@@ -421,9 +493,9 @@ export function TemplateDialog({
                         className="template-group"
                       >
                         {pinned.length > 0 && (
-                          <h4 className="template-heading" aria-hidden="true">
+                          <h3 className="template-heading" aria-hidden="true">
                             {t('templates.group.others')}
-                          </h4>
+                          </h3>
                         )}
                         {others.map(option)}
                       </div>
@@ -446,6 +518,11 @@ export function TemplateDialog({
                 onRemove={remove}
                 // Renamed, it has a new id: still the one chosen, not the first row.
                 onRenamed={setPicked}
+                pieces={
+                  insert === undefined
+                    ? undefined
+                    : { kept: kept(chosen), toggle: (partId) => toggle(chosen, partId) }
+                }
               />
             )}
           </div>
@@ -476,10 +553,12 @@ export function TemplateDialog({
             type="button"
             className="tool primary"
             data-testid="template-use"
-            disabled={chosen === null}
-            onClick={() => (chosen === null ? undefined : actions.use(chosen.entry.id))}
+            disabled={chosen === null || (insert !== undefined && insertCount === 0)}
+            onClick={() => (chosen === null ? undefined : use(chosen))}
           >
-            {t('templates.use')}
+            {insert === undefined
+              ? t('templates.use')
+              : t('templates.insert', { count: insertCount })}
           </button>
         </div>
       </div>
@@ -513,12 +592,16 @@ function Detail({
   actions,
   onRemove,
   onRenamed,
+  pieces,
 }: {
   row: Row;
   dates: Intl.DateTimeFormat;
   actions: TemplateActions;
   onRemove: (row: Row) => void;
   onRenamed: (id: string) => void;
+  /** Inserting (9.7): the pieces to insert, chosen here. */
+  pieces?:
+    { readonly kept: readonly string[]; readonly toggle: (partId: string) => void } | undefined;
 }) {
   const { t } = useI18n();
   const mine = row.entry.kind === 'mine';
@@ -700,10 +783,90 @@ function Detail({
         </div>
       </div>
 
-      <div className="template-detail-body">
-        <span className="template-preview large" aria-hidden="true">
-          {preview !== null && <img src={preview} alt="" width={360} height={200} />}
-        </span>
+      <div className="template-detail-body" role="region" aria-label={row.name} tabIndex={0}>
+        {pieces !== undefined && row.project !== null && (
+          <fieldset className="template-pieces" data-testid="template-pieces">
+            <legend className="template-heading">{t('templates.piecesToInsert')}</legend>
+            {row.project.parts.map((part) => (
+              <label key={part.id} className="template-piece">
+                <input
+                  type="checkbox"
+                  data-testid={`template-piece-${part.id}`}
+                  checked={pieces.kept.includes(part.id)}
+                  onChange={() => pieces.toggle(part.id)}
+                />
+                {part.name}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {/* Its words are edited beside its picture, never scrolling it away (X31). */}
+        <div className={mine && editing ? 'template-sight editing' : 'template-sight'}>
+          <span className="template-preview large" aria-hidden="true">
+            {preview !== null && <img src={preview} alt="" width={360} height={200} />}
+          </span>
+          {mine && editing && (
+            <form
+              className="template-words"
+              aria-labelledby="template-words-title"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (edited && !saving) keepWords();
+              }}
+              onKeyDown={(event) => {
+                // Escape leaves the form, not the picker.
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  discardWords();
+                }
+              }}
+            >
+              <h3 id="template-words-title" className="template-heading">
+                {t('templates.wordsTitle')}
+              </h3>
+              <label className="template-field">
+                <span className="template-field-label">{t('templates.description')}</span>
+                <textarea
+                  id="template-description"
+                  autoFocus
+                  data-testid="template-description"
+                  rows={2}
+                  placeholder={t('templates.descriptionPlaceholder')}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </label>
+              <label className="template-field">
+                <span className="template-field-label">{t('templates.tags')}</span>
+                <input
+                  id="template-tags"
+                  data-testid="template-tags"
+                  placeholder={t('templates.tagsPlaceholder')}
+                  value={tags}
+                  onChange={(event) => setTags(event.target.value)}
+                />
+              </label>
+              <div className="template-words-actions">
+                <button
+                  type="button"
+                  className="tool"
+                  data-testid="template-words-discard"
+                  onClick={discardWords}
+                >
+                  {t('actions.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="tool primary"
+                  data-testid="template-words-save"
+                  disabled={!edited || saving}
+                >
+                  {t('templates.saveWords')}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
         {mine
           ? !editing && (
               <>
@@ -757,67 +920,6 @@ function Detail({
           )}
         </dl>
         {!mine && <p className="template-note">{t('templates.builtInLocked')}</p>}
-        {mine && editing && (
-          <form
-            className="template-words"
-            aria-labelledby="template-words-title"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (edited && !saving) keepWords();
-            }}
-            onKeyDown={(event) => {
-              // Escape leaves the form, not the picker.
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                discardWords();
-              }
-            }}
-          >
-            <h4 id="template-words-title" className="template-heading">
-              {t('templates.wordsTitle')}
-            </h4>
-            <label className="template-field">
-              <span className="template-field-label">{t('templates.description')}</span>
-              <textarea
-                id="template-description"
-                autoFocus
-                data-testid="template-description"
-                rows={2}
-                placeholder={t('templates.descriptionPlaceholder')}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </label>
-            <label className="template-field">
-              <span className="template-field-label">{t('templates.tags')}</span>
-              <input
-                id="template-tags"
-                data-testid="template-tags"
-                placeholder={t('templates.tagsPlaceholder')}
-                value={tags}
-                onChange={(event) => setTags(event.target.value)}
-              />
-            </label>
-            <div className="template-words-actions">
-              <button
-                type="button"
-                className="tool"
-                data-testid="template-words-discard"
-                onClick={discardWords}
-              >
-                {t('actions.cancel')}
-              </button>
-              <button
-                type="submit"
-                className="tool primary"
-                data-testid="template-words-save"
-                disabled={!edited || saving}
-              >
-                {t('templates.saveWords')}
-              </button>
-            </div>
-          </form>
-        )}
       </div>
     </>
   );
@@ -852,7 +954,7 @@ export function SaveTemplateDialog({
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>
-      <form
+      <div
         className="dialog"
         role="dialog"
         aria-modal="true"
@@ -863,50 +965,54 @@ export function SaveTemplateDialog({
           event.stopPropagation();
           if (event.key === 'Escape') onClose();
         }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save(false);
-        }}
       >
-        <h3 id="save-template-title">{t('templates.saveTitle')}</h3>
-        <label className="field">
-          <span>{t('templates.saveName')}</span>
-          <input
-            ref={field}
-            id="template-name"
-            data-testid="template-name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setProblem(null);
-            }}
-          />
-        </label>
-        {problem !== null && (
-          <p className="status-error" role="alert" data-testid="template-problem">
-            {problem.said}
-          </p>
-        )}
-        <div className="dialog-actions">
-          <button type="button" className="tool" onClick={onClose}>
-            {t('actions.cancel')}
-          </button>
-          {problem?.taken === true ? (
-            <button
-              type="button"
-              className="tool danger"
-              data-testid="template-replace"
-              onClick={() => save(true)}
-            >
-              {t('templates.replace')}
-            </button>
-          ) : (
-            <button type="submit" className="tool primary" data-testid="template-save">
-              {t('templates.save')}
-            </button>
+        <form
+          className="dialog-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save(false);
+          }}
+        >
+          <h2 id="save-template-title">{t('templates.saveTitle')}</h2>
+          <label className="field">
+            <span>{t('templates.saveName')}</span>
+            <input
+              ref={field}
+              id="template-name"
+              data-testid="template-name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setProblem(null);
+              }}
+            />
+          </label>
+          {problem !== null && (
+            <p className="status-error" role="alert" data-testid="template-problem">
+              {problem.said}
+            </p>
           )}
-        </div>
-      </form>
+          <div className="dialog-actions">
+            <button type="button" className="tool" onClick={onClose}>
+              {t('actions.cancel')}
+            </button>
+            {problem?.taken === true ? (
+              <button
+                type="button"
+                className="tool danger"
+                data-testid="template-replace"
+                onClick={() => save(true)}
+              >
+                {t('templates.replace')}
+              </button>
+            ) : (
+              <button type="submit" className="tool primary" data-testid="template-save">
+                {t('templates.save')}
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
