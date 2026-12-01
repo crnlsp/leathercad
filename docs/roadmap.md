@@ -227,6 +227,69 @@ candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7
 
 ---
 
+## 1.9 — depth and polish
+
+Placed on 2026-12-01 by the maintainer, from [two audits of 1.7](superpowers/specs/2026-12-01-1.9-audits.md):
+one of where the app feels empty or unfinished, one of its windows and dialogs. Two themes. **Depth**:
+the app learns what leather is, and meets a maker who is new, works in inches, or reads another
+language. **Polish**: every frame follows one set of rules, and the paper is set in one place. Not
+yet planned slice by slice: that plan, each slice's *Find out first* and *Done when*, is written when
+1.9 is next.
+
+### Depth — leather has thickness
+
+Moved from *Later* whole. A fold already stores the leather's thickness, and nothing reads it. A
+pattern drawn flat comes out short wherever leather wraps or folds over leather.
+
+- ☐ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
+  leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
+  checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
+  what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
+  length along its seam (9.6). To decide first: whether thickness belongs to a piece or, as today, to
+  a fold.
+- ☐ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
+  and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
+  edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
+  §4.2). The thinner edge is what 9.1 then reads there.
+- ☐ **9.22 Grain direction** in the model: an arrow on the part, which turns with it on paper (7.8
+  turns parts to save sheets).
+
+**Needs:** 9.6 for gussets; where thickness lives, decided.
+
+**Done when:**
+- a fold reports the allowance it needs; applied, the outline grows by that, and undo removes it;
+- a bifold cut from such a pattern closes flat — a physical check, recorded as a print check is;
+- the grain arrow prints, and turns with its piece.
+
+**Not in it:** folding or draping simulation; stretch; anything 3D.
+
+### Depth — the first day, anywhere
+
+- ☐ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
+- ☐ **9.32 Inches and Letter** — readings shown in inches when chosen, leather area in square feet, and new projects on the paper and units a preference sets, from the locale at first run ([product-spec](product-spec.md) §8 already calls an inch display a UI-only change).
+- ☐ **9.33 Help that leads somewhere** — Help opens the [getting started](getting-started.md) guide, and *Report a problem* opens an issue filled with the version and system; About's link styled as the app's.
+- ☐ **Q51 The offered languages, complete** — German, Spanish, French, Polish and Russian translated in full, or shown as a preview until they are; and the names templates give their pieces, decided.
+- ☐ **Q52 Polyline arcs say how they work** — the hint names the through-point; L, Esc or a second A cancels a pending arc instead of taking the next click.
+- ☐ **Q53 "✓ Seam allowance" only when one was added** — today it ticks for an outline cut as drawn.
+
+### Polish — one set of frames
+
+In this order: the frame and the select first, which the rest are built from.
+
+- ☐ **U.27 One dialog frame** — a title with ✕, secondary actions left and the main one right, three widths, a height that fits the content, and one rule for default focus: Cancel where the action destroys, the main action elsewhere.
+- ☐ **U.28 One select** — the 16 native selects become the app's own menu button, as Sort and Paper are.
+- ☐ **U.29 Paper set in one place** — one paper control for the popover, the Sheets panel and Print, with one wording; Print keeps printer, copies and a status with progress, and shows the Sheets drawing.
+- ☐ **U.30 One export dialog** — PDF, SVG and DXF as a choice in one dialog, with the page size and layers; PDF no longer skips it.
+- ☐ **U.31 Settings sized to their content** — a chosen page that looks chosen, no repeated headings, and the grid's spacing and snapping as settings.
+- ☐ **U.32 A shortcut sheet to read** — Help › Keyboard shortcuts opens a searchable sheet grouped by Design, Sheets and editing; rebinding stays in Settings, with short action names.
+- ☐ **U.33 Sheets in its own frame** — no tool rail with nothing in it, a panel called *Sheets*, one heading for the paper.
+- ☐ **U.34 A start screen that leads with your work** — recent projects with their pieces drawn lead; templates follow; its two actions look alike.
+- ☐ **U.35 Small edges** — the template picker's icons labelled, its tab bar and nested scroll mended; Delete's wording in a maker's words; selected text in the theme's colour; the project menu grouped.
+
+**Not in it:** a light theme, which stays the open decision D11 and would take the next free `U.` number; a curve editor; tracing (9.2); hardware (9.3, 9.23, 9.24).
+
+---
+
 ## Later
 
 Candidate milestones, each a theme, in the order suggested for the work after 1.7. A milestone
@@ -264,30 +327,7 @@ turning an image into lines by itself; straightening a photo taken at an angle; 
 
 ### Leather has thickness
 
-A fold already stores the leather's thickness, and nothing reads it. A pattern drawn flat comes out
-short wherever leather wraps or folds over leather.
-
-- **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
-  leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
-  checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
-  what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
-  length along its seam (9.6). To decide first: whether thickness belongs to a piece or, as today, to
-  a fold.
-- **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
-  and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
-  edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
-  §4.2). The thinner edge is what 9.1 then reads there.
-- **9.22 Grain direction** in the model: an arrow on the part, which turns with it on paper (7.8
-  turns parts to save sheets).
-
-**Needs:** 9.6 for gussets; where thickness lives, decided.
-
-**Done when:**
-- a fold reports the allowance it needs; applied, the outline grows by that, and undo removes it;
-- a bifold cut from such a pattern closes flat — a physical check, recorded as a print check is;
-- the grain arrow prints, and turns with its piece.
-
-**Not in it:** folding or draping simulation; stretch; anything 3D.
+Moved into [1.9](#19--depth-and-polish) whole on 2026-12-01: 9.1, 9.21 and 9.22.
 
 ### Hardware that fits
 
@@ -354,6 +394,18 @@ decisions, research and smaller items behind them.
   says a `stitch` layer does it on the way in.
 - **Q50 Teeth that run into each other are said to** — for typed teeth, from the outline Q46 reads
   (its D31, to decide).
+
+### Found by the 1.9 audits (2026-12-01)
+
+What [the two audits](superpowers/specs/2026-12-01-1.9-audits.md) found that 1.9 does not take.
+None is in a release until it is moved into one.
+
+- **9.36 Paper for a copy shop** — Tabloid, and A2 to A0 for a plotter or a copy shop's PDF, beside
+  today's desktop sizes (`packages/domain/src/paper.ts`). Bag makers tape many sheets; pattern
+  sellers ship one large page.
+- **Q54 Nudging 200 pieces felt slow** — about 0.7 s for Ctrl+A and two arrows in
+  `fixtures/perf/bag-200.lcp`, read through Playwright, not measured. Measured first, as any
+  `PERF-` task is ([performance backlog](performance-backlog.md)); real projects hold 3–10 pieces.
 
 ### Also later, each already decided in principle
 
