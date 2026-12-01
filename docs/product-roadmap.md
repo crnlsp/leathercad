@@ -3,7 +3,7 @@
 **What this is:** where LeatherCAD is going, in what order, and what each step depends on — drawn.
 What LeatherCAD is and is not is [`product-spec.md`](product-spec.md); each item's scope, status and
 slices are [`roadmap.md`](roadmap.md). This page owns neither: it owns the direction.
-**Released:** v1.6.1 · **Next:** 1.7 — Design & Construct, [its plan](superpowers/plans/2026-11-03-release-1.7.md) · **Last updated:** 2026-11-03
+**Released:** v1.7.0 · **Next:** 1.8 — Depth and polish, [its items](roadmap.md#18--the-next-release) · **Last updated:** 2026-12-01
 
 ---
 
@@ -86,12 +86,12 @@ flowchart LR
 
 | Area | What it gives the maker | The next step |
 |---|---|---|
-| **Start** | A first stitched piece in the first session, without a wizard: four templates to start from (8.14), and the empty panels say what to do | A start screen that opens on the templates (U.23, 1.7) |
-| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Pieces picked by their body, nudged, typed into place and lined up by smart guides (3.13–3.20, 1.7); curves that can be stitched (9.19, 1.7) |
-| **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original | Seams between pieces, checked hole by hole (9.6, 1.7); thickness, skiving and grain |
-| **Check** | One list of what is wrong, reachable from the board, Print and the export | Problems explained, accepted, fixed; a pocket that holds its card (9.14–9.17, 1.7) |
-| **Produce** | A template that measures true, printed from the app — calibrated to its printer — or exported | The production summary (9.12) and alignment marks (9.13), 1.7 |
-| **Reuse and bring in** | A file that opens the same on any machine | Copy and paste between projects, a part library and SVG import (1.7); tracing |
+| **Start** | A first stitched piece in the first session, without a wizard: four templates to start from (8.14), and the empty panels say what to do | Templates for what makers make, help that leads to the guide, inches and Letter (9.31–9.33, 1.8) |
+| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Polyline arcs that say how they work (Q52, 1.8); a curve editor |
+| **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original | Thickness, skiving and grain (9.1, 9.21, 9.22, 1.8) |
+| **Check** | One list of what is wrong, reachable from the board, Print and the export | A pocket check that says what passed, and why (9.27) |
+| **Produce** | A template that measures true, printed from the app — calibrated to its printer — or exported | Paper set in one place, and one export dialog (U.29, U.30, 1.8) |
+| **Reuse and bring in** | A file that opens the same on any machine | Tracing from a scan (9.2) |
 | **Underneath all of it** | 1:1 measured on paper (Linux; the other platforms are R8), files that always open, nothing sent anywhere unless asked, every word translatable | A measured print on Windows and macOS, from makers (R8) |
 
 ## 4. How LeatherCAD learns about leather
@@ -102,10 +102,10 @@ checks possible; help sits on top of all of them.
 ```mermaid
 flowchart BT
   l1["What each line is<br/>edge, stitch line, fold, hole · built"]:::built
-  l2["How pieces go together<br/>seams, alignment marks · 9.6, 9.13 · 1.7"]:::progress
+  l2["How pieces go together<br/>seams, alignment marks · 9.6, 9.13 · built"]:::built
   l3["What the leather does<br/>thickness, skiving, grain · 9.1, 9.21, 9.22"]:::candidate
-  l4["What the maker wants<br/>a pocket that holds a card · 9.14 · 1.7"]:::progress
-  help["Help, on every layer<br/>why it matters, a fix to preview · 9.15 to 9.17 · 1.7"]:::progress
+  l4["What the maker wants<br/>a pocket that holds a card · 9.14 · built"]:::built
+  help["Help, on every layer<br/>why it matters, a fix to preview · 9.15 to 9.17 · built"]:::built
   stack["Pieces placed as stacked<br/>exploring"]:::exploring
   l1 --> l2 --> l3 --> l4 --> help
   l2 -.-> stack
@@ -135,33 +135,35 @@ needs:
 
 ```mermaid
 flowchart TB
-  fit["Pieces that fit<br/>seams match, pockets hold · 1.7"]:::progress
-  explain["Problems that explain themselves<br/>why it matters, a fix to preview · 1.7"]:::progress
-  start["Start from something<br/>copy and paste, a library · 1.7"]:::progress
-  bring["Bring patterns in<br/>SVG import 1.7; tracing later"]:::progress
-  thick["Leather has thickness<br/>folds, gussets, skiving, grain"]:::candidate
+  fit["Pieces that fit<br/>seams match, pockets hold · built"]:::built
+  explain["Problems that explain themselves<br/>why it matters, a fix to preview · built"]:::built
+  start["Start from something<br/>copy and paste, a library · built"]:::built
+  bring["Bring patterns in<br/>SVG import built; tracing later"]:::built
+  thick["Leather has thickness<br/>folds, gussets, skiving, grain · 1.8"]:::progress
   hw["Hardware that fits<br/>real sizes, clearance, placed from an edge"]:::candidate
   geo["Robust shapes<br/>offsetting, booleans · alongside"]:::candidate
   fit --> explain --> start --> bring --> thick --> hw
   geo -.-> bring
+  classDef built fill:#2e7d32,stroke:#1b5e20,color:#ffffff
   classDef progress fill:#f9a825,stroke:#b26a00,color:#1a1a1a
   classDef committed fill:#1565c0,stroke:#0d47a1,color:#ffffff
   classDef candidate fill:#e3f2fd,stroke:#1565c0,color:#0d3c78
 ```
 
-No dates: a candidate gets its version when it becomes the next release. **1.7 takes the first four
-milestones, with the precision editing they need** (3.13–3.20, 8.8b), the interface work (U.21–U.26)
-and the installer (R12–R14); its order and slices are [the 1.7 plan](superpowers/plans/2026-11-03-release-1.7.md). 1.6, the last, is in
-[its record](history/roadmap-1.6.md). Each milestone's items, needs, *Done when* and *Not in it* are in
+No dates: a candidate gets its version when it becomes the next release. 1.7 built the first four
+milestones, with the precision editing they needed, the interface work and the installer
+([its record](history/roadmap-1.7.md)). **1.8 takes *Leather has thickness***, with what a new maker
+meets on the first day and one set of frames for the window ([its items](roadmap.md#18--the-next-release),
+from [two audits of 1.7](superpowers/specs/2026-12-01-1.8-audits.md)). Each milestone's items, needs, *Done when* and *Not in it* are in
 [`roadmap.md`](roadmap.md#later); the table says what each is for.
 
 | Milestone | For the maker | Main items | Needs first |
 |---|---|---|---|
-| [Pieces that fit](roadmap.md#17--the-next-release) · 1.7 | Mating seams have the same holes, lined up; a pocket says whether the card goes in; the thread and leather are known before buying | 9.6, 9.12, 9.13, 9.14 | Nothing unbuilt |
-| [Problems that explain themselves](roadmap.md#17--the-next-release) · 1.7 | Every problem says why it matters; a warning that is meant can be accepted; a safe fix is one click, previewed and undoable | 9.15, Q34, 9.16, 9.17 | Q4; seams for the fix most worth having |
+| [Pieces that fit](history/roadmap-1.7.md#17--design--construct) · built | Mating seams have the same holes, lined up; a pocket says whether the card goes in; the thread and leather are known before buying | 9.6, 9.12, 9.13, 9.14 | Nothing unbuilt |
+| [Problems that explain themselves](history/roadmap-1.7.md#17--design--construct) · built | Every problem says why it matters; a warning that is meant can be accepted; a safe fix is one click, previewed and undoable | 9.15, Q34, 9.16, 9.17 | Q4; seams for the fix most worth having |
 | [Start from something](roadmap.md#start-from-something) | A new project starts from a worked one; good parts travel between projects | 9.18, 8.8b, 9.7, 9.25 | Built mechanisms (8.3, 4.3b) |
 | [Bring patterns in](roadmap.md#bring-patterns-in) | An Inkscape or Illustrator pattern comes in at the right size; a scan sits under the board at true scale | 9.19, 9.20, 9.2 | 9.19; an ADR for the parser; images in the `.lcp` |
-| [Leather has thickness](roadmap.md#leather-has-thickness) | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
+| [Leather has thickness](roadmap.md#18--the-next-release) · 1.8 | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
 | [Hardware that fits](roadmap.md#hardware-that-fits) | Hardware placed at its real size, from an edge, and checked against everything near it | 9.23, 9.3, 9.24 | Q33 |
 | [Robust shapes](roadmap.md#robust-shapes) · *alongside* | Any outline can be stitched, a thumb scoop included; shapes added and cut from each other | 9.11, 9.5 | Nothing — pure geometry |
 
@@ -181,12 +183,12 @@ Two small maps, because they answer two questions. First: what the checks are bu
 flowchart LR
   q4["Q4 · problems keep<br/>their identity · built"]:::built
   q33["Q33 · hardware measured<br/>by its rim · built"]:::built
-  s96["9.6 Seams · 1.7"]:::progress
-  t912["9.12 Thread and the<br/>cutting list · 1.7"]:::progress
-  m913["9.13 Alignment marks · 1.7"]:::progress
-  p914["9.14 Pocket fit · 1.7"]:::progress
-  a916["9.16 Accepting<br/>a warning · 1.7"]:::progress
-  f917["9.17 Fixes · 1.7"]:::progress
+  s96["9.6 Seams · built"]:::built
+  t912["9.12 Thread and the<br/>cutting list · built"]:::built
+  m913["9.13 Alignment marks · built"]:::built
+  p914["9.14 Pocket fit · built"]:::built
+  a916["9.16 Accepting<br/>a warning · built"]:::built
+  f917["9.17 Fixes · built"]:::built
   w91["9.1 Thickness<br/>and wrap"]:::candidate
   h923["9.23 Hardware<br/>clearance"]:::candidate
   h93["9.3 Hardware library"]:::candidate
@@ -221,9 +223,9 @@ Second: what drawing, importing and reusing are built on.
 
 ```mermaid
 flowchart LR
-  c919["9.19 Curves that<br/>can be stitched · 1.7"]:::progress
-  adr["ADR 0023: the platform<br/>parses SVG · 1.7"]:::progress
-  i920["9.20 SVG import · 1.7"]:::progress
+  c919["9.19 Curves that<br/>can be stitched · built"]:::built
+  adr["ADR 0023: the platform<br/>parses SVG · built"]:::built
+  i920["9.20 SVG import · built"]:::built
   editor["A curve editor<br/>also later"]:::candidate
   t92["9.2 Tracing — first,<br/>images in the .lcp"]:::candidate
   o911["9.11 Robust offsetting"]:::candidate
@@ -231,8 +233,8 @@ flowchart LR
   sample["The sample, opened<br/>untitled · built"]:::built
   t918["8.14 Templates · built"]:::built
   dup["Duplicate re-points<br/>derivations · built"]:::built
-  p88["8.8b Copy and paste · 1.7"]:::progress
-  l97["9.7 Part library,<br/>through templates · 1.7"]:::progress
+  p88["8.8b Copy and paste · built"]:::built
+  l97["9.7 Part library,<br/>through templates · built"]:::built
   param["Parameterised<br/>templates"]:::exploring
   g922["9.22 Grain"]:::candidate
   hide["Pieces laid<br/>on a hide"]:::exploring
@@ -280,7 +282,7 @@ Each has a recommended answer, which the work takes unless the maintainer decide
 | 10 | How a seam's holes are compared | By distance along each line, walked from the first hole of each side, never by count alone; a seam may join part of a run (1.7 plan D1, D3) |
 | 11 | The drift a seam may have | 0.5 mm. **Decided** 2026-11-03 (1.7 plan D4) |
 | 12 | The part library | Templates, not a second store: *Save piece as template* and *Insert piece from…*. **Decided** 2026-11-03 (1.7 plan D5) |
-| 13 | A light window theme | **Open** (2026-11-03): one design today, a dark shell round a light board; whether 1.7 adds a light shell is decided during the release, by how the work is going (1.7 plan D11) |
+| 13 | A light window theme | **Open** (2026-11-03, still on 2026-12-01): one design today, a dark shell round a light board. 1.7 shipped without a light shell, and 1.8 does not take one; taken, it becomes the next free `U.` slice (1.7 plan D11) |
 
 ## 8. Evidence, and its limits
 
