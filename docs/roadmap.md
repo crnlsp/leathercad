@@ -283,7 +283,23 @@ In this order: the frame and the select first, which the rest are built from.
 - ☐ **U.34 A start screen that leads with your work** — recent projects with their pieces drawn lead; templates follow; its two actions look alike.
 - ☐ **U.35 Small edges** — the template picker's icons labelled, its tab bar and nested scroll mended; Delete's wording in a maker's words; selected text in the theme's colour; the project menu grouped.
 
-**Not in it:** a light theme, which stays the open decision D11 and would take the next free `U.` number; a curve editor; tracing (9.2); hardware (9.3, 9.23, 9.24).
+### Qualification — QA by agents, before the release
+
+Added on 2026-12-01 by the maintainer. The last step before `develop` goes to `main`, once every
+other 1.8 item is ✅.
+
+- ☐ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
+  screen with throwaway settings and Print never pressed.
+  - **Functional paths:** every journey, tool and dialog; save, open, recover; print and export.
+  - **Non-functional paths:** speed against the PERF budgets; memory over a long session;
+    accessibility (keyboard only, the axe scan, the names a screen reader reads); every offered
+    language; large and damaged files; every failure that must not lose work.
+
+  Each agent reports what it found, with evidence. What holds the release is fixed and checked
+  again, as 1.7's QA1–QA12 were; the rest moves to a later release in a change of its own. The
+  areas and the agents' brief are written with 1.8's plan.
+
+**Not in 1.8:** a light theme, which stays the open decision D11 and would take the next free `U.` number; a curve editor; tracing (9.2); hardware (9.3, 9.23, 9.24).
 
 ---
 
