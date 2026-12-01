@@ -60,6 +60,11 @@ overrides:
   # @electron/get, resolved 4.2.0. Only packaging reaches it, to download
   # Electron.
   'cacheable-request>http-cache-semantics': ^4.3.0
+  # GHSA-ghv9-86vm-4v8m. eslint, electron-builder's builder-util and
+  # @malept/cross-spawn-promise resolved 7.0.6; 7.1.0 is the fixed release,
+  # within their ^7 range. Development and packaging tooling only; nothing
+  # in the shipped app imports cross-spawn. Remove when they resolve 7.1.0.
+  cross-spawn: ^7.1.0
 
 # Optional dependencies never installed.
 ignoredOptionalDependencies:
