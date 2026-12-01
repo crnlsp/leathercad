@@ -216,25 +216,22 @@ process kill; `pnpm test:visual` and `pnpm test:packaged`; HiDPI, Windows and ma
 
 ## 1.8 — the release after
 
-Not yet named or planned: what it holds beyond these is decided when 1.7 ships. On 2026-11-29
-the maintainer moved 1.7's two conditional items here, since neither condition held at the release
-candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
+**Depth and polish**, placed on 2026-12-01 by the maintainer from [two audits of 1.7](superpowers/specs/2026-12-01-1.8-audits.md):
+one of where the app feels empty or unfinished, one of its windows and dialogs. Two themes. **Depth**:
+the app learns what leather is, and meets a maker who is new, works in inches, or reads another
+language. **Polish**: every frame follows one set of rules, and the paper is set in one place. Not
+yet planned slice by slice: that plan, each slice's *Find out first* and *Done when*, is written when
+1.8 becomes the next release. What comes after 1.8 is decided by an audit of 1.8.
+
+### Carried from 1.7
+
+On 2026-11-29 the maintainer moved 1.7's two conditional items here, since neither condition held
+at the release candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
 
 - ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
 - ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
 - ☐ **R17's check 11 on the desktop** — a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file dragged onto the window (15.12) ([release checklist](release-checklist.md)). Scripted on CI for 1.7; not done by hand.
 - ☐ **Orca by ear** — the project bar's announcer and U.21's stops heard through Orca on a real desktop. For 1.7 Orca's words were read in a container, not heard.
-
----
-
-## 1.9 — depth and polish
-
-Placed on 2026-12-01 by the maintainer, from [two audits of 1.7](superpowers/specs/2026-12-01-1.9-audits.md):
-one of where the app feels empty or unfinished, one of its windows and dialogs. Two themes. **Depth**:
-the app learns what leather is, and meets a maker who is new, works in inches, or reads another
-language. **Polish**: every frame follows one set of rules, and the paper is set in one place. Not
-yet planned slice by slice: that plan, each slice's *Find out first* and *Done when*, is written when
-1.9 is next.
 
 ### Depth — leather has thickness
 
@@ -327,7 +324,7 @@ turning an image into lines by itself; straightening a photo taken at an angle; 
 
 ### Leather has thickness
 
-Moved into [1.9](#19--depth-and-polish) whole on 2026-12-01: 9.1, 9.21 and 9.22.
+Moved into [1.8](#18--the-release-after) whole on 2026-12-01: 9.1, 9.21 and 9.22.
 
 ### Hardware that fits
 
@@ -395,9 +392,9 @@ decisions, research and smaller items behind them.
 - **Q50 Teeth that run into each other are said to** — for typed teeth, from the outline Q46 reads
   (its D31, to decide).
 
-### Found by the 1.9 audits (2026-12-01)
+### Found by the 1.8 audits (2026-12-01)
 
-What [the two audits](superpowers/specs/2026-12-01-1.9-audits.md) found that 1.9 does not take.
+What [the two audits](superpowers/specs/2026-12-01-1.8-audits.md) found that 1.8 does not take.
 None is in a release until it is moved into one.
 
 - **9.36 Paper for a copy shop** — Tabloid, and A2 to A0 for a plotter or a copy shop's PDF, beside
