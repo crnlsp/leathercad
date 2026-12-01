@@ -284,20 +284,22 @@ records a pass on a Mac, with the macOS version and the date.
 
 ### 13. ⌘A outside a text field, on macOS
 
-Since 1.5 (U.20), in the same Mac session as check 12. The renderer stops `Ctrl+A` outside a text
-field, which the end-to-end test checks on Linux; on macOS, ⌘A is also the accelerator of the Edit
-menu's *Select All* (`role: 'selectAll'` in `apps/desktop/src/main/menu.ts`), and nobody has seen
-which one wins ([#97](https://github.com/crnlsp/leathercad/issues/97)).
+Since 1.5 (U.20), in the same Mac session as check 12. Outside a text field, the renderer cancels
+the select-all Chromium starts at the page's body, however it was asked: `Ctrl+A`, ⌘A, or the
+Edit menu's *Select All* (`role: 'selectAll'` in `apps/desktop/src/main/menu.ts`), which the page
+never hears as a key ([#97](https://github.com/crnlsp/leathercad/issues/97)). The end-to-end test
+checks the key and the role on Linux; the release check on GitHub's macOS runner presses the
+keyboard's ⌘A and picks the menu item.
 
 1. Open the *Bifold wallet* template, and click the board so that no text field has focus. ⌘A: nothing is
    highlighted anywhere in the window, the Problems drawer included.
 2. In the project's name field, and in a size in Properties, ⌘A selects that field's text and
    nothing else.
-3. Choose *Edit › Select All* from the menu bar, once with the board focused and once in a field,
-   and note what each does.
+3. Choose *Edit › Select All* from the menu bar: in a field it selects that field's text; with the
+   board focused, nothing is highlighted.
 
-Record the result on #97. A failure is not on the list of blockers above, but say so in the release
-pull request, so the maintainer decides whether it waits.
+A failure is not on the list of blockers above, but say so in the release pull request, so the
+maintainer decides whether it waits.
 
 ### 14. Unsaved work after a window's renderer dies, on macOS
 
