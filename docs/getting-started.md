@@ -415,5 +415,4 @@ built-in irons' teeth never meet.
 
 **Printing:** *Print* sends the job itself only on Linux and macOS; on Windows and in the Flatpak
 you save the PDF and print it at 100 %. Printed sheets have been measured on paper on Linux only;
-a reading from Windows or macOS is still wanted, and so are the first paper readings of the
-alignment marks and the mirrored pair's caption ([print log](print-verification-log.md)).
+a reading from Windows or macOS is still wanted ([print log](print-verification-log.md)).
