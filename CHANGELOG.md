@@ -7,6 +7,73 @@ yet is listed in the open
 [release pull request](https://github.com/crnlsp/leathercad/pulls?q=is%3Apr+is%3Aopen+label%3A%22autorelease%3A+pending%22).
 Downloads are on the [releases page](https://github.com/crnlsp/leathercad/releases).
 
+## [1.7.0](https://github.com/crnlsp/leathercad/compare/leathercad-v1.6.1...leathercad-v1.7.0) (2026-12-01)
+
+
+### Features
+
+* a hole set knows its iron's tooth — French, Japanese or round — and a laser cuts it true (9.26) ([#278](https://github.com/crnlsp/leathercad/issues/278)) ([82be6f1](https://github.com/crnlsp/leathercad/commit/82be6f12cce2739e211b561f6b6b15cbe1297f5f))
+* a piece cut as a mirrored pair says to turn the template over (Q21) ([#305](https://github.com/crnlsp/leathercad/issues/305)) ([309ad59](https://github.com/crnlsp/leathercad/commit/309ad59b755e8962842ce2911f19d3b8bbbb0be3))
+* a warning the maker accepts stays quiet until its cause changes (9.16) ([#302](https://github.com/crnlsp/leathercad/issues/302)) ([eac5335](https://github.com/crnlsp/leathercad/commit/eac533551577df03ec37c358945fb6252eea7492))
+* **desktop:** a hole set's end holes move in from the edge, in Properties (Q47) ([#294](https://github.com/crnlsp/leathercad/issues/294)) ([ddd07c5](https://github.com/crnlsp/leathercad/commit/ddd07c5548e0c7af3ae4ee6bca431b27c7bf3bc8))
+* **desktop:** copy features into another piece, frozen when their source stays behind (8.8b) ([#290](https://github.com/crnlsp/leathercad/issues/290)) ([5fabcd4](https://github.com/crnlsp/leathercad/commit/5fabcd43cda91c1657ef52e1a336d87ca8dbedaa))
+* **desktop:** copy whole pieces and paste them into any open project (8.8b) ([#259](https://github.com/crnlsp/leathercad/issues/259)) ([c2558e9](https://github.com/crnlsp/leathercad/commit/c2558e917a6b915ada4e02f45303800d58457f44))
+* **desktop:** Ctrl+D duplicates the selected pieces (8.8b) ([#285](https://github.com/crnlsp/leathercad/issues/285)) ([27887f0](https://github.com/crnlsp/leathercad/commit/27887f0a23a0d3a633720ab70b51dd42b2ce151b))
+* **desktop:** duplicating again repeats the last move (8.8b) ([#287](https://github.com/crnlsp/leathercad/issues/287)) ([030daff](https://github.com/crnlsp/leathercad/commit/030daffa3f61b0581d0c43a39f87c6ae6f63c08e))
+* **desktop:** explanations sit behind a (?) beside what they explain ([#337](https://github.com/crnlsp/leathercad/issues/337)) ([468d557](https://github.com/crnlsp/leathercad/commit/468d55722e6474b1a267a15890bf495685ea8f36))
+* **desktop:** hover, selected, editing and locked read differently (U.22) ([#286](https://github.com/crnlsp/leathercad/issues/286)) ([8c4867e](https://github.com/crnlsp/leathercad/commit/8c4867ef273c54e85ce6f248e8fd4c7cebd4cf60))
+* **desktop:** import an SVG pattern, previewed, as pieces (9.20) ([#266](https://github.com/crnlsp/leathercad/issues/266)) ([366c83b](https://github.com/crnlsp/leathercad/commit/366c83b8c04e089611ffbe7f2a270a0c97af5279))
+* **desktop:** save a piece as a template and insert it into any project (9.7) ([#299](https://github.com/crnlsp/leathercad/issues/299)) ([a329a5c](https://github.com/crnlsp/leathercad/commit/a329a5c0eb64c946ca39f9d5ef377dcd130b0976))
+* **desktop:** Stitched sides says which side of a pocket is open (Q48) ([#296](https://github.com/crnlsp/leathercad/issues/296)) ([aeec619](https://github.com/crnlsp/leathercad/commit/aeec619b810e80dfbb4d1b4ff34e9fce001c4e87))
+* **desktop:** the job's summary shows what to cut, punch and buy at a glance ([#336](https://github.com/crnlsp/leathercad/issues/336)) ([c8a3d2c](https://github.com/crnlsp/leathercad/commit/c8a3d2c0069f251e5b64f333fd11e20a3d6acfc5))
+* **desktop:** the main screen as three rows with one job each ([#341](https://github.com/crnlsp/leathercad/issues/341)) ([d4e4e8f](https://github.com/crnlsp/leathercad/commit/d4e4e8fd4e2e637e6d1fc0f485afeb62d5caca3e))
+* **desktop:** the start screen opens on the templates, blank first (U.23) ([#314](https://github.com/crnlsp/leathercad/issues/314)) ([d008ec5](https://github.com/crnlsp/leathercad/commit/d008ec5b645878578f75634a4b76e0e165d6aee9))
+* **desktop:** type where the selection is, or how far to move it (3.15) ([#258](https://github.com/crnlsp/leathercad/issues/258)) ([26549f0](https://github.com/crnlsp/leathercad/commit/26549f0d52766498508e2ff380ff2f47be8b3f01))
+* **desktop:** what to cut, punch and buy, from the pattern (9.12) ([#276](https://github.com/crnlsp/leathercad/issues/276)) ([172ac72](https://github.com/crnlsp/leathercad/commit/172ac7253b45ce405d32628a23d783f46150c9a7))
+* **editor:** a move shows how far it went and how near the edges it is (3.17) ([#291](https://github.com/crnlsp/leathercad/issues/291)) ([2ad34ef](https://github.com/crnlsp/leathercad/commit/2ad34ef2ee68674d2b40795e9dff476e0ed5aa2e))
+* **editor:** a moved piece snaps to equal gaps between its neighbours (3.19) ([#300](https://github.com/crnlsp/leathercad/issues/300)) ([1588b8f](https://github.com/crnlsp/leathercad/commit/1588b8fc83950980ba4b5c721874b78e7316794f))
+* **editor:** features moved inside a piece line up with that piece's centre and edges (3.18) ([#277](https://github.com/crnlsp/leathercad/issues/277)) ([d14f4b6](https://github.com/crnlsp/leathercad/commit/d14f4b6a1919a86bfd16233dfdae9c47c508ffe6))
+* **editor:** smart guides line a moved piece up with edges, centres and guides (3.16) ([#263](https://github.com/crnlsp/leathercad/issues/263)) ([0da875e](https://github.com/crnlsp/leathercad/commit/0da875e31891d5b996d4dc3bd174740b2cc6223f))
+* **import:** read SVG units and paths at their true size (9.20a) ([#262](https://github.com/crnlsp/leathercad/issues/262)) ([d28fcf2](https://github.com/crnlsp/leathercad/commit/d28fcf2c45a6fd600a08f0e23961ed031d899b51))
+
+
+### Bug Fixes
+
+* a problem code the catalogue does not own is refused, and an entity's head is scanned once ([#363](https://github.com/crnlsp/leathercad/issues/363)) ([def6f1f](https://github.com/crnlsp/leathercad/commit/def6f1f9310463b2cdd9909214c1c690ccd39aad))
+* an open run starts clear of the edge, and stitching says what it means once (QA6) ([#332](https://github.com/crnlsp/leathercad/issues/332)) ([864ddcf](https://github.com/crnlsp/leathercad/commit/864ddcf1292bba5703cf1c54b8019fc25f79e7fb))
+* board labels name the pitch, show sizes one way, and keep apart (QA8) ([#330](https://github.com/crnlsp/leathercad/issues/330)) ([b4c17fd](https://github.com/crnlsp/leathercad/commit/b4c17fd202926f30e407ab05d8847112a78a9e31))
+* **deps:** cross-spawn is forced to 7.1, which fixes GHSA-ghv9-86vm-4v8m ([#365](https://github.com/crnlsp/leathercad/issues/365)) ([667f038](https://github.com/crnlsp/leathercad/commit/667f03879219bd14594e72bc2475d5b5f6a62dcb))
+* **desktop:** a failure never takes the maker's work with it (QA2) ([#328](https://github.com/crnlsp/leathercad/issues/328)) ([45a8a58](https://github.com/crnlsp/leathercad/commit/45a8a58581ac3c49006d5faf2b561801900d2b38))
+* **desktop:** a new project starts on its board, named one way (QA7) ([#331](https://github.com/crnlsp/leathercad/issues/331)) ([23219fd](https://github.com/crnlsp/leathercad/commit/23219fdb2624df29c67814bfbccfa0f6aa3e25eb))
+* **desktop:** a project opened by another path goes to its tab, never a second copy ([#357](https://github.com/crnlsp/leathercad/issues/357)) ([9f8f907](https://github.com/crnlsp/leathercad/commit/9f8f907b3b31aa985acabcdf6b6147febd2e4db7))
+* **desktop:** every tool's name and key fit in the rail, in every language ([#359](https://github.com/crnlsp/leathercad/issues/359)) ([c4bae99](https://github.com/crnlsp/leathercad/commit/c4bae994b787ad9204073ffd96479f62c3322ba0))
+* **desktop:** file refusals said in the app's words, the delete dialog says frozen throughout (U.24h) ([#308](https://github.com/crnlsp/leathercad/issues/308)) ([7cc3c3d](https://github.com/crnlsp/leathercad/commit/7cc3c3d139b7b32b1b454b37f83fc5008081f835))
+* **desktop:** guides show only what places them, the rulers' corner makes no guide, Arrange as icons (U.24c) ([#309](https://github.com/crnlsp/leathercad/issues/309)) ([3236ba2](https://github.com/crnlsp/leathercad/commit/3236ba2b6cf1ea6614680a1f7c1d527bea144646))
+* **desktop:** Holds says which edge it measured to, and stays while its stitching fails (Q49) ([#297](https://github.com/crnlsp/leathercad/issues/297)) ([69ac674](https://github.com/crnlsp/leathercad/commit/69ac674f076d5179561a7d8177e8659905f436cf))
+* **desktop:** one set of states, spacing and focus across the window (U.25) ([#317](https://github.com/crnlsp/leathercad/issues/317)) ([90b033b](https://github.com/crnlsp/leathercad/commit/90b033bbafb56303c26b93180f13ba9fcc5d57de))
+* **desktop:** Parts and Properties read right and fit on one line (QA9, QA11) ([#334](https://github.com/crnlsp/leathercad/issues/334)) ([ed8afce](https://github.com/crnlsp/leathercad/commit/ed8afce7120a7859f5aab1159467f371e527fd0e))
+* **desktop:** pieces named apart, Fit clear of the legend, the selection bar off the next piece (U.24d) ([#306](https://github.com/crnlsp/leathercad/issues/306)) ([95a2ade](https://github.com/crnlsp/leathercad/commit/95a2ade2bf4ebb83f1c878f94bba72c20bfe3084))
+* **desktop:** plainer, shorter words across the app ([#338](https://github.com/crnlsp/leathercad/issues/338)) ([12638bc](https://github.com/crnlsp/leathercad/commit/12638bc9dc39fcc15154fac65bfc1faea23dae0c))
+* **desktop:** Print asks the printer for black only ([#342](https://github.com/crnlsp/leathercad/issues/342)) ([#349](https://github.com/crnlsp/leathercad/issues/349)) ([b7382c8](https://github.com/crnlsp/leathercad/commit/b7382c86c8b3fe182d102d3f20de4eed9b2b1929))
+* **desktop:** Print keeps focus, calibration shows its page and starts empty, sheet labels wrap (U.24g) ([#313](https://github.com/crnlsp/leathercad/issues/313)) ([355a939](https://github.com/crnlsp/leathercad/commit/355a9391df2b6ccf8859d55a5dabe6fb160606da))
+* **desktop:** Problems reads as it shows, and keeps the board at the minimum window (U.24e) ([#307](https://github.com/crnlsp/leathercad/issues/307)) ([c90d535](https://github.com/crnlsp/leathercad/commit/c90d535b24473d6d8103bd2f6d709f92cb55751f))
+* **desktop:** project tabs as wide as their name, the All tabs list inside the window (U.24a) ([#298](https://github.com/crnlsp/leathercad/issues/298)) ([f61094a](https://github.com/crnlsp/leathercad/commit/f61094a492d32836df10cbc533dd8a7e332d4d89))
+* **desktop:** saving a template says so, and Insert pieces shows its choice (QA10) ([#333](https://github.com/crnlsp/leathercad/issues/333)) ([470c776](https://github.com/crnlsp/leathercad/commit/470c776a122ad69ac11651301c328dad8eeea099))
+* **desktop:** Sew together never pairs a hole set with itself, and Parts selects two (QA5) ([#325](https://github.com/crnlsp/leathercad/issues/325)) ([ea12243](https://github.com/crnlsp/leathercad/commit/ea12243e15860fe2cbdccd1b0e5994d110c28933))
+* **desktop:** template picker reads an import first, quiet filters, one Edit per meaning (U.24b) ([#315](https://github.com/crnlsp/leathercad/issues/315)) ([c62fcf0](https://github.com/crnlsp/leathercad/commit/c62fcf071e4ad75c3c8fb20957e5922c1f32121e))
+* **desktop:** Windows pins, the installer's description, and an icon for .lcp files (R14) ([#301](https://github.com/crnlsp/leathercad/issues/301)) ([66c7fd4](https://github.com/crnlsp/leathercad/commit/66c7fd4ef1af1e193f43337fa1a06fbc28f086c2))
+* **domain:** a hole on the cut edge gets one verdict, whichever way the piece faces (Q44) ([#284](https://github.com/crnlsp/leathercad/issues/284)) ([40eb20c](https://github.com/crnlsp/leathercad/commit/40eb20cf3de9bed2352149a0f0d222c9831f7345))
+* **domain:** a mirrored hardware hole is checked against the edge like its original (Q45) ([#283](https://github.com/crnlsp/leathercad/issues/283)) ([1c88003](https://github.com/crnlsp/leathercad/commit/1c880036ee57dacab403109928888879b326eee8))
+* **domain:** a mirrored piece's alignment marks point into its leather ([#260](https://github.com/crnlsp/leathercad/issues/260)) ([68b43c5](https://github.com/crnlsp/leathercad/commit/68b43c50dbf460297f7b0125f61fedba39e49dc3))
+* **domain:** a repeated point is not a crossing, and a zero-size piece is a problem (QA4) ([#326](https://github.com/crnlsp/leathercad/issues/326)) ([2770075](https://github.com/crnlsp/leathercad/commit/2770075e847bf3826a42f90128607d60e20f5b9d))
+* **domain:** a stitch tooth that cuts through the edge is said to leave the leather (Q46) ([#289](https://github.com/crnlsp/leathercad/issues/289)) ([bcac5ee](https://github.com/crnlsp/leathercad/commit/bcac5ee58d932ff78c67af91b718b9b139628565))
+* **export:** sheets are dated the day they are printed, in every time zone ([#354](https://github.com/crnlsp/leathercad/issues/354)) ([c0dc132](https://github.com/crnlsp/leathercad/commit/c0dc1328f98b48e5afce79faaf9e94b7df7e8cea))
+* one position editor, and Escape leaves an idle drawing tool (QA12) ([#335](https://github.com/crnlsp/leathercad/issues/335)) ([43d1bd6](https://github.com/crnlsp/leathercad/commit/43d1bd6b829ce2049d602510b83fba545c1021cc))
+* **persist:** saving works in every time zone ([#347](https://github.com/crnlsp/leathercad/issues/347)) ([#348](https://github.com/crnlsp/leathercad/issues/348)) ([71318c0](https://github.com/crnlsp/leathercad/commit/71318c0953418f9a075d2e45092ddbe27f57a578))
+* SVG import refuses a drawing too large to hold, in the dialog (QA3) ([#329](https://github.com/crnlsp/leathercad/issues/329)) ([70754ff](https://github.com/crnlsp/leathercad/commit/70754ffa6ec84171000d29fa32c0c1da88474df6))
+* **tools:** the perf tools find the pieces where Parts counts them ([#358](https://github.com/crnlsp/leathercad/issues/358)) ([27b13aa](https://github.com/crnlsp/leathercad/commit/27b13aa51e4565ccd38d3b1c915ffb15310e008a))
+* typed values stay within what a project holds (QA1) ([#327](https://github.com/crnlsp/leathercad/issues/327)) ([6f197bf](https://github.com/crnlsp/leathercad/commit/6f197bff7023e2feed30fb3d3110a7c68075472c))
+
 ## [1.6.1](https://github.com/crnlsp/leathercad/compare/leathercad-v1.6.0...leathercad-v1.6.1) (2026-11-14)
 
 
