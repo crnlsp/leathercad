@@ -316,4 +316,4 @@ the procedure above:
 
 | Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · W · X · Y · Z | Leather, iron | Holes line up (left · bottom · right, both faces) | Result |
 |---|---|---|---|---|---|---|---|
-| _pending_ | | | | | | | |
+| 2026-11-30 | `develop` of 2026-11-30, the 1.7 candidate (version 1.6.1 until the release sets 1.7.0) | Linux (CachyOS), CUPS 2.4.20; none: LeatherCAD's *Print* | Brother HL-L2442DW, driverless (IPP Everywhere), A4 | Exact readings not noted | Not noted | Yes: every pocket hole met an outer hole, on all three seams and both faces; a payment card fits | **Pass** (the maintainer's call, as for 9.13 and Q21: the sizes not read against 0.5 mm; this printer and path read true in the rows above) |

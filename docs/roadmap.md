@@ -1,6 +1,6 @@
 # Roadmap
 
-**Released:** v1.6.1 (2026-11-14) · **Next:** 1.7 — Design & Construct · **Last updated:** 2026-11-29
+**Released:** v1.6.1 (2026-11-14) · **Next:** 1.7 — Design & Construct · **Last updated:** 2026-12-01
 
 What comes next, and everything known that is not done yet. What already shipped is in
 [`CHANGELOG.md`](../CHANGELOG.md). The full record of how 1.0 was built — every slice from 0.1 to
@@ -159,8 +159,8 @@ at the release candidate, one whose condition has not held moves to the release 
 ### Stage 6 — Qualification ([plan](superpowers/plans/2026-11-03-release-1.7.md#stage-6--qualification))
 
 - ✅ **R15 Pixels and axe for every screen 1.7 adds** — every screen has a baseline and an axe scan; six baselines and two scans added.
-- ◐ **R16 Manufacturing workflows, end to end** — card holder, bifold, a multi-piece bag, a seam, a reused and an imported piece; E2E and paper. The six journeys run, each checking geometry and measuring its PDF; awaiting the card holder cut and stitched once ([log](print-verification-log.md#a-card-holder-from-blank--r16)).
-- ☐ **R17 Full regression and packaged qualification**, on every platform there is.
+- ✅ **R16 Manufacturing workflows, end to end** — card holder, bifold, a multi-piece bag, a seam, a reused and an imported piece; E2E and paper. The six journeys run, each checking geometry and measuring its PDF; the card holder printed through *Print* on Linux, cut and stitched on 2026-11-30: its holes line up on every seam and a payment card fits ([log](print-verification-log.md#a-card-holder-from-blank--r16)).
+- ✅ **R17 Full regression and packaged qualification**, on every platform there is — the suite against the packaged app on Linux, Windows and macOS CI, and the checklist's paper by hand on Linux on 2026-11-30: the test pages through *Print*, the wallet with its iron, and the strap with no stutter. Check 11 on the desktop and Orca by ear went to 1.8 ([record](superpowers/plans/2026-11-03-release-1.7.md#r17-full-regression-and-packaged-qualification--m)).
 - ✅ **R18 Release documentation** — README media, getting started, keys, formats, known limitations.
 
 ### Stage 7 — QA fixes
@@ -216,12 +216,14 @@ process kill; `pnpm test:visual` and `pnpm test:packaged`; HiDPI, Windows and ma
 
 ## 1.8 — the release after
 
-Not yet named or planned: what it holds beyond these two is decided when 1.7 ships. On 2026-11-29
+Not yet named or planned: what it holds beyond these is decided when 1.7 ships. On 2026-11-29
 the maintainer moved 1.7's two conditional items here, since neither condition held at the release
-candidate.
+candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
 
 - ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
 - ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
+- ☐ **R17's check 11 on the desktop** — a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file dragged onto the window (15.12) ([release checklist](release-checklist.md)). Scripted on CI for 1.7; not done by hand.
+- ☐ **Orca by ear** — the project bar's announcer and U.21's stops heard through Orca on a real desktop. For 1.7 Orca's words were read in a container, not heard.
 
 ---
 
