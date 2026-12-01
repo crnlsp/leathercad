@@ -357,6 +357,39 @@ test('Ctrl+A selects nothing outside a field, and a field’s text inside one', 
   }
 });
 
+test('Select All from macOS’s Edit menu selects a field’s text, and nothing outside one (#97)', async () => {
+  const { app, window } = await launch();
+  try {
+    await openSample(window);
+    // What the Edit menu's `selectAll` role does; the page hears no key.
+    const fromMenu = () =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]?.webContents.selectAll(),
+      );
+    const selected = (): Promise<string> => window.evaluate(() => String(getSelection()));
+
+    // In a field: its whole text.
+    await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
+    const name = window
+      .getByTestId('property-panel')
+      .getByRole('textbox', { name: 'Name', exact: true });
+    await name.click();
+    await fromMenu();
+    await expect.poll(selected).toBe(await name.inputValue());
+
+    // On the board, the field's text still held: Chromium would select the window's
+    // text around it.
+    await window.getByTestId('editor-canvas').click({ position: { x: 30, y: 30 } });
+    const before = await selected();
+    await fromMenu();
+    // Proving nothing changed: the role has no event to wait for.
+    await window.waitForTimeout(200);
+    expect(await selected()).toBe(before);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('the spellchecker is off, and a fresh profile fetches no dictionary', async () => {
   const config = fresh();
   const app = await launchApp({ env: { XDG_CONFIG_HOME: config } });
