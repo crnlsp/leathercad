@@ -1,4 +1,4 @@
-import { EPS_POINT, approxEq } from '@leathercad/core';
+import { EPS_ANGLE, EPS_POINT, approxEq } from '@leathercad/core';
 import { dist } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -190,10 +190,22 @@ describe('which coordinates place a guide (U.24c, X8)', () => {
         for (const axis of ['x', 'y'] as const) {
           if (axes.includes(axis)) continue;
           const moved = { ...origin, [axis]: origin[axis] + by };
-          expect(dist(projectToGuide(guide, moved), moved)).toBeLessThan(1e-6);
+          // Level and upright are within EPS_ANGLE, so the line is left by at
+          // most |by|·EPS_ANGLE, not by nothing.
+          expect(dist(projectToGuide(guide, moved), moved)).toBeLessThanOrEqual(
+            Math.abs(by) * EPS_ANGLE + EPS_POINT,
+          );
         }
       }),
     );
+  });
+
+  it('a guide level to within EPS_ANGLE, moved 2000 mm along x, stays within 2000·EPS_ANGLE of its line', () => {
+    // fast-check's shrunk counterexample to a bound that ignored EPS_ANGLE.
+    const guide = { origin: { x: 0, y: 0 }, angleRad: -5.000000000000009e-10 };
+    expect(guidePlaceAxes(guide)).toEqual(['y']);
+    const moved = { x: 1999.9999999999964, y: 0 };
+    expect(dist(projectToGuide(guide, moved), moved)).toBeLessThanOrEqual(2000 * EPS_ANGLE);
   });
 
   it('moving it along a coordinate it names moves the line', () => {
