@@ -139,7 +139,7 @@ flowchart TB
   explain["Problems that explain themselves<br/>why it matters, a fix to preview · 1.7"]:::progress
   start["Start from something<br/>copy and paste, a library · 1.7"]:::progress
   bring["Bring patterns in<br/>SVG import 1.7; tracing later"]:::progress
-  thick["Leather has thickness<br/>folds, gussets, skiving, grain"]:::candidate
+  thick["Leather has thickness<br/>folds, gussets, skiving, grain · 1.8"]:::committed
   hw["Hardware that fits<br/>real sizes, clearance, placed from an edge"]:::candidate
   geo["Robust shapes<br/>offsetting, booleans · alongside"]:::candidate
   fit --> explain --> start --> bring --> thick --> hw
@@ -161,7 +161,7 @@ and the installer (R12–R14); its order and slices are [the 1.7 plan](superpowe
 | [Problems that explain themselves](roadmap.md#17--the-next-release) · 1.7 | Every problem says why it matters; a warning that is meant can be accepted; a safe fix is one click, previewed and undoable | 9.15, Q34, 9.16, 9.17 | Q4; seams for the fix most worth having |
 | [Start from something](roadmap.md#start-from-something) | A new project starts from a worked one; good parts travel between projects | 9.18, 8.8b, 9.7, 9.25 | Built mechanisms (8.3, 4.3b) |
 | [Bring patterns in](roadmap.md#bring-patterns-in) | An Inkscape or Illustrator pattern comes in at the right size; a scan sits under the board at true scale | 9.19, 9.20, 9.2 | 9.19; an ADR for the parser; images in the `.lcp` |
-| [Leather has thickness](roadmap.md#leather-has-thickness) | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
+| [Leather has thickness](roadmap.md#18--the-release-after) · 1.8 | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
 | [Hardware that fits](roadmap.md#hardware-that-fits) | Hardware placed at its real size, from an edge, and checked against everything near it | 9.23, 9.3, 9.24 | Q33 |
 | [Robust shapes](roadmap.md#robust-shapes) · *alongside* | Any outline can be stitched, a thumb scoop included; shapes added and cut from each other | 9.11, 9.5 | Nothing — pure geometry |
 
