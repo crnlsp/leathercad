@@ -42,7 +42,8 @@ overrides:
   'typed-rest-client>qs': 6.16.1
   # GHSA-g3hv-75wg-m249, denial of service through globparts amplification.
   # Only minimatch 11.0.1 and later are fixed, and no 9.x or 10.x backport
-  # came. This forces a major, which no other entry here does, so it holds
+  # came. GHSA-3924-r96c-gp9w, in 11.0.6 to 11.0.9, is fixed in 11.0.10.
+  # This forces a major, as the tar entry does, so it holds
   # only while what the dependents call is unchanged: 11 has 10's entry
   # points and drops just `makeRe`, and @eslint/config-array,
   # typescript-estree, Stryker, app-builder-lib and @electron/universal call
@@ -51,8 +52,8 @@ overrides:
   # tooling only; nothing in the shipped app imports minimatch. The 3.x and
   # 5.x lines are not affected, and stay. Remove each line when its
   # dependents ask for 11 themselves.
-  'minimatch@9': ^11.0.8
-  'minimatch@10': ^11.0.8
+  'minimatch@9': ^11.0.10
+  'minimatch@10': ^11.0.10
   # GHSA-68fv-2mgg-jv7q. postcss (Vite) and magicast (Vitest's coverage)
   # resolved 1.2.1; 1.2.2 is the fixed release. Development tooling only.
   source-map-js: ^1.2.2
