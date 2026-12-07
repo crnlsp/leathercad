@@ -3,3 +3,19 @@
 # `overrides` whenever one exists inside the version range the dependent
 # asks for. An entry here says why none does, expires on its own within 14
 # days, and has an issue that removes it.
+
+# GHSA-c6wh-w8c3-cv3g, glob: an absolute `ignore` pattern is bypassed when
+# the root or cwd path contains braces, published 2026-12-04. Only glob
+# 14.0.6 is fixed, and no 7.x backport exists. glob 7.2.3 comes from
+# @electron/asar 3.4.1, which app-builder-lib 26 pins exactly, and from
+# electron-winstaller's temp > rimraf 2.6, which this project never runs: it
+# builds NSIS, not Squirrel. asar 4 has glob 14, but it is ESM only and
+# @electron/universal 2 reads its default export, so forcing it means a chain
+# of majors on the macOS packaging path. Packaging only; nothing in the
+# shipped app imports glob. electron-builder 27 (alpha at the time) moves to
+# asar 4 and drops electron-winstaller: remove this entry when the project
+# moves to it (#380).
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2026-12-21T00:00:00Z
+reason = "glob 7: no fixed 7.x release; pinned through app-builder-lib 26's @electron/asar 3.4.1; packaging only; remove on electron-builder 27 (#380)"
