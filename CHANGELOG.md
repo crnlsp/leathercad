@@ -16,8 +16,7 @@ Downloads are on the [releases page](https://github.com/crnlsp/leathercad/releas
 * **deps:** minimatch 11 has a floor of 11.0.10, which keeps GHSA-3924-r96c-gp9w out ([cd0b8b7](https://github.com/crnlsp/leathercad/commit/cd0b8b70f6609b90b9bb7c36871c90c0ac5b6e75))
 * **deps:** tar 8 and minimatch 11.0.10 fix the scan's advisories, and glob 7's is skipped until electron-builder 27 ([#379](https://github.com/crnlsp/leathercad/issues/379)) ([e78f8da](https://github.com/crnlsp/leathercad/commit/e78f8daa51f95ac6672a4faa376e9a67328bef53))
 * **desktop:** Edit › Select All outside a text field selects nothing ([#97](https://github.com/crnlsp/leathercad/issues/97)) ([#368](https://github.com/crnlsp/leathercad/issues/368)) ([d27a399](https://github.com/crnlsp/leathercad/commit/d27a39997640b0a94a6ac2a3c8f82a95690e0712))
-* **desktop:** renaming a project never replaces another file whose id rounds to its own ([39ddbb6](https://github.com/crnlsp/leathercad/commit/39ddbb6b4bb45e6fe2cf58a0fffb3af93b02309c))
-* hotfix 1.7.1, with Select All, Electron 45.5.0 and the scan's advisories ([0cddf4d](https://github.com/crnlsp/leathercad/commit/0cddf4d7ffd80bcf39ca20db37b36de756a85a7d))
+* **desktop:** renaming a project never replaces another file whose id rounds to its own ([#385](https://github.com/crnlsp/leathercad/issues/385)) ([39ddbb6](https://github.com/crnlsp/leathercad/commit/39ddbb6b4bb45e6fe2cf58a0fffb3af93b02309c))
 
 ## [1.7.0](https://github.com/crnlsp/leathercad/compare/leathercad-v1.6.1...leathercad-v1.7.0) (2026-12-01)
 
