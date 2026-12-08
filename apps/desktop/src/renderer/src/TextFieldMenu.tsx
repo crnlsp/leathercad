@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { fieldMenu, isTextField } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
-import { IS_MAC } from './keyCaps.js';
-import { commandFor, keysOf, matches } from './keymap.js';
 import { ContextMenu } from './Menu.js';
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
@@ -28,8 +26,8 @@ function hasSelection(field: Field): boolean {
  * whenever the menu closes, so a field that finishes when it is left — the
  * project's name, a row's — is still being edited.
  *
- * And Ctrl+A is a field's: outside one it selects nothing, where Chromium
- * would paint the whole window.
+ * And select all is a field's: outside one it selects nothing, where Chromium
+ * would paint the whole window — by the key, or macOS's Edit menu (#97).
  */
 export function TextFieldMenu() {
   const { t } = useI18n();
@@ -53,22 +51,18 @@ export function TextFieldMenu() {
           : { x: event.clientX, y: event.clientY };
       setOpen({ field, at, selected: hasSelection(field) });
     };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (isTextField(event.target)) return;
-      // Chromium's select-all outside a field, unless the maker gave the
-      // window that key (U.12): then it is that command's, not prevented here.
-      if (
-        keysOf('selectAll').some((binding) => matches(event, binding, IS_MAC)) &&
-        commandFor(event, IS_MAC) === null
-      ) {
-        event.preventDefault();
-      }
+    // Chromium's select-all outside a field starts at the body; in a field, at
+    // the field. Cancelled here, it is every way of asking: the key, and
+    // macOS's Edit › Select All, whose role the page never hears as a key (#97).
+    // A pointer never starts a selection at the body: it is `user-select: none`.
+    const onSelectStart = (event: Event): void => {
+      if (event.target === document.body) event.preventDefault();
     };
     window.addEventListener('contextmenu', onContextMenu, true);
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('selectstart', onSelectStart);
     return () => {
       window.removeEventListener('contextmenu', onContextMenu, true);
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('selectstart', onSelectStart);
     };
   }, []);
 

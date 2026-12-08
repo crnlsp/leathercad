@@ -11,7 +11,6 @@ import { expectPieces } from '../counts.js';
 import { freshStateHome, openApp, openSample, recoveryCopies } from '../launchApp.js';
 import { e2eExecutable } from '../packagedApp.js';
 import { activeTab } from '../projectMenu.js';
-import { record } from './record.js';
 
 /**
  * The release checklist's macOS checks (12–14, and 15.8), on the packaged app
@@ -129,8 +128,10 @@ test('§13 ⌘A outside a text field highlights nothing; in a field it selects t
       )
       .toBe(true);
 
-    // 13.3: Edit › Select All from the menu bar, noted for #97 (role selectAll).
-    const fromMenu = async (where: string) => {
+    // 13.3: Edit › Select All from the menu bar (role selectAll): the field's
+    // text in a field, and outside one nothing changes (#97).
+    const selected = (): Promise<string> => window.evaluate(() => String(getSelection()));
+    const fromMenu = async () => {
       await app.evaluate(({ Menu, BrowserWindow }) => {
         const find = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
           for (const item of items) {
@@ -143,12 +144,15 @@ test('§13 ⌘A outside a text field highlights nothing; in a field it selects t
         const item = find(Menu.getApplicationMenu()?.items ?? []);
         item?.click(undefined, BrowserWindow.getAllWindows()[0], undefined);
       });
-      const selected = await window.evaluate(() => String(getSelection()).length);
-      record('Edit › Select All', `${where}: ${selected} characters selected in the page`);
     };
-    await fromMenu('in the Width field');
+    await fromMenu();
+    await expect.poll(selected).toBe(await width.inputValue());
     await window.getByTestId('editor-canvas').click({ position: { x: 30, y: 30 } });
-    await fromMenu('with the board focused');
+    const before = await selected();
+    await fromMenu();
+    // Proving nothing changed: the role has no event to wait for.
+    await window.waitForTimeout(200);
+    expect(await selected()).toBe(before);
   } finally {
     await closeApp(app);
   }
