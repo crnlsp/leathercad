@@ -51,9 +51,12 @@ overrides:
   # `hasMagic`. Check that again before raising it. Development and packaging
   # tooling only; nothing in the shipped app imports minimatch. The 3.x and
   # 5.x lines are not affected, and stay. Remove each line when its
-  # dependents ask for 11 themselves.
+  # dependents ask for 11 themselves. The minimatch@11 line keeps those that
+  # ask for ^11 off 11.0.9, which Dependabot resolves while 11.0.10 is inside
+  # its cooldown; remove it once their own floor is 11.0.10.
   'minimatch@9': ^11.0.10
   'minimatch@10': ^11.0.10
+  'minimatch@11': ^11.0.10
   # GHSA-68fv-2mgg-jv7q. postcss (Vite) and magicast (Vitest's coverage)
   # resolved 1.2.1; 1.2.2 is the fixed release. Development tooling only.
   source-map-js: ^1.2.2
