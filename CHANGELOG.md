@@ -12,7 +12,7 @@ Downloads are on the [releases page](https://github.com/crnlsp/leathercad/releas
 
 ### Bug Fixes
 
-* **ci:** a release is published only after its installers are attached ([80e4dec](https://github.com/crnlsp/leathercad/commit/80e4dececc565e1d6ef585615e6fdf12f501a5f4))
+* **ci:** a release is published only after its installers are attached ([#386](https://github.com/crnlsp/leathercad/issues/386)) ([80e4dec](https://github.com/crnlsp/leathercad/commit/80e4dececc565e1d6ef585615e6fdf12f501a5f4))
 
 ## [1.7.1](https://github.com/crnlsp/leathercad/compare/leathercad-v1.7.0...leathercad-v1.7.1) (2026-12-08)
 
