@@ -71,9 +71,10 @@ decided*](#collected-from-makers-and-decided)).
 **Depth and polish**, placed on 2026-12-01 by the maintainer from [two audits of 1.7](superpowers/specs/2026-12-01-1.8-audits.md):
 one of where the app feels empty or unfinished, one of its windows and dialogs. Two themes. **Depth**:
 the app learns what leather is, and meets a maker who is new, works in inches, or reads another
-language. **Polish**: every frame follows one set of rules, and the paper is set in one place. Not
-yet planned slice by slice: that plan, each slice's *Find out first* and *Done when*, is written when
-1.8 starts. What comes after 1.8 is decided by an audit of 1.8.
+language. **Polish**: every frame follows one set of rules, and the paper is set in one place.
+Planned slice by slice, with each slice's *Find out first*, *Done when* and the decisions still
+open, in [the 1.8 plan](superpowers/plans/2026-12-09-release-1.8.md) (2026-12-09); carried by the
+`release-1-8` agent. What comes after 1.8 is decided by an audit of 1.8.
 
 ### Carried from 1.7
 

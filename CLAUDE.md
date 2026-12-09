@@ -183,6 +183,7 @@ Before starting a slice, read `docs/roadmap.md` and whichever of these applies:
 | The main screen's three rows, Print's ready state, Draw as groups (MS.1–MS.7) | `docs/superpowers/plans/2026-11-23-main-screen.md` and the spec it links; the `main-screen` agent carries one task |
 | Changing what the UI refinement built, U.1–U.20 (1.5) | `docs/superpowers/plans/2026-10-08-ui-refinement.md` — the slice's section says why it is as it is — and the requirements and mockups it links |
 | 1.7's slices — 3.13–3.20, 8.8b, 9.6, 9.7, 9.12–9.20, 9.26, Q34, Q41–Q49, U.21–U.26, R11–R18, PERF-018 | `docs/superpowers/plans/2026-11-03-release-1.7.md` and the four specs it links |
+| 1.8's slices — U.27–U.35, Q51–Q53, 9.1a–c, 9.21, 9.22, 9.31–9.33, R19 | `docs/superpowers/plans/2026-12-09-release-1.8.md` and the audits it links; the `release-1-8` agent carries one slice |
 | Tests | `docs/testing.md` |
 | A design rule, a seam or pocket check, a requirement, or how they are shown | `docs/smart-features.md` — a new rule needs its row in the applicability matrix (§6) |
 | Interface text, languages, Settings → Language | `docs/adr/0018-interface-language.md` |
