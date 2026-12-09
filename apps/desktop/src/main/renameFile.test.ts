@@ -1,8 +1,10 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type * as FsPromises from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { projectFileName, renameProjectFile } from './renameFile.js';
 
@@ -11,6 +13,12 @@ import { projectFileName, renameProjectFile } from './renameFile.js';
  * on real files, as the recovery store's tests are.
  */
 
+// The real file system, with `stat` open to a test that needs Windows' file ids.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>();
+  return { ...actual, stat: vi.fn(actual.stat) };
+});
+
 let dir: string;
 
 beforeEach(() => {
@@ -18,6 +26,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(stat).mockReset();
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -64,6 +73,31 @@ describe('renaming a project’s file', () => {
     expect(await renameProjectFile(from, 'Wallet')).toEqual({ kind: 'exists', file: 'Wallet.lcp' });
     expect(readFileSync(from, 'utf8')).toBe('the belt');
     expect(readFileSync(join(dir, 'Wallet.lcp'), 'utf8')).toBe('the wallet');
+  });
+
+  it('never replaces another file whose id differs only past what a number holds', async () => {
+    const from = aProject('Belt.lcp', 'the belt');
+    const other = aProject('Wallet.lcp', 'the wallet');
+    // Windows' file ids are 64 bits; a number keeps 53 of them. These two
+    // round to one number, as two files on a GitHub Windows runner did, and
+    // only a bigint tells them apart.
+    const ids = new Map([
+      [from, 2n ** 60n],
+      [other, 2n ** 60n + 1n],
+    ]);
+    const { stat: actual } = await vi.importActual<typeof FsPromises>('node:fs/promises');
+    vi.mocked(stat).mockImplementation(async (path, options) => {
+      const id = ids.get(String(path));
+      if (options?.bigint === true) {
+        const stats = await actual(path, { bigint: true });
+        return id === undefined ? stats : Object.assign(stats, { ino: id });
+      }
+      const stats = await actual(path);
+      return id === undefined ? stats : Object.assign(stats, { ino: Number(id) });
+    });
+    expect(await renameProjectFile(from, 'Wallet')).toEqual({ kind: 'exists', file: 'Wallet.lcp' });
+    expect(readFileSync(from, 'utf8')).toBe('the belt');
+    expect(readFileSync(other, 'utf8')).toBe('the wallet');
   });
 
   it('touches nothing for a name no file can have', async () => {

@@ -2,15 +2,17 @@ name: Release
 
 # release-please keeps one pull request open that bumps the version and writes
 # CHANGELOG.md from the conventional commits merged since the last release.
-# Merging that pull request tags the release. The build job then smoke-tests
-# and makes each platform's installer from the tag, through installers.yml —
-# the AppImage, the Flatpak and the .deb, the Windows NSIS installer and the
-# macOS dmg (8.6a) — and the publish job attests the ones that built and
-# attaches them, with an SBOM, to the release. A platform that did not build
+# Merging that pull request tags the release, as a draft. The build job then
+# smoke-tests and makes each platform's installer from the tag, through
+# installers.yml — the AppImage, the Flatpak and the .deb, the Windows NSIS
+# installer and the macOS dmg (8.6a) — and the publish job attests the ones
+# that built, attaches them, with an SBOM, and only then publishes the
+# release. The repository's releases are immutable: a published release takes
+# no file, which left 1.7.0 and 1.7.1 with none. A platform that did not build
 # does not hold the others back, except Linux, the one every level promises:
 # a release goes out without Windows or macOS and says so in its notes, and
-# without Linux it goes out with no files at all (docs/release-checklist.md, *What a failure
-# holds, by level*).
+# without Linux it stays an unpublished draft (docs/release-checklist.md, *What
+# a failure holds, by level*).
 #
 # The build runs every build-time dependency and the Flatpak bundler, so it
 # holds a read-only token and nothing it could publish or sign with. Only the
@@ -172,9 +174,10 @@ jobs:
             fi
           } > "$RUNNER_TEMP/notes.md"
 
-      # Level 1: Linux is promised everywhere. This is before the attestation
-      # and the upload, so a release without Linux has no files at all, and the
-      # notes below still say why.
+      # Level 1: Linux is promised everywhere. This is before the attestation,
+      # the upload and the publishing, so a release without Linux stays a draft
+      # with no files, which *Re-run failed jobs* can still finish, and the notes
+      # below still say why.
       - name: Stop without Linux
         if: ${{ contains(steps.built.outputs.missing, 'Linux') }}
         run: |
@@ -201,6 +204,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber release/*
+
+      # release-please made the release a draft (release-please-config.json
+      # `draft`, with `force-tag-creation` so the tag exists for the next
+      # release pull request). Publishing makes it immutable, so it comes after
+      # every file is attached: nothing can be added later. `--latest`, because
+      # an earlier release may have been set as the latest by hand while this
+      # one was broken.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 
       # The notes are release-please's, written once when it tagged the release;
       # it never rewrites them, so what this adds stays. It adds one block

@@ -1,6 +1,6 @@
 # Roadmap
 
-**Released:** v1.7.0 (2026-12-01) · **Next:** 1.8 — Depth and polish · **Last updated:** 2026-12-01
+**Released:** v1.7.2 (2026-12-09) · **Next:** 1.8 — Depth and polish · **Last updated:** 2026-12-09
 
 What comes next, and everything known that is not done yet. What already shipped is in
 [`CHANGELOG.md`](../CHANGELOG.md). The full record of how 1.0 was built — every slice from 0.1 to

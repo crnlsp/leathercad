@@ -254,11 +254,12 @@ whose version has already shipped, since every item in it is done by then: the r
    each `feat:` or `fix:` line inside a squash commit's body as an entry of its own, linked to
    the same commit as that pull request's entry: take those out in a commit on the release
    branch, keeping the entry that ends in the pull request's number (1.6.0's `21360c9`).
-3. Merging it tags the release. The release workflow then smoke-tests and builds the AppImage,
-   the Flatpak, the `.deb`, the Windows installer and the macOS dmg — through `installers.yml`, as
-   every pull request does — attests the provenance of each that built, and attaches them with an
-   SBOM. A platform that fails does not hold the others back, except Linux (*If a release goes
-   wrong*).
+3. Merging it tags the release, as a draft. The release workflow then smoke-tests and builds the
+   AppImage, the Flatpak, the `.deb`, the Windows installer and the macOS dmg — through
+   `installers.yml`, as every pull request does — attests the provenance of each that built,
+   attaches them with an SBOM, and publishes the release. Releases are immutable: once published,
+   one takes no file, so publishing comes last. A platform that fails does not hold the others
+   back, except Linux (*If a release goes wrong*).
 4. Bring the release commit back: a pull request from `main` into `develop`, squash-merged like
    every other, titled for the changelog it will never reach — *chore(release): bring 1.3.0 back
    into develop*.
@@ -278,12 +279,13 @@ without one.
   either way, and the release's notes say what happened, with a link to the failed job.
   - *Windows or macOS:* the release goes out with the files that built, and its notes get a
     **Missing in this release** line for the platform.
-  - *Linux:* nothing is attached, before anything is attested, and the notes say so.
+  - *Linux:* nothing is attached, before anything is attested, the release stays an unpublished
+    draft, and the notes say so.
 
-  If the runner was at fault (a download, a timeout), use *Re-run failed jobs* on the release run.
-  It builds that platform again and runs *Attest and attach* again, which attaches what is new and
-  takes the missing line out of the notes. If the code was at fault, fix it on `develop` and release
-  the fix as a patch; the failed release keeps its line.
+  For Linux, if the runner was at fault (a download, a timeout), use *Re-run failed jobs* on the
+  release run: it builds again, attaches, and publishes the draft. A published release takes no
+  file, so Windows or macOS missing from one stays missing there. Whatever was at fault, release the
+  fix as a patch; the failed release keeps its line.
 - **A released installer is broken.** Edit the previous release on GitHub and tick *Set as the
   latest release*: the README's *Download* link follows it at once. Then release the fix, which
   becomes the latest in its turn.
