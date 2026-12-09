@@ -17,7 +17,7 @@ import {
 } from '../segment/index.js';
 import { ellipse } from '../shapes.js';
 import { EXPORT_TOLERANCE_MM } from '../tolerance.js';
-import { dist, dot, len, vec, type Vec2 } from '../vec2.js';
+import { add, dist, dot, len, scale, sub, vec, type Vec2 } from '../vec2.js';
 
 import { fitArcs, type ArcFit } from './fitArcs.js';
 
@@ -46,80 +46,59 @@ const cubicToFit = (c: Segment, fit: ArcFit): number => {
   return Math.max(...samplesOf(c).map((p) => distanceToPath(fitted, p)));
 };
 
-/** Samples to a chunk of the reference sweep, which is skipped whole when it is too far to matter. */
-const CHUNK = 32;
+/** How close the reference settles: far below any tolerance it is held to. */
+const SETTLED_MM = 1e-9;
 
 /**
- * Distance to the cubic, accurate where the curve runs back over itself.
+ * Distance to the cubic, exact to `SETTLED_MM` wherever the curve runs back
+ * over itself.
  *
  * The engine's nearest-point search brackets one minimum on a coarse sweep,
  * which is right for picking but not as a reference: on a needle or a loop it
- * settles on the wrong branch and overstates the distance. Here every local
- * minimum of 1024 samples is refined by ternary search, and the nearest kept.
+ * settles on the wrong branch and overstates the distance. So did this
+ * reference, when it refined a bracket around the nearest of 1024 samples: at
+ * the tip of a fold two samples sat almost equally near, the nearer by a hair
+ * bracketed the wrong side, and it said 0.0055 mm where the curve came within
+ * 0.0001 (#384).
+ *
+ * Branch and bound on the curve itself. A cubic lies in the hull of its
+ * control points, so no point of it is further from its chord than the
+ * further of its two inner control points, its flatness; no point of a piece
+ * is nearer than its chord less that. A piece that cannot beat the nearest
+ * point found so far is left; any other is halved, nearer half first, until
+ * it is flatter than `SETTLED_MM`. Flatness falls with the square of a
+ * piece's length, so only a few pieces near the answer stay open at each
+ * halving. Every distance kept is to a point of the curve, or within
+ * `SETTLED_MM` over one, so the reference can only overstate, by that; and no
+ * piece that could hold a nearer point is ever left, however many times the
+ * curve passes.
  */
 function distanceToCubic(c: CubicSegment): (p: Vec2) => number {
-  const n = 1024;
-  const xs = new Float64Array(n + 1);
-  const ys = new Float64Array(n + 1);
-  for (let i = 0; i <= n; i++) {
-    const q = pointAt(c, i / n);
-    xs[i] = q.x;
-    ys[i] = q.y;
-  }
+  return (p) => nearestOn(c, p, Math.min(dist(c.p0, p), dist(c.p3, p)));
+}
 
-  // The sweep is most of the property's time — it runs for every point of
-  // every fit, and swept whole it took the property past 30 s under coverage
-  // on CI — so the samples are taken in chunks, and a chunk too far away to
-  // hold the nearest point is skipped. That changes no answer: the curve never
-  // moves faster than three times its longest control leg, so every point a
-  // chunk's samples or refinements can reach lies within `reach` of one of its
-  // samples, and so within its circle. Checked against the whole sweep on
-  // 250 000 points, on and off the curve: equal to the bit.
-  const reach = (3 * Math.max(dist(c.p0, c.p1), dist(c.p1, c.p2), dist(c.p2, c.p3))) / n;
-  const chunks = Array.from({ length: n / CHUNK }, (_, k) => {
-    const from = k * CHUNK;
-    const to = from + CHUNK;
-    const x = xs.subarray(from, to + 1);
-    const y = ys.subarray(from, to + 1);
-    const [minX, maxX, minY, maxY] = [
-      Math.min(...x),
-      Math.max(...x),
-      Math.min(...y),
-      Math.max(...y),
-    ];
-    const centre = vec((minX + maxX) / 2, (minY + maxY) / 2);
-    return { from, to, centre, radius: Math.hypot(maxX - minX, maxY - minY) / 2 + reach };
-  });
-  const sampled = new Float64Array(n + 1);
+/** The nearer of `best` and the nearest point of `s` to `p`. */
+function nearestOn(s: CubicSegment, p: Vec2, best: number): number {
+  const flatness = Math.max(toChord(s.p1, s.p0, s.p3), toChord(s.p2, s.p0, s.p3));
+  const toLine = toChord(p, s.p0, s.p3);
+  if (toLine - flatness >= best) return best;
+  // Flat: the piece runs from one end of its chord to the other within its
+  // flatness of it, so it passes within that of every point of the chord.
+  if (flatness <= SETTLED_MM) return Math.min(best, toLine + flatness);
+  const nearest = Math.min(best, dist(s.p0, p), dist(s.p3, p));
 
-  return (p) => {
-    const near = chunks
-      .map((chunk) => ({ chunk, bound: dist(chunk.centre, p) - chunk.radius }))
-      .sort((a, b) => a.bound - b.bound);
-    let best = Number.POSITIVE_INFINITY;
-    for (const { chunk, bound } of near) {
-      if (bound >= best) break;
-      for (let i = Math.max(0, chunk.from - 1); i <= Math.min(n, chunk.to + 1); i++) {
-        sampled[i] = Math.hypot(xs[i]! - p.x, ys[i]! - p.y);
-      }
-      // Each sample is weighed in one chunk only; the last also takes the end.
-      const last = chunk.to === n ? n : chunk.to - 1;
-      for (let i = chunk.from; i <= last; i++) {
-        const here = sampled[i]!;
-        if ((i > 0 && sampled[i - 1]! < here) || (i < n && sampled[i + 1]! < here)) continue;
-        let lo = Math.max(0, i - 1) / n;
-        let hi = Math.min(n, i + 1) / n;
-        for (let step = 0; step < 40; step++) {
-          const a = lo + (hi - lo) / 3;
-          const b = hi - (hi - lo) / 3;
-          if (dist(pointAt(c, a), p) < dist(pointAt(c, b), p)) hi = b;
-          else lo = a;
-        }
-        best = Math.min(best, here, dist(pointAt(c, (lo + hi) / 2), p));
-      }
-    }
-    return best;
-  };
+  const [first, second] = CubicOps.split(s, 0.5);
+  const firstIsNearer = toChord(p, first.p0, first.p3) <= toChord(p, second.p0, second.p3);
+  const [near, far] = firstIsNearer ? [first, second] : [second, first];
+  return nearestOn(far, p, nearestOn(near, p, nearest));
+}
+
+/** The distance from `p` to the segment from `a` to `b`. */
+function toChord(p: Vec2, a: Vec2, b: Vec2): number {
+  const ab = sub(b, a);
+  const lengthSq = dot(ab, ab);
+  const t = lengthSq === 0 ? 0 : Math.min(1, Math.max(0, dot(sub(p, a), ab) / lengthSq));
+  return dist(p, add(a, scale(ab, t)));
 }
 
 /** The furthest any point of the fit lies from the cubic, 10 intervals to a piece. */
@@ -254,6 +233,24 @@ describe('fitArcs', () => {
       const needle = cubic(vec(0, 0), vec(0, 30.11913978494624), vec(0, -1), vec(0, 0));
 
       expect(cubicToFit(needle, fitArcs(needle, TOLERANCE))).toBeLessThanOrEqual(TOLERANCE);
+    });
+
+    it('regression: holds the tolerance on a short cubic whose handles reach far past its ends', () => {
+      // fast-check found both (#384): each fit was accepted, yet strayed past
+      // the tolerance by up to a tenth of it.
+      const outAndBack = cubic(
+        vec(0, 0),
+        vec(1623.5219209964405, 0),
+        vec(-1398.2069702148713, 1),
+        vec(0, -1),
+      );
+      const upAndDown = cubic(vec(0, -2), vec(0, 0), vec(0, -1929.313564286715), vec(-0.1, 0));
+
+      for (const c of [outAndBack, upAndDown]) {
+        const fit = fitArcs(c, TOLERANCE);
+        expect(cubicToFit(c, fit)).toBeLessThanOrEqual(TOLERANCE);
+        expect(fitToCubic(c, fit)).toBeLessThanOrEqual(TOLERANCE);
+      }
     });
 
     it('refuses a tolerance that is not a positive, finite length', () => {
