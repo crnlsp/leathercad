@@ -723,13 +723,22 @@ describe('a step, for step and repeat (8.8b)', () => {
           p.features.some((f, k) => f !== project.parts[i]!.features[k]),
         );
         if (read === null) {
-          // Nothing moved: the step is zero, or every feature refused it.
-          expect(wasMoved || (step.x === 0 && step.y === 0)).toBe(false);
+          // Nothing to repeat: the step is zero, or every feature refused it.
+          expect(step.x === 0 && step.y === 0 ? true : !wasMoved).toBe(true);
         } else {
           expect(read).toEqual(step);
         }
       }),
     );
+  });
+
+  // #388: a zero step rebuilds the features it moves, so they count as moved,
+  // yet there is no step to repeat.
+  it('is none for a move of zero, which leaves nothing to repeat', () => {
+    const document = panel(emptyDocument('one'), 'a', 0);
+    const ids = document.project.parts.flatMap((p) => p.features.map((f) => f.id));
+    const after = translateFeatures(ids, { x: 0, y: 0 }).apply(document).project;
+    expect(pieceStep(document.project, after, new Set([pid('a')]))).toBeNull();
   });
 
   it('is not read off a move of anything but whole pieces', () => {
