@@ -77,8 +77,15 @@ export async function renameProjectFile(from: string, name: string): Promise<Ren
   return { kind: 'renamed', path: to };
 }
 
-/** Both names reach one file: a change of case on a disk that ignores case. */
+/**
+ * Both names reach one file: a change of case on a disk that ignores case.
+ * Read as bigints: Windows' file ids are 64 bits, and as numbers two
+ * different files can round to one id, which would rename over the other.
+ */
 async function sameFile(a: string, b: string): Promise<boolean> {
-  const [first, second] = await Promise.all([stat(a), stat(b).catch(() => null)]);
+  const [first, second] = await Promise.all([
+    stat(a, { bigint: true }),
+    stat(b, { bigint: true }).catch(() => null),
+  ]);
   return second !== null && first.dev === second.dev && first.ino === second.ino;
 }
