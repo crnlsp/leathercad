@@ -352,8 +352,23 @@ print, never stored (§3.3), and the file holds no words for them.
 The v14→v15 migration is an identity: no older piece is a mirrored pair, and none is made one on
 open. The version increases because the caption prints (§4.5 rule 2): a format-14 build would
 carry the flag through as unknown data and print *cut 2*, and a maker would cut two lefts. So every
-file saved from here on is format 15, which an older build refuses with its *update LeatherCAD*
+file saved from here on was format 15 (16 from §4.1h), which an older build refuses with its *update LeatherCAD*
 sentence. `fixtures/format/v15.lcp` makes the v14 pocket, cut twice, a mirrored pair.
+
+### 4.1h Version 16 — a piece's grain
+
+A part may carry `"grainDeg"` (9.22): which way the leather's grain runs, in degrees
+counter-clockwise from +X in the piece's own frame, which is the board's. A grain has no head, so it
+is stored folded onto `[0, 180)`; the schema refuses anything outside it, and anything not a number.
+Absent means the grain is not said, and nothing is drawn. Where the arrow goes on the piece and how
+long it is are worked out on every evaluation, never stored (§3.3). A gesture that turns or flips a
+whole piece turns its grain with it.
+
+The v15→v16 migration is an identity: no older piece says its grain, and none is given one on open.
+The version increases because the arrow prints (§4.5 rule 2): a format-15 build would carry the
+angle through as unknown data and print no arrow, and a maker would cut across the grain. So every
+file saved from here on is format 16, which an older build refuses with its *update LeatherCAD*
+sentence. `fixtures/format/v16.lcp` gives the v15 panel a grain of 90°, up the piece.
 
 ### 4.2 The rules
 

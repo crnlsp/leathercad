@@ -23,6 +23,7 @@ import {
   fixtureProjectV13,
   fixtureProjectV14,
   fixtureProjectV15,
+  fixtureProjectV16,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -41,6 +42,7 @@ const FIXTURE_V12 = resolve(import.meta.dirname, '../../../fixtures/format/v12.l
 const FIXTURE_V13 = resolve(import.meta.dirname, '../../../fixtures/format/v13.lcp');
 const FIXTURE_V14 = resolve(import.meta.dirname, '../../../fixtures/format/v14.lcp');
 const FIXTURE_V15 = resolve(import.meta.dirname, '../../../fixtures/format/v15.lcp');
+const FIXTURE_V16 = resolve(import.meta.dirname, '../../../fixtures/format/v16.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -67,9 +69,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V15), { recursive: true });
-      writeFileSync(FIXTURE_V15, saveProject(fixtureProjectV15(), OPTIONS));
-      expect(existsSync(FIXTURE_V15)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V16), { recursive: true });
+      writeFileSync(FIXTURE_V16, saveProject(fixtureProjectV16(), OPTIONS));
+      expect(existsSync(FIXTURE_V16)).toBe(true);
     });
   }
 
@@ -514,7 +516,10 @@ it('holds a slit and a round tooth in the version 14 fixture', () => {
 });
 
 it('holds a mirrored pair in the version 15 fixture, as a flag and never its caption', () => {
-  expect(readManifest(readFileSync(FIXTURE_V15)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v15 stopped being current when a piece could say its grain (9.22). Never
+  // regenerated: it is the proof a file from before grain opens.
+  expect(readManifest(readFileSync(FIXTURE_V15)).formatVersion).toBe(15);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(15);
   expect(loadProject(readFileSync(FIXTURE_V15)).project).toEqual(fixtureProjectV15());
   const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V15)))['document.json']!);
   const parts = (JSON.parse(raw) as { parts: { id: string; mirroredPair?: unknown }[] }).parts;
@@ -522,6 +527,11 @@ it('holds a mirrored pair in the version 15 fixture, as a flag and never its cap
     { id: 'part-pocket', mirroredPair: true },
   ]);
   expect(raw).not.toMatch(/turn|template over/i);
+});
+
+it('holds a piece’s grain in the version 16 fixture, as an angle and never its arrow', () => {
+  expect(readManifest(readFileSync(FIXTURE_V16)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  expect(loadProject(readFileSync(FIXTURE_V16)).project).toEqual(fixtureProjectV16());
 });
 
 it('stores a tooth as its values, never its outlines or a style (§3.3, D25)', () => {

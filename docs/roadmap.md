@@ -101,7 +101,7 @@ pattern drawn flat comes out short wherever leather wraps or folds over leather.
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
   §4.2). The thinner edge is what 9.1 then reads there.
-- ☐ **9.22 Grain direction** in the model: an arrow on the part, which turns with it on paper (7.8
+- ✅ **9.22 Grain direction** in the model: an arrow on the part, which turns with it on paper (7.8
   turns parts to save sheets).
 
 **Needs:** 9.6 for gussets; where thickness lives, decided.

@@ -126,6 +126,17 @@ export const DIMENSION_MARKS = {
 export const ALIGNMENT_MARK = { gapMm: 1, lengthMm: 3.5 } as const;
 
 /**
+ * A piece's grain arrow (9.22): drawn in the marking role, true millimetres on
+ * screen and on paper. 40 mm long where the piece has room, otherwise
+ * `ofRoom` of the room either side of it, which keeps it clear of the cut line
+ * and of a stitch line a few millimetres inside it. Each side of an open head
+ * is a whole dash, gap and dash of the marking rhythm long (1 + 1.5 + 1 mm),
+ * drawn from the tip, so both ends of it are inked wherever the role dashes;
+ * it opens 30° either side of the shaft.
+ */
+export const GRAIN_ARROW = { lengthMm: 40, ofRoom: 0.6, headMm: 3.5, headDeg: 30 } as const;
+
+/**
  * The smallest dash or gap, in CSS pixels, that still reads as one.
  * Below it a rhythm is noise, and the line is drawn solid instead.
  */
