@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { Ulid } from '@leathercad/core';
 import {
   addTextLabel,
+  setPartGrain,
   setPartMirroredPair,
   setProjectName,
   type Command,
@@ -84,6 +85,22 @@ const CHECKS: readonly PaperCheck[] = [
       ['pocket', 10, -26, 'S = 105.0  width, cut edge to cut edge'],
       ['pocket', 10, -32, 'T = 47.3  height, cut edge to cut edge'],
       ['pocket', 10, -38, 'U = 2.0  caption capital height'],
+    ],
+  },
+  {
+    file: 'paper-check-grain.lcp',
+    base: 'card-holder.lcp',
+    name: 'Paper check - grain (9.22)',
+    setUp: [setPartGrain('outer', 0), setPartGrain('pocket', 90)],
+    labels: [
+      ['outer', 10, 56, 'A = 100.0  B = 5.0  gauge'],
+      ['outer', 10, 50, 'W = 40.0  arrow, tip to tip'],
+      ['outer', 10, 44, 'X = 35.0  bottom edge to arrow, each end'],
+      ['outer', 10, 10, 'Each arrow: a head at both ends'],
+      ['pocket', 10, -20, 'Y = 28.4  arrow,'],
+      ['pocket', 10, -25, 'tip to tip'],
+      ['pocket', 10, -32, 'Z = 52.5  left edge'],
+      ['pocket', 10, -37, 'to arrow, each end'],
     ],
   },
 ];

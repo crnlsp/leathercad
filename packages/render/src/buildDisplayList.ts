@@ -1,5 +1,6 @@
 import {
   alignmentMarks,
+  grainMark,
   draftDimensionLine,
   isHolesAlongALine,
   type Diagnostic,
@@ -39,6 +40,7 @@ import {
   type DisplayList,
 } from './displayList.js';
 import { alignmentTick } from './alignmentTick.js';
+import { grainArrow } from './grainArrow.js';
 import { captionStacks } from './captions.js';
 import {
   foldTicksAlong,
@@ -315,6 +317,8 @@ export function buildDisplayList(
     for (const mark of marks) {
       if (mark.partId === part.part.id) items.push(pathItem('mark', alignmentTick(mark)));
     }
+    const grain = grainMark(part);
+    if (grain !== null) for (const path of grainArrow(grain)) items.push(pathItem('mark', path));
     items.splice(partStart, 0, ...beneath);
 
     // Filled even-odd, so a cut-out shows the ground through it as a hole in

@@ -15,6 +15,7 @@ import {
   renameFeature,
   setSource,
   setPartName,
+  setPartGrain,
   setPartMirroredPair,
   setPartQuantity,
   selectedFeatureIds,
@@ -501,6 +502,17 @@ function PartFields({
           onChange={(event) => store.dispatch(setPartMirroredPair(part.id, event.target.checked))}
         />
       </div>
+      {/* Which way the grain runs (9.22): an angle, or blank for not said. */}
+      <NumberField
+        label={t('properties.grain')}
+        value={part.grainDeg ?? null}
+        suffix="°"
+        accessibleName={t('properties.grainName')}
+        placeholder={t('properties.grainNotSaid')}
+        precision={1}
+        onCommit={(value) => store.dispatch(setPartGrain(part.id, value))}
+        onClear={() => store.dispatch(setPartGrain(part.id, null))}
+      />
     </section>
   );
 }

@@ -3,6 +3,7 @@ import {
   approxEq,
   cleanName,
   formatEditable,
+  quantise,
   type Mm,
   type Ulid,
 } from '@leathercad/core';
@@ -400,6 +401,7 @@ function transformEach(document: Document, moves: Moves): Document {
       ...document.project,
       parts: document.project.parts.map((part) => ({
         ...part,
+        ...grainMovedWith(part, moves),
         features: part.features.map((feature) => {
           const matrix = moves.get(feature.id);
           return matrix === undefined
@@ -419,6 +421,27 @@ function transformEach(document: Document, moves: Moves): Document {
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
   return movedAnything(document.project, next.project) ? next : document;
+}
+
+/**
+ * A piece's grain, turned or mirrored the way its outline is (9.22): the grain
+ * is in the piece's own frame, and whatever turns the piece on the board turns
+ * the leather it is cut from with it. Nothing when the grain is not said or
+ * the outline stays where it is.
+ */
+function grainMovedWith(part: Part, moves: Moves): Pick<Part, 'grainDeg'> {
+  const outline = part.features.find(isOutline);
+  const matrix = outline === undefined ? undefined : moves.get(outline.id);
+  if (part.grainDeg === undefined || matrix === undefined) return {};
+  const radians = (part.grainDeg * Math.PI) / 180;
+  const turned = MatOps.applyDirection(matrix, { x: Math.cos(radians), y: Math.sin(radians) });
+  return { grainDeg: grainDegrees((Vec2Ops.angleOf(turned) * 180) / Math.PI) };
+}
+
+/** Degrees folded onto `[0, 180)` and quantised (invariant 8): a grain has no head. */
+function grainDegrees(degrees: number): number {
+  const folded = quantise(((degrees % 180) + 180) % 180);
+  return folded >= 180 ? 0 : folded;
 }
 
 /** A scale about a fixed point, by a factor along each axis: what Scale asks for. */
@@ -1381,6 +1404,23 @@ export function setPartMirroredPair(id: PartId, mirrored: boolean): Command {
       if (!mirrored) return alike;
       const quantity = part.quantity % 2 === 0 ? part.quantity : part.quantity + 1;
       return { ...alike, quantity, mirroredPair: true };
+    }),
+  }));
+}
+
+/**
+ * Says which way a piece's grain runs (9.22), in degrees in its own frame, or
+ * unsays it with `null`. Stored folded onto `[0, 180)`, since a grain runs
+ * both ways.
+ */
+export function setPartGrain(id: PartId, grainDeg: number | null): Command {
+  if (grainDeg !== null && !Number.isFinite(grainDeg)) {
+    throw new RangeError(`a grain needs a finite angle, received ${grainDeg}`);
+  }
+  return command({ action: grainDeg === null ? 'clear-grain' : 'set-grain' }, (document) => ({
+    project: mapPart(document.project, id, (part) => {
+      const { grainDeg: _said, ...unsaid } = part;
+      return grainDeg === null ? unsaid : { ...unsaid, grainDeg: grainDegrees(grainDeg) };
     }),
   }));
 }

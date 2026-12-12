@@ -92,6 +92,7 @@ export {
   setMeasurement,
   setPartVisible,
   setPartQuantity,
+  setPartGrain,
   setPartMirroredPair,
   setPageSetup,
   setProjectName,

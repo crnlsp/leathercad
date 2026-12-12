@@ -814,3 +814,21 @@ export function fixtureProjectV15(): Project {
     ),
   };
 }
+
+/**
+ * Version 16 — a piece's grain (9.22).
+ *
+ * The panel's grain runs up it, across the fold: what the file holds is the
+ * angle; the arrow is drawn on every evaluation.
+ */
+export function fixtureProjectV16(): Project {
+  const previous = fixtureProjectV15();
+  return {
+    ...previous,
+    id: 'fixture-v16',
+    name: 'Format baseline v16',
+    parts: previous.parts.map((part) =>
+      part.id === 'part-panel' ? { ...part, grainDeg: 90 } : part,
+    ),
+  };
+}

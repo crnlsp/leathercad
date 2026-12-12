@@ -60,8 +60,8 @@ letter here and the value it must read, as `E = 93.0 bottom holes 1 to 25`. Prin
 paper is the procedure; the tables below remain the record. The labels sit inside their pieces, so
 every piece prints where it does without them (`paperChecks.test.ts` holds that, and regenerates
 them with `UPDATE_FIXTURES=1 pnpm test`): `paper-check-print-test.lcp` for A–H,
-`paper-check-alignment-marks.lcp` for 9.13, and `paper-check-mirrored-pair.lcp` for Q21, its pocket
-already cut as a mirrored pair.
+`paper-check-alignment-marks.lcp` for 9.13, `paper-check-mirrored-pair.lcp` for Q21, its pocket
+already cut as a mirrored pair, and `paper-check-grain.lcp` for 9.22, its grains already said.
 
 1. **Open** `fixtures/projects/print-test.lcp` in the LeatherCAD build under test. Note the version
    in Help › *About LeatherCAD*. The project is on A4 portrait, and the paper field before *Export PDF* says
@@ -262,6 +262,45 @@ and holes are byte for byte the same. None of that is the printer.
 | Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · S · T · U · V | Result |
 |---|---|---|---|---|---|
 | 2026-11-20 | `develop` at 0527c3a (1.7, after R18), `paper-check-*.lcp` | Linux (CachyOS), CUPS 2.4.20, libcupsfilters 2.2.1; none: the PDF written as *Print* writes it (`exportPdf`, upright, no correction) and sent to `lp` with *Print*'s own options (`print-scaling=none`, `fit-to-page=false`, `media=A4`) | Brother HL-L2442DW, driverless (IPP Everywhere), the printer's default settings, A4 | Every check read **under 1 mm** from expected; exact readings not noted; U legible, V yes; the two cut pockets stack | **Pass — every reading under 1 mm** (the maintainer's call: not read finely enough to place against 0.5 mm) |
+
+## A piece's grain — 9.22
+
+9.22 prints a grain arrow on a piece whose grain is said, in the marking role, and it turns with the
+piece when the sheet plan turns it (7.8). It is a new printed mark, so it is measured on paper. Until
+a row below carries real readings, 9.22's print is not verified.
+
+**What is checked automatically.** `packages/export/src/grain.test.ts` checks, for any grain, that
+the arrow's direction on the sheet is the piece's turn there plus its grain, on a strap printed as
+drawn and on one the plan turns; that the SVG and the DXF carry it in the `mark` layer and change
+nothing else; and `packages/export/__golden__/grain-strap.svg` holds its SVG. Every other export
+snapshot is unchanged. `packages/render/src/grainArrow.test.ts` checks that it stays within its
+room, clear of every edge. None of that is the printer.
+
+**The procedure**, about five minutes, with the steel rule of the procedure above:
+
+1. **Open** `fixtures/projects/card-holder.lcp` in the build under test (or print its twin,
+   `paper-check-grain.lcp`). Pick *Outer* in Parts and type `0` in *Grain* in Properties, then
+   *Pocket* and type `90`. Each piece shows a double-headed arrow at its middle. Note the version in
+   Help › *About LeatherCAD*.
+2. **Sheets** shows one A4 portrait sheet: *Outer* with a level arrow, *Pocket* with an upright one.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled.
+4. **Measure and read**, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | W | *Outer*'s arrow | Tip to tip | 40.0 mm |
+   | X | *Outer*'s arrow | Bottom cut edge to the arrow's line, at each tip | 35.0 mm, both |
+   | Y | *Pocket*'s arrow | Tip to tip | 28.4 mm |
+   | Z | *Pocket*'s arrow | Left cut edge to the arrow's line, at each tip | 52.5 mm, both |
+   | H | Both arrows | An open head at each end, touching neither a cut line nor a stitch hole | Yes |
+
+5. **Record** a row. The check passes when A, B, W, X, Y and Z are each within 0.5 mm of expected —
+   X and Z the same at both tips, so the arrow is square to its edge — and H is yes.
+
+| Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · W · X · Y · Z · H | Result |
+|---|---|---|---|---|---|
+| _pending_ | | | | | |
 
 ## A card holder from blank — R16
 

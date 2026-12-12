@@ -173,6 +173,8 @@ export type HistoryAction =
   | 'set-quantity'
   | 'cut-mirrored-pair'
   | 'cut-alike'
+  | 'set-grain'
+  | 'clear-grain'
   | 'change-fold-direction'
   | 'change-fold-thickness'
   | 'change-pocket-requirement'

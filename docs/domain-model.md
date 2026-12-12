@@ -34,7 +34,7 @@ Project                                     built
 ├── settings          grid, default stitch margin, default iron pitch
 ├── guides[]          origin, angle — non-printing construction lines (3.10)
 └── parts[]
-     └── Part         name, quantity         built   (a mirrored pair: Q21)
+     └── Part         name, quantity         built   (a mirrored pair: Q21; grain: 9.22)
           └── features[]
                ├── CutContour                built   (outer, and cut-outs: designed 4.3)
                ├── StitchLine                built   (drawn roots: designed 4.9)
@@ -689,6 +689,13 @@ that names it fails with `ANCHOR_MISSING`.
   is cut both ways, the same part marked `mirroredPair` (Q21, even quantities only): half are cut
   with the template turned over, and every caption says so (`turnedOver`). The flag, never the
   count, says it is a pair.
+- **A piece's grain is the piece's, not a feature's** (9.22, E5). `Part.grainDeg`, in degrees in the
+  piece's own frame folded onto `[0, 180)`, absent when not said. `grainMark` places its arrow at the
+  outline's centre of area (`PathOps.centreOfArea`), or, when that is off the leather — a U, or a
+  cut-out over the middle — at the middle of the widest stretch of leather at that height; it is
+  drawn in the marking role and never cut. A gesture that turns, flips or stretches the whole piece
+  turns its grain the way it turns the outline, and the sheet plan's quarter turn turns the arrow's
+  paths with the rest of the piece.
 - **`Mirror ↔` and `Mirror ↕` are a placement, not a symmetry constraint.** They capture an axis from
   the selection's world-aligned bounding box **at the moment they are used**, and that axis then stays
   where it was put. So changing the original afterwards changes the gap between the pair, and growing

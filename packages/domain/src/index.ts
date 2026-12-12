@@ -118,6 +118,8 @@ export { diagnosticTarget, MIN_FRAME_MM, type DiagnosticTarget } from './diagnos
 export { exportReadiness, type ExportReadiness, type OmittedFeature } from './exportReadiness.js';
 export { overlappingParts } from './overlappingParts.js';
 export { turnedOver } from './mirroredPair.js';
+export type { GrainMark } from './grain.js';
+export { grainMark } from './grain.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,

@@ -539,6 +539,12 @@ export interface Part {
    * over. Only on an even count; absent for a piece cut alike.
    */
   readonly mirroredPair?: true;
+  /**
+   * Which way the grain runs (9.22, E5): degrees counter-clockwise from +X in
+   * the piece's own frame, which is the board's, in `[0, 180)` — a grain has
+   * no head. Absent: not said, and nothing is drawn.
+   */
+  readonly grainDeg?: number;
   readonly features: readonly Feature[];
 }
 

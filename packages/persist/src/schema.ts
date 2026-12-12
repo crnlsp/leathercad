@@ -293,6 +293,9 @@ const part = z
     // Version 15 (Q21): cut as a mirrored pair. Present only when true, and
     // only on an even count: half a piece cannot be turned over.
     mirroredPair: z.literal(true).optional(),
+    // Version 16 (9.22): which way the grain runs, in degrees in the piece's
+    // own frame, folded onto [0, 180) since a grain has no head. Absent: not said.
+    grainDeg: z.number().min(0).lt(180).optional(),
     features: z.array(feature),
   })
   .refine((one) => one.mirroredPair !== true || one.quantity % 2 === 0, {

@@ -3,6 +3,7 @@ import {
   LAYER_ROLES,
   alignmentMarks,
   draftDimensionLine,
+  grainMark,
   toothOutline,
   type Feature,
   type LayerRole,
@@ -26,6 +27,7 @@ import {
   ROLE_STYLES,
   alignmentTick,
   describePart,
+  grainArrow,
 } from '@leathercad/render';
 import { outlinesOf, placedText, type PlacedText } from '@leathercad/typography';
 
@@ -174,7 +176,10 @@ export function buildExportScene(
     // The roles asked for (6.4) are chosen here, once, for every writer: the
     // PDF, the SVG and the DXF add no filter of their own. The box and the
     // caption follow what is left, so a page is the size of what it holds.
-    const marks = onlyWanted(ticks.get(resolvedPart.part.id) ?? [], wanted);
+    const marks = onlyWanted(
+      [...(ticks.get(resolvedPart.part.id) ?? []), ...grainOf(resolvedPart)],
+      wanted,
+    );
     const inked = onlyWanted(ink.paths, wanted);
     const kept = marks.length === 0 ? inked : [...inked, ...marks];
     const words = onlyWanted(ink.texts, wanted);
@@ -210,6 +215,18 @@ export function buildExportScene(
   }
 
   return { projectName, parts };
+}
+
+/**
+ * A piece's grain arrow (9.22), in the marking role: beside its ink rather than
+ * in it, since the grain is the part's, not a feature's, and an ink is kept by
+ * its features. Drawn in the part's own coordinates, so it turns with the rest
+ * of the part when the sheet plan turns it.
+ */
+function grainOf(resolvedPart: ResolvedPart): ExportPath[] {
+  const mark = grainMark(resolvedPart);
+  if (mark === null) return [];
+  return grainArrow(mark).map((path) => ({ role: 'mark', path, style: PRINT_STYLES.mark }));
 }
 
 /**

@@ -98,3 +98,4 @@ export { placeSelectionBar } from './selectionBar.js';
 export { cornerNumbers } from './cornerNumbers.js';
 export { seamOverlay } from './seamOverlay.js';
 export { alignmentTick } from './alignmentTick.js';
+export { grainArrow } from './grainArrow.js';
