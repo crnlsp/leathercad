@@ -121,7 +121,11 @@ export function Dialog({
   const mainDisabled = main?.disabled === true;
   useEffect(() => {
     const active = document.activeElement;
-    if (mainDisabled && (active === null || active === document.body)) {
+    // Chromium moves the focus off a disabled button only at its next frame.
+    if (
+      mainDisabled &&
+      (active === null || active === document.body || active === mainRef.current)
+    ) {
       (cancelRef.current ?? closeRef.current)?.focus();
     }
     if (!mainDisabled && waiting.current !== null) {
