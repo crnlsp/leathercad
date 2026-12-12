@@ -102,7 +102,7 @@ test('Settings is taller where the window allows (X37)', async () => {
       await openSettings(window);
       const dialog = window.getByTestId('settings-dialog');
       expect((await dialog.boundingBox())?.height).toBe(720);
-      await window.getByTestId('settings-close').click();
+      await window.getByTestId('settings-dialog-x').click();
 
       await resizeWindow(app, window, 860, 600);
       await openSettings(window);

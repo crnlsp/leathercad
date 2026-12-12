@@ -79,7 +79,7 @@ test('a newer release marks Settings, which opens on Updates, and About links to
           'href',
           `https://github.com/crnlsp/leathercad/releases/tag/${server.tag}`,
         );
-        await window.getByTestId('settings-close').click();
+        await window.getByTestId('settings-dialog-x').click();
 
         // The quiet mark on ☰, and the menu says why.
         await expect(window.getByTestId('update-mark')).toBeVisible();
@@ -147,7 +147,7 @@ test('with no network the app carries on, and Check now says it could not check'
     ).toHaveAttribute('data-state', 'failed');
     // A failed check can be tried again at once: no five minutes.
     await expect(window.getByTestId('check-updates')).toBeEnabled();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(window.getByTestId('update-mark')).toHaveCount(0);
 
     await openAbout(window);

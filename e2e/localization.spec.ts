@@ -38,7 +38,7 @@ async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promi
   await expect(window.getByTestId('settings-dialog')).toContainText(
     CATALOGUES[tag].settings.language.name,
   );
-  await window.getByTestId('settings-close').click();
+  await window.getByTestId('settings-dialog-x').click();
 }
 
 async function capture(window: Page, name: string): Promise<void> {
@@ -418,7 +418,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
           await expectNoViolations(window, `${tag} settings ${section} ${width}`);
           await capture(window, `${tag}-settings-${section}-${width}`);
         }
-        await window.getByTestId('settings-close').click();
+        await window.getByTestId('settings-dialog-x').click();
         await window.getByTestId('export-more').click();
         await window.getByTestId('export-svg').click();
         await expect(window.getByTestId('export-dialog')).toContainText(
@@ -478,7 +478,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await drawAPanel(window);
       await openSettings(window);
       await window.getByTestId('setting-keep-unsaved').uncheck();
-      await window.getByTestId('settings-close').click();
+      await window.getByTestId('settings-dialog-x').click();
       await window.keyboard.press('ControlOrMeta+w');
       await expect(window.getByTestId('unsaved-dialog')).toContainText(
         words.unsaved.consequence.close,

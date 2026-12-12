@@ -1,7 +1,8 @@
 import type { DrawnPiece } from '@leathercad/document';
 import type { SvgElement } from '@leathercad/import';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
+import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import {
   contentsText,
@@ -45,10 +46,6 @@ export function SvgImportDialog({
   const i18n = useI18n();
   const { t } = i18n;
   const ids = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
   const [density, setDensity] = useState<Density | null>(() => densityOf(tree));
   const reading = useMemo(() => readSvg(tree, name, density), [tree, name, density]);
   const asksDensity =
@@ -56,48 +53,15 @@ export function SvgImportDialog({
   const pieces = reading.kind === 'read' ? reading.pieces : [];
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        className="dialog export-dialog svg-import-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids}title`}
-        data-testid="svg-import-dialog"
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') onCancel();
-        }}
-      >
-        <h2 id={`${ids}title`}>{t('svgImport.title', { name })}</h2>
-        {asksDensity && (
-          <fieldset>
-            <legend>{t('svgImport.askDensity')}</legend>
-            {DENSITIES.map((each) => (
-              <label key={each} className="export-choice">
-                <input
-                  type="radio"
-                  name={`${ids}density`}
-                  data-testid={`svg-import-density-${String(each)}`}
-                  checked={density === each}
-                  onChange={() => setDensity(each)}
-                />
-                <span>{t(each === 96 ? 'svgImport.scale96' : 'svgImport.scale72')}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {reading.kind === 'refused' && <p role="alert">{refusalText(reading.error, i18n)}</p>}
-        {reading.kind === 'read' && <Preview reading={reading} />}
-        <div className="dialog-actions">
-          <button
-            ref={cancelRef}
-            type="button"
-            className="tool"
-            data-testid="svg-import-cancel"
-            onClick={onCancel}
-          >
-            {t('actions.cancel')}
-          </button>
+    <Dialog
+      title={t('svgImport.title', { name })}
+      kind="acts"
+      testId="svg-import-dialog"
+      className="export-dialog"
+      onClose={onCancel}
+      cancel={{ testId: 'svg-import-cancel' }}
+      secondary={
+        canImportIntoOpen ? (
           <button
             type="button"
             className="tool"
@@ -107,20 +71,45 @@ export function SvgImportDialog({
           >
             {t('svgImport.asNew')}
           </button>
-          {canImportIntoOpen && (
-            <button
-              type="button"
-              className="tool primary"
-              data-testid="svg-import-open"
-              disabled={pieces.length === 0}
-              onClick={() => onImport(pieces, 'open')}
-            >
-              {t('svgImport.intoProject')}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+        ) : undefined
+      }
+      // With no project open, a new one is the only place to put them.
+      main={
+        canImportIntoOpen
+          ? {
+              label: t('svgImport.intoProject'),
+              testId: 'svg-import-open',
+              disabled: pieces.length === 0,
+              onClick: () => onImport(pieces, 'open'),
+            }
+          : {
+              label: t('svgImport.asNew'),
+              testId: 'svg-import-new',
+              disabled: pieces.length === 0,
+              onClick: () => onImport(pieces, 'new'),
+            }
+      }
+    >
+      {asksDensity && (
+        <fieldset>
+          <legend>{t('svgImport.askDensity')}</legend>
+          {DENSITIES.map((each) => (
+            <label key={each} className="export-choice">
+              <input
+                type="radio"
+                name={`${ids}density`}
+                data-testid={`svg-import-density-${String(each)}`}
+                checked={density === each}
+                onChange={() => setDensity(each)}
+              />
+              <span>{t(each === 96 ? 'svgImport.scale96' : 'svgImport.scale72')}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {reading.kind === 'refused' && <p role="alert">{refusalText(reading.error, i18n)}</p>}
+      {reading.kind === 'read' && <Preview reading={reading} />}
+    </Dialog>
   );
 }
 

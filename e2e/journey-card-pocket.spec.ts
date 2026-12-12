@@ -45,7 +45,7 @@ test('a card pocket from a blank rectangle: open at the top, the edge problem, o
     await openSettings(window);
     await window.getByTestId('settings-tab-tools').click();
     await enter(window.getByTestId('setting-pocket-ease').getByRole('textbox'), '4');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     // ── 92 × 60, square corners, stitched 3 mm in, open at the top ─────────
     await drawRectangle(window, [200, 200, 480, 380]);

@@ -1,0 +1,275 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+
+import { closeApp, crashApp } from './closeApp.js';
+import { ONE_PRINTER, fakeCups } from './fakeCups.js';
+import {
+  drawAPanel,
+  expectNoViolations,
+  freshStateHome,
+  launchApp,
+  openApp,
+  openSample,
+  recoveryCopies,
+} from './launchApp.js';
+import { activeTab, fromProjectMenu } from './projectMenu.js';
+import { chooseSvg } from './svgPatterns.js';
+
+/**
+ * Every dialog in one frame (U.27), each with its kind and where its focus
+ * starts by the one rule: Cancel where something is destroyed, the main
+ * action where something is done, the control asked with where words or a
+ * choice come first, Close where there is only something to read. Each has a
+ * ✕, closes on Escape, is no taller than what it holds, and passes the axe
+ * scan; a main action not destructive is drawn in one colour.
+ *
+ * A dialog added to the app is added here, with its kind.
+ */
+type Kind = 'destroys' | 'acts' | 'asks' | 'tells';
+
+interface Opened {
+  /** Its test id. */
+  readonly dialog: string;
+  /** What has the focus as it opens. */
+  readonly focus: string;
+}
+
+/** What every dialog must be, as it opens; then Escape, which closes it. */
+async function expectFrame(window: Page, name: string, kind: Kind, opened: Opened): Promise<void> {
+  const dialog = window.getByTestId(opened.dialog);
+  await expect(dialog, name).toBeVisible();
+  await expect(dialog.getByTestId(`${opened.dialog}-x`), `${name}: its ✕`).toBeVisible();
+  await expect(dialog.getByTestId(opened.focus), `${name} (${kind}): focus`).toBeFocused();
+  await expect(dialog.getByRole('heading', { level: 2 }), `${name}: titled`).toHaveCount(1);
+  const fits = await dialog.evaluate((element: HTMLElement) => {
+    const shown = element.getBoundingClientRect().height;
+    const body = element.querySelector<HTMLElement>('.dialog-body');
+    // As tall as what it holds, or the window's room, where its body scrolls.
+    return body === null
+      ? false
+      : body.scrollHeight <= body.clientHeight + 1 || shown >= window.innerHeight - 65;
+  });
+  expect(fits, `${name}: no taller than its content, or its body scrolls`).toBe(true);
+  const colours = await dialog
+    .locator('.dialog-actions .tool.primary:not(.danger)')
+    .evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).backgroundColor));
+  for (const colour of colours) expect(colour, `${name}: the main action's colour`).toBe(PRIMARY);
+  await expectNoViolations(window, name);
+  await window.keyboard.press('Escape');
+  await expect(dialog, `${name}: Escape closes it`).toHaveCount(0);
+}
+
+/** The main action's one colour: the paper's (`--primary`). */
+const PRIMARY = 'rgb(241, 238, 232)';
+
+async function size(app: ElectronApplication, width: number, height: number): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]?.setContentSize(w!, h!),
+    [width, height],
+  );
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [860, 700],
+] as const) {
+  test(`every dialog in the window, at ${String(width)} × ${String(height)} (U.27)`, async () => {
+    test.setTimeout(180_000);
+    const cups = fakeCups(ONE_PRINTER);
+    const { app, window } = await openApp({
+      env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` },
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-dialogs-'));
+    try {
+      await openSample(window);
+      await size(app, width, height);
+
+      await window.getByTestId('project-menu').click();
+      await window.getByTestId('menu-settings').click();
+      await expectFrame(window, 'Settings', 'asks', {
+        dialog: 'settings-dialog',
+        focus: 'settings-tab-general',
+      });
+
+      await window.getByTestId('help-menu').click();
+      await window.getByTestId('help-about').click();
+      await expectFrame(window, 'About', 'tells', { dialog: 'about-dialog', focus: 'about-close' });
+      await window.getByTestId('help-menu').click();
+      await window.getByTestId('help-about').click();
+      await window.getByTestId('about-notices').click();
+      await expectFrame(window, 'Third-party notices', 'tells', {
+        dialog: 'notices',
+        focus: 'notices-close',
+      });
+      await window.keyboard.press('Escape');
+
+      await fromProjectMenu(window, 'new-template');
+      await expectFrame(window, 'New project from template', 'asks', {
+        dialog: 'template-dialog',
+        focus: 'template-search',
+      });
+      await fromProjectMenu(window, 'insert-pieces');
+      await expectFrame(window, 'Insert pieces from template', 'asks', {
+        dialog: 'template-dialog',
+        focus: 'template-search',
+      });
+      await fromProjectMenu(window, 'save-template');
+      await expectFrame(window, 'Save as template', 'asks', {
+        dialog: 'save-template-dialog',
+        focus: 'template-name',
+      });
+
+      await window.getByTestId('export-more').click();
+      await window.getByTestId('export-svg').click();
+      await expectFrame(window, 'Export SVG', 'acts', {
+        dialog: 'export-dialog',
+        focus: 'export-go',
+      });
+
+      await chooseSvg(app, 'cardHolder');
+      await fromProjectMenu(window, 'import-svg');
+      await expectFrame(window, 'SVG import', 'acts', {
+        dialog: 'svg-import-dialog',
+        focus: 'svg-import-open',
+      });
+      await chooseSvg(app, 'unitless');
+      await fromProjectMenu(window, 'import-svg');
+      await expectFrame(window, 'SVG import, nothing to import until a scale is chosen', 'acts', {
+        dialog: 'svg-import-dialog',
+        focus: 'svg-import-cancel',
+      });
+      await chooseSvg(app, 'broken');
+      await fromProjectMenu(window, 'import-svg');
+      await expectFrame(window, 'A file that could not be read', 'tells', {
+        dialog: 'file-notice',
+        focus: 'file-notice-close',
+      });
+
+      // Print waits for its printers, then takes the focus; it is never pressed.
+      await window.getByTestId('print').click();
+      await expectFrame(window, 'Print', 'acts', {
+        dialog: 'print-preview',
+        focus: 'print-submit',
+      });
+
+      // Moved to the Trash: a saved project, and the Trash a stand-in.
+      await app.evaluate(
+        ({ dialog, shell }, path) => {
+          dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+          shell.trashItem = async () => undefined;
+        },
+        join(dir, 'Belt.lcp'),
+      );
+      await window.keyboard.press('ControlOrMeta+s');
+      await expect.poll(() => existsSync(join(dir, 'Belt.lcp'))).toBe(true);
+      await activeTab(window).click({ button: 'right' });
+      await window.getByTestId('tab-trash').click();
+      await expectFrame(window, 'Move to Trash', 'destroys', {
+        dialog: 'trash-dialog',
+        focus: 'trash-dialog-close',
+      });
+
+      // Delete, from the keys: a feature something else follows.
+      await size(app, 1440, 900);
+      await window.getByTestId('parts-list').getByText('Outline').first().click();
+      await size(app, width, height);
+      await window.getByTestId('editor-canvas').focus();
+      await window.keyboard.press('Delete');
+      await expectFrame(window, 'Delete', 'destroys', {
+        dialog: 'delete-dialog',
+        focus: 'delete-cancel',
+      });
+
+      await drawAPanel(window, { left: 400 });
+      await window.keyboard.press('ControlOrMeta+w');
+      await expectFrame(window, 'Unsaved changes', 'destroys', {
+        dialog: 'unsaved-dialog',
+        focus: 'unsaved-cancel',
+      });
+
+      await window.keyboard.press('ControlOrMeta+n');
+      await drawAPanel(window, { parts: '1' });
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+      await expectFrame(window, 'Unsaved projects', 'destroys', {
+        dialog: 'unsaved-projects-dialog',
+        focus: 'unsaved-projects-cancel',
+      });
+
+      // What an export left out: a stitch line too far in to fit.
+      await size(app, 1440, 900);
+      const panel = window.getByTestId('property-panel');
+      await panel.getByTestId('add-stitch-line').click();
+      await window.getByTestId('parts-list').getByText('Stitch line').click();
+      const margin = panel.locator('label', { hasText: /^Edge margin/ }).locator('input');
+      await margin.fill('60');
+      await margin.press('Enter');
+      await size(app, width, height);
+      await app.evaluate(
+        ({ dialog }, path) => {
+          dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+        },
+        join(dir, 'out.svg'),
+      );
+      await window.getByTestId('export-more').click();
+      await window.getByTestId('export-svg').click();
+      await window.getByTestId('export-go').click();
+      await expectFrame(window, 'Export notice', 'tells', {
+        dialog: 'export-notice',
+        focus: 'export-notice-close',
+      });
+
+      // A dialog that fails, in the same frame.
+      await window.getByTestId('project-menu').click();
+      await window.getByTestId('menu-settings').click();
+      await window.evaluate(() =>
+        window.dispatchEvent(new CustomEvent('leathercad:fail-render', { detail: 'settings' })),
+      );
+      await expectFrame(window, 'A dialog that failed', 'tells', {
+        dialog: 'failure-settings',
+        focus: 'failure-settings-close',
+      });
+    } finally {
+      await closeApp(app);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test(`the dialogs a start opens with, at ${String(width)} × ${String(height)} (U.27)`, async () => {
+    const state = freshStateHome();
+    const env = { LEATHERCAD_RECOVERY_INTERVAL_MS: '250' };
+    const first = await launchApp({ state, env });
+    try {
+      await drawAPanel(await first.firstWindow(), { parts: '1' });
+      await expect.poll(() => recoveryCopies(state).length, { timeout: 10_000 }).toBeGreaterThan(0);
+    } finally {
+      await crashApp(first);
+    }
+    const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+    mkdirSync(join(config, 'leathercad'), { recursive: true });
+    writeFileSync(
+      join(config, 'leathercad', 'preferences.json'),
+      JSON.stringify({ version: 1, recentFiles: [join(config, 'moved away.lcp')] }),
+    );
+    const second = await launchApp({ state, env: { ...env, XDG_CONFIG_HOME: config } });
+    try {
+      const window = await second.firstWindow();
+      await size(second, width, height);
+      await expectFrame(window, 'Recovery', 'acts', {
+        dialog: 'recovery-dialog',
+        focus: 'recovery-recover',
+      });
+      await window.getByTestId('project-menu').click();
+      await window.getByTestId('recent-0').click();
+      await expectFrame(window, 'A recent project that is gone', 'tells', {
+        dialog: 'recent-gone',
+        focus: 'recent-gone-close',
+      });
+    } finally {
+      await closeApp(second);
+      rmSync(state, { recursive: true, force: true });
+    }
+  });
+}

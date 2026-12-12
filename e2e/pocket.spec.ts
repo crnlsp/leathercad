@@ -97,7 +97,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     const ease = window.getByTestId('setting-pocket-ease').getByRole('textbox');
     await ease.fill('4');
     await ease.press('Enter');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     const panel = await holdACard(window);
     // The first requirement takes its ease from My tools.

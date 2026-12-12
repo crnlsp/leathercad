@@ -27,6 +27,7 @@ import { describeFactor } from './calibration.js';
 import { CalibrationStep } from './CalibrationStep.js';
 import { observePixelRatio, pixelRatio } from './canvasDensity.js';
 import { ExportFindings } from './ExportNotice.js';
+import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { NumberField } from './NumberField.js';
@@ -258,17 +259,11 @@ export function PrintPreview({
   // Sheets view shows it: what is drawn is still the bytes sent.
   const turn = pdf?.plan.setup.orientation === 'landscape' ? 90 : 0;
 
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
 
   const print = async (bytes: Uint8Array, to: string): Promise<void> => {
-    // Print is disabled while the job goes, and a disabled button drops the
-    // focus to the page's body: Escape stopped closing the dialog, and the
-    // window's keys acted behind it (X19). *Close* is what comes next.
-    cancelRef.current?.focus();
+    // Print is disabled while the job goes; the frame gives its focus to
+    // *Close*, which is what comes next (X19).
     setSending({ kind: 'sending' });
     try {
       const job = await getPlatformHost().printPdf(bytes, {
@@ -295,329 +290,313 @@ export function PrintPreview({
     sending.kind !== 'sending';
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        className="dialog print-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids}title`}
-        data-testid="print-preview"
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') onClose();
-        }}
-      >
-        <h2 id={`${ids}title`} className="print-header">
-          {t('printPreview.title')}
-        </h2>
+    <Dialog
+      title={t('printPreview.title')}
+      kind="acts"
+      width="full"
+      testId="print-preview"
+      className="print-dialog"
+      onClose={onClose}
+      // While calibrating, Cancel leaves the step, as Escape does: one way out (X25).
+      cancel={{
+        label: sending.kind === 'sent' && !calibrating ? t('actions.close') : t('actions.cancel'),
+        testId: 'print-cancel',
+        onClick: calibrating ? () => setCalibrating(false) : onClose,
+      }}
+      main={
+        calibrating
+          ? undefined
+          : direct || printers === null
+            ? {
+                label:
+                  copies > 1
+                    ? t('printPreview.printCopies', { print: printLabel, copies })
+                    : printLabel,
+                testId: 'print-submit',
+                disabled: !canPrint,
+                onClick: () => {
+                  if (pdf !== null && printer !== undefined) void print(pdf.bytes, printer.name);
+                },
+              }
+            : {
+                label: t('printPreview.savePdf'),
+                testId: 'print-save-pdf',
+                disabled: pdf === null,
+                onClick: () => {
+                  if (pdf !== null) onSavePdf(pdf.bytes);
+                },
+              }
+      }
+      secondary={
+        <p className="print-sent" role="status" data-testid="print-result">
+          {sending.kind === 'sending' && t('printPreview.sending')}
+          {sending.kind === 'sent' &&
+            t('printPreview.sent', { printer: sending.printer, job: sending.job })}
+          {sending.kind === 'failed' &&
+            t('printPreview.failed', { printer: sending.printer, reason: sending.reason })}
+        </p>
+      }
+    >
+      <div className="print-body">
+        {!calibrating && (
+          <ol ref={listRef} className="print-sheets" aria-label={t('printPreview.sheets')}>
+            {pages.map((n) => (
+              <li key={n} className={n === current ? 'print-thumb current' : 'print-thumb'}>
+                <button
+                  type="button"
+                  className="print-thumb-page"
+                  aria-label={t('printPreview.show', { number: n })}
+                  aria-pressed={n === current}
+                  data-testid="print-thumb"
+                  onClick={() => setCurrent(n)}
+                >
+                  {pdf !== null && (
+                    <PageCanvas
+                      pdf={pdf.doc}
+                      number={n}
+                      widthPx={THUMB_PX}
+                      turn={turn}
+                      dpr={dpr}
+                      list={listRef}
+                    />
+                  )}
+                </button>
+                <label className="print-thumb-label">
+                  {direct && (
+                    <input
+                      type="checkbox"
+                      data-testid="print-include"
+                      aria-label={t('printPreview.include', { number: n })}
+                      checked={!omitted.has(n)}
+                      onChange={(event) =>
+                        setOmitted({
+                          plan,
+                          pages: leaveOut(plan, omitted, n, event.target.checked),
+                        })
+                      }
+                    />
+                  )}
+                  {t('sheetNumbers.one', { number: n })}
+                </label>
+              </li>
+            ))}
+          </ol>
+        )}
 
-        <div className="print-body">
-          {!calibrating && (
-            <ol ref={listRef} className="print-sheets" aria-label={t('printPreview.sheets')}>
-              {pages.map((n) => (
-                <li key={n} className={n === current ? 'print-thumb current' : 'print-thumb'}>
-                  <button
-                    type="button"
-                    className="print-thumb-page"
-                    aria-label={t('printPreview.show', { number: n })}
-                    aria-pressed={n === current}
-                    data-testid="print-thumb"
-                    onClick={() => setCurrent(n)}
-                  >
-                    {pdf !== null && (
-                      <PageCanvas
-                        pdf={pdf.doc}
-                        number={n}
-                        widthPx={THUMB_PX}
-                        turn={turn}
-                        dpr={dpr}
-                        list={listRef}
-                      />
-                    )}
-                  </button>
-                  <label className="print-thumb-label">
-                    {direct && (
-                      <input
-                        type="checkbox"
-                        data-testid="print-include"
-                        aria-label={t('printPreview.include', { number: n })}
-                        checked={!omitted.has(n)}
-                        onChange={(event) =>
-                          setOmitted({
-                            plan,
-                            pages: leaveOut(plan, omitted, n, event.target.checked),
-                          })
-                        }
-                      />
-                    )}
-                    {t('sheetNumbers.one', { number: n })}
-                  </label>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <div className="print-page" data-testid="print-page">
-            {calibration !== null && 'doc' in calibration ? (
-              <PageCanvas pdf={calibration.doc} number={1} widthPx={PAGE_PX} turn={0} dpr={dpr} />
-            ) : calibrating ? (
-              <p className="dialog-note">
-                {calibration === null
-                  ? t('printPreview.loading')
-                  : fileErrorText(calibration.error, t)}
-              </p>
-            ) : pdf !== null ? (
-              <PageCanvas pdf={pdf.doc} number={current} widthPx={PAGE_PX} turn={turn} dpr={dpr} />
-            ) : (
-              <p className="dialog-note">
-                {failure === null ? t('printPreview.loading') : fileErrorText(failure.error, t)}
-              </p>
-            )}
-          </div>
-
-          {calibrating && printer !== undefined ? (
-            <div className="print-options">
-              <CalibrationStep
-                printer={printer.name}
-                paper={paper}
-                canPrint={paperOffered}
-                page={calibration !== null && 'bytes' in calibration ? calibration.bytes : null}
-                onSaved={(saved) => {
-                  setCorrections((all) => new Map(all).set(printer.name, saved));
-                  setCalibrating(false);
-                }}
-                onCancel={() => setCalibrating(false)}
-              />
-            </div>
+        <div className="print-page" data-testid="print-page">
+          {calibration !== null && 'doc' in calibration ? (
+            <PageCanvas pdf={calibration.doc} number={1} widthPx={PAGE_PX} turn={0} dpr={dpr} />
+          ) : calibrating ? (
+            <p className="dialog-note">
+              {calibration === null
+                ? t('printPreview.loading')
+                : fileErrorText(calibration.error, t)}
+            </p>
+          ) : pdf !== null ? (
+            <PageCanvas pdf={pdf.doc} number={current} widthPx={PAGE_PX} turn={turn} dpr={dpr} />
           ) : (
-            <div className="print-options">
-              {problems !== null && (
-                <section
-                  className="print-problems"
-                  aria-labelledby={`${ids}problems`}
-                  data-testid="print-problems-list"
-                >
-                  <h3 id={`${ids}problems`}>{t('printPreview.problems')}</h3>
-                  <p>{t('printPreview.problemsLead', { counts: problems })}</p>
-                  <div className="print-problem-rows">
-                    <ProblemRows diagnostics={diagnostics} project={project} onGoTo={onGoTo} />
-                  </div>
-                </section>
-              )}
+            <p className="dialog-note">
+              {failure === null ? t('printPreview.loading') : fileErrorText(failure.error, t)}
+            </p>
+          )}
+        </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor={`${ids}printer`}>
-                  {t('printPreview.printer')}
-                </label>
-                {direct ? (
-                  <select
-                    id={`${ids}printer`}
-                    data-testid="print-printer"
-                    value={printerName}
-                    onChange={(event) => setPrinterName(event.target.value)}
-                  >
-                    {printers.printers.map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : printers === null ? (
-                  // Asking CUPS takes a second or two: say so, rather than an
-                  // empty Printer and a Print button disabled for no stated reason.
-                  <p id={`${ids}printer`} data-testid="print-finding-printers">
-                    {t('printPreview.findingPrinters')}
-                  </p>
-                ) : (
-                  <p id={`${ids}printer`} data-testid="print-unavailable">
-                    {printers.available
-                      ? t('printPreview.noPrinters')
-                      : t(`printPreview.unavailable.${printers.reason}`)}
-                  </p>
-                )}
-              </div>
-
-              {printer !== undefined && known !== undefined && (
-                // Calibration (7.5): the chosen printer's correction, if it
-                // has one, and the way to measure it.
-                <div className="print-correction" data-testid="print-correction">
-                  {corrected && (
-                    <p data-testid="print-corrected">
-                      {t('calibration.corrected', {
-                        x: describeFactor(known.x, i18n.locale),
-                        y: describeFactor(known.y, i18n.locale),
-                      })}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className="tool"
-                    data-testid="print-calibrate"
-                    ref={calibrateRef}
-                    onClick={() => setCalibrating(true)}
-                  >
-                    {corrected ? t('calibration.again') : t('calibration.calibrate')}
-                  </button>
-                  {corrected && (
-                    <button
-                      type="button"
-                      className="tool"
-                      data-testid="print-remove-correction"
-                      onClick={() => void removeCorrection()}
-                    >
-                      {t('calibration.remove')}
-                    </button>
-                  )}
-                  {correctionFailed !== null && (
-                    <p className="print-status warning" role="alert">
-                      <SeverityGlyph severity="warning" />
-                      <span>{t('calibration.saveFailed', { reason: correctionFailed })}</span>
-                    </p>
-                  )}
+        {calibrating && printer !== undefined ? (
+          <div className="print-options">
+            <CalibrationStep
+              printer={printer.name}
+              paper={paper}
+              canPrint={paperOffered}
+              page={calibration !== null && 'bytes' in calibration ? calibration.bytes : null}
+              onSaved={(saved) => {
+                setCorrections((all) => new Map(all).set(printer.name, saved));
+                setCalibrating(false);
+              }}
+              onCancel={() => setCalibrating(false)}
+            />
+          </div>
+        ) : (
+          <div className="print-options">
+            {problems !== null && (
+              <section
+                className="print-problems"
+                aria-labelledby={`${ids}problems`}
+                data-testid="print-problems-list"
+              >
+                <h3 id={`${ids}problems`}>{t('printPreview.problems')}</h3>
+                <p>{t('printPreview.problemsLead', { counts: problems })}</p>
+                <div className="print-problem-rows">
+                  <ProblemRows diagnostics={diagnostics} project={project} onGoTo={onGoTo} />
                 </div>
-              )}
+              </section>
+            )}
 
-              <div className="field">
-                <label className="field-label" htmlFor={`${ids}paper`}>
-                  {t('printPreview.paper')}
-                </label>
+            <div className="field">
+              <label className="field-label" htmlFor={`${ids}printer`}>
+                {t('printPreview.printer')}
+              </label>
+              {direct ? (
                 <select
-                  id={`${ids}paper`}
-                  data-testid="print-paper"
-                  value={paper}
-                  onChange={(event) =>
-                    store.dispatch(setPageSetup(event.target.value as PaperName, orientation))
-                  }
+                  id={`${ids}printer`}
+                  data-testid="print-printer"
+                  value={printerName}
+                  onChange={(event) => setPrinterName(event.target.value)}
                 >
-                  {PAPERS.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
+                  {printers.printers.map((p) => (
+                    <option key={p.name} value={p.name}>
+                      {p.name}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="field" role="radiogroup" aria-labelledby={`${ids}orientation`}>
-                <span className="field-label" id={`${ids}orientation`}>
-                  {t('printPreview.orientation')}
-                </span>
-                {ORIENTATIONS.map((way) => (
-                  <label key={way} className="print-choice">
-                    <input
-                      type="radio"
-                      name={`${ids}orientation`}
-                      data-testid={`print-${way}`}
-                      checked={orientation === way}
-                      onChange={() => store.dispatch(setPageSetup(paper, way))}
-                    />
-                    {t(`printPreview.${way}`)}
-                  </label>
-                ))}
-              </div>
-
-              {direct && (
-                // A count, as a dimension's Decimals is: no unit, no sums, and
-                // none of Chromium's spin buttons (U.20). Clamped, not refused.
-                <NumberField
-                  label={t('printPreview.copies')}
-                  value={copies}
-                  min={1}
-                  precision={0}
-                  suffix=""
-                  onCommit={(value) => setCopies(Math.min(MAX_COPIES, Math.round(value)))}
-                />
-              )}
-
-              <dl className="print-facts">
-                <dt>{t('printPreview.sheets')}</dt>
-                <dd data-testid="print-summary">{describeSheets(plan, t)}</dd>
-                <dt>{t('printPreview.scale')}</dt>
-                <dd data-testid="print-scale">{t('printPreview.scaleLocked')}</dd>
-              </dl>
-
-              {direct ? (
-                <p className="print-status ok" data-testid="print-no-scaling">
-                  <Icon of="check" size={14} />
-                  <span>
-                    {/* "No scaling" would contradict the corrected line above it. */}
-                    <b>
-                      {t(corrected ? 'printPreview.noScalingCorrected' : 'printPreview.noScaling')}
-                    </b>{' '}
-                    {t(
-                      corrected
-                        ? 'printPreview.noScalingCorrectedDetail'
-                        : 'printPreview.noScalingDetail',
-                    )}
-                  </span>
+              ) : printers === null ? (
+                // Asking CUPS takes a second or two: say so, rather than an
+                // empty Printer and a Print button disabled for no stated reason.
+                <p id={`${ids}printer`} data-testid="print-finding-printers">
+                  {t('printPreview.findingPrinters')}
                 </p>
               ) : (
-                printers !== null && (
-                  <p className="print-status warning" data-testid="print-actual-size">
-                    <SeverityGlyph severity="warning" />
-                    <span>{t('printPreview.actualSize')}</span>
-                  </p>
-                )
-              )}
-              {direct && !paperOffered && (
-                <p className="print-status warning" role="alert" data-testid="print-paper-missing">
-                  <SeverityGlyph severity="warning" />
-                  <span>{t('printPreview.paperMissing', { printer: printerName, paper })}</span>
+                <p id={`${ids}printer`} data-testid="print-unavailable">
+                  {printers.available
+                    ? t('printPreview.noPrinters')
+                    : t(`printPreview.unavailable.${printers.reason}`)}
                 </p>
               )}
-              <p className="dialog-note">{t('printPreview.measure')}</p>
-
-              {report !== null && <ExportFindings report={report} withCounts={false} />}
             </div>
-          )}
-        </div>
 
-        <div className="dialog-actions print-actions">
-          <p className="print-sent" role="status" data-testid="print-result">
-            {sending.kind === 'sending' && t('printPreview.sending')}
-            {sending.kind === 'sent' &&
-              t('printPreview.sent', { printer: sending.printer, job: sending.job })}
-            {sending.kind === 'failed' &&
-              t('printPreview.failed', { printer: sending.printer, reason: sending.reason })}
-          </p>
-          {/* While calibrating, Cancel leaves the step, as Escape does: one way out (X25). */}
-          <button
-            ref={cancelRef}
-            type="button"
-            className="tool"
-            onClick={calibrating ? () => setCalibrating(false) : onClose}
-          >
-            {sending.kind === 'sent' && !calibrating ? t('actions.close') : t('actions.cancel')}
-          </button>
-          {calibrating ? null : direct || printers === null ? (
-            <button
-              type="button"
-              className="tool primary"
-              data-testid="print-submit"
-              disabled={!canPrint}
-              onClick={() => {
-                if (pdf !== null && printer !== undefined) void print(pdf.bytes, printer.name);
-              }}
-            >
-              {copies > 1
-                ? t('printPreview.printCopies', { print: printLabel, copies })
-                : printLabel}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="tool primary"
-              data-testid="print-save-pdf"
-              disabled={pdf === null}
-              onClick={() => {
-                if (pdf !== null) onSavePdf(pdf.bytes);
-              }}
-            >
-              {t('printPreview.savePdf')}
-            </button>
-          )}
-        </div>
+            {printer !== undefined && known !== undefined && (
+              // Calibration (7.5): the chosen printer's correction, if it
+              // has one, and the way to measure it.
+              <div className="print-correction" data-testid="print-correction">
+                {corrected && (
+                  <p data-testid="print-corrected">
+                    {t('calibration.corrected', {
+                      x: describeFactor(known.x, i18n.locale),
+                      y: describeFactor(known.y, i18n.locale),
+                    })}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="tool"
+                  data-testid="print-calibrate"
+                  ref={calibrateRef}
+                  onClick={() => setCalibrating(true)}
+                >
+                  {corrected ? t('calibration.again') : t('calibration.calibrate')}
+                </button>
+                {corrected && (
+                  <button
+                    type="button"
+                    className="tool"
+                    data-testid="print-remove-correction"
+                    onClick={() => void removeCorrection()}
+                  >
+                    {t('calibration.remove')}
+                  </button>
+                )}
+                {correctionFailed !== null && (
+                  <p className="print-status warning" role="alert">
+                    <SeverityGlyph severity="warning" />
+                    <span>{t('calibration.saveFailed', { reason: correctionFailed })}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="field">
+              <label className="field-label" htmlFor={`${ids}paper`}>
+                {t('printPreview.paper')}
+              </label>
+              <select
+                id={`${ids}paper`}
+                data-testid="print-paper"
+                value={paper}
+                onChange={(event) =>
+                  store.dispatch(setPageSetup(event.target.value as PaperName, orientation))
+                }
+              >
+                {PAPERS.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field" role="radiogroup" aria-labelledby={`${ids}orientation`}>
+              <span className="field-label" id={`${ids}orientation`}>
+                {t('printPreview.orientation')}
+              </span>
+              {ORIENTATIONS.map((way) => (
+                <label key={way} className="print-choice">
+                  <input
+                    type="radio"
+                    name={`${ids}orientation`}
+                    data-testid={`print-${way}`}
+                    checked={orientation === way}
+                    onChange={() => store.dispatch(setPageSetup(paper, way))}
+                  />
+                  {t(`printPreview.${way}`)}
+                </label>
+              ))}
+            </div>
+
+            {direct && (
+              // A count, as a dimension's Decimals is: no unit, no sums, and
+              // none of Chromium's spin buttons (U.20). Clamped, not refused.
+              <NumberField
+                label={t('printPreview.copies')}
+                value={copies}
+                min={1}
+                precision={0}
+                suffix=""
+                onCommit={(value) => setCopies(Math.min(MAX_COPIES, Math.round(value)))}
+              />
+            )}
+
+            <dl className="print-facts">
+              <dt>{t('printPreview.sheets')}</dt>
+              <dd data-testid="print-summary">{describeSheets(plan, t)}</dd>
+              <dt>{t('printPreview.scale')}</dt>
+              <dd data-testid="print-scale">{t('printPreview.scaleLocked')}</dd>
+            </dl>
+
+            {direct ? (
+              <p className="print-status ok" data-testid="print-no-scaling">
+                <Icon of="check" size={14} />
+                <span>
+                  {/* "No scaling" would contradict the corrected line above it. */}
+                  <b>
+                    {t(corrected ? 'printPreview.noScalingCorrected' : 'printPreview.noScaling')}
+                  </b>{' '}
+                  {t(
+                    corrected
+                      ? 'printPreview.noScalingCorrectedDetail'
+                      : 'printPreview.noScalingDetail',
+                  )}
+                </span>
+              </p>
+            ) : (
+              printers !== null && (
+                <p className="print-status warning" data-testid="print-actual-size">
+                  <SeverityGlyph severity="warning" />
+                  <span>{t('printPreview.actualSize')}</span>
+                </p>
+              )
+            )}
+            {direct && !paperOffered && (
+              <p className="print-status warning" role="alert" data-testid="print-paper-missing">
+                <SeverityGlyph severity="warning" />
+                <span>{t('printPreview.paperMissing', { printer: printerName, paper })}</span>
+              </p>
+            )}
+            <p className="dialog-note">{t('printPreview.measure')}</p>
+
+            {report !== null && <ExportFindings report={report} withCounts={false} />}
+          </div>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 

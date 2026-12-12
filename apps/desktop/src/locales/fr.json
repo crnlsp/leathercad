@@ -392,7 +392,6 @@
     "help": "Ouvrir le menu Aide"
   },
   "settings": {
-    "close": "Fermer les paramètres",
     "sections": "Sections",
     "title": "Paramètres",
     "section": {

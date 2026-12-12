@@ -38,9 +38,10 @@ for (const [width, height] of [
         await expect(window.getByRole('checkbox', { name: 'Cut outlines' })).toBeChecked();
         await expect(window.getByTestId('export-overlap')).toBeVisible();
 
-        // Tab visits the chosen intent, the seven layers, Cancel, Export, then wraps.
+        // Focus starts on Export (U.27); Tab wraps to the ✕, then visits the
+        // chosen intent, the seven layers, Cancel and Export again.
         const visited: string[] = [];
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < 12; i++) {
           visited.push(
             await window.evaluate(
               () => (document.activeElement as HTMLElement | null)?.dataset.testid ?? '',
@@ -49,6 +50,8 @@ for (const [width, height] of [
           await window.keyboard.press('Tab');
         }
         expect(visited).toEqual([
+          'export-go',
+          'export-dialog-x',
           'export-intent-template-print',
           'export-layer-cut',
           'export-layer-stitch',
@@ -59,12 +62,11 @@ for (const [width, height] of [
           'export-layer-annotation',
           'export-cancel',
           'export-go',
-          'export-intent-template-print',
         ]);
 
         // Export in view at the dialog's foot however far it is scrolled (U.25):
         // scrolled back to the top, where a long overlap list would push it down.
-        await dialog.evaluate((element) => element.scrollTo(0, 0));
+        await dialog.locator('.dialog-body').evaluate((element) => element.scrollTo(0, 0));
         const shown = await dialog.boundingBox();
         const go = await window.getByTestId('export-go').boundingBox();
         expect((go?.y ?? 0) + (go?.height ?? 0)).toBeLessThanOrEqual(

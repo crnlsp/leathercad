@@ -19,7 +19,7 @@ export function wrapTab(index: number, count: number, back: boolean): number | n
 const STOPS = 'a[href], button, input, select, textarea, [tabindex]';
 
 /** A dialog's tab stops, in order: enabled, shown, and not taken out of Tab's way. */
-function stopsIn(dialog: Element): HTMLElement[] {
+export function stopsIn(dialog: Element): HTMLElement[] {
   return [...dialog.querySelectorAll<HTMLElement>(STOPS)].filter(
     (element) =>
       element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length > 0,

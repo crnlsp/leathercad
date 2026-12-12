@@ -772,17 +772,8 @@ body {
  * dialog's own surface, not cards; the chosen one a shade lighter, its
  * drawing outlined in the accent — the maker's own choice.
  */
-.dialog.template-dialog {
-  width: min(860px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+.template-dialog > .dialog-body {
   gap: var(--space-3);
-}
-
-.template-head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
 }
 
 .template-bar {
@@ -1303,14 +1294,6 @@ body {
 
 .template-dialog .template-rename input {
   font: var(--t-panel);
-}
-
-.template-foot {
-  align-items: center;
-}
-
-.template-foot > :first-child {
-  margin-right: auto;
 }
 
 .template-removed {
@@ -3066,9 +3049,12 @@ body {
   color: var(--error);
 }
 
-/* The delete dialog (ADR 0009). Modal, centred, and quiet: the choice is the
-   content, so nothing else competes with it. */
-.dialog-backdrop {
+/* The one dialog frame (U.27, Dialog.tsx). Modal, centred, and quiet: the
+   choice is the content, so nothing else competes with it. As tall as what it
+   holds, up to the window; its body scrolls and its head and foot stay. A
+   long reading — SVG's import — shows on the same backdrop. */
+.dialog-backdrop,
+.busy-backdrop {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -3078,14 +3064,13 @@ body {
   background: var(--scrim);
 }
 
-.dialog {
+.dialog,
+.busy-notice {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
-  padding: var(--space-4);
+  margin: 0;
   border: 1px solid var(--shell-line);
   border-radius: var(--r-md);
   background: var(--shell-700);
@@ -3096,10 +3081,43 @@ body {
   font: var(--t-body);
 }
 
+/* The three widths (U.27): a question, a dialog with a side, a preview. */
+.dialog.wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dialog.full {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.busy-notice {
+  padding: var(--space-4);
+}
+
+.dialog-head {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+}
+
 .dialog h2 {
+  align-self: center;
   margin: 0;
   font: var(--t-dialog);
   letter-spacing: var(--tracking-title);
+}
+
+.dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-4) var(--space-2);
 }
 
 .dialog p {
@@ -3123,10 +3141,6 @@ body {
 /* The third-party notices, from About (U.20): long, and written for an
    80-column terminal, so the text keeps its lines and scrolls on its own
    while Close stays in view. */
-.notices-dialog {
-  width: min(720px, calc(100vw - 32px));
-}
-
 .notices-text {
   flex: 1 1 auto;
   min-height: 0;
@@ -3139,18 +3153,25 @@ body {
 
 /* The Print Preview (7.6): the sheets down the left, the one looked at in the
    middle, and the few choices that cannot change a sheet's size on the right.
-   A fixed height, so changing the paper never resizes the dialog. */
+   The sheet is drawn as large as the window allows, so its content is the
+   window's height (U.27), and changing the paper never resizes the dialog.
+   Settings, a sidebar beside a pane, is laid out to its edges too. */
 .print-dialog {
-  gap: 0;
-  width: min(1040px, calc(100vw - 32px));
-  height: min(720px, calc(100vh - 64px));
-  padding: 0;
-  overflow: hidden;
+  height: calc(100vh - 64px);
 }
 
-.print-header {
-  padding: var(--space-3) var(--space-4);
+.print-dialog > .dialog-head,
+.settings-dialog > .dialog-head {
   border-bottom: 1px solid var(--shell-line);
+}
+
+.print-dialog > .dialog-body,
+.settings-dialog > .dialog-body {
+  padding: 0;
+}
+
+.print-dialog > .dialog-actions {
+  border-top: 1px solid var(--shell-line);
 }
 
 .print-body {
@@ -3355,36 +3376,12 @@ body {
   align-self: flex-end;
 }
 
-.print-actions {
-  align-items: center;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--shell-line);
-}
-
 .print-sent {
-  flex: 1;
+  margin: 0;
 }
 
-/* Settings (8.7): a sidebar of sections and the pane they show. A fixed
-   height, so moving between sections never resizes the dialog. */
-.settings-dialog {
-  gap: 0;
-  width: min(760px, calc(100vw - 32px));
-  /* Taller where the window allows (X37): at 1440 × 900 the long sections,
-     Keyboard shortcuts and My tools, scrolled in 520 px. */
-  height: min(720px, calc(100vh - 64px));
-  padding: 0;
-  overflow: hidden;
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--shell-line);
-}
+/* Settings (8.7): a sidebar of sections and the pane they show, as tall as
+   the section shown, up to the window, where the pane scrolls (U.27). */
 
 .settings-body {
   display: flex;
@@ -3636,25 +3633,24 @@ body {
   color: var(--text);
 }
 
+/* The foot: what is not the main action at the left, Cancel and the main
+   action at the right. It stays below the body, which scrolls (U.25). */
 .dialog-actions {
   display: flex;
-  justify-content: flex-end;
+  flex: none;
   gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-/* A dialog taller than a short window scrolls, and its buttons stay at its
-   foot (U.25): a long overlap list in Export no longer pushes *Export* below
-   the fold. Out to the dialog's edges and back by its padding, so a dialog
-   that fits is laid out as before; the dialog's own surface covers what
-   scrolls under. Sticky stops short of a scroller's padding, so it is told to
-   go past it. Print draws its own foot. */
-.dialog > .dialog-actions:not(.print-actions) {
-  position: sticky;
-  bottom: calc(-1 * var(--space-4));
-  margin: 4px calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-  padding: 0 var(--space-4) var(--space-4);
-  background: inherit;
+.dialog-secondary {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
 }
 
 /* The export dialog (6.4): an intent and the layers it chooses, side by side
@@ -3732,6 +3728,15 @@ body {
 .tool.danger:hover:not(:disabled) {
   border-color: var(--error);
   color: var(--error);
+}
+
+/* As a dialog's main action it is filled, as every main action is, in the
+   error's colour (U.27). */
+.tool.primary.danger,
+.tool.primary.danger:hover:not(:disabled) {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-primary);
 }
 
 /* Focus has to be visible. The delete dialog deliberately starts on Cancel, and

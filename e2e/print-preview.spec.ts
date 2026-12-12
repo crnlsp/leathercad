@@ -135,7 +135,8 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     await expect(preview.getByTestId('print-result')).toHaveText(
       'Sent to LeatherCAD_Test as job LeatherCAD_Test-7.',
     );
-    const close = preview.getByRole('button', { name: 'Close' });
+    const close = preview.getByTestId('print-cancel');
+    await expect(close).toHaveText('Close');
     await expect(close).toBeFocused();
     // The window's keys stay behind the dialog: no new tab opens under it.
     const tabs = await window.getByTestId('project-tab').count();

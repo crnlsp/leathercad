@@ -733,9 +733,9 @@ that **reports the page** the file will have, from `drawingBoundsOf` — the box
 layers draw, which §10 already defines, so a laser cut's page is the cut outline's box and not the
 captions' — or says there is nothing to export and greys *Export…*. It reports and does not
 compute: the roles are the preset's or the maker's, the scene is the one `exportSvg` and
-`exportDxf` read, and the size is that scene's own. Focus starts on the chosen intent, the
-arrows move through the intents, Tab reaches the layers and then *Export…*, and Esc leaves
-without writing.
+`exportDxf` read, and the size is that scene's own. Focus starts on *Export…*, so Enter
+exports as chosen (U.27's rule for a dialog that destroys nothing); Shift+Tab reaches the
+layers and the intents, whose arrows move through them, and Esc leaves without writing.
 
 **Bounds.** The page is the whole drawing's box, as the maker arranged it on the board, of the
 layers chosen, and the dialog says its size. Exporting only some parts, or a window of the board,

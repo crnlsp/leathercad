@@ -229,7 +229,7 @@ test('problem shortcuts rebind, leave fields and dialogs alone, and do not carry
     await window.getByTestId('change-nextProblem').click();
     await window.keyboard.press('F7');
     await expect(window.getByTestId('shortcut-keys-nextProblem')).toHaveText('F7');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await window.keyboard.press('F8');
     await expect(current).toHaveAttribute('data-code', 'TEXT_GLYPH_MISSING');
     await window.keyboard.press('F7');

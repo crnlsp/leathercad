@@ -301,7 +301,7 @@ test('off in Settings › Appearance means off, and stays off after a restart (U
     await openSettings(first.window);
     await first.window.getByTestId('settings-tab-appearance').click();
     await first.window.getByTestId('setting-selection-bar').uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     await expect(bar(first.window)).toHaveCount(0);
   } finally {
     await closeApp(first.app);
