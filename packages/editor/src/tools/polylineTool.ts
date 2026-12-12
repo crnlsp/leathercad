@@ -255,6 +255,33 @@ function polylineLike(
     onKey(ctx, event): boolean {
       if (state.kind !== 'drawing') return false;
 
+      // An arc's through-point is pending: Esc, L or a second A let the arc go
+      // and keep the run, the end standing as a straight point (Q52). Without
+      // this the next click — often the one meant to close the shape — became
+      // the through-point and ballooned the arc.
+      const wantsArc = means(event, 'arc');
+      if (
+        state.pending !== null &&
+        (event.key === 'Escape' || wantsArc || means(event, 'straight'))
+      ) {
+        const { points, throughs, pending } = state;
+        if (pending.closes && points.length >= 3) {
+          finish(ctx, points, throughs, true);
+          return true;
+        }
+        const end = pending.closes ? [] : [pending.end];
+        state = {
+          ...state,
+          points: [...points, ...end],
+          throughs: [...throughs, ...end.map(() => null)],
+          cursor: end[0] ?? points[points.length - 1]!,
+          pending: null,
+          arc: wantsArc,
+        };
+        ctx.invalidate();
+        return true;
+      }
+
       if (event.key === 'Escape') {
         reset(ctx);
         return true;
@@ -348,6 +375,8 @@ function polylineLike(
     },
 
     underway: () => state.kind === 'drawing',
+
+    arcPending: () => state.kind === 'drawing' && state.pending !== null,
 
     onDeactivate(ctx) {
       reset(ctx);

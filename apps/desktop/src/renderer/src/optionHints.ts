@@ -30,6 +30,8 @@ export interface HintSituation {
   readonly sizable: boolean;
   /** A shape is between its clicks (`Tool.underway`). */
   readonly underway: boolean;
+  /** A polyline's arc has its end and awaits the point it passes through (Q52). */
+  readonly arcPending?: boolean;
 }
 
 /** Shift, held: a modifier on its own, which no command binds. */
@@ -71,6 +73,8 @@ interface ToolHints {
   readonly idle: readonly Hint[];
   /** Between clicks; for a tool with no such state, as `idle`. */
   readonly underway?: readonly Hint[];
+  /** Polyline only: an arc's end is placed and its through-point is awaited. */
+  readonly arcPending?: readonly Hint[];
   /** With nothing selected, for a tool that works on a selection. */
   readonly nothingSelected?: readonly Hint[];
 }
@@ -120,6 +124,12 @@ const BY_TOOL: Readonly<Record<Exclude<ToolId, 'select'>, ToolHints>> = {
       press('takeBack', 'hints.takesBack', 3),
       gesture('hints.polylineClose', 4),
     ],
+    // An arc's end is placed: the next click is its through-point, and L, Esc or A let it go.
+    arcPending: [
+      gesture('hints.polylineThrough', 1),
+      press('straight', 'hints.goesStraight', 2),
+      CANCELS(3),
+    ],
   },
   measure: {
     idle: [gesture('hints.measureFirst', 1), BACK_TO_SELECT(2)],
@@ -168,9 +178,16 @@ const BY_TOOL: Readonly<Record<Exclude<ToolId, 'select'>, ToolHints>> = {
 };
 
 /** The hints for a tool in a state, in the order they are shown. */
-export function hintsFor({ tool, selected, sizable, underway }: HintSituation): readonly Hint[] {
+export function hintsFor({
+  tool,
+  selected,
+  sizable,
+  underway,
+  arcPending,
+}: HintSituation): readonly Hint[] {
   if (tool === 'select') return !selected ? SELECT.none : sizable ? SELECT.outline : SELECT.some;
   const hints = BY_TOOL[tool];
+  if (arcPending === true && hints.arcPending !== undefined) return hints.arcPending;
   if (underway && hints.underway !== undefined) return hints.underway;
   if (!selected && hints.nothingSelected !== undefined) return hints.nothingSelected;
   return hints.idle;

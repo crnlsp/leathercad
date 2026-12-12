@@ -227,6 +227,9 @@ export interface Tool {
    */
   underway?(): boolean;
 
+  /** Whether an arc's end is placed and the point it passes through is awaited (Q52): the hints say so. */
+  arcPending?(): boolean;
+
   /**
    * The size of what is being drawn, to be typed over (U.16, R-13): the
    * app shows it as chips beside the shape for as long as this is not null.
@@ -564,6 +567,11 @@ export class ToolManager {
   /** Whether the active tool has a shape under way (U.11). */
   underway(): boolean {
     return this.active.underway?.() ?? false;
+  }
+
+  /** Whether the active tool awaits an arc's through-point (Q52). */
+  arcPending(): boolean {
+    return this.active.arcPending?.() ?? false;
   }
 
   /** The active tool's sized shape in progress, if it has one (U.16). */

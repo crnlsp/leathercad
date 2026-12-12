@@ -184,6 +184,8 @@ export interface CanvasStatus {
   readonly sizing: SizeDraft | null;
   /** A shape is between its clicks (U.11): the work bar offers Esc, and the keys of that run. */
   readonly underway: boolean;
+  /** An arc's end is placed and its through-point is awaited (Q52). */
+  readonly arcPending: boolean;
 }
 
 /**
@@ -334,6 +336,7 @@ export function CanvasHost({
   /** The rectangle being drawn, which the chips and Properties show the sizes of (U.16). */
   const [drawing, setDrawing] = useState<SizeDraft | null>(null);
   const [underway, setUnderway] = useState(false);
+  const [arcPending, setArcPending] = useState(false);
   /**
    * The showing camera's zoom (U.4), read as each frame is painted — every
    * change to a camera repaints, whatever made it: the wheel, a key, the zoom
@@ -838,6 +841,7 @@ export function CanvasHost({
     const sizing = managerRef.current?.sizing() ?? null;
     setDrawing((current) => (sameDraft(current, sizing) ? current : sizing));
     setUnderway(managerRef.current?.underway() ?? false);
+    setArcPending(managerRef.current?.arcPending() ?? false);
     renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current);
   }, [store, paintSheets, chipRoom, content, move]);
 
@@ -943,8 +947,9 @@ export function CanvasHost({
       sheet: sheetUnder,
       sizing: drawing,
       underway,
+      arcPending,
     });
-  }, [notice, onStatus, sheetUnder, zoom, drawing, underway]);
+  }, [notice, onStatus, sheetUnder, zoom, drawing, underway, arcPending]);
 
   // The readout is the window's: blank once this board goes, for another tab or for none.
   useEffect(

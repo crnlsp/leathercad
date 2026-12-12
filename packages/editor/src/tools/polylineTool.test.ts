@@ -566,6 +566,63 @@ describe('arc segments (3.9a)', () => {
     expect(firstPath(store)!.segments.every((s) => s.kind === 'line')).toBe(true);
   });
 
+  describe('a pending arc is let go by L, Esc or a second A (Q52)', () => {
+    /** The U-bottomed pouch: sides, then an arc's end is placed, then the key, then the closing click. */
+    function pouch(press: string): { tool: Tool; ctx: ToolContext; store: DocumentStore } {
+      const { ctx, store } = harness('outline');
+      const tool = createPolylineTool(nextId);
+      click(tool, ctx, { x: 0, y: 0 });
+      click(tool, ctx, { x: 0, y: -40 });
+      key(tool, ctx, 'a');
+      click(tool, ctx, { x: 30, y: -40 }); // the arc's end: its through-point is pending
+      key(tool, ctx, press);
+      return { tool, ctx, store };
+    }
+
+    for (const [name, press] of [
+      ['L', 'l'],
+      ['Esc', 'Escape'],
+    ] as const) {
+      it(`${name} keeps the run, the end a straight point, so the closing click closes`, () => {
+        const { tool, ctx, store } = pouch(press);
+        expect(tool.underway?.()).toBe(true);
+        expect(tool.arcPending?.()).toBe(false);
+        click(tool, ctx, { x: 30, y: 0 });
+        click(tool, ctx, { x: 0.5, y: 0.5 });
+        const p = firstPath(store)!;
+        expect(p.closed).toBe(true);
+        expect(p.segments.map((x) => x.kind)).toEqual(['line', 'line', 'line', 'line']);
+      });
+    }
+
+    it('a second A keeps the run too, and the next segment is an arc again', () => {
+      const { tool, ctx } = pouch('a');
+      expect(tool.arcPending?.()).toBe(false);
+      click(tool, ctx, { x: 30, y: 0 });
+      expect(tool.arcPending?.()).toBe(true);
+    });
+
+    it('says an arc is pending only between its end and its through-point', () => {
+      const { ctx } = harness('outline');
+      const tool = createPolylineTool(nextId);
+      click(tool, ctx, { x: 0, y: 0 });
+      key(tool, ctx, 'a');
+      click(tool, ctx, { x: 30, y: 0 });
+      expect(tool.arcPending?.()).toBe(true);
+      click(tool, ctx, { x: 15, y: 10 });
+      expect(tool.arcPending?.()).toBe(false);
+    });
+
+    it('Esc still lets the whole run go when no arc is pending', () => {
+      const { ctx } = harness('outline');
+      const tool = createPolylineTool(nextId);
+      click(tool, ctx, { x: 0, y: 0 });
+      click(tool, ctx, { x: 10, y: 0 });
+      key(tool, ctx, 'Escape');
+      expect(tool.underway?.()).toBe(false);
+    });
+  });
+
   it('closes with an arc, when the arc ends on the first point', () => {
     // A D: one straight, and a curve back to where it began.
     const { ctx, store } = harness('outline');
