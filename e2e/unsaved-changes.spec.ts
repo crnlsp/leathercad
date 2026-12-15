@@ -95,8 +95,8 @@ test('closing with unsaved work asks, and Cancel keeps the work', async () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Save changes to “Untitled”?');
     await expect(dialog).toContainText('close');
-    // The safe choice has the focus, not the destructive one.
-    await expect(dialog.getByTestId('unsaved-save')).toBeFocused();
+    // Don't save destroys, so Cancel has the focus (U.27).
+    await expect(dialog.getByTestId('unsaved-cancel')).toBeFocused();
 
     await dialog.getByTestId('unsaved-cancel').click();
     await expect(dialog).toHaveCount(0);
@@ -105,7 +105,7 @@ test('closing with unsaved work asks, and Cancel keeps the work', async () => {
     // Escape is Cancel too — once the dialog has taken focus, which it does
     // just after it appears; a key pressed in between goes to the window.
     await requestClose(app);
-    await expect(dialog.getByTestId('unsaved-save')).toBeFocused();
+    await expect(dialog.getByTestId('unsaved-cancel')).toBeFocused();
     await window.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expectPieces(window, '1');
@@ -208,10 +208,10 @@ test('closing the window with several unsaved projects asks once, about them all
     await renameProject(window, 'Second');
     const dialog = window.getByTestId('unsaved-projects-dialog');
 
-    // One question, naming both; Save all is where focus starts.
+    // One question, naming both; Cancel is where focus starts (U.27).
     await requestClose(app);
     await expect(dialog.getByTestId('unsaved-projects')).toHaveText(/Untitled[\s\S]*Second/);
-    await expect(dialog.getByTestId('unsaved-projects-save')).toBeFocused();
+    await expect(dialog.getByTestId('unsaved-projects-cancel')).toBeFocused();
     await expect(window.getByTestId('unsaved-dialog')).toHaveCount(0);
 
     // Cancel keeps the window and both projects.

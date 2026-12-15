@@ -36,7 +36,8 @@ marker started as `null`. A guard built on that state would have asked about a b
       dialog cancels the whole action. A failed write cancels it too, and the error is shown as
       before.
   - Focus starts on **Save**, the answer that loses nothing. Key events stop at the dialog, as in
-    the delete dialog.
+    the delete dialog. *(Since U.27, on **Cancel**: one rule for every dialog, and *Don't save*
+    destroys.)*
   - Only one question is shown at a time. A second close while it is on screen is answered by the
     first.
 - **Closing the window** goes through the page's `beforeunload`. With unsaved work, the unload is

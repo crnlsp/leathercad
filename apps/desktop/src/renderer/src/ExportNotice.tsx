@@ -1,6 +1,5 @@
 import { TILE_OVERLAP_MM } from '@leathercad/export';
-import { useEffect, useRef } from 'react';
-
+import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { exportCounts } from './problemsIndicator.js';
 import { describeTiled } from './sheetWords.js';
@@ -34,42 +33,24 @@ import type { ExportReport } from './useProjectFile.js';
 export function ExportNotice({ report, onClose }: { report: ExportReport; onClose: () => void }) {
   const { t } = useI18n();
   const { readiness } = report;
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
+
+  const title =
+    readiness.omitted.length === 0 && readiness.errors + readiness.warnings + readiness.infos === 0
+      ? t('exportNotice.titleTiled')
+      : report.format === 'pdf'
+        ? t('exportNotice.titleCheck')
+        : t('exportNotice.titleCheckFile', { format: report.format.toUpperCase() });
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="export-notice-title"
-        data-testid="export-notice"
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') onClose();
-        }}
-      >
-        <h2 id="export-notice-title">
-          {readiness.omitted.length === 0 &&
-          readiness.errors + readiness.warnings + readiness.infos === 0
-            ? t('exportNotice.titleTiled')
-            : report.format === 'pdf'
-              ? t('exportNotice.titleCheck')
-              : t('exportNotice.titleCheckFile', { format: report.format.toUpperCase() })}
-        </h2>
-
-        <ExportFindings report={report} />
-
-        <div className="dialog-actions">
-          <button ref={closeRef} type="button" className="tool" onClick={onClose}>
-            {t('actions.close')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      title={title}
+      kind="tells"
+      testId="export-notice"
+      onClose={onClose}
+      cancel={{ label: t('actions.close'), testId: 'export-notice-close' }}
+    >
+      <ExportFindings report={report} />
+    </Dialog>
   );
 }
 

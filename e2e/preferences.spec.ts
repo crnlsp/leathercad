@@ -190,7 +190,7 @@ test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcu
 
     await window.keyboard.press('ControlOrMeta+,');
     await expect(window.getByTestId('settings-pane-general')).toBeVisible();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(dialog).toHaveCount(0);
 
     await window.keyboard.press('ControlOrMeta+/');
@@ -228,7 +228,7 @@ test('a setting applies at once and is kept, and Clear list empties the recent p
     await first.window.getByTestId('settings-tab-appearance').click();
     // It opens by default (U.10); the setting folds it away at once.
     await first.window.getByTestId('setting-legend-open').uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     await expect(first.window.getByTestId('canvas-legend-toggle')).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -256,7 +256,7 @@ test('a setting applies at once and is kept, and Clear list empties the recent p
     await expect(general).toContainText('No projects are listed now.');
     await expect(general.getByTestId('clear-recent')).toBeDisabled();
     // Closed by its button: the disabled Clear list no longer holds focus.
-    await second.window.getByTestId('settings-close').click();
+    await second.window.getByTestId('settings-dialog-x').click();
     expect(await recentNames(second.window)).toEqual([]);
   } finally {
     await closeApp(second.app);
@@ -273,7 +273,7 @@ test('Smart guides is on until the maker turns it off, and stays off (3.20)', as
     const toggle = first.window.getByTestId('setting-smart-guides');
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     // The app's preference, never the project's.
     await expect
       .poll(() => existsSync(stored) && JSON.parse(readFileSync(stored, 'utf8')).smartGuides)

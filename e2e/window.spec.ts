@@ -53,7 +53,7 @@ test('Ctrl+Q asks about unsaved work before it quits (8.7)', async () => {
     await pressInWindow(app, 'Q', ['control']);
     const dialog = window.getByTestId('unsaved-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('unsaved-save')).toBeFocused();
+    await expect(dialog.getByTestId('unsaved-cancel')).toBeFocused();
     await dialog.getByTestId('unsaved-cancel').click();
     await expectPieces(window, '1');
   } finally {

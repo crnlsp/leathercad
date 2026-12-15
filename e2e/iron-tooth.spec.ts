@@ -38,7 +38,7 @@ test('a round iron’s holes are cut as circles of its prong in a laser SVG (9.2
     await pitch.press('Enter');
     await row.getByLabel('Teeth of Round prong 3.85').selectOption('round');
     await row.getByRole('radio').check();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     // Holes along the sample's outer stitching, from that iron.
     await openSample(window);

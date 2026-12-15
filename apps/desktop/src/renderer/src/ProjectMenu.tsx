@@ -1,6 +1,7 @@
 import type { RecentFile, RecentOutcome } from '@leathercad/platform';
 import { useState, type RefObject } from 'react';
 
+import { AreaBoundary } from './Failure.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { MenuButton } from './Menu.js';
@@ -106,7 +107,16 @@ export function ProjectMenu({
         <Icon of="menu" />
         {updateAvailable && <span className="update-mark" data-testid="update-mark" />}
       </MenuButton>
-      {gone !== null && <GoneDialog path={gone} onClose={() => setGone(null)} />}
+      {gone !== null && (
+        <AreaBoundary
+          area="dialog"
+          testArea="recent-gone"
+          retryOn={[]}
+          onClose={() => setGone(null)}
+        >
+          <GoneDialog path={gone} onClose={() => setGone(null)} />
+        </AreaBoundary>
+      )}
     </>
   );
 }

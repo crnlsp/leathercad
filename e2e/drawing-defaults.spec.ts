@@ -73,7 +73,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     // And the other way round.
     await setting.fill('4.5');
     await setting.press('Enter');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(margin(window)).toHaveValue('4.5');
 
     // Still there between the rectangle's two clicks, beside its sizes.

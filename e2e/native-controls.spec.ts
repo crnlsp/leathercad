@@ -108,7 +108,7 @@ test('every tab stop rings in the accent, in the window and every dialog, and Ta
       await window.getByTestId(`settings-tab-${section}`).click();
       await expectRings(window, `Settings › ${section}`, DIALOG);
     }
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
@@ -293,7 +293,7 @@ test('the window is dark to Chromium: its scrollbars, lists and controls', async
     await window.keyboard.press('Escape');
     await expect.poll(() => language.evaluate((list) => list.matches(':open'))).toBe(false);
     await expect(window.getByTestId('settings-dialog')).toBeVisible();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(window.getByTestId('tool-circle')).not.toHaveClass(/active/);
   } finally {
     await closeApp(app);

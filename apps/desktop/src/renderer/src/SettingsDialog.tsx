@@ -18,6 +18,7 @@ import {
 } from '../../shared/i18n.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
+import { Dialog } from './Dialog.js';
 import { Icon } from './icons/Icon.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons.js';
 import { MenuButton } from './Menu.js';
@@ -105,94 +106,75 @@ const SECTIONS: readonly {
  * surface that grows a section when a setting needs one.
  *
  * Every change applies at once, through the same preference its in-place
- * control changes: there is no Save and no Cancel. A fixed height, so moving
- * between sections never resizes it. Keys stop here, as in the other dialogs,
- * so a letter typed in it cannot switch tools behind it.
+ * control changes: there is no Save and no Cancel, only the ✕. Focus starts
+ * on the section it opened on (U.27's `asks`).
  */
 export function SettingsDialog(props: Props) {
   const { section, onSection, onClose } = props;
   const { t } = useI18n();
   const current = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0]!;
 
-  // Focus goes to the section it opened on, once: afterwards it is the maker's.
-  const openedOn = useRef(section);
-  useEffect(() => {
-    document.getElementById(`settings-tab-${openedOn.current}`)?.focus();
-  }, []);
+  // The tab it opened on, which the frame focuses once: afterwards it is the maker's.
+  const [openedOn] = useState(section);
+  const openedTab = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
-      <div
-        className="dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-dialog-title"
-        data-testid="settings-dialog"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') onClose();
-        }}
-      >
-        {/* A div, not a header: a header here would be a second banner. */}
-        <div className="settings-header">
-          <h2 id="settings-dialog-title">{t('settings.title')}</h2>
-          <button
-            type="button"
-            className="tool quiet icon-only"
-            aria-label={t('settings.close')}
-            data-testid="settings-close"
-            onClick={onClose}
-          >
-            <Icon of="close" />
-          </button>
+    <Dialog
+      title={t('settings.title')}
+      kind="asks"
+      asking={openedTab}
+      width="wide"
+      testId="settings-dialog"
+      className="settings-dialog"
+      onClose={onClose}
+      cancel={false}
+    >
+      <div className="settings-body">
+        <div
+          className="settings-sections"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label={t('settings.sections')}
+          onKeyDown={(event) => {
+            const at = SECTIONS.findIndex((entry) => entry.id === section);
+            const next = SECTIONS[focusAfter(event.key, at, SECTIONS.length)];
+            if (next === undefined) return;
+            event.preventDefault();
+            onSection(next.id);
+            document.getElementById(`settings-tab-${next.id}`)?.focus();
+          }}
+        >
+          {SECTIONS.map((entry) => (
+            <button
+              key={entry.id}
+              ref={entry.id === openedOn ? openedTab : undefined}
+              id={`settings-tab-${entry.id}`}
+              type="button"
+              role="tab"
+              aria-selected={entry.id === section}
+              aria-controls="settings-pane"
+              tabIndex={entry.id === section ? 0 : -1}
+              className={entry.id === section ? 'settings-tab active' : 'settings-tab'}
+              data-testid={`settings-tab-${entry.id}`}
+              onClick={() => onSection(entry.id)}
+            >
+              {t(entry.title)}
+            </button>
+          ))}
         </div>
-        <div className="settings-body">
-          <div
-            className="settings-sections"
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label={t('settings.sections')}
-            onKeyDown={(event) => {
-              const at = SECTIONS.findIndex((entry) => entry.id === section);
-              const next = SECTIONS[focusAfter(event.key, at, SECTIONS.length)];
-              if (next === undefined) return;
-              event.preventDefault();
-              onSection(next.id);
-              document.getElementById(`settings-tab-${next.id}`)?.focus();
-            }}
-          >
-            {SECTIONS.map((entry) => (
-              <button
-                key={entry.id}
-                id={`settings-tab-${entry.id}`}
-                type="button"
-                role="tab"
-                aria-selected={entry.id === section}
-                aria-controls="settings-pane"
-                tabIndex={entry.id === section ? 0 : -1}
-                className={entry.id === section ? 'settings-tab active' : 'settings-tab'}
-                data-testid={`settings-tab-${entry.id}`}
-                onClick={() => onSection(entry.id)}
-              >
-                {t(entry.title)}
-              </button>
-            ))}
-          </div>
-          <div
-            id="settings-pane"
-            className="settings-pane"
-            role="tabpanel"
-            aria-labelledby={`settings-tab-${current.id}`}
-            tabIndex={0}
-            data-testid={`settings-pane-${current.id}`}
-          >
-            <h3>{t(current.title)}</h3>
-            {current.pane(props)}
-          </div>
+        <div
+          id="settings-pane"
+          className="settings-pane"
+          role="tabpanel"
+          aria-labelledby={`settings-tab-${current.id}`}
+          tabIndex={0}
+          data-testid={`settings-pane-${current.id}`}
+        >
+          <h3>{t(current.title)}</h3>
+          {current.pane(props)}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

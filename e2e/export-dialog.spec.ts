@@ -143,8 +143,8 @@ test('the dialog works from the keyboard and has no accessibility violations', a
     await window.getByTestId('export-more').click();
     await window.getByTestId('export-dxf').click();
 
-    // Focus starts on the intent that is chosen, in a dialog that holds it.
-    await expect(window.getByTestId('export-intent-template-print')).toBeFocused();
+    // Focus starts on Export (U.27), in a dialog that holds it.
+    await expect(window.getByTestId('export-go')).toBeFocused();
     // Scoped to the dialog: a saved project's "Saved" text in the bar behind it fails
     // colour contrast on its own, with no dialog open (found here, not caused here).
     const found = await new AxeBuilder({ page: window })
@@ -158,6 +158,7 @@ test('the dialog works from the keyboard and has no accessibility violations', a
     ).toEqual([]);
 
     // Arrow keys move through the intents, as a radio group does.
+    await window.getByTestId('export-intent-template-print').focus();
     await window.keyboard.press('ArrowDown');
     await expect(window.getByTestId('export-intent-laser-cut')).toBeChecked();
     await expect(window.getByTestId('export-layer-stitch')).not.toBeChecked();

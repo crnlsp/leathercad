@@ -47,7 +47,7 @@ test('a maker’s own iron becomes the default a new hole set takes, and is kept
     await pitch.fill('3.38');
     await pitch.press('Enter');
     await row.getByRole('radio').check();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await openSample(window);
     await window.getByTestId('feature-row-outer-stitch').click();
@@ -90,7 +90,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
     await expect(name).toBeFocused();
     await name.fill('Diamond 3.85');
     await name.press('Enter');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     // The set was made with "KS Blade 3.85 mm", and still says so; the
     // renamed iron is offered beside it.
@@ -107,7 +107,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
       await window.getByTestId(`delete-iron-${id}`).click();
     }
     await expect(again.getByTestId('no-irons')).toBeVisible();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await window.getByTestId('feature-row-outer-stitch').click();
     await panel.getByTestId('add-stitch-holes').click();
     await expect(iron.locator('option:checked')).toHaveText('Custom');
@@ -134,7 +134,7 @@ test('a new stitch line, allowance and fold take the maker’s margin and leathe
     await thickness.press('Escape');
     await expect(window.getByTestId('settings-dialog')).toBeVisible();
     await expect(thickness).toHaveValue('1.4');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await openSample(window);
     const panel = window.getByTestId('property-panel');

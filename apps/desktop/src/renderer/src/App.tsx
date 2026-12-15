@@ -2413,9 +2413,11 @@ export function App({
           </AreaBoundary>
         )}
 
+        {/* Not a dialog: nothing to answer, and the parser holds the window, so
+            no key or ✕ could be heard until it is done (U.27). */}
         {svgReading !== null && (
-          <div className="dialog-backdrop">
-            <p className="dialog" role="status" data-testid="svg-import-reading">
+          <div className="busy-backdrop">
+            <p className="busy-notice" role="status" data-testid="svg-import-reading">
               {t('svgImport.reading', { name: svgReading })}
             </p>
           </div>
@@ -2439,9 +2441,20 @@ export function App({
         )}
 
         {notice !== null && (
-          <MessageDialog title={notice.title} testId="file-notice" onClose={() => setNotice(null)}>
-            <p>{notice.text}</p>
-          </MessageDialog>
+          <AreaBoundary
+            area="dialog"
+            testArea="file-notice"
+            retryOn={[]}
+            onClose={() => setNotice(null)}
+          >
+            <MessageDialog
+              title={notice.title}
+              testId="file-notice"
+              onClose={() => setNotice(null)}
+            >
+              <p>{notice.text}</p>
+            </MessageDialog>
+          </AreaBoundary>
         )}
 
         {tabMenuAt !== null && menuTab !== undefined && (
@@ -2497,37 +2510,44 @@ export function App({
         )}
 
         {trashing !== null && trashing.file.path !== null && (
-          <MessageDialog
-            title={t('tabMenu.trashTitle', { name: tabName(trashing, t) })}
-            testId="trash-dialog"
+          <AreaBoundary
+            area="dialog"
+            testArea="trash"
+            retryOn={[]}
             onClose={() => setTrashing(null)}
-            confirm={{
-              label: t('tabMenu.trashConfirm'),
-              danger: true,
-              onConfirm: () => {
-                const doomed = trashing;
-                const path = doomed.file.path;
-                setTrashing(null);
-                if (path === null) return;
-                void getPlatformHost()
-                  .trashProjectFile(path)
-                  // Its file is gone: the tab goes without a question.
-                  .then(() => tabs.close(doomed.id))
-                  .catch((error: unknown) =>
-                    setNotice({
-                      title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
-                      text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
-                    }),
-                  );
-              },
-            }}
           >
-            <p>
-              {t(isDirty(trashing) ? 'tabMenu.trashBodyUnsaved' : 'tabMenu.trashBody', {
-                file: trashing.file.path,
-              })}
-            </p>
-          </MessageDialog>
+            <MessageDialog
+              title={t('tabMenu.trashTitle', { name: tabName(trashing, t) })}
+              testId="trash-dialog"
+              onClose={() => setTrashing(null)}
+              confirm={{
+                label: t('tabMenu.trashConfirm'),
+                danger: true,
+                onConfirm: () => {
+                  const doomed = trashing;
+                  const path = doomed.file.path;
+                  setTrashing(null);
+                  if (path === null) return;
+                  void getPlatformHost()
+                    .trashProjectFile(path)
+                    // Its file is gone: the tab goes without a question.
+                    .then(() => tabs.close(doomed.id))
+                    .catch((error: unknown) =>
+                      setNotice({
+                        title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
+                        text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
+                      }),
+                    );
+                },
+              }}
+            >
+              <p>
+                {t(isDirty(trashing) ? 'tabMenu.trashBodyUnsaved' : 'tabMenu.trashBody', {
+                  file: trashing.file.path,
+                })}
+              </p>
+            </MessageDialog>
+          </AreaBoundary>
         )}
 
         {printing && (
@@ -2588,14 +2608,21 @@ export function App({
         )}
 
         {recovery.offer !== null && (
-          <RecoveryDialog
-            projectName={recovery.offer.project?.name ?? ''}
-            canRecover={recovery.error === null}
-            savedAt={recovery.offer.savedAt}
-            error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
-            onRecover={() => void recovery.recover()}
-            onDecline={() => void recovery.decline()}
-          />
+          <AreaBoundary
+            area="dialog"
+            testArea="recovery"
+            retryOn={[]}
+            onClose={() => void recovery.decline()}
+          >
+            <RecoveryDialog
+              projectName={recovery.offer.project?.name ?? ''}
+              canRecover={recovery.error === null}
+              savedAt={recovery.offer.savedAt}
+              error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
+              onRecover={() => void recovery.recover()}
+              onDecline={() => void recovery.decline()}
+            />
+          </AreaBoundary>
         )}
 
         {pendingAll !== null && (

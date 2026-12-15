@@ -136,7 +136,7 @@ test('the top bar’s menus, Settings, About and the Print Preview have no acces
       await window.getByTestId(`settings-tab-${section}`).click();
       await scan(`Settings › ${section}`);
     }
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await window.getByTestId('help-menu').click();
     await window.getByTestId('help-about').click();
