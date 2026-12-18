@@ -3117,6 +3117,9 @@ body {
   gap: 10px;
   min-height: 0;
   overflow-y: auto;
+  /* A file path is one long word: it wraps, or the body scrolls sideways
+     (macOS's temporary folders are long enough to). */
+  overflow-wrap: anywhere;
   padding: var(--space-1) var(--space-4) var(--space-2);
 }
 
