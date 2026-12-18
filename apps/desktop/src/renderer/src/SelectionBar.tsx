@@ -55,6 +55,7 @@ const STEP_WORDS = {
   stitchLine: 'selectionBar.step.stitchLine',
   holes: 'selectionBar.step.holes',
   allowance: 'selectionBar.step.allowance',
+  cutEdge: 'selectionBar.step.cutEdge',
 } as const;
 
 /** `text` with the first `value` in it bold: a number read at a glance, in any word order. */
