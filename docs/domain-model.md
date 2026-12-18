@@ -193,6 +193,16 @@ interface MarkingLine extends GeometricFeature {
 
 Never cut, never stitched. Printed as a light guide and left out of cutting exports.
 
+**A skive band** (9.21, E6) is a marking of purpose `skive` derived from an outline or a cut-out by
+the `skive-band` op: a width, the thickness the skiving leaves, and a run — the same run and Tier-1
+inset a stitch line takes, so it follows the edge and is refused by the same name (`OFFSET_COLLAPSED`)
+where the inset cannot be made, a concave join included until 9.11. Its path is the band's inner
+edge; evaluation also hands back the stretch of the edge it runs along (`ResolvedFeature.edge`), and
+the band is what lies between. It is drawn and printed hatched in the marking role — ticks from the
+inner edge to the nearest point of the edge, at most the theme's `SKIVE_HATCH.stepMm` apart
+(`skiveHatch`) — and, being a marking, a cutting export never has it. The thickness left is the
+maker's statement, read by 9.1; nothing derives it. A skive drawn by hand stays a plain marking.
+
 ### 3.6 `HardwareHole` — built
 
 ```ts
@@ -433,6 +443,7 @@ reason, and the loader refuses files that break them, naming the feature:
 | Outer cut contour | offset, outward | Stitch line | Source closed; whole run only — built 4.9 |
 | Stitch hole set | stitch holes | Stitch line | |
 | Row of holes | hole row | Marking line | — built 4.14 |
+| Skive band (a marking, purpose *skive*) | skive band: offset inward at its width | Cut contour (outer or cut-out) | Whole run or partial run — built 9.21 |
 | The same kind | mirror | The same kind | A cut contour keeps its role — built 4.8a |
 
 A representative card-holder panel:

@@ -832,3 +832,47 @@ export function fixtureProjectV16(): Project {
     ),
   };
 }
+
+/**
+ * Version 17 — a skive band (9.21).
+ *
+ * The panel is skived 8 mm in along the short side from corner 0 to corner 1,
+ * down to 0.6 mm: the file holds the width, the thickness left and the run;
+ * the band's inner edge and its hatching are drawn on every evaluation.
+ */
+export function fixtureProjectV17(): Project {
+  const previous = fixtureProjectV16();
+  return {
+    ...previous,
+    id: 'fixture-v17',
+    name: 'Format baseline v17',
+    parts: previous.parts.map((part) =>
+      part.id === 'part-panel'
+        ? {
+            ...part,
+            features: [
+              ...part.features,
+              {
+                id: 'skive-1',
+                kind: 'marking-line',
+                purpose: 'skive',
+                name: 'Skive',
+                visible: true,
+                locked: false,
+                source: {
+                  kind: 'derived',
+                  sourceId: 'cut-1',
+                  op: {
+                    type: 'skive-band',
+                    widthMm: 8,
+                    thicknessLeftMm: 0.6,
+                    run: { kind: 'between', fromAnchor: 0, toAnchor: 1 },
+                  },
+                },
+              },
+            ],
+          }
+        : part,
+    ),
+  };
+}

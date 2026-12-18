@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import type { Ulid } from '@leathercad/core';
 import {
+  addSkiveBand,
   addTextLabel,
   setPartGrain,
   setPartMirroredPair,
@@ -101,6 +102,27 @@ const CHECKS: readonly PaperCheck[] = [
       ['pocket', 10, -25, 'tip to tip'],
       ['pocket', 10, -32, 'Z = 52.5  left edge'],
       ['pocket', 10, -37, 'to arrow, each end'],
+    ],
+  },
+  {
+    file: 'paper-check-skive.lcp',
+    base: 'card-holder.lcp',
+    name: 'Paper check - skive band (9.21)',
+    // The pocket skived 10 mm in along its open top edge, corners 2 to 3 as
+    // Properties numbers them, which is anchors 1 to 2.
+    setUp: [
+      addSkiveBand('pocket' as Ulid, 'pocket-skive' as Ulid, 'pocket-outline' as Ulid, {
+        kind: 'between',
+        fromAnchor: 1,
+        toAnchor: 2,
+      }),
+    ],
+    labels: [
+      ['outer', 10, 56, 'A = 100.0  B = 5.0  gauge'],
+      ['pocket', 10, -30, 'S = 10.0  top edge to band, middle'],
+      ['pocket', 10, -36, 'T = 10.0  a middle tick, end to end'],
+      ['pocket', 10, -42, 'Hatched across, 3 mm or closer,'],
+      ['pocket', 10, -47, 'no tick past the cut line'],
     ],
   },
 ];

@@ -137,6 +137,14 @@ export const ALIGNMENT_MARK = { gapMm: 1, lengthMm: 3.5 } as const;
 export const GRAIN_ARROW = { lengthMm: 40, ofRoom: 0.6, headMm: 3.5, headDeg: 30 } as const;
 
 /**
+ * The hatching across a skive band (9.21): a tick square to the edge at most
+ * `stepMm` apart along the band, in the marking role's line — true
+ * millimetres on screen and on paper, so the board shows the band the paper
+ * prints. Each tick starts on the band's inner edge, where the rhythm inks it.
+ */
+export const SKIVE_HATCH = { stepMm: 3 } as const;
+
+/**
  * The smallest dash or gap, in CSS pixels, that still reads as one.
  * Below it a rhythm is noise, and the line is drawn solid instead.
  */

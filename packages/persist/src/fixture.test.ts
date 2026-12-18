@@ -24,6 +24,7 @@ import {
   fixtureProjectV14,
   fixtureProjectV15,
   fixtureProjectV16,
+  fixtureProjectV17,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -43,6 +44,7 @@ const FIXTURE_V13 = resolve(import.meta.dirname, '../../../fixtures/format/v13.l
 const FIXTURE_V14 = resolve(import.meta.dirname, '../../../fixtures/format/v14.lcp');
 const FIXTURE_V15 = resolve(import.meta.dirname, '../../../fixtures/format/v15.lcp');
 const FIXTURE_V16 = resolve(import.meta.dirname, '../../../fixtures/format/v16.lcp');
+const FIXTURE_V17 = resolve(import.meta.dirname, '../../../fixtures/format/v17.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -69,9 +71,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V16), { recursive: true });
-      writeFileSync(FIXTURE_V16, saveProject(fixtureProjectV16(), OPTIONS));
-      expect(existsSync(FIXTURE_V16)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V17), { recursive: true });
+      writeFileSync(FIXTURE_V17, saveProject(fixtureProjectV17(), OPTIONS));
+      expect(existsSync(FIXTURE_V17)).toBe(true);
     });
   }
 
@@ -530,8 +532,32 @@ it('holds a mirrored pair in the version 15 fixture, as a flag and never its cap
 });
 
 it('holds a piece’s grain in the version 16 fixture, as an angle and never its arrow', () => {
-  expect(readManifest(readFileSync(FIXTURE_V16)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v16 stopped being current when a skive band could be derived (9.21).
+  // Never regenerated: it is the proof a file from before skive bands opens.
+  expect(readManifest(readFileSync(FIXTURE_V16)).formatVersion).toBe(16);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(16);
   expect(loadProject(readFileSync(FIXTURE_V16)).project).toEqual(fixtureProjectV16());
+});
+
+it('holds a skive band in the version 17 fixture, as its parameters and never its edges', () => {
+  expect(readManifest(readFileSync(FIXTURE_V17)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  expect(loadProject(readFileSync(FIXTURE_V17)).project).toEqual(fixtureProjectV17());
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V17)))['document.json']!);
+  const band = (
+    JSON.parse(raw) as { parts: { features: { id: string; source: unknown }[] }[] }
+  ).parts
+    .flatMap((part) => part.features)
+    .find((feature) => feature.id === 'skive-1');
+  expect(band?.source).toEqual({
+    kind: 'derived',
+    sourceId: 'cut-1',
+    op: {
+      type: 'skive-band',
+      widthMm: 8,
+      thicknessLeftMm: 0.6,
+      run: { kind: 'between', fromAnchor: 0, toAnchor: 1 },
+    },
+  });
 });
 
 it('stores a tooth as its values, never its outlines or a style (§3.3, D25)', () => {

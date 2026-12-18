@@ -158,6 +158,20 @@ export type Derivation =
     }
   | {
       /**
+       * Where the leather is thinned along an edge (9.21, E6): a band inward
+       * from an outline's run, `widthMm` wide, through the same run and
+       * inset a stitch line takes — so it follows the edge as one does. Its
+       * inner edge is that inset; the band is what lies between the two.
+       * Printed hatched and never cut. `thicknessLeftMm` is what the skiving
+       * leaves at the edge: a fact the maker states, which nothing derives.
+       */
+      readonly type: 'skive-band';
+      readonly widthMm: Mm;
+      readonly thicknessLeftMm: Mm;
+      readonly run: Run;
+    }
+  | {
+      /**
        * A counterpart that stays matched: the source, reflected and placed.
        *
        * The axis and the glide are the **only** things the counterpart owns —

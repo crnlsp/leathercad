@@ -105,7 +105,9 @@ Parts will carry a grain direction — an arrow printed on the template, which t
 on paper — so it can be oriented correctly on the hide. Not modelled yet (roadmap 9.22).
 
 **Skiving** — Thinning leather at an edge or fold. Marked today with a marking line whose purpose is
-*Skive*; a band that follows the edge at a width is roadmap 9.21. Never geometry to cut.
+*Skive* — drawn by hand, or, since 9.21, a **skive band**: derived inward from an outline at a
+width, so it follows the edge, printed hatched, with the thickness the skiving leaves. Never
+geometry to cut.
 
 **Burnishing / edge finishing** — Not modelled geometrically. Mentioned only because "edge
 allowance" sometimes means the burnishing margin rather than the seam allowance; the app uses

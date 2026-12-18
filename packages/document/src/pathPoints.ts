@@ -210,7 +210,7 @@ export function renumberCorners(
       }
       if (
         source.kind === 'derived' &&
-        source.op.type === 'offset' &&
+        (source.op.type === 'offset' || source.op.type === 'skive-band') &&
         source.op.run.kind === 'between' &&
         family.has(source.sourceId)
       ) {

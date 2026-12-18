@@ -46,6 +46,7 @@ export {
   addPart,
   allowanceRefusal,
   addHoleRow,
+  addSkiveBand,
   addStitchHoles,
   addAllowance,
   addAllowancePart,

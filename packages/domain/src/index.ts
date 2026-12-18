@@ -120,6 +120,7 @@ export { overlappingParts } from './overlappingParts.js';
 export { turnedOver } from './mirroredPair.js';
 export type { GrainMark } from './grain.js';
 export { grainMark } from './grain.js';
+export { skiveHatch } from './skiveBand.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,

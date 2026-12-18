@@ -59,7 +59,8 @@ export type ParameterName =
   | 'tooth length'
   | 'tooth width'
   | 'tooth slant'
-  | 'tooth diameter';
+  | 'tooth diameter'
+  | 'thickness left';
 
 /** A contour still being drawn, by what it is being drawn as: it has no name yet. */
 export type DrawnContour = 'outline' | 'seam' | 'cut-out';
@@ -70,6 +71,8 @@ export type CompatibilityRule =
   | 'holes-need-stitch-line'
   | 'row-needs-hole-row'
   | 'row-needs-marking-line'
+  | 'skive-needs-skive-marking'
+  | 'skive-needs-outline'
   | 'inset-needs-stitch-line'
   | 'inset-needs-outline'
   | 'allowance-needs-outline'
