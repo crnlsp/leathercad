@@ -14,8 +14,10 @@
 # of majors on the macOS packaging path. Packaging only; nothing in the
 # shipped app imports glob. electron-builder 27 (alpha at the time) moves to
 # asar 4 and drops electron-winstaller: remove this entry when the project
-# moves to it (#380).
+# moves to it (#380). Decided again on 2026-12-18: 27 is still an alpha
+# (27.0.0-alpha.18), and the 26 line still pins asar 3.4.1, so the skip runs
+# another 14 days rather than packaging releases with an alpha.
 [[IgnoredVulns]]
 id = "GHSA-c6wh-w8c3-cv3g"
-ignoreUntil = 2026-12-21T00:00:00Z
+ignoreUntil = 2027-01-01T00:00:00Z
 reason = "glob 7: no fixed 7.x release; pinned through app-builder-lib 26's @electron/asar 3.4.1; packaging only; remove on electron-builder 27 (#380)"

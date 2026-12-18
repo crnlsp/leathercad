@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '@leathercad/domain';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { loadProject, readManifest, saveProject } from './lcp.js';
+import { InvalidProjectFileError, loadProject, readManifest, saveProject } from './lcp.js';
 
 const saved = () =>
   saveProject(
@@ -72,17 +72,22 @@ it('bounds actual expansion even when both headers lie about the size', () => {
   expect(() => loadProject(bytes)).toThrowError(ResourceLimitError);
 });
 
-it('refuses a flipped compressed-size byte in v12 with a resource error (seed 530817745)', () => {
+// fflate 0.8.4 refuses a DEFLATE entry that claims more than 1032× its
+// compressed size before our filter sees it, so this flip is now an unreadable
+// archive rather than a resource error: refused either way, nothing expanded.
+it('refuses a flipped compressed-size byte in v12 before expanding it (seed 530817745)', () => {
   const bytes = new Uint8Array(
     readFileSync(resolve(import.meta.dirname, '../../../fixtures/format/v12.lcp')),
   );
   const at = 263301872 % bytes.length;
   bytes[at] = (bytes[at] ?? 0) ^ 2;
-  expect(() => loadProject(bytes)).toThrowError(ResourceLimitError);
+  expect(() => loadProject(bytes)).toThrowError(InvalidProjectFileError);
 });
 
 it('bounds the sum of advertised expanded sizes, not just each entry', () => {
-  const bytes = saved();
+  // Stored entries: fflate checks no ratio for them, so only our sum bounds them.
+  const entry = new Uint8Array(16);
+  const bytes = zipSync({ a: entry, b: entry, c: entry }, { level: 0 });
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   for (let i = 0; i <= bytes.length - 46; i++) {
     if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 12 * 1024 * 1024, true);

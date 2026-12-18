@@ -79,9 +79,12 @@ for (const [width, height] of [
   test(`every dialog in the window, at ${String(width)} × ${String(height)} (U.27)`, async () => {
     test.setTimeout(180_000);
     const cups = fakeCups(ONE_PRINTER);
-    const { app, window } = await openApp({
-      env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` },
-    });
+    // No CUPS on Windows: Print saves a PDF there instead.
+    const { app, window } = await openApp(
+      process.platform === 'win32'
+        ? {}
+        : { env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` } },
+    );
     const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-dialogs-'));
     try {
       await openSample(window);
@@ -152,7 +155,7 @@ for (const [width, height] of [
       await window.getByTestId('print').click();
       await expectFrame(window, 'Print', 'acts', {
         dialog: 'print-preview',
-        focus: 'print-submit',
+        focus: process.platform === 'win32' ? 'print-save-pdf' : 'print-submit',
       });
 
       // Moved to the Trash: a saved project, and the Trash a stand-in.
@@ -234,6 +237,7 @@ for (const [width, height] of [
     } finally {
       await closeApp(app);
       rmSync(dir, { recursive: true, force: true });
+      rmSync(cups.bin, { recursive: true, force: true });
     }
   });
 
