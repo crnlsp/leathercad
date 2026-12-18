@@ -147,12 +147,34 @@ describe('stitchChain', () => {
 });
 
 describe('nextSteps', () => {
+  it('says Cut edge for an outline drawn first, and Seam allowance only for one grown from a stitch line (Q53)', () => {
+    const outlineFirst = sample();
+    expect(nextSteps(outlineFirst, stitchChain(outlineFirst, pick('outer-outline'))!)[2]).toEqual({
+      id: 'cutEdge',
+      status: 'done',
+    });
+    const square = PathOps.polyline(
+      [
+        { x: 0, y: 0 },
+        { x: 60, y: 0 },
+        { x: 60, y: 40 },
+        { x: 0, y: 40 },
+      ],
+      true,
+    );
+    const grown = build(addAllowancePart('p', 's', 'o', { kind: 'path', path: square }, 3));
+    expect(nextSteps(grown, stitchChain(grown, pick('o'))!)[2]).toEqual({
+      id: 'allowance',
+      status: 'done',
+    });
+  });
+
   it('has the outer done, and a new outline with all three to do, the stitch line first', () => {
     const project = sample();
     expect(done(project, stitchChain(project, pick('outer-holes')))).toEqual([
       ['stitchLine', true],
       ['holes', true],
-      ['allowance', true],
+      ['cutEdge', true],
     ]);
     const fresh = build(newOutline());
     expect(done(fresh, stitchChain(fresh, pick('o')))).toEqual([
@@ -223,7 +245,7 @@ describe('runStep', () => {
     expect(done(project, stitchChain(project, store.getState().selection))).toEqual([
       ['stitchLine', true],
       ['holes', true],
-      ['allowance', true],
+      ['cutEdge', true],
     ]);
 
     store.undo();
@@ -296,7 +318,7 @@ describe('a counterpart reads as its original (review of U.17)', () => {
       expect(done(project, stitchChain(project, pick(id)))).toEqual([
         ['stitchLine', true],
         ['holes', true],
-        ['allowance', true],
+        ['cutEdge', true],
       ]);
     }
     expect(ids(stitchChain(project, { parts: new Set(['p2']), features: new Set() }))).toEqual(
@@ -390,7 +412,7 @@ describe('a step that failed or is hidden is not done (review of U.17)', () => {
     expect(nextSteps(project, stitchChain(project, pick('o'))!)).toEqual([
       { id: 'stitchLine', status: 'done' },
       { id: 'holes', status: 'hidden' },
-      { id: 'allowance', status: 'done' },
+      { id: 'cutEdge', status: 'done' },
     ]);
   });
 });

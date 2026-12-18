@@ -1793,7 +1793,8 @@
     "step": {
       "stitchLine": "Stitch line",
       "holes": "Stitch holes",
-      "allowance": "Seam allowance"
+      "allowance": "Seam allowance",
+      "cutEdge": "Cut edge"
     }
   },
   "updates": {
