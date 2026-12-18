@@ -97,7 +97,7 @@ pattern drawn flat comes out short wherever leather wraps or folds over leather.
   what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
   length along its seam (9.6). To decide first: whether thickness belongs to a piece or, as today, to
   a fold.
-- ☐ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
+- ✅ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
   §4.2). The thinner edge is what 9.1 then reads there.

@@ -2,6 +2,7 @@ import { formatEditable, formatMm, formatNumber } from '@leathercad/core';
 import {
   type DocumentStore,
   addHoleRow,
+  addSkiveBand,
   addOverallSize,
   allowanceRefusal,
   deleteRefusal,
@@ -797,6 +798,14 @@ function DeriveActions({
           {t('properties.addStitchLine')}
         </ReasonedButton>
         <ReasonedButton
+          testId="add-skive-band"
+          reason={null}
+          hint={t('properties.addSkiveBandHint')}
+          onClick={() => derive(store, nextId, (id) => addSkiveBand(part.id, id, feature.id))}
+        >
+          {t('properties.addSkiveBand')}
+        </ReasonedButton>
+        <ReasonedButton
           testId="add-overall-size"
           reason={null}
           hint={t('properties.addOverallSizeHint')}
@@ -841,7 +850,12 @@ function DeriveActions({
     );
   }
 
-  if (feature.kind === 'marking-line') {
+  // Not along a skive band (9.21): its line is where the thinning stops, not
+  // a line to punch along.
+  if (
+    feature.kind === 'marking-line' &&
+    !(feature.source.kind === 'derived' && feature.source.op.type === 'skive-band')
+  ) {
     return (
       <div className="panel-group">
         <ReasonedButton
@@ -1030,7 +1044,8 @@ function Measured({
   }
 
   const length = <b data-testid="measured-length">{formatMm(PathOps.length(resolved.path))}</b>;
-  if (!resolved.path.closed || feature.kind === 'stitch-line') {
+  // A skive band's path is its inner edge: what it encloses is not the band.
+  if (!resolved.path.closed || feature.kind === 'stitch-line' || resolved.edge !== undefined) {
     return (
       <section className="panel-section">
         <div className="panel-heading">{t('properties.measured')}</div>

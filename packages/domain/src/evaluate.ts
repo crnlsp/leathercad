@@ -68,6 +68,12 @@ export type ResolvedFeature =
       /** Present only on a stitch hole set and a row of holes (4.14). */
       readonly holes?: StitchHoles;
       /**
+       * Present only on a skive band (9.21): the stretch of the outline it runs
+       * along. `path` is its inner edge, which selection and bounds work on;
+       * the band is what lies between the two.
+       */
+      readonly edge?: Path;
+      /**
        * Present only on a text label: the words, laid out once in millimetres.
        *
        * The canvas draws the typeface at these positions and the exporters
@@ -145,6 +151,8 @@ interface CacheEntry {
   readonly path: Path;
   readonly holes: StitchHoles | undefined;
   readonly text: PlacedText | undefined;
+  /** A skive band's edge; absent on everything else. */
+  readonly edge?: Path;
   readonly anchors: readonly (Mm | null)[];
   readonly notes: readonly Problem[] | undefined;
 }
@@ -287,6 +295,7 @@ function hit(feature: Feature, entry: CacheEntry): ResolvedFeature {
     path: entry.path,
     anchors: entry.anchors,
     ...(entry.holes === undefined ? {} : { holes: entry.holes }),
+    ...(entry.edge === undefined ? {} : { edge: entry.edge }),
     ...(entry.text === undefined ? {} : { text: entry.text }),
     ...(entry.notes === undefined ? {} : { notes: entry.notes }),
   };
@@ -580,6 +589,7 @@ function build(
         // reflection cannot lose one.
         const m = mirrorMatrix(source.op.axis, source.op.glideMm, referenced[0]?.path);
         const holes = resolvedSource!.holes;
+        const edge = resolvedSource!.edge;
         checkResourceLimit('holes', usedHoles + (holes?.count ?? 0));
 
         return {
@@ -601,6 +611,9 @@ function build(
                   })),
                 },
           text: undefined,
+          // A skive band's edge is reflected with it, so the counterpart is
+          // hatched as the original is.
+          ...(edge === undefined ? {} : { edge: PathOps.transform(edge, m) }),
           // The image path's vertices are the source's reflected **in the same
           // order**, so each edge is the image of the corresponding edge with
           // the same length: the arc-length parameterisation is identical and
@@ -630,12 +643,19 @@ function build(
         };
       }
 
+      // A skive band's inner edge is the inset a stitch line at its width
+      // would take (E6): the same run, the same Tier-1 offset, refused by the
+      // same name where that cannot be made.
+      const op =
+        source.op.type === 'skive-band'
+          ? { distanceMm: source.op.widthMm, side: 'inward' as const, run: source.op.run }
+          : source.op;
       const offset = applyDerivation(
         feature,
         resolvedSource!.feature,
         sourcePath,
         sourceAnchors,
-        source.op,
+        op,
       );
       return {
         from,
@@ -643,6 +663,7 @@ function build(
         path: offset.path,
         holes: undefined,
         text: undefined,
+        ...(source.op.type === 'skive-band' ? { edge: offset.followed } : {}),
         anchors: offset.anchors,
         notes: offset.notes,
       };
@@ -834,8 +855,13 @@ function applyDerivation(
   followedFeature: Feature,
   sourcePath: Path,
   sourceAnchors: readonly (Mm | null)[],
-  op: Extract<Derivation, { type: 'offset' }>,
-): { path: Path; anchors: readonly (Mm | null)[]; notes: readonly Problem[] | undefined } {
+  op: Pick<Extract<Derivation, { type: 'offset' }>, 'distanceMm' | 'side' | 'run'>,
+): {
+  path: Path;
+  followed: Path;
+  anchors: readonly (Mm | null)[];
+  notes: readonly Problem[] | undefined;
+} {
   const followed = runOf(feature, sourcePath, sourceAnchors, op.run);
   const at: ProblemLocation = { kind: 'path', path: followed };
 
@@ -866,6 +892,7 @@ function applyDerivation(
 
   return {
     path: kept,
+    followed,
     // The source's anchors, under the same indices, mapped by the offset's own
     // trace rather than looked for again in the result (ADR 0010).
     anchors: anchorsOnRun(sourceAnchors, sourcePath, followed, op.run, keptPiece),
@@ -1023,6 +1050,11 @@ function parameterProblem(feature: Feature): Problem | null {
             ['mirror angle', op.axis.angleRad, 'finite'],
           );
         }
+      } else if (op.type === 'skive-band') {
+        checks.push(
+          ['width', op.widthMm, 'positive'],
+          ['thickness left', op.thicknessLeftMm, 'positive'],
+        );
       } else if (op.type === 'hole-row') {
         // The hole set's floor, for the hole set's reason. A hole with no size
         // punches nothing.

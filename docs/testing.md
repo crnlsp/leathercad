@@ -640,7 +640,8 @@ an oval, its cubics stitched through fitted arcs (9.19) — sets each stitch lin
 3.0 mm and a 3.85 mm iron, `fit-whole` as the app does. Each piece is one JSON file in
 `packages/geometry/__golden__/`, compared with Vitest's own `toMatchFileSnapshot`: no dependency.
 `packages/export/__golden__/` holds the same kind of file for a printed mark with no other test of
-its bytes: `grain-strap.svg`, a strap's grain arrow (9.22).
+its bytes: `grain-strap.svg`, a strap's grain arrow (9.22), and `skive-band-panel.svg`, a panel
+skived along one side (9.21).
 
 **Reading one.** Each stitch line opens with what a reviewer looks at first: its `lengthMm`, then
 per iron the number of `holes` and the `spacingMm` achieved (pitch is nominal, spacing achieved —

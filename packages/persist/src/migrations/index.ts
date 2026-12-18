@@ -28,6 +28,7 @@ import { v12ToV13 } from './v12_to_v13.js';
 import { v13ToV14 } from './v13_to_v14.js';
 import { v14ToV15 } from './v14_to_v15.js';
 import { v15ToV16 } from './v15_to_v16.js';
+import { v16ToV17 } from './v16_to_v17.js';
 
 export interface Migration {
   readonly from: number;
@@ -54,9 +55,10 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 13, to: 14, migrate: v13ToV14 },
   { from: 14, to: 15, migrate: v14ToV15 },
   { from: 15, to: 16, migrate: v15ToV16 },
+  { from: 16, to: 17, migrate: v16ToV17 },
 ];
 
-export const CURRENT_FORMAT_VERSION = 16;
+export const CURRENT_FORMAT_VERSION = 17;
 
 export class NewerFormatError extends Error {
   /**

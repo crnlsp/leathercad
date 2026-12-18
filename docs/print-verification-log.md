@@ -61,7 +61,8 @@ paper is the procedure; the tables below remain the record. The labels sit insid
 every piece prints where it does without them (`paperChecks.test.ts` holds that, and regenerates
 them with `UPDATE_FIXTURES=1 pnpm test`): `paper-check-print-test.lcp` for A–H,
 `paper-check-alignment-marks.lcp` for 9.13, `paper-check-mirrored-pair.lcp` for Q21, its pocket
-already cut as a mirrored pair, and `paper-check-grain.lcp` for 9.22, its grains already said.
+already cut as a mirrored pair, `paper-check-grain.lcp` for 9.22, its grains already said, and
+`paper-check-skive.lcp` for 9.21, its band already made.
 
 1. **Open** `fixtures/projects/print-test.lcp` in the LeatherCAD build under test. Note the version
    in Help › *About LeatherCAD*. The project is on A4 portrait, and the paper field before *Export PDF* says
@@ -299,6 +300,44 @@ room, clear of every edge. None of that is the printer.
    X and Z the same at both tips, so the arrow is square to its edge — and H is yes.
 
 | Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · W · X · Y · Z · H | Result |
+|---|---|---|---|---|---|
+| _pending_ | | | | | |
+
+## A skive band — 9.21
+
+9.21 prints a skive band — where the leather is thinned along an edge — as a hatched marking: its
+inner edge at the band's width from the cut edge, and ticks across it. It is a new printed mark, so
+it is measured on paper. Until a row below carries real readings, 9.21's print is not verified.
+
+**What is checked automatically.** `packages/domain/src/skiveBand.test.ts` checks, for any rounded
+panel and width, that the band's inner edge lies inside the outline at its width from the edge, that
+it follows the edge through a resize, that every tick runs from the inner edge to the edge and is
+never longer than the band is wide, and that a join the inset cannot make is refused by name.
+`packages/export/src/skiveBand.test.ts` checks that it prints in the `mark` layer of the SVG and the
+DXF, changes nothing else, and is absent from a laser cut; `packages/export/__golden__/skive-band-panel.svg`
+holds its SVG. Every other export snapshot is unchanged. None of that is the printer.
+
+**The procedure**, about five minutes, with the steel rule of the procedure above:
+
+1. **Open** `fixtures/projects/card-holder.lcp` in the build under test (or print its twin,
+   `paper-check-skive.lcp`). Pick *Pocket*'s outline, press *Add skive band*, and leave its width at
+   10 mm. Its run is the whole outline from Properties; the twin's is the pocket's open top edge
+   only. Note the version in Help › *About LeatherCAD*.
+2. **Sheets** shows one A4 portrait sheet, the pocket's band hatched.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled.
+4. **Measure and read**, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | S | *Pocket*'s top edge | Cut edge to the band's inner edge, at the middle | 10.0 mm |
+   | T | A tick at the middle of the band | End to end | 10.0 mm |
+   | H | The whole band | Hatched, ticks 3 mm apart or closer, none past the cut line | Yes |
+
+5. **Record** a row. The check passes when A, B, S and T are each within 0.5 mm of expected and H is
+   yes.
+
+| Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · S · T · H | Result |
 |---|---|---|---|---|---|
 | _pending_ | | | | | |
 

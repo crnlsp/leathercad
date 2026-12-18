@@ -99,3 +99,4 @@ export { cornerNumbers } from './cornerNumbers.js';
 export { seamOverlay } from './seamOverlay.js';
 export { alignmentTick } from './alignmentTick.js';
 export { grainArrow } from './grainArrow.js';
+export { skiveTicks } from './skiveTicks.js';

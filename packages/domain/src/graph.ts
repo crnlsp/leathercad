@@ -272,6 +272,15 @@ function compatibilityRefusal(
       if (source.kind !== 'marking-line') return 'row-needs-marking-line';
       return null;
 
+    case 'skive-band':
+      // A band thinned along an edge of the leather (9.21): an outline or a
+      // cut-out's, as a stitch line follows. Marked, never cut.
+      if (target.kind !== 'marking-line' || target.purpose !== 'skive') {
+        return 'skive-needs-skive-marking';
+      }
+      if (source.kind !== 'cut-contour') return 'skive-needs-outline';
+      return null;
+
     case 'offset':
       if (op.side === 'inward') {
         if (target.kind !== 'stitch-line') return 'inset-needs-stitch-line';

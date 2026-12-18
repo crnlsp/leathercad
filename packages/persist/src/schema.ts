@@ -104,19 +104,30 @@ const path = z.looseObject({ segments: z.array(segment), closed: z.boolean() });
  * must open identically on a machine that has never heard of the author's iron
  * library. `ironLabel` rides along purely so the panel can name it.
  */
+const run = z.discriminatedUnion('kind', [
+  z.looseObject({ kind: z.literal('whole') }),
+  z.looseObject({
+    kind: z.literal('between'),
+    fromAnchor: z.number().int().nonnegative(),
+    toAnchor: z.number().int().nonnegative(),
+  }),
+]);
+
 const derivation = z.discriminatedUnion('type', [
   z.looseObject({
     type: z.literal('offset'),
     distanceMm: mm,
     side: z.enum(['inward', 'outward']),
-    run: z.discriminatedUnion('kind', [
-      z.looseObject({ kind: z.literal('whole') }),
-      z.looseObject({
-        kind: z.literal('between'),
-        fromAnchor: z.number().int().nonnegative(),
-        toAnchor: z.number().int().nonnegative(),
-      }),
-    ]),
+    run,
+  }),
+  // Version 17 (9.21): a skive band along an outline's run. Its width and the
+  // thickness the skiving leaves, never its edges or its hatching —
+  // evaluation draws them. Sizes are evaluation's to name, as a row's are.
+  z.looseObject({
+    type: z.literal('skive-band'),
+    widthMm: nonNegativeMm,
+    thicknessLeftMm: nonNegativeMm,
+    run,
   }),
   z.looseObject({
     type: z.literal('stitch-holes'),

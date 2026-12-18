@@ -41,6 +41,7 @@ import {
 } from './displayList.js';
 import { alignmentTick } from './alignmentTick.js';
 import { grainArrow } from './grainArrow.js';
+import { skiveTicks } from './skiveTicks.js';
 import { captionStacks } from './captions.js';
 import {
   foldTicksAlong,
@@ -300,6 +301,9 @@ export function buildDisplayList(
 
       halo(id, entry.path, feature.locked);
       items.push(pathItem(entry.role, entry.path));
+      // A skive band is hatched across, between its inner edge and the edge
+      // it is thinned along (9.21), as it prints.
+      for (const tick of skiveTicks(entry)) items.push(pathItem(entry.role, tick));
 
       // A fold says which way it folds, on the drawing itself (F.7).
       if (feature.kind === 'fold-line') {

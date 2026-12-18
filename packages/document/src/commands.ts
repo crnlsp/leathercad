@@ -1262,6 +1262,34 @@ export function addHoleRow(partId: PartId, featureId: FeatureId, sourceId: Featu
   });
 }
 
+/**
+ * What a new skive band starts as (9.21): 10 mm in from the edge, skived to
+ * 0.6 mm. A start the maker edits in Properties, as a row's 25 mm is — no
+ * setting holds a skive's width, and what is left depends on the leather.
+ */
+const NEW_BAND = { widthMm: 10, thicknessLeftMm: 0.6 } as const;
+
+/**
+ * A skive band along an outline or a cut-out (9.21, E6): where the leather is
+ * thinned, derived from the edge as a stitch line is, so it follows the edge.
+ */
+export function addSkiveBand(
+  partId: PartId,
+  featureId: FeatureId,
+  sourceId: FeatureId,
+  run: Run = { kind: 'whole' },
+): Command {
+  return addDerived(partId, sourceId, {
+    id: featureId,
+    kind: 'marking-line',
+    purpose: 'skive',
+    name: MARKING_NAMES.skive,
+    visible: true,
+    locked: false,
+    source: { kind: 'derived', sourceId, op: { type: 'skive-band', ...NEW_BAND, run } },
+  });
+}
+
 /** Changes what a derived feature does — the inset, the pitch, the run. */
 export function setDerivation(id: FeatureId, op: Derivation): Command {
   return command({ action: 'edit-derivation' }, (document) => {

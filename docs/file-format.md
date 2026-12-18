@@ -370,6 +370,19 @@ angle through as unknown data and print no arrow, and a maker would cut across t
 file saved from here on is format 16, which an older build refuses with its *update LeatherCAD*
 sentence. `fixtures/format/v16.lcp` gives the v15 panel a grain of 90°, up the piece.
 
+### 4.1i Version 17 — a skive band
+
+A derived feature's `op` may be `"skive-band"` (9.21): `widthMm`, how far in from the edge the
+leather is thinned; `thicknessLeftMm`, what the skiving leaves; and a `run`, as an offset's. Its
+feature is a marking line of purpose `"skive"` following a cut contour. The band's inner edge and
+its hatching are drawn on every evaluation, never stored (§3.3). A width or a thickness that is not
+more than zero is named by evaluation, as a row's sizes are.
+
+The v16→v17 migration is an identity: a skive drawn by hand stays a drawn marking, and none becomes a
+band on open. The version increases because the band prints (§4.5 rule 2): a format-16 build would
+not know the op and refuse the file rather than print it without its band. `fixtures/format/v17.lcp`
+skives the v16 panel 8 mm in along one short side, to 0.6 mm.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.
