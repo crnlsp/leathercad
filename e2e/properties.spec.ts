@@ -219,6 +219,9 @@ test('with nothing selected, Properties says what the job is (R-05, §7 question
     await expect(summary.getByTestId('production-pieces')).toHaveText('2pieces');
     await expect(summary.getByTestId('production-holes')).toHaveText('146holes');
 
+    // Off the eye just clicked: its tooltip, half a second later, is text the
+    // row's name lacks, and the scan read it or not by how fast it ran.
+    await window.mouse.move(0, 0);
     await expectNoViolations(window, 'the job, with nothing selected');
   });
 });
