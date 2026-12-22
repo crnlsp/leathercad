@@ -87,6 +87,14 @@ overrides:
   'semver@5': ^5.7.3
   'semver@6': ^6.3.2
   'semver@7': ^7.8.6
+  # GHSA-rwwr-mcmf-whxp. 5.0.1 is the first fixed release, and no 3.x backport
+  # came. app-builder-lib, @electron/osx-sign and @electron/universal ask for
+  # ^3. This forces two majors, so it holds only while what they call is
+  # unchanged: `parse` of a string and `build`, which 5 keeps. 5 is ESM only,
+  # which their `require` loads on the Node this project pins. Check both again
+  # before raising it. macOS packaging tooling only; nothing in the shipped app
+  # imports plist. Remove when they ask for a fixed release themselves.
+  plist: ^5.0.1
 
 # Optional dependencies never installed.
 ignoredOptionalDependencies:
