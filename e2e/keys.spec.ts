@@ -161,11 +161,11 @@ test('on a German or French keyboard, every window key does what it does on a US
     const zoomedOut = await at();
     await press(window, { code: 'Slash', key: '-', command: true });
     await expect.poll(at).not.toBe(zoomedOut);
-    await expect(window.getByTestId('settings-pane-shortcuts')).toBeHidden();
+    await expect(window.getByTestId('shortcut-sheet')).toBeHidden();
 
     // ? is Shift with ß in Germany: it still opens the list.
     await press(window, { code: 'Minus', key: '?', shiftKey: true });
-    await expect(window.getByTestId('settings-pane-shortcuts')).toBeVisible();
+    await expect(window.getByTestId('shortcut-sheet')).toBeVisible();
   });
 });
 
@@ -197,6 +197,6 @@ test('a key is shown as the maker’s keyboard prints it (U.3)', async () => {
     await expect(row('Keyboard shortcuts')).toHaveText(['?']);
     // Letters and digits as every keyboard prints them.
     await expect(row('Undo')).toHaveText([caption('Ctrl+Z')]);
-    await expect(row('Design:')).toHaveText([caption('Ctrl+1')]);
+    await expect(row('Show Design')).toHaveText([caption('Ctrl+1')]);
   });
 });

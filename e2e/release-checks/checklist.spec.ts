@@ -160,8 +160,8 @@ test('§2 an empty project: one sheet in the preview, the strip alone, 100 % loc
   try {
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(1);
-    await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(1);
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
     if (process.platform !== 'win32') {
       await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     }

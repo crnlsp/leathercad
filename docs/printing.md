@@ -861,12 +861,13 @@ of what prints:
 | Choice | What it does |
 |---|---|
 | Printer | One `lpstat -e` lists; the system default first |
-| Paper, orientation | The project's own page setup, `setPageSetup`: one undo step, and the PDF is written again |
-| Which sheets | Ticked in the sheet list; sent as `-P`, so CUPS leaves the rest out of the same file |
+| Paper, orientation | The project's own page setup, in the one control the paper field and Sheets have too (`ProjectPaper`, U.29): `setPageSetup`, one undo step, and the PDF is written again |
+| Which sheets | Ticked in the sheet list, which says what is on each; sent as `-P`, so CUPS leaves the rest out of the same file |
 | Copies | 1–99, `-n` |
 | Calibration (7.5) | The chosen printer's correction, *Calibrate this printer…* and *Remove correction* (§8.2): measured on paper, never typed as a percentage |
 
-Scale is shown as *100 % — locked*: there is no fit, shrink or percentage anywhere. Every job is:
+Scale is shown as *100 % · locked*, the one wording wherever the paper is set: there is no fit,
+shrink or percentage anywhere. Every job is:
 
 ```bash
 lp -d <printer> -t <project> -n <copies> -P <sheets> \

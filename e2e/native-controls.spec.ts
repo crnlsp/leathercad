@@ -118,13 +118,11 @@ test('every tab stop rings in the accent, in the window and every dialog, and Ta
     // Copies is a count in the app's own field: the window has no spin button.
     await expect(window.locator('input[type="number"]')).toHaveCount(0);
     if (process.platform !== 'win32') {
-      // The sheets' boxes and the orientation's dots in the accent, not Chromium's blue.
-      for (const control of [
-        preview.getByTestId('print-include').first(),
-        preview.getByTestId('print-portrait'),
-      ]) {
-        await expect(control).toHaveCSS('accent-color', 'rgb(201, 162, 39)');
-      }
+      // The sheets' boxes in the accent, not Chromium's blue.
+      await expect(preview.getByTestId('print-include').first()).toHaveCSS(
+        'accent-color',
+        'rgb(201, 162, 39)',
+      );
     }
     await preview.getByRole('button', { name: 'Cancel' }).click();
 

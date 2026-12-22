@@ -1,4 +1,3 @@
-import type { ResourceLimitError } from '@leathercad/core';
 import {
   evaluate,
   type Orientation,
@@ -49,7 +48,6 @@ interface Derived {
   statuses?: ReadonlyMap<string, PartPrintStatus>;
   plan?: SheetPlan;
   options?: readonly PaperOption[];
-  paperLimits?: ReadonlyMap<string, ResourceLimitError>;
   /** The Sheets view's pages, and the words they were made in. */
   pages?: { readonly i18n: I18n; readonly pages: readonly SheetsPage[] };
 }
@@ -115,7 +113,8 @@ export function sheetPlanFor(project: Project): SheetPlan {
 }
 
 /**
- * The plan on every paper the maker can choose, for the paper list. The
+ * The plan on every paper the maker can choose, for the paper list: one that
+ * would take more sheets than a plan may hold is left out (PERF-012). The
  * chosen paper's entry is `sheetPlanFor`'s plan itself, not a second one.
  */
 export function paperOptionsFor(project: Project): readonly PaperOption[] {
@@ -123,27 +122,13 @@ export function paperOptionsFor(project: Project): readonly PaperOption[] {
   if (derived.options === undefined) {
     const chosen = sheetPlanFor(project);
     const { paper, orientation } = project.settings;
-    const limits = new Map<string, ResourceLimitError>();
-    derived.options = planEveryPaper(sceneFor(project), (error, paper, orientation) => {
-      limits.set(`${paper}:${orientation}`, error);
-    }).map((option) =>
+    derived.options = planEveryPaper(sceneFor(project), () => undefined).map((option) =>
       option.paper === paper && option.orientation === orientation
         ? { ...option, plan: chosen }
         : option,
     );
-    derived.paperLimits = limits;
   }
   return derived.options;
-}
-
-/** Why an alternate paper is unavailable, without attempting that allocation again. */
-export function paperLimitFor(
-  project: Project,
-  paper: PaperName,
-  orientation: Orientation,
-): ResourceLimitError | undefined {
-  paperOptionsFor(project);
-  return derivedFor(project).paperLimits?.get(`${paper}:${orientation}`);
 }
 
 /**

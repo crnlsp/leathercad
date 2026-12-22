@@ -61,6 +61,8 @@ const TRANSLATE_URL = 'https://github.com/crnlsp/leathercad#translations';
 interface Props {
   section: SettingsSection;
   onSection: (next: SettingsSection) => void;
+  /** The shortcut to open at, from the sheet's *Change…* (U.32). */
+  shortcut?: CommandId | null;
   preferences: Preferences;
   onPreferences: (changes: Partial<Preferences>) => void;
   /** The operating system's languages, most preferred first: what *Follow system* follows. */
@@ -788,7 +790,7 @@ function Toggle({
  * command's keys back, *Reset all* every one. Each change applies at once,
  * everywhere a key is shown or heard, as every setting does.
  */
-function Shortcuts({ preferences, onPreferences }: Props) {
+function Shortcuts({ preferences, onPreferences, shortcut: openAt }: Props) {
   const { t } = useI18n();
   const keymap = useKeymap();
   const layout = useLayout();
@@ -811,6 +813,17 @@ function Shortcuts({ preferences, onPreferences }: Props) {
   const [said, setSaid] = useState('');
   const swapRef = useRef<HTMLButtonElement>(null);
   useEffect(() => swapRef.current?.focus(), [clash]);
+  // A frame after the dialog has focused its section (U.27), which would
+  // otherwise take the focus back.
+  useEffect(() => {
+    if (openAt === null || openAt === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const button = document.getElementById(`shortcut-change-${openAt}`);
+      button?.scrollIntoView({ block: 'center' });
+      button?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openAt]);
   // While a key is awaited the main process leaves F11 and Ctrl+Q alone, so
   // they can be given to a command; closing the dialog ends it too.
   const capturing = listening !== null;

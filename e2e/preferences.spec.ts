@@ -172,7 +172,7 @@ test('a recent project reopens from the Project menu after a restart (8.7)', asy
   }
 });
 
-test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcuts from Ctrl+/ and ? (8.7)', async () => {
+test('Settings opens on General from the gear and Ctrl+, and Ctrl+/ and ? open the shortcut sheet (8.7, U.32)', async () => {
   const { app, window } = await launch(mkdtempSync(join(tmpdir(), 'leathercad-e2e-keys-')));
   try {
     const dialog = window.getByTestId('settings-dialog');
@@ -194,14 +194,16 @@ test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcu
     await window.getByTestId('settings-dialog-x').click();
     await expect(dialog).toHaveCount(0);
 
+    const sheet = window.getByTestId('shortcut-sheet');
     await window.keyboard.press('ControlOrMeta+/');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toContainText('Export PDF');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toContainText('Rectangle');
+    await expect(sheet).toContainText('Export PDF');
+    await expect(sheet).toContainText('Rectangle');
     await window.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
     await window.keyboard.press('Shift+?');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toBeVisible();
+    await expect(sheet).toBeVisible();
     await window.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
 
     // Typing is typing: none of the three opens anything from a text field.
     await fromProjectMenu(window, 'rename');
@@ -212,6 +214,7 @@ test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcu
     await name.press('ControlOrMeta+,');
     await expect(name).toHaveValue('Wallet?');
     await expect(dialog).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
   } finally {
     await closeApp(app);
   }

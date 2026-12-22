@@ -104,21 +104,23 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     const preview = window.getByTestId('print-preview');
     await expect(preview).toBeVisible();
 
-    // The PDF itself, drawn by pdf.js: three sheets, and the first one large.
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(3);
-    await expect
-      .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
-      .toBeGreaterThan(1000);
+    // Three sheets, said in words (U.29), and the first one drawn by pdf.js
+    // from the PDF itself.
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
+    await expect(preview.getByTestId('print-sheet').nth(1)).toHaveText('Sheet 2 Strap');
+    const drawing = preview.getByTestId('print-page').getByRole('img');
+    await expect(drawing).toHaveAccessibleName('Sheet 1 of 3');
+    await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
 
     await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
-    await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
     await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     await expect(preview.getByTestId('export-tiled')).toContainText('Strap');
-    // Nothing that could scale is on offer: printer, paper, which way up and
-    // copies are every control there is, beside a checkbox for each sheet.
+    // Nothing that could scale is on offer: printer, paper and copies are
+    // every field there is, beside which way up and a checkbox for each sheet.
     await expect(preview.locator('.print-options').locator('[role="combobox"], input')).toHaveCount(
-      5,
+      3,
     );
 
     const submit = preview.getByTestId('print-submit');
@@ -133,6 +135,7 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
 
     // From the keys (X19): Print is disabled while the job goes, and the
     // focus moves to Close rather than falling out of the dialog.
+    await expect(submit).toBeEnabled();
     await submit.focus();
     await window.keyboard.press('Enter');
     await expect(preview.getByTestId('print-result')).toHaveText(
@@ -199,9 +202,9 @@ test('a landscape sheet goes to lp upright, turned a quarter on its paper, at 1:
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await preview.getByTestId('print-landscape').check();
+    await preview.getByTestId('print-paper-landscape').click();
     await expect(preview.getByTestId('print-summary')).toHaveText('1 sheet of A4, landscape');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(1);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(1);
 
     // Shown as the Sheets view shows it, landscape and the right way up: the
     // view turns the page, and what pdf.js draws is still the bytes sent.
@@ -328,7 +331,7 @@ test('a piece taped into a grid prints its map first, and the map is left out wi
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(7);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(7);
     const include = preview.getByTestId('print-include');
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 7 sheets');

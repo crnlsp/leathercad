@@ -15,11 +15,10 @@
  * the 5.8 m strap on 33 A4 sheets. Each is done three times; `--preview` does only the preview.
  *
  * For the preview it also reports, over the 3 s from the click, the renderer's main-thread busy
- * time (Chromium's TaskDuration) and how many sheets pdf.js had drawn into the list beside the page
- * (PERF-013): every one of them, before the list drew only the ones near view. And the renderer
- * process's CPU time over those 3 s, which counts the pdf.js worker reading each page as well.
- * Last, twenty previews closed or re-papered at every moment from the click on, and the pdf.js
- * workers still running after them, with the post-GC heap.
+ * time (Chromium's TaskDuration), its process's CPU time, workers included, and how many canvases
+ * the dialog holds: one, the sheet looked at, since U.29. Last, twenty previews closed or
+ * re-papered at every moment from the click on, and the workers still running after them — the
+ * PDF writer's and pdf.js's — with the post-GC heap.
  */
 /* global PerformanceObserver, document, performance, requestAnimationFrame */
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -148,34 +147,27 @@ for (let i = 0; i < 3; i++) {
       ),
     3000,
   );
-  const thumbs = await window.evaluate(() => {
-    const all = [...document.querySelectorAll('[data-testid="print-thumb"]')];
-    return {
-      sheets: all.length,
-      drawn: all.filter((t) => (t.querySelector('canvas')?.width ?? 300) !== 300).length,
-    };
-  });
-  console.log(`  thumbnails drawn ${String(thumbs.drawn)} of ${String(thumbs.sheets)}`);
+  console.log(
+    `  canvases drawn ${String(await window.getByTestId('print-preview').locator('canvas').count())}`,
+  );
   await window.keyboard.press('Escape');
   await window.getByTestId('print-preview').waitFor({ state: 'detached' });
   await window.waitForTimeout(500);
 }
 
-// PERF-013: twenty previews closed, or their paper changed, at every moment from the click on —
-// while the file is written, while pdf.js reads it, while it draws — then the pdf.js workers
-// still running and the heap after a garbage collection.
+// PERF-013: twenty previews closed, or their paper changed, at every moment from the click on,
+// then the workers still running and the heap after a garbage collection.
 await window.evaluate(() => {
   const w = window;
   const Native = w.Worker;
-  w.__pdfjs = { started: 0, ended: 0 };
+  w.__workers = { started: 0, ended: 0 };
   w.Worker = class extends Native {
     constructor(url, options) {
       super(url, options);
-      if (!/pdf\.worker/.test(String(url))) return;
-      w.__pdfjs.started += 1;
+      w.__workers.started += 1;
       const terminate = this.terminate.bind(this);
       this.terminate = () => {
-        w.__pdfjs.ended += 1;
+        w.__workers.ended += 1;
         terminate();
       };
     }
@@ -206,12 +198,12 @@ for (let i = 0; i < 20; i++) {
     heaps.push(await heap());
   }
 }
-const workers = await window.evaluate(() => window.__pdfjs);
+const workers = await window.evaluate(() => window.__workers);
 console.log(
   [
     label,
     'cycles  ',
-    `pdf.js workers started=${String(workers.started)} still running=${String(workers.started - workers.ended)}`,
+    `workers started=${String(workers.started)} still running=${String(workers.started - workers.ended)}`,
     `post-GC heap ${heaps.map((h) => h.toFixed(1)).join(' → ')} MiB at 0/10/20 cycles`,
   ].join('  '),
 );

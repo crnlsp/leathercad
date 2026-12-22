@@ -7,6 +7,7 @@ import { createI18n } from '../../shared/i18n.js';
 import {
   describeChoice,
   describePrintStatus,
+  describeSheetContents,
   describeSheetNumbers,
   describeSheetNumbersOnly,
   sheetsWords,
@@ -15,6 +16,7 @@ import {
   describeTapedAcross,
   describeTiled,
 } from './sheetWords.js';
+import { sheetContents } from './sheetContents.js';
 import { sheetPlanFor } from './sheets.js';
 
 /**
@@ -50,6 +52,16 @@ const PRINT_TEST: [string, number, number][] = [
 ];
 
 describe('the sheet plan, in English', () => {
+  it('says what is on each sheet, and names the piece an assembly map is of (U.29)', () => {
+    const on = (parts: readonly [string, number, number][]) =>
+      sheetContents(sheetPlanFor(project(parts))).map((sheet) =>
+        describeSheetContents(sheet, i18n),
+      );
+    expect(on(PRINT_TEST)).toEqual(['Outer panel, Pocket', 'Strap', 'Strap']);
+    expect(on([['Gusset', 400, 300]]).slice(0, 2)).toEqual(['Assembly map of Gusset', 'Gusset']);
+    expect(on([])).toEqual(['No pieces']);
+  });
+
   it('counts sheets of a paper, as a maker says it', () => {
     expect(describeSheets(sheetPlanFor(project(PRINT_TEST)), t)).toBe('3 sheets of A4, portrait');
     expect(describeSheets(sheetPlanFor(project(PRINT_TEST, { orientation: 'landscape' })), t)).toBe(

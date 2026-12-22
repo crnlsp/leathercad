@@ -55,7 +55,7 @@ test('a printer calibrated in the preview prints corrected, and says so, until t
     );
     // The page looked at is the calibration page, not the project's sheets (X25),
     // and the dialog's Cancel is the one way out of the step.
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(0);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(0);
     const page = preview.getByTestId('print-page').locator('canvas');
     await expect(page).toHaveAttribute('data-page', '1');
     await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(100);
@@ -74,7 +74,7 @@ test('a printer calibrated in the preview prints corrected, and says so, until t
     await preview.getByRole('button', { name: 'Cancel' }).click();
     await expect(step).toHaveCount(0);
     await expect(preview.getByTestId('print-calibrate')).toBeFocused();
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(3);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
     await preview.getByTestId('print-calibrate').click();
 
     // Sent from the keys, the focus stays in the step (X19). Back in the step,

@@ -313,7 +313,7 @@ test('previews the print test: the PDF written and drawn by workers loaded from 
   window.on('worker', (worker) => workers.push(worker.url()));
   await window.getByTestId('print').click();
   const preview = window.getByTestId('print-preview');
-  await expect(preview.getByTestId('print-thumb')).toHaveCount(3);
+  await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
   // pdf.js can fall back to running on the page when a worker fails, and the
   // PDF writer has no fallback at all. Assert real workers so a protocol/CSP
   // regression cannot hide behind that path.

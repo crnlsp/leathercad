@@ -21,7 +21,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
 import {
-  paperLimitFor,
   paperOptionsFor,
   printStatusFor,
   releaseDerived,
@@ -313,10 +312,6 @@ it('keeps a valid A3 project when smaller paper choices exceed the work limit (P
   expect(
     options.find((option) => option.paper === 'A3' && option.orientation === 'portrait')?.plan,
   ).toBe(chosen);
-  expect(paperLimitFor(project, 'A5', 'portrait')).toMatchObject({
-    resource: 'pages',
-    limit: 1000,
-  });
   expect(options.some((option) => option.paper === 'A5' && option.orientation === 'portrait')).toBe(
     false,
   );
