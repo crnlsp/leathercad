@@ -734,7 +734,8 @@ body {
   align-items: center;
 }
 
-.template-search {
+.template-search,
+.search-box {
   display: flex;
   flex: none;
   gap: var(--space-2);
@@ -748,11 +749,13 @@ body {
   color: var(--text-dim);
 }
 
-.template-search:focus-within {
+.template-search:focus-within,
+.search-box:focus-within {
   border-color: var(--tan);
 }
 
-.template-search input {
+.template-search input,
+.search-box input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -3660,6 +3663,40 @@ body {
 .shortcut-or {
   color: var(--text-dim);
   font: var(--t-micro);
+}
+
+/* The shortcut sheet (U.32): the filter stays, the list scrolls under it, and
+   the dialog keeps its height as the list narrows, so the field does not move
+   from under the maker's typing. */
+.shortcut-sheet {
+  height: calc(100vh - 64px);
+}
+
+.shortcut-sheet > .dialog-body {
+  overflow: hidden;
+}
+
+.shortcut-sheet-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shortcut-sheet-list h3 {
+  margin: 0 0 var(--space-2);
+  font: var(--t-dialog);
+}
+
+.shortcut-sheet-list h4 {
+  margin: var(--space-2) 0 6px;
+  font: var(--t-strong);
+}
+
+.shortcut-sheet-list [role='status']:empty {
+  display: none;
 }
 
 /* About (8.7): the icon beside the name and the version. */

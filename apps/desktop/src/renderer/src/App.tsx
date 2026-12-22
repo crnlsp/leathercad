@@ -150,6 +150,7 @@ import {
   type Press,
 } from './PanelFold.js';
 import { readBindings } from './rebind.js';
+import { ShortcutSheet } from './ShortcutSheet.js';
 import { isTyping, pressesControl } from './shortcuts.js';
 import { useRecovery } from './useRecovery.js';
 import { getPlatformHost } from './platformBridge.js';
@@ -401,6 +402,26 @@ export function App({
   }, [legendOpen, changePreferences]);
   // Settings (8.7), open on a section, or closed.
   const [settings, setSettings] = useState<SettingsSection | null>(null);
+  // The shortcut sheet (U.32), and the row its *Change…* opens Settings at.
+  const [shortcutSheet, setShortcutSheet] = useState(false);
+  const [settingsShortcut, setSettingsShortcut] = useState<CommandId | null>(null);
+  const showShortcuts = useCallback(() => {
+    setSettings(null);
+    setShortcutSheet(true);
+  }, []);
+  const changeShortcut = useCallback((id: CommandId) => {
+    setShortcutSheet(false);
+    setSettingsShortcut(id);
+    setSettings('shortcuts');
+  }, []);
+  const showSection = useCallback((section: SettingsSection) => {
+    setSettingsShortcut(null);
+    setSettings(section);
+  }, []);
+  const closeSettings = useCallback(() => {
+    setSettingsShortcut(null);
+    setSettings(null);
+  }, []);
 
   const [problemsOpen, setProblemsOpen] = useState(false);
   // Print's second half opens the drawer (R-06); from the keyboard, focus
@@ -1321,8 +1342,8 @@ export function App({
       reopenTab,
       design: () => showView('design'),
       sheets: () => showView('sheets'),
-      // The shortcut map (8.2), where many apps keep it: in Settings (8.7).
-      keyboardShortcuts: () => setSettings('shortcuts'),
+      // The shortcut map (8.2), as a sheet to read and search (U.32).
+      keyboardShortcuts: showShortcuts,
       settings: openSettings,
       // F1 opens the guide (9.33), as Help's first item does.
       help: () =>
@@ -1398,6 +1419,7 @@ export function App({
     tabs,
     afterPendingRename,
     openSettings,
+    showShortcuts,
     closeTab,
     moveActiveTab,
     reopenTab,
@@ -1891,10 +1913,7 @@ export function App({
                     v<span data-testid="app-version">{version ?? '…'}</span>
                   </span>
                 </span>
-                <HelpButton
-                  onShortcuts={() => setSettings('shortcuts')}
-                  onAbout={() => setAboutOpen(true)}
-                />
+                <HelpButton onShortcuts={showShortcuts} onAbout={() => setAboutOpen(true)} />
               </footer>
             </>
           )
@@ -2276,10 +2295,7 @@ export function App({
                   <CursorReadout cursor={cursor} />
                 )}
               </span>
-              <HelpButton
-                onShortcuts={() => setSettings('shortcuts')}
-                onAbout={() => setAboutOpen(true)}
-              />
+              <HelpButton onShortcuts={showShortcuts} onAbout={() => setAboutOpen(true)} />
             </footer>
           </>
         )}
@@ -2322,16 +2338,23 @@ export function App({
         {/* A text field's own (U.20): Cut, Copy, Paste and Select all. */}
         <TextFieldMenu />
 
-        {settings !== null && (
+        {shortcutSheet && (
           <AreaBoundary
             area="dialog"
-            testArea="settings"
+            testArea="shortcuts"
             retryOn={[]}
-            onClose={() => setSettings(null)}
+            onClose={() => setShortcutSheet(false)}
           >
+            <ShortcutSheet onChange={changeShortcut} onClose={() => setShortcutSheet(false)} />
+          </AreaBoundary>
+        )}
+
+        {settings !== null && (
+          <AreaBoundary area="dialog" testArea="settings" retryOn={[]} onClose={closeSettings}>
             <SettingsDialog
               section={settings}
-              onSection={setSettings}
+              onSection={showSection}
+              shortcut={settingsShortcut}
               preferences={preferences}
               onPreferences={changePreferences}
               systemLanguages={systemLanguages}
@@ -2342,7 +2365,7 @@ export function App({
                   .then(refreshRecent)
                   .catch(() => undefined)
               }
-              onClose={() => setSettings(null)}
+              onClose={closeSettings}
               nextId={nextId}
               updates={updates}
               onCheckUpdates={checkUpdates}
