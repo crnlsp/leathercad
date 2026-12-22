@@ -222,6 +222,17 @@ function renested(feature: Feature, pieceIds: ReadonlyMap<PartId, PartId>): Feat
   return { ...feature, nesting: { ...feature.nesting, otherPartId } };
 }
 
+/**
+ * A fold pasted into `partId`, saying nothing of its other piece when that is
+ * the one it is now on (9.1a): a piece does not fold round itself, as
+ * `setFoldNesting` refuses to say.
+ */
+function unnestedFrom(feature: Feature, partId: PartId): Feature {
+  if (feature.kind !== 'fold-line' || feature.nesting?.otherPartId !== partId) return feature;
+  const { nesting: _own, ...rest } = feature;
+  return rest;
+}
+
 /** The seams whose two hole sets are both in a copy. */
 function seamsWithin(project: Project, kept: ReadonlyMap<FeatureId, Feature>): Seam[] {
   return (project.seams ?? []).filter(
@@ -353,7 +364,7 @@ export function pasteFeatures(
     const into = (ref: FeatureId): FeatureId => renamed.get(ref) ?? ref;
     const wasLocked = new Map(features.map((f) => [renamed.get(f.id)!, f.locked] as const));
     const pasted = features.map((f) => ({
-      ...repointed(f, renamed.get(f.id)!, into),
+      ...unnestedFrom(repointed(f, renamed.get(f.id)!, into), partId),
       locked: false,
     }));
 

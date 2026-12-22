@@ -781,12 +781,12 @@ export function App({
       entries.map(async (entry): Promise<TemplateChoice> => {
         try {
           const data = await host.readTemplate(entry.id);
-          if (data === null) return { entry, project: null };
-          const { project } = loadProject(data);
+          if (data === null) return { entry, project: null, notes: [] };
+          const { project, notes } = loadProject(data);
           evaluate(project); // Refuse oversized previews inside the same file boundary.
-          return { entry, project };
+          return { entry, project, notes };
         } catch {
-          return { entry, project: null };
+          return { entry, project: null, notes: [] };
         }
       }),
     );
@@ -1576,15 +1576,20 @@ export function App({
    * paste, one undo step, selected and framed as an import's are.
    */
   const insertFromTemplate = (id: string, partIds: readonly string[]): void => {
-    const template = templateList?.find((choice) => choice.entry.id === id)?.project;
+    const choice = templateList?.find((each) => each.entry.id === id);
     setTemplateList(null);
-    if (template === null || template === undefined) return;
-    const made = insertPieces(template, partIds, nextId);
+    if (choice === undefined || choice.project === null) return;
+    const made = insertPieces(choice.project, partIds, nextId);
     store.dispatch(made.command);
     selectCopies(store, made.copies);
     runZoom('fitSelection');
     const said = copyNotice(made.copied, i18n, 'duplicate');
     if (said !== null) setNotice({ title: t('templates.insertedTitle'), text: said });
+    // Only of the pieces it brought: the template's others are not here.
+    noteOpened(
+      choice.project,
+      choice.notes.filter((note) => partIds.includes(note.partId)),
+    );
     // It leads *Recently used*, as a project made from it would (8.14).
     void getPlatformHost()
       .templateUsed(id)
@@ -1594,7 +1599,7 @@ export function App({
   /**
    * An import's pieces, as one undo step (9.20b): into the open project,
    * selected and framed as a paste is, or as a new project's first step.
-   * Folds take the maker's leather, as the fold tool's do.
+   * They are of the maker's leather, as a drawn piece is.
    */
   const importPiecesInto = useCallback(
     (pieces: readonly DrawnPiece[], target: ImportTarget) => {

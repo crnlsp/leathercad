@@ -600,7 +600,13 @@ it('moves a version 17 file’s fold thicknesses to its pieces, and says where t
     ['Lining', undefined],
   ]);
   expect(notes).toEqual([
-    { kind: 'fold-thickness-differed', partName: 'Inner', saidMm: [0.8, 1.6], keptMm: 1.6 },
+    {
+      kind: 'fold-thickness-differed',
+      partId: 'part-differ',
+      partName: 'Inner',
+      saidMm: [0.8, 1.6],
+      keptMm: 1.6,
+    },
   ]);
 
   // Reported once: saved again, there is nothing left to disagree.

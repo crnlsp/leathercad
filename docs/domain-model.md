@@ -193,7 +193,8 @@ is a reading: nothing it says is stored, and no outline moves for it until 9.1b.
 read, it says the one thing missing: which piece the fold folds with, a thickness, or a piece since
 deleted, which the fold goes on naming as a seam names its lost holes (D2). Nothing is inferred
 from how pieces lie on the board, which does not stack them (E3). A copy pasted with its other piece
-folds with the pasted one; pasted alone, it goes on naming the original.
+folds with the pasted one; pasted alone, it goes on naming the original. A fold pasted into the very piece it named says nothing of
+another, since a piece does not fold round itself.
 
 Named for its direction on creation ("Fold (valley)"), because both directions draw identically.
 

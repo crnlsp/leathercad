@@ -1,4 +1,10 @@
-import type { FeatureId, FoldNesting, Part, PartId } from '@leathercad/domain';
+import {
+  foldAllowance,
+  type FeatureId,
+  type FoldNesting,
+  type Part,
+  type PartId,
+} from '@leathercad/domain';
 import { PathOps } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -12,10 +18,11 @@ import {
   rectShape,
   rectanglePart,
   setFoldNesting,
+  mirrorFeatures,
   setPartThickness,
 } from './commands.js';
 import type { Document } from './document.js';
-import { copyPieces, pastePieces } from './pieces.js';
+import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
 
 const SHELL = 'shell' as PartId;
 const LINING = 'lining' as PartId;
@@ -100,6 +107,26 @@ describe('what a fold folds round, through copies and deletions (9.1a)', () => {
     for (const made of [pasted, duplicated]) {
       expect(nestingOf(piece(made, 'shell-2'))?.otherPartId).toBe(LINING);
     }
+  });
+
+  it('says nothing when the fold is pasted into the lining it named', () => {
+    const document = wallet();
+    const { copied } = copyFeatures(document.project, [FOLD]);
+    const into = (partId: PartId) =>
+      pasteFeatures(copied, { features: ['a'], seams: [] }, partId, null).apply(document);
+    const inLining = into(LINING);
+    expect(foldAllowance(inLining.project, 'a')).toEqual({ kind: 'not-said' });
+    // Into any other piece it goes on folding round the lining.
+    expect(nestingOf(piece(into(SHELL), SHELL))?.otherPartId).toBe(LINING);
+    expect(foldAllowance(into(SHELL).project, 'a')).toMatchObject({ kind: 'thickness-not-said' });
+  });
+
+  it('is never the fold’s own piece, when the shell is mirrored into a piece of its own', () => {
+    const document = wallet();
+    const ids = ['shell-cut', FOLD];
+    const axis = { origin: { x: 300, y: 0 }, angleRad: Math.PI / 2 };
+    const next = mirrorFeatures(ids, ['a', 'b'], axis, ['shell-m']).apply(document);
+    expect(nestingOf(piece(next, 'shell-m'))?.otherPartId).toBe(LINING);
   });
 
   it('is kept when the lining is deleted, for the fold to say it is gone', () => {

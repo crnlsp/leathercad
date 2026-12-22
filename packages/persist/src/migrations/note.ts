@@ -6,6 +6,7 @@
 export interface MigrationNote {
   /** A piece's folds said different thicknesses, and it kept the largest (9.1a, E1). */
   readonly kind: 'fold-thickness-differed';
+  readonly partId: string;
   readonly partName: string;
   /** What they said, thinnest first. */
   readonly saidMm: readonly number[];

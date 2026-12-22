@@ -1,4 +1,5 @@
 import type { Project } from '@leathercad/domain';
+import type { MigrationNote } from '@leathercad/persist';
 import type { TemplateEntry, TemplateShow, TemplateSort } from '@leathercad/platform';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
@@ -18,6 +19,8 @@ export interface TemplateChoice {
   readonly entry: TemplateEntry;
   /** Null when its file did not load: it is still listed, with no picture. */
   readonly project: Project | null;
+  /** What loading it had to choose, told once its pieces are inserted (9.1a). */
+  readonly notes: readonly MigrationNote[];
 }
 
 /** What managing a template asks of the app; each resolves once it is done. */

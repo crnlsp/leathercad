@@ -53,7 +53,13 @@ describe('v17 → v18: a piece says its thickness, not its folds', () => {
   it('says which piece, what its folds said and what was kept, when they disagree', () => {
     const { notes } = migrated([fold('a', 0.8), fold('b', 1.6), fold('c', 0.8)]);
     expect(notes).toEqual([
-      { kind: 'fold-thickness-differed', partName: 'Shell', saidMm: [0.8, 1.6], keptMm: 1.6 },
+      {
+        kind: 'fold-thickness-differed',
+        partId: 'p1',
+        partName: 'Shell',
+        saidMm: [0.8, 1.6],
+        keptMm: 1.6,
+      },
     ]);
   });
 

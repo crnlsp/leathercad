@@ -128,7 +128,13 @@ describe('opening a file from before pieces had a thickness', () => {
     const { told, open } = setup();
     await open(format('v17-fold-thickness'));
     expect(told).toEqual([
-      { kind: 'fold-thickness-differed', partName: 'Inner', saidMm: [0.8, 1.6], keptMm: 1.6 },
+      {
+        kind: 'fold-thickness-differed',
+        partId: 'part-differ',
+        partName: 'Inner',
+        saidMm: [0.8, 1.6],
+        keptMm: 1.6,
+      },
     ]);
   });
 
@@ -141,6 +147,7 @@ describe('opening a file from before pieces had a thickness', () => {
   it('is said in the interface’s words, naming the piece, the project and each thickness', () => {
     const note = {
       kind: 'fold-thickness-differed',
+      partId: 'part-differ',
       partName: 'Inner',
       saidMm: [0.8, 1.6],
       keptMm: 1.6,

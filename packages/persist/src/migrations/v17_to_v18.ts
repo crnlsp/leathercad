@@ -42,6 +42,7 @@ function onThePiece(part: unknown, note: (note: MigrationNote) => void): unknown
   if (thicknesses.length > 1) {
     note({
       kind: 'fold-thickness-differed',
+      partId: String(part['id']),
       partName: String(part['name']),
       saidMm: thicknesses,
       keptMm,
