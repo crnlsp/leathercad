@@ -12,29 +12,33 @@ describe('readField', () => {
   it('refuses the sizes that blanked the window, rather than storing them (QA F1, F2, F6)', () => {
     // Height 1e10, Width 1e305, X 1e16, a guide at 1e305, a pitch of 1e305, 150 m.
     for (const text of ['10000000000', '99999999999999999999', huge, '1e16', '150000', '-200000'])
-      expect(readField(text, true), text).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
+      expect(readField(text, 'mm'), text).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
   });
 
   it('refuses a turn or a count past the same bound (QA F1: Turn 1e305)', () => {
-    expect(readField(huge, false)).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
-    expect(readField('-200000', false)).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
-    expect(readField('45', false)).toEqual({ ok: true, value: 45 });
+    expect(readField(huge, null)).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
+    expect(readField('-200000', null)).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
+    expect(readField('45', null)).toEqual({ ok: true, value: 45 });
   });
 
   it('reads scientific notation in millimetres (QA F8)', () => {
-    expect(readField('1e3', true)).toEqual({ ok: true, value: 1000 });
-    expect(readField('1e-9', true)).toEqual({ ok: true, value: 1e-9 });
-    expect(readField('1e6', true)).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
+    expect(readField('1e3', 'mm')).toEqual({ ok: true, value: 1000 });
+    expect(readField('1e-9', 'mm')).toEqual({ ok: true, value: 1e-9 });
+    expect(readField('1e6', 'mm')).toEqual({ ok: false, error: { kind: 'beyondLimit' } });
   });
 
   it('gives only values a project holds, which quantise to a finite value inside the limit', () => {
     fc.assert(
-      fc.property(fc.oneof(fc.double().map(String), fc.string()), fc.boolean(), (text, inMm) => {
-        const read = readField(text, inMm);
-        if (isErr(read)) return true;
-        const stored = quantise(read.value);
-        return Number.isFinite(stored) && Math.abs(stored) <= COORDINATE_LIMIT_MM;
-      }),
+      fc.property(
+        fc.oneof(fc.double().map(String), fc.string()),
+        fc.constantFrom('mm' as const, 'in' as const, null),
+        (text, unit) => {
+          const read = readField(text, unit);
+          if (isErr(read)) return true;
+          const stored = quantise(read.value);
+          return Number.isFinite(stored) && Math.abs(stored) <= COORDINATE_LIMIT_MM;
+        },
+      ),
     );
   });
 });

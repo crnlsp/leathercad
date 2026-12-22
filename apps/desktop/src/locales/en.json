@@ -458,6 +458,16 @@
       "none": "No projects are listed now.",
       "note": "The Project menu lists the projects you opened or saved most recently."
     },
+    "units": {
+      "length": "Show lengths in",
+      "lengthNote": "What readings and fields show, and what a number typed without a unit means. Projects are kept in millimetres. An iron’s pitch and everything printed stay in millimetres.",
+      "mm": "Millimetres (mm)",
+      "in": "Inches (in)",
+      "area": "Leather area in",
+      "areaNote": "How the summary totals the leather a job takes.",
+      "dm2": "Square decimetres (dm²)",
+      "ft2": "Square feet (ft²)"
+    },
     "keepUnsaved": {
       "name": "Keep unsaved projects when closing",
       "note": "Close without being asked. Projects with unsaved changes open again next time, still unsaved."
@@ -862,7 +872,7 @@
     "omittedLeadFile_other": "These {{count}} features are not in the file",
     "tiled_one": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheet, {{rows}} × {{columns}}.",
     "tiled_other": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheets, {{rows}} × {{columns}}.",
-    "tiledAcross": "at 1:1, overlapping by {{overlap}} mm. Cut one sheet on a dashed line, lay it over the next, and match the crosses.",
+    "tiledAcross": "at 1:1, overlapping by {{overlap}}. Cut one sheet on a dashed line, lay it over the next, and match the crosses.",
     "tiledFits": "{{printed}} It fits whole on {{paper}} {{orientation}}.",
     "tiledLead_one": "This part is printed across sheets",
     "tiledLead_other": "These {{count}} parts are printed across sheets",
@@ -1026,20 +1036,23 @@
     "cutListCount_other": "{{count}} pieces",
     "figureHoles_one": "hole",
     "figureHoles_other": "holes",
+    "figureLeatherFeet": "ft²",
     "figureLeatherUnit": "dm²",
     "figurePieces_one": "piece",
     "figurePieces_other": "pieces",
-    "figureThread": "{{metres}} m",
+    "figureThread": "{{length}} m",
+    "figureThreadYards": "{{length}} yd",
     "figureThreadCaption": "thread",
     "hardware": "Hardware",
-    "hardwareLine": "{{type}} Ø {{diameter}} mm × {{pieces}}",
-    "hardwareLineFolded_one": "{{type}} Ø {{diameter}} mm × {{pieces}}, {{count}} hole across a fold",
-    "hardwareLineFolded_other": "{{type}} Ø {{diameter}} mm × {{pieces}}, {{count}} holes, pairs across a fold counted once",
+    "hardwareLine": "{{type}} Ø {{diameter}} × {{pieces}}",
+    "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} hole across a fold",
+    "hardwareLineFolded_other": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} holes, pairs across a fold counted once",
     "heading": "Summary",
     "holes": "Holes to punch",
     "leather": "Leather, net",
     "leatherNote": "Net of cut-outs, not what to buy: waste, grain and flaws are yours to allow.",
     "leatherValue": "about {{cm2}} cm² ({{dm2}} dm²)",
+    "leatherValueFeet": "about {{in2}} in² ({{ft2}} ft²)",
     "mirroredPair": "{{drawn}} + {{turned}} mirrored",
     "noStitching": "No stitching yet",
     "none": "None",
@@ -1053,8 +1066,9 @@
     "quantity": "×{{count}}",
     "textTitle": "{{name}}: production",
     "thread": "Thread",
-    "threadRule": "An estimate: {{factor}} × {{stitching}} mm of stitching, rounded up to the next {{round}} cm.",
-    "threadValue": "about {{metres}} m"
+    "threadRule": "An estimate: {{factor}} × {{stitching}} of stitching, rounded up to the next {{round}}.",
+    "threadValue": "about {{length}} m",
+    "threadValueYards": "about {{length}} yd"
   },
   "legend": {
     "hide": "Hide the legend",
@@ -1229,7 +1243,7 @@
     },
     "ROUNDING_DOES_NOT_FIT": {
       "title": "The rounding does not fit",
-      "description": "A {{radius}} mm rounding doesn’t fit that point of {{featureName}}. It needs a corner between two straight sides, each long enough to hold it."
+      "description": "A {{radius}} rounding doesn’t fit that point of {{featureName}}. It needs a corner between two straight sides, each long enough to hold it."
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "Nothing to sharpen",
@@ -1321,8 +1335,8 @@
     },
     "OFFSET_COLLAPSED": {
       "title": "Offset collapsed",
-      "inward": "A {{distance}} mm margin is too deep for this edge, so the line can’t be drawn.",
-      "outward": "A {{distance}} mm allowance cannot be built outside this stitch line, so the outline is missing.",
+      "inward": "A {{distance}} margin is too deep for this edge, so the line can’t be drawn.",
+      "outward": "A {{distance}} allowance cannot be built outside this stitch line, so the outline is missing.",
       "fix": "Reduce the inset or allowance in Properties, or give the source line more room."
     },
     "OFFSET_SPLIT": {
@@ -1598,7 +1612,7 @@
       "standard": "Standard"
     },
     "lengthError": {
-      "beyondLimit": "More than a project holds: up to {{limit}} mm either way",
+      "beyondLimit": "More than a project holds: up to {{limit}} either way",
       "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3.5in",
       "notALength": "That isn’t a length. Put a unit on each number once, and don’t multiply or divide two lengths",
       "notFinite": "That doesn’t come to a number",
@@ -1766,23 +1780,23 @@
     "title": "Stitching dimensions",
     "width": "Width between stitch lines",
     "depth": "Stitch depth",
-    "value": "{{value}} mm",
+    "value": "{{value}}",
     "note": "Measured between stitch centres. Depth is from the line joining the stitch ends; the opening may be higher.",
     "holds": {
       "label": "Holds",
       "none": "Nothing stated",
-      "id-1": "Credit card, {{width}} × {{height}} mm",
+      "id-1": "Credit card, {{width}} × {{height}}",
       "size": "Another size",
       "width": "Width",
       "height": "Height",
       "ease": "Ease",
       "fully": "Holds it fully",
       "invite": "Say what goes in to check that it fits.",
-      "fits": "Fits: {{width}} mm across for {{content}} mm, with no ease.",
-      "fitsEase": "Fits: {{width}} mm across for {{content}} mm and {{ease}} mm ease.",
-      "tooNarrow": "Too narrow: {{width}} mm across for {{content}} mm, with no ease.",
-      "tooNarrowEase": "Too narrow: {{width}} mm across for {{content}} mm and {{ease}} mm ease.",
-      "down": "{{depth}} mm below {{piece}}'s edge, {{rise}} mm above the stitch ends; {{content}} mm stated.",
+      "fits": "Fits: {{width}} across for {{content}}, with no ease.",
+      "fitsEase": "Fits: {{width}} across for {{content}} and {{ease}} ease.",
+      "tooNarrow": "Too narrow: {{width}} across for {{content}}, with no ease.",
+      "tooNarrowEase": "Too narrow: {{width}} across for {{content}} and {{ease}} ease.",
+      "down": "{{depth}} below {{piece}}'s edge, {{rise}} above the stitch ends; {{content}} stated.",
       "unbuilt": "Not checked until the stitch line builds.",
       "note": "Checks the stitching only, not the leather’s thickness or the thread’s pull: leave ease across the pocket for those. With Holds it fully, the contents must fit below the opening; without it, depth is only shown."
     }
@@ -1809,7 +1823,7 @@
     "holesHidden": "The holes are hidden, so they are not counted and do not print.",
     "holes_one": "{{count}} hole",
     "holes_other": "{{count}} holes",
-    "spacing": "{{spacing}} mm, pitch {{pitch}}",
+    "spacing": "{{spacing}}, pitch {{pitch}}",
     "stretched": "stretched {{percent}} %",
     "stretchedUnder": "stretched less than {{percent}} %",
     "squeezed": "squeezed {{percent}} %",
@@ -1857,7 +1871,7 @@
     },
     "coaster": {
       "name": "Coaster",
-      "description": "A 100 mm square with soft corners, stitched all round"
+      "description": "A {{side}} square with soft corners, stitched all round"
     },
     "saveTitle": "Save as template",
     "saveName": "Template name",
@@ -1902,7 +1916,7 @@
       "layout": "Pattern layout",
       "changed": "Modified"
     },
-    "overallSize": "{{width}} × {{height}} mm",
+    "overallSize": "{{width}} × {{height}}",
     "pin": "Pin",
     "unpin": "Unpin",
     "rename": "Rename…",
@@ -1983,8 +1997,8 @@
     "right": "Right",
     "up": "Up",
     "move": "Move",
-    "beyondLimit": "That takes the selection past what a project holds, {{limit}} mm either way. {{enter}} uses {{size}}.",
-    "moveBeyondLimit": "Moving this far takes the selection past what a project holds, {{limit}} mm either way.",
+    "beyondLimit": "That takes the selection past what a project holds, {{limit}} either way. {{enter}} uses {{size}}.",
+    "moveBeyondLimit": "Moving this far takes the selection past what a project holds, {{limit}} either way.",
     "x": {
       "min": "Align left",
       "centre": "Centre horizontally",
@@ -2020,14 +2034,14 @@
     "from": "From {{anchor}} · {{direction}}",
     "next": "Forward along the line",
     "previous": "Back along the line",
-    "verdict": "{{a}} {{relation}} {{b}} holes · drift {{drift}} mm",
-    "lengths": "Stretches: {{a}} mm · {{b}} mm. Largest drift at pair {{pair}}.",
+    "verdict": "{{a}} {{relation}} {{b}} holes · drift {{drift}}",
+    "lengths": "Stretches: {{a}} · {{b}}. Largest drift at pair {{pair}}.",
     "missing": "Missing hole set",
     "sideA": "First side",
     "sideB": "Second side",
     "holes": "Piece and hole set",
     "where": "Where",
-    "run": "{{name}} · {{length}} mm · {{count}} holes",
+    "run": "{{name}} · {{length}} · {{count}} holes",
     "customBetween": "Between corners or ends…",
     "customFrom": "Part of a run, from a corner or end…",
     "fromAnchor": "From",
@@ -2057,7 +2071,7 @@
     "fileType": "SVG drawing",
     "title": "Import {{name}}",
     "size": "Size",
-    "sizeValue": "{{width}} × {{height}} mm",
+    "sizeValue": "{{width}} × {{height}}",
     "scale": "Scale",
     "scaleFile": "From the file’s own units",
     "scale96": "96 pixels to the inch (Inkscape)",
@@ -2075,8 +2089,8 @@
     "folds_other": "{{count}} folds",
     "markings_one": "{{count}} marking",
     "markings_other": "{{count}} markings",
-    "holes_one": "{{count}} small circle in a row, {{diameter}} mm across, looks like a hole to punch. It is not imported: a stitch line or a row of holes makes it.",
-    "holes_other": "{{count}} small circles in a row, {{diameter}} mm across, look like holes to punch. They are not imported: a stitch line or a row of holes makes them.",
+    "holes_one": "{{count}} small circle in a row, {{diameter}} across, looks like a hole to punch. It is not imported: a stitch line or a row of holes makes it.",
+    "holes_other": "{{count}} small circles in a row, {{diameter}} across, look like holes to punch. They are not imported: a stitch line or a row of holes makes them.",
     "leftOutTitle": "Left out",
     "leftOut": {
       "element_one": "{{count}} “{{name}}” element",
@@ -2114,7 +2128,7 @@
       "UNSUPPORTED_SVG": "This drawing uses a length or a setting LeatherCAD cannot read yet.",
       "SCALE_REQUIRED": "This drawing gives no size LeatherCAD can read.",
       "UNSAFE_SVG": "This drawing declares entities that could reach other files or rewrite it, so LeatherCAD does not read it.",
-      "BEYOND_LIMIT": "This drawing is too large to import: it reaches more than {{limit}} mm from its origin, farther than a project holds.",
+      "BEYOND_LIMIT": "This drawing is too large to import: it reaches more than {{limit}} from its origin, farther than a project holds.",
       "tooBig": "This drawing is too large to import: it asks for more than {{limit}} elements or curve steps.",
       "svgBytes": "This file is larger than {{limit}} MB, the most LeatherCAD imports.",
       "svgExpandedBytes": "This drawing’s entities would expand it past {{limit}} MB, so LeatherCAD does not read it.",

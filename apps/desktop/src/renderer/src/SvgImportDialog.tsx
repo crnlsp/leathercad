@@ -3,6 +3,7 @@ import type { SvgElement } from '@leathercad/import';
 import { useId, useMemo, useState } from 'react';
 
 import { Dialog } from './Dialog.js';
+import { bare, written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import {
   contentsText,
@@ -115,13 +116,12 @@ export function SvgImportDialog({
 
 function Preview({ reading }: { reading: Extract<SvgReading, { kind: 'read' }> }) {
   const i18n = useI18n();
-  const { t, locale } = i18n;
+  const { t } = i18n;
   const drawing = useMemo(
     () => templatePreview(reading.project, 360, 200, 'full'),
     [reading.project],
   );
   const overall = overallOf(reading.project);
-  const mm = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const contents = contentsText(reading.pieces, i18n);
   const leftOut = leftOutLines(reading, i18n);
   const count = reading.pieces.length;
@@ -138,8 +138,8 @@ function Preview({ reading }: { reading: Extract<SvgReading, { kind: 'read' }> }
             <dt>{t('svgImport.size')}</dt>
             <dd data-testid="svg-import-size">
               {t('svgImport.sizeValue', {
-                width: mm.format(overall.width),
-                height: mm.format(overall.height),
+                width: bare(written(overall.width, 1, 1)),
+                height: written(overall.height, 1, 1),
               })}
             </dd>
           </>
@@ -165,7 +165,7 @@ function Preview({ reading }: { reading: Extract<SvgReading, { kind: 'read' }> }
       </dl>
       {reading.pattern.likelyHoles.map((row, index) => (
         <p key={index} data-testid="svg-import-holes">
-          {t('svgImport.holes', { count: row.count, diameter: mm.format(row.diameterMm) })}
+          {t('svgImport.holes', { count: row.count, diameter: written(row.diameterMm, 1, 1) })}
         </p>
       ))}
       {leftOut.length > 0 && (

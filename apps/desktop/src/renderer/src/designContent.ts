@@ -80,5 +80,6 @@ function build({ project, selection, hovered, view, i18n }: DesignInputs): Displ
     view,
     // Each piece's caption, in the interface's words (ADR 0018).
     caption: (part) => captionOf(i18n, part),
+    lengthUnit: i18n.units.length,
   });
 }

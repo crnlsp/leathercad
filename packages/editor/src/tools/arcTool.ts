@@ -1,10 +1,11 @@
-import { formatAngle, formatEditable } from '@leathercad/core';
+import { formatAngle } from '@leathercad/core';
 import { arcShape } from '@leathercad/document';
 import { Shapes, type Path, type Segment, type Vec2 } from '@leathercad/geometry';
 import { CANVAS, pathItem, textItem, type DisplayList } from '@leathercad/render';
 
 import { createDrawCommit } from './commitDrawn.js';
 
+import { lengthReadout } from '../lengthReadout.js';
 import { means, type Tool, type ToolContext } from '../tool.js';
 import { constrainToAngleStep } from './angleConstraint.js';
 
@@ -103,7 +104,7 @@ export function createArcTool(nextId: () => string): Tool {
       return false;
     },
 
-    buildOverlay(): DisplayList {
+    buildOverlay(ctx): DisplayList {
       if (state.kind !== 'placing') return { items: [] };
 
       const [start, end] = state.points;
@@ -135,7 +136,7 @@ export function createArcTool(nextId: () => string): Tool {
             textItem(
               'annotation',
               { x: state.cursor.x, y: state.cursor.y + 3 },
-              `r ${formatEditable(shape.radius, 2)} mm · ${formatAngle(Math.abs((shape.sweepAngle * 180) / Math.PI), 0)}`,
+              `r ${lengthReadout(ctx, shape.radius)} · ${formatAngle(Math.abs((shape.sweepAngle * 180) / Math.PI), 0)}`,
               12,
               CANVAS.overlay.preview,
             ),

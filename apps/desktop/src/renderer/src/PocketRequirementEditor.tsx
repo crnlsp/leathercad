@@ -10,6 +10,7 @@ import {
 import type { Path } from '@leathercad/geometry';
 import { useId, useMemo } from 'react';
 
+import { bare, written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
 import { HelpTip } from './Tooltip.js';
@@ -42,7 +43,7 @@ export function PocketRequirementEditor({
   makerEaseMm: number | null;
 }) {
   const i18n = useI18n();
-  const { t, locale } = i18n;
+  const { t } = i18n;
   const holds = feature.holds;
   const holdsId = useId();
   const set = (next: PocketRequirement | undefined) =>
@@ -52,7 +53,6 @@ export function PocketRequirementEditor({
     () => (path === null || outline === null ? null : pocketOpening(path, outline)),
     [path, outline],
   );
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
   return (
     <fieldset
@@ -76,8 +76,8 @@ export function PocketRequirementEditor({
             {
               value: 'id-1',
               label: t('pocket.holds.id-1', {
-                width: number.format(ID1_CARD.widthMm),
-                height: number.format(ID1_CARD.heightMm),
+                width: bare(written(ID1_CARD.widthMm)),
+                height: written(ID1_CARD.heightMm),
               }),
             },
             { value: 'size', label: t('pocket.holds.size') },
@@ -149,10 +149,10 @@ export function PocketRequirementEditor({
           {opening !== null && (
             <p className="panel-note" data-testid="pocket-down">
               {t('pocket.holds.down', {
-                depth: number.format(opening.depthMm),
+                depth: written(opening.depthMm),
                 piece,
-                rise: number.format(opening.riseMm),
-                content: number.format(contentSize(holds.content).heightMm),
+                rise: written(opening.riseMm),
+                content: written(contentSize(holds.content).heightMm),
               })}
             </p>
           )}

@@ -138,6 +138,8 @@ export function CalibrationStep({
         label={t('calibration.horizontal', { length: drawnMm.x })}
         value={measured.x}
         min={0}
+        // As the page beside it is labelled, whatever lengths are shown in (9.32).
+        suffix="mm"
         onCommit={(x) => setMeasured((m) => ({ ...m, x }))}
         onClear={() => setMeasured((m) => ({ ...m, x: null }))}
       />

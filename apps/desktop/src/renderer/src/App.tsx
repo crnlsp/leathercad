@@ -1,4 +1,4 @@
-import { createIdFactory, formatMm, formatNumber, ResourceLimitError } from '@leathercad/core';
+import { createIdFactory, ResourceLimitError } from '@leathercad/core';
 import {
   DocumentStore,
   deleteFeatures,
@@ -51,6 +51,7 @@ import {
   type MoveReadout,
 } from '@leathercad/editor';
 
+import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
@@ -135,7 +136,7 @@ import { ToolPalette } from './ToolPalette.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
-import { I18nProvider } from './i18n.js';
+import { I18nProvider, useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
 import { SettingsDialog, type SettingsSection } from './SettingsDialog.js';
@@ -366,8 +367,12 @@ export function App({
   // change in Settings re-renders every word at once. The document's `lang`
   // follows, for the screen reader's voice and the browser's hyphenation.
   const i18n = useMemo(
-    () => createI18n(resolveLocale(preferences.language, systemLanguages)),
-    [preferences.language, systemLanguages],
+    () =>
+      createI18n(resolveLocale(preferences.language, systemLanguages), undefined, {
+        length: preferences.lengthUnit,
+        area: preferences.leatherAreaUnit,
+      }),
+    [preferences.language, preferences.lengthUnit, preferences.leatherAreaUnit, systemLanguages],
   );
   const { t } = i18n;
   useEffect(() => {
@@ -2738,7 +2743,8 @@ export function App({
 /** Where the pointer is on the board, as the status bar says it: the one thing a move renders. */
 function CursorReadout({ cursor }: { cursor: PointerValue<Vec2 | null> }) {
   const at = usePointerValue(cursor);
-  return at === null ? '— , —' : `${formatNumber(at.x, 2)} , ${formatMm(at.y)}`;
+  const { length } = useI18n();
+  return at === null ? '— , —' : `${length(bare(reading(at.x)))} , ${length(reading(at.y))}`;
 }
 
 /** How far the move under way has gone (3.17), beside the cursor's place; nothing between moves. */

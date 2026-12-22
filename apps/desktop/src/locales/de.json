@@ -753,7 +753,7 @@
     "omittedLeadFile_other": "Diese {{count}} Elemente fehlen in der Datei",
     "tiled_one": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bogen, {{rows}} × {{columns}}.",
     "tiled_other": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bögen, {{rows}} × {{columns}}.",
-    "tiledAcross": "im Maßstab 1:1 mit {{overlap}} mm Überlappung. Einen Bogen an der gestrichelten Linie schneiden, über den nächsten legen und die Kreuze zur Deckung bringen.",
+    "tiledAcross": "im Maßstab 1:1 mit {{overlap}} Überlappung. Einen Bogen an der gestrichelten Linie schneiden, über den nächsten legen und die Kreuze zur Deckung bringen.",
     "tiledFits": "{{printed}} Passt vollständig auf {{paper}} im {{orientation}}.",
     "tiledLead_one": "Dieses Teil wird über mehrere Bögen gedruckt",
     "tiledLead_other": "Diese {{count}} Teile werden über mehrere Bögen gedruckt",
@@ -1060,7 +1060,7 @@
     },
     "ROUNDING_DOES_NOT_FIT": {
       "title": "Rundung passt nicht",
-      "description": "Eine Rundung von {{radius}} mm passt nicht an diesen Punkt von {{featureName}}. Nötig ist eine Ecke zwischen zwei geraden Seiten mit genügend Länge."
+      "description": "Eine Rundung von {{radius}} passt nicht an diesen Punkt von {{featureName}}. Nötig ist eine Ecke zwischen zwei geraden Seiten mit genügend Länge."
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "Keine Rundung zum Entfernen",
@@ -1140,8 +1140,8 @@
     },
     "OFFSET_COLLAPSED": {
       "title": "Versatz zusammengefallen",
-      "inward": "Ein Randabstand von {{distance}} mm ist für diese Kante zu groß.",
-      "outward": "Eine Zugabe von {{distance}} mm kann außerhalb dieser Nahtlinie nicht berechnet werden."
+      "inward": "Ein Randabstand von {{distance}} ist für diese Kante zu groß.",
+      "outward": "Eine Zugabe von {{distance}} kann außerhalb dieser Nahtlinie nicht berechnet werden."
     },
     "OFFSET_SPLIT": {
       "title": "Versatz aufgeteilt",
@@ -1394,7 +1394,7 @@
     "holesHidden": "Die Löcher sind ausgeblendet und werden weder gezählt noch gedruckt.",
     "holes_one": "{{count}} Loch",
     "holes_other": "{{count}} Löcher",
-    "spacing": "{{spacing}} mm, Nennabstand {{pitch}}",
+    "spacing": "{{spacing}}, Nennabstand {{pitch}}",
     "stretched": "um {{percent}} % vergrößert",
     "stretchedUnder": "um weniger als {{percent}} % vergrößert",
     "squeezed": "um {{percent}} % verringert",
@@ -1435,7 +1435,7 @@
     },
     "coaster": {
       "name": "Untersetzer",
-      "description": "Quadrat mit 100 mm Kantenlänge, abgerundeten Ecken und umlaufender Naht"
+      "description": "Quadrat mit {{side}} Kantenlänge, abgerundeten Ecken und umlaufender Naht"
     },
     "saveTitle": "Als Vorlage speichern",
     "saveName": "Vorlagenname",
@@ -1480,7 +1480,7 @@
       "layout": "Schnittmusteranordnung",
       "changed": "Geändert"
     },
-    "overallSize": "{{width}} × {{height}} mm",
+    "overallSize": "{{width}} × {{height}}",
     "pin": "Anheften",
     "unpin": "Lösen",
     "rename": "Umbenennen…",

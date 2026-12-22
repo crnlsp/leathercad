@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef } from 'react';
 
 import { useCornerFocus } from './cornerFocus.js';
+import { written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
 import { describeProblem } from './problemText.js';
@@ -26,7 +27,7 @@ import { Select } from './Select.js';
 
 /** One reading shared by Properties, the live preview and the selection bar. */
 export function SeamReading({ project, seam }: { project: Project; seam: Seam }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const verdict = seamVerdict(project, seam);
   if (!verdict.ok)
     return (
@@ -34,7 +35,6 @@ export function SeamReading({ project, seam }: { project: Project; seam: Seam })
         <SeverityGlyph severity="error" /> {describeProblem(verdict.problem, t)}
       </span>
     );
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   return (
     <span data-testid="seam-verdict" data-severity={verdict.severity}>
       {verdict.severity !== 'info' && <SeverityGlyph severity={verdict.severity} />}
@@ -42,7 +42,7 @@ export function SeamReading({ project, seam }: { project: Project; seam: Seam })
         a: verdict.countA,
         b: verdict.countB,
         relation: verdict.countA === verdict.countB ? '=' : '≠',
-        drift: number.format(verdict.driftMm),
+        drift: written(verdict.driftMm),
       })}
     </span>
   );
@@ -65,7 +65,7 @@ export function SeamPanel({
   onSew: (() => void) | null;
   onHighlight: (id: string) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const panel = useRef<HTMLElement>(null);
   const draftId = draft?.seam.id;
   useEffect(() => {
@@ -81,7 +81,6 @@ export function SeamPanel({
       !sets.some((h) => h.feature.id === s.a.holeSetId || h.feature.id === s.b.holeSetId),
   );
   if (draft === null && onSew === null && seams.length === 0) return null;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const name = (side: SeamSide) =>
     sets.find((h) => h.feature.id === side.holeSetId)?.part.name ?? t('seams.missing');
   const verdict = draft === null ? null : seamVerdict(project, draft.seam);
@@ -123,8 +122,8 @@ export function SeamPanel({
           {verdict?.ok === true && (
             <p className="panel-note" data-testid="seam-lengths">
               {t('seams.lengths', {
-                a: number.format(verdict.lengthA),
-                b: number.format(verdict.lengthB),
+                a: written(verdict.lengthA),
+                b: written(verdict.lengthB),
                 pair: verdict.worstPair ?? 0,
               })}
             </p>
@@ -264,7 +263,7 @@ function SeamSideFields({
   canFollow: boolean;
   onChange: (side: SeamSide) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   // The board numbers the corners these fields name while one has focus (Q48).
   const focus = useCornerFocus(side.holeSetId);
   const choices = stretchChoices(project, side.holeSetId);
@@ -273,7 +272,6 @@ function SeamSideFields({
   const selected = choices.findIndex(
     (c) => JSON.stringify(c.stretch) === JSON.stringify(side.stretch),
   );
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const stretch = side.stretch;
   const anchorLabel = (a: SeamAnchor) =>
     typeof a === 'number' ? t('seams.corner', { number: a + 1 }) : t(`seams.${a}`);
@@ -332,7 +330,7 @@ function SeamSideFields({
               value: String(i),
               label: t('seams.run', {
                 name: seamStretchName(choice.stretch, t),
-                length: number.format(choice.lengthMm ?? 0),
+                length: written(choice.lengthMm ?? 0),
                 count: choice.count ?? 0,
               }),
             })),

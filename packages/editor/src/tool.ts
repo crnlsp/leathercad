@@ -1,4 +1,4 @@
-import { approxEq, type Mm } from '@leathercad/core';
+import { approxEq, type LengthUnit, type Mm } from '@leathercad/core';
 import type { Vec2 } from '@leathercad/geometry';
 import type { Command, DocumentStore } from '@leathercad/document';
 import {
@@ -136,6 +136,12 @@ export interface ToolContext {
    * moved feature's gap to its piece's outline. Absent, no gap is drawn.
    */
   readonly distanceWords?: (mm: Mm) => string;
+  /**
+   * The unit a tool's own readout is in (9.32): the length beside the line
+   * being drawn. A function, like `drawAs`. Display only — what a tool makes is
+   * millimetres either way. Absent means millimetres.
+   */
+  readonly lengthUnit?: () => LengthUnit;
   /**
    * A move was kept — a drag's or a nudge's — with what it read when it was
    * (3.17): the app says it through its live region (smart-guides spec §11).

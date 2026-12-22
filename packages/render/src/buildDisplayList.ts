@@ -1,3 +1,4 @@
+import type { LengthUnit } from '@leathercad/core';
 import {
   alignmentMarks,
   grainMark,
@@ -43,6 +44,7 @@ import { alignmentTick } from './alignmentTick.js';
 import { grainArrow } from './grainArrow.js';
 import { skiveTicks } from './skiveTicks.js';
 import { captionStacks } from './captions.js';
+import { dimensionNumber } from './dimensionNumber.js';
 import {
   foldTicksAlong,
   linkTickOn,
@@ -93,6 +95,13 @@ export interface BuildOptions {
    * zoom — what a test or an export of the screen wants.
    */
   readonly pxPerMm?: number;
+  /**
+   * The unit a dimension's number is shown in (9.32). In inches it names it,
+   * `3.75 in`: the same dimension prints a bare number of millimetres, and the
+   * two must never be taken for one another. Absent, or in millimetres, it is
+   * the number evaluation laid out, as it prints.
+   */
+  readonly lengthUnit?: LengthUnit;
 }
 
 /** How a problem marks the drawing: the severity's value on the ground. */
@@ -211,6 +220,14 @@ export function buildDisplayList(
         ) {
           continue;
         }
+        const unit = options.lengthUnit ?? 'mm';
+        const shown = dimensionNumber(
+          entry.text.layout.text,
+          entry.path,
+          entry.feature.source,
+          unit,
+        );
+        const value = unit === 'mm' ? shown : `${shown} ${unit}`;
         const colour = ROLE_STROKES[entry.role].colour;
         // Drawn like drafting (4.10b): arrowheads, and the line broken where
         // the number sits, or the number beside it when the line is too short
@@ -219,14 +236,9 @@ export function buildDisplayList(
         const drafted = draftDimensionLine(dimensionLine, {
           arrowLengthMm: arrow.lengthPx / zoom,
           arrowWidthMm: arrow.widthPx / zoom,
-          gapMm: words.valueRoomMm(entry.text.layout.text),
+          gapMm: words.valueRoomMm(value),
         });
-        const number = words.value(
-          drafted.number,
-          entry.text.layout.text,
-          entry.text.rotationRad,
-          colour,
-        );
+        const number = words.value(drafted.number, value, entry.text.rotationRad, colour);
         for (const extension of [extensionFrom, extensionTo]) {
           items.push(pathItem(entry.role, { closed: false, segments: [extension] }));
         }

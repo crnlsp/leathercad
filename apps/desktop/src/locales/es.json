@@ -777,7 +777,7 @@
     "tiled_one": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} hoja, {{rows}} × {{columns}}.",
     "tiled_other": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} hojas, {{rows}} × {{columns}}.",
     "tiled_many": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} hojas, {{rows}} × {{columns}}.",
-    "tiledAcross": "a escala 1:1, con un solapamiento de {{overlap}} mm. Corta una hoja por la línea discontinua, colócala sobre la siguiente y alinea las cruces.",
+    "tiledAcross": "a escala 1:1, con un solapamiento de {{overlap}}. Corta una hoja por la línea discontinua, colócala sobre la siguiente y alinea las cruces.",
     "tiledFits": "{{printed}} Cabe entera en {{paper}} {{orientation}}.",
     "tiledLead_one": "Esta pieza se imprime en varias hojas",
     "tiledLead_other": "Estas {{count}} piezas se imprimen en varias hojas",
@@ -1093,7 +1093,7 @@
     },
     "ROUNDING_DOES_NOT_FIT": {
       "title": "El redondeo no cabe",
-      "description": "Un redondeo de {{radius}} mm no cabe en ese punto de {{featureName}}: debe ser una esquina entre dos lados rectos, ambos más largos que el espacio que ocupa."
+      "description": "Un redondeo de {{radius}} no cabe en ese punto de {{featureName}}: debe ser una esquina entre dos lados rectos, ambos más largos que el espacio que ocupa."
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "No hay esquina que restaurar",
@@ -1173,8 +1173,8 @@
     },
     "OFFSET_COLLAPSED": {
       "title": "El desplazamiento colapsa",
-      "inward": "Un margen de {{distance}} mm desde el borde supera el espacio disponible.",
-      "outward": "No se puede generar un margen de {{distance}} mm por fuera de esta línea de puntadas."
+      "inward": "Un margen de {{distance}} desde el borde supera el espacio disponible.",
+      "outward": "No se puede generar un margen de {{distance}} por fuera de esta línea de puntadas."
     },
     "OFFSET_SPLIT": {
       "title": "El desplazamiento se ha dividido",
@@ -1443,7 +1443,7 @@
     "holes_one": "{{count}} agujero",
     "holes_other": "{{count}} agujeros",
     "holes_many": "{{count}} agujeros",
-    "spacing": "{{spacing}} mm, paso nominal {{pitch}}",
+    "spacing": "{{spacing}}, paso nominal {{pitch}}",
     "stretched": "ampliada un {{percent}} %",
     "stretchedUnder": "ampliada menos del {{percent}} %",
     "squeezed": "comprimida un {{percent}} %",
@@ -1484,7 +1484,7 @@
     },
     "coaster": {
       "name": "Posavasos",
-      "description": "Un cuadrado de 100 mm con esquinas suaves y puntadas alrededor"
+      "description": "Un cuadrado de {{side}} con esquinas suaves y puntadas alrededor"
     },
     "saveTitle": "Guardar como plantilla",
     "saveName": "Nombre de la plantilla",
@@ -1531,7 +1531,7 @@
       "layout": "Distribución del patrón",
       "changed": "Modificada"
     },
-    "overallSize": "{{width}} × {{height}} mm",
+    "overallSize": "{{width}} × {{height}}",
     "pin": "Fijar",
     "unpin": "Desfijar",
     "rename": "Cambiar nombre…",

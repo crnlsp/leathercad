@@ -1,10 +1,4 @@
-import {
-  approxEq,
-  approxLte,
-  formatEditable,
-  quantiseAtLeast,
-  quantiseAtMost,
-} from '@leathercad/core';
+import { approxEq, approxLte, quantiseAtLeast, quantiseAtMost } from '@leathercad/core';
 import {
   rectShape,
   setDerivation,
@@ -24,6 +18,7 @@ import {
 import { VALUE_CHIPS, type ValueChip } from '@leathercad/render';
 
 import type { Translate } from '../../shared/i18n.js';
+import { bare, typed } from '../../shared/lengths.js';
 
 export type RectShape = Extract<ParametricShape, { type: 'rect' }>;
 type Offset = Extract<Derivation, { type: 'offset' }>;
@@ -177,7 +172,7 @@ export function cornerRefusal(
 ): Refusal | null {
   if (approxLte(radius, room.radiusMm)) return null;
   const use = quantiseAtMost(room.radiusMm);
-  const size = formatEditable(use, 2);
+  const size = bare(typed(use));
   const reason = room.shared
     ? room.side === 'height'
       ? t('chips.tooLarge.halfHeight', { size, enter })
@@ -207,7 +202,7 @@ export function sizeRefusal(
   const need = side === 'width' ? needs.widthMm : needs.heightMm;
   if (approxLte(need, size)) return null;
   const use = quantiseAtLeast(need);
-  const shown = formatEditable(use, 2);
+  const shown = bare(typed(use));
   const reason =
     side === 'width'
       ? t('chips.tooSmall.width', { size: shown, enter })

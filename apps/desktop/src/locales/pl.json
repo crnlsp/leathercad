@@ -801,7 +801,7 @@
     "tiled_few": "„{{name}}” ma wymiary {{size}}, większe niż {{paper}} {{orientation}}: wydruk na {{count}} arkuszach, {{rows}} × {{columns}}.",
     "tiled_many": "„{{name}}” ma wymiary {{size}}, większe niż {{paper}} {{orientation}}: wydruk na {{count}} arkuszach, {{rows}} × {{columns}}.",
     "tiled_other": "„{{name}}” ma wymiary {{size}}, większe niż {{paper}} {{orientation}}: liczba arkuszy {{count}}, {{rows}} × {{columns}}.",
-    "tiledAcross": "w skali 1:1, z zakładką {{overlap}} mm. Przytnij arkusz wzdłuż przerywanej linii, połóż na następnym i zgraj krzyżyki.",
+    "tiledAcross": "w skali 1:1, z zakładką {{overlap}}. Przytnij arkusz wzdłuż przerywanej linii, połóż na następnym i zgraj krzyżyki.",
     "tiledFits": "{{printed}} Mieści się w całości na papierze {{paper}}, {{orientation}}.",
     "tiledLead_one": "Ta część jest drukowana na kilku arkuszach",
     "tiledLead_few": "Te {{count}} części są drukowane na kilku arkuszach",
@@ -1126,7 +1126,7 @@
     },
     "ROUNDING_DOES_NOT_FIT": {
       "title": "Zaokrąglenie nie mieści się",
-      "description": "Zaokrąglenie {{radius}} mm nie pasuje do tego punktu {{featureName}}. Potrzebny jest narożnik między dwoma prostymi bokami o wystarczającej długości."
+      "description": "Zaokrąglenie {{radius}} nie pasuje do tego punktu {{featureName}}. Potrzebny jest narożnik między dwoma prostymi bokami o wystarczającej długości."
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "Brak zaokrąglenia do usunięcia",
@@ -1206,8 +1206,8 @@
     },
     "OFFSET_COLLAPSED": {
       "title": "Odsunięcie zanika",
-      "inward": "Margines {{distance}} mm jest zbyt duży dla tej krawędzi.",
-      "outward": "Nie można wyznaczyć zapasu {{distance}} mm na zewnątrz tej linii szycia."
+      "inward": "Margines {{distance}} jest zbyt duży dla tej krawędzi.",
+      "outward": "Nie można wyznaczyć zapasu {{distance}} na zewnątrz tej linii szycia."
     },
     "OFFSET_SPLIT": {
       "title": "Odsunięcie rozdzieliło kontur",
@@ -1492,7 +1492,7 @@
     "holes_few": "{{count}} otwory",
     "holes_many": "{{count}} otworów",
     "holes_other": "{{count}} otworu",
-    "spacing": "{{spacing}} mm, nominalnie {{pitch}}",
+    "spacing": "{{spacing}}, nominalnie {{pitch}}",
     "stretched": "zwiększony o {{percent}} %",
     "stretchedUnder": "zwiększony o mniej niż {{percent}} %",
     "squeezed": "zmniejszony o {{percent}} %",
@@ -1533,7 +1533,7 @@
     },
     "coaster": {
       "name": "Podkładka",
-      "description": "Kwadrat 100 mm z zaokrąglonymi narożnikami, obszyty dookoła"
+      "description": "Kwadrat {{side}} z zaokrąglonymi narożnikami, obszyty dookoła"
     },
     "saveTitle": "Zapisz jako szablon",
     "saveName": "Nazwa szablonu",
@@ -1582,7 +1582,7 @@
       "layout": "Układ wykroju",
       "changed": "Zmieniono"
     },
-    "overallSize": "{{width}} × {{height}} mm",
+    "overallSize": "{{width}} × {{height}}",
     "pin": "Przypnij",
     "unpin": "Odepnij",
     "rename": "Zmień nazwę…",

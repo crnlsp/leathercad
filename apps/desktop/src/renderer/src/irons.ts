@@ -1,7 +1,8 @@
-import { EPS_LENGTH, approxEq, approxLte, formatEditable } from '@leathercad/core';
+import { EPS_LENGTH, approxEq, approxLte } from '@leathercad/core';
 import { toothOfStyle, type Derivation, type Tooth } from '@leathercad/domain';
 import type { Iron, Preferences } from '@leathercad/platform';
 
+import { bare, typed } from '../../shared/lengths.js';
 import { type Refusal, type RefusalWords } from './outlineSizes.js';
 
 /**
@@ -88,6 +89,6 @@ export function slitRefusal(
   { t, enter }: RefusalWords,
 ): Refusal | null {
   if (approxLte(lengthMm, pitchMm, EPS_LENGTH)) return null;
-  const size = formatEditable(pitchMm, 2);
+  const size = bare(typed(pitchMm));
   return { reason: t('editor.tooth.longerThanPitch', { size, enter }), use: pitchMm };
 }
