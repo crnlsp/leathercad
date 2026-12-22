@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { KEYMAP } from './keymap.js';
-import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
+import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheet.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
 
 const areas = sheetAreas(shortcutGroups(KEYMAP));
