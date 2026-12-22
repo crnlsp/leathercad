@@ -18,6 +18,7 @@ import { PathOps, Shapes } from '../packages/geometry/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
 import { expectFeatures } from './counts.js';
+import { openSelect } from './select.js';
 
 test('a loaded seam is listed before deleting its holes, removed on consent and restored by undo (9.6a)', async () => {
   let document = emptyDocument('seam-project', 'Sewn panel');
@@ -65,9 +66,9 @@ test('a loaded seam is listed before deleting its holes, removed on consent and 
     }, path);
     await expectFeatures(window, '4');
     await window.getByTestId('parts-list').getByText('Stitch holes', { exact: true }).click();
-    await expect(window.getByTestId('follows').locator('option[value="closed-line"]')).toHaveCount(
-      0,
-    );
+    const sources = await openSelect(window.getByTestId('follows'));
+    await expect(sources.locator('[data-value="closed-line"]')).toHaveCount(0);
+    await window.keyboard.press('Escape');
     await window.getByTestId('delete-feature').click();
     const dialog = window.getByTestId('delete-dialog');
     await expect(dialog).toContainText('Seams');

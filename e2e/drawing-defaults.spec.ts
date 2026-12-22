@@ -9,6 +9,7 @@ import { openApp } from './launchApp.js';
 import { openSettings } from './openSettings.js';
 import { resizeWindow } from './windowSize.js';
 import { expectPieces } from './counts.js';
+import { choose, shownIn } from './select.js';
 
 /**
  * U.18, R-16: while a Draw tool would make a new piece, Properties shows
@@ -40,7 +41,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     await expect(section(window)).toBeVisible();
     await expect(section(window)).toContainText('After the outline');
     await expect(margin(window)).toHaveValue('3.5');
-    await expect(iron(window).locator('option:checked')).toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron(window))).toHaveText('KS Blade 3.85 mm');
 
     // Only where a new piece is drawn: not for Select, a placing tool, or a
     // line drawn onto a piece.
@@ -59,8 +60,8 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     // Edited here …
     await margin(window).fill('5');
     await margin(window).press('Enter');
-    await iron(window).selectOption({ index: 1 });
-    const chosen = (await iron(window).locator('option:checked').textContent())!;
+    await choose(iron(window), { index: 1 });
+    const chosen = (await shownIn(iron(window)).textContent())!;
     expect(chosen).not.toBe('KS Blade 3.85 mm');
 
     // … is edited in My tools.
@@ -93,7 +94,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
   try {
     await second.window.getByTestId('tool-rectangle').click();
     await expect(margin(second.window)).toHaveValue('4.5');
-    await expect(iron(second.window).locator('option:checked')).not.toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron(second.window))).not.toHaveText('KS Blade 3.85 mm');
   } finally {
     await closeApp(second.app);
   }
@@ -163,8 +164,8 @@ test('Stitch + allowance and the next steps make things with the values set in P
     await window.getByTestId('tool-rectangle').click();
     await margin(window).fill('6');
     await margin(window).press('Enter');
-    await iron(window).selectOption({ index: 1 });
-    const chosen = (await iron(window).locator('option:checked').textContent())!;
+    await choose(iron(window), { index: 1 });
+    const chosen = (await shownIn(iron(window)).textContent())!;
 
     // Stitch + allowance: the edge grows by the margin set here.
     await window.getByTestId('draw-as-stitch-allowance').click();
@@ -190,7 +191,7 @@ test('Stitch + allowance and the next steps make things with the values set in P
     );
     await expect(step).toHaveAttribute('data-step', 'holes');
     await step.click();
-    await expect(panel.getByTestId('iron-preset').locator('option:checked')).toHaveText(chosen);
+    await expect(shownIn(panel.getByTestId('iron-preset'))).toHaveText(chosen);
   } finally {
     await closeApp(app);
   }

@@ -23,9 +23,10 @@ async function readWorkRow(window: Page) {
       // A choice is one line, 24 px: a wrapped word would make it taller.
       tallestChoice: Math.max(
         0,
-        ...[...(options?.querySelectorAll('button[data-testid^="draw-as-"]') ?? [])].map(
-          (chip) => chip.getBoundingClientRect().height,
-        ),
+        ...[
+          ...(options?.querySelectorAll('button[data-testid^="draw-as-"]:not([role="combobox"])') ??
+            []),
+        ].map((chip) => chip.getBoundingClientRect().height),
       ),
     };
   });

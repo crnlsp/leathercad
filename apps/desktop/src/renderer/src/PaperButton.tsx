@@ -18,6 +18,7 @@ import type { Room } from './panelLayout.js';
 import { describeChoice, describeTaped } from './sheetWords.js';
 import { paperLimitFor, paperOptionsFor, sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
+import { Select } from './Select.js';
 
 const mm = (value: number): string => formatEditable(value, 1);
 
@@ -91,7 +92,7 @@ export function PaperButton({
       giveBack.current = false;
       return;
     }
-    popover.current?.querySelector<HTMLElement>('select')?.focus();
+    popover.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
     const away = (event: PointerEvent): void => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -201,32 +202,31 @@ export function PaperFields({
 
   return (
     <>
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('sheets.paper')}</span>
-        <select
-          data-testid={`${testPrefix}paper`}
+        <Select
+          testId={`${testPrefix}paper`}
+          label={t('sheets.paper')}
           value={paper}
-          onChange={(event) =>
-            store.dispatch(setPageSetup(event.target.value as PaperName, orientation))
-          }
-        >
-          {PAPER_NAMES.map((name) => {
+          options={PAPER_NAMES.map((name) => {
             const option = options.find(
               (each) => each.paper === name && each.orientation === orientation,
             );
-            return (
-              <option key={name} value={name} disabled={option === undefined}>
-                {option === undefined
+            return {
+              value: name,
+              disabled: option === undefined,
+              label:
+                option === undefined
                   ? t('projectBar.paperPopover.limited', { paper: name })
                   : t('projectBar.paperPopover.option', {
                       paper: name,
                       count: option.plan.sheets.length,
-                    })}
-              </option>
-            );
+                    }),
+            };
           })}
-        </select>
-      </label>
+          onChange={(name) => store.dispatch(setPageSetup(name, orientation))}
+        />
+      </div>
       <div className="field" role="group" aria-labelledby={`${ids}orientation`}>
         <span className="field-label" id={`${ids}orientation`}>
           {t('projectBar.paperPopover.orientation')}

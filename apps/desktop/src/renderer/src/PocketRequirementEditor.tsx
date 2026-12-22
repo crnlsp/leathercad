@@ -13,7 +13,8 @@ import { useId, useMemo } from 'react';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
 import { HelpTip } from './Tooltip.js';
-import { acrossVerdict, choiceOf, withChoice, type HoldsChoice } from './pocketRequirement.js';
+import { acrossVerdict, choiceOf, withChoice } from './pocketRequirement.js';
+import { Select } from './Select.js';
 
 /**
  * What the maker says a pocket holds (9.14b), under its reading in
@@ -65,23 +66,24 @@ export function PocketRequirementEditor({
           <label htmlFor={holdsId}>{t('pocket.holds.label')}</label>
           {holds !== undefined && <HelpTip text={t('pocket.holds.note')} />}
         </span>
-        <select
+        <Select
           id={holdsId}
-          data-testid="pocket-holds"
+          testId="pocket-holds"
+          label={t('pocket.holds.label')}
           value={choiceOf(holds)}
-          onChange={(event) =>
-            set(withChoice(event.target.value as HoldsChoice, holds, makerEaseMm))
-          }
-        >
-          <option value="none">{t('pocket.holds.none')}</option>
-          <option value="id-1">
-            {t('pocket.holds.id-1', {
-              width: number.format(ID1_CARD.widthMm),
-              height: number.format(ID1_CARD.heightMm),
-            })}
-          </option>
-          <option value="size">{t('pocket.holds.size')}</option>
-        </select>
+          options={[
+            { value: 'none', label: t('pocket.holds.none') },
+            {
+              value: 'id-1',
+              label: t('pocket.holds.id-1', {
+                width: number.format(ID1_CARD.widthMm),
+                height: number.format(ID1_CARD.heightMm),
+              }),
+            },
+            { value: 'size', label: t('pocket.holds.size') },
+          ]}
+          onChange={(choice) => set(withChoice(choice, holds, makerEaseMm))}
+        />
       </div>
       {holds === undefined && size !== null && (
         <p className="panel-note" data-testid="pocket-invite">

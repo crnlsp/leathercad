@@ -3,6 +3,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { closeApp } from './closeApp.js';
 import { launchApp, openSample, withApp, expectNoViolations } from './launchApp.js';
 import { resizeWindow } from './windowSize.js';
+import { shownIn } from './select.js';
 
 /**
  * U.6, R-05: Properties in the order of the work. A hole set reads iron,
@@ -191,7 +192,7 @@ test('"A hole on each corner" fits at 264 px, even while the panel scrolls (R-05
     expect((await panel.boundingBox())!.width).toBe(264);
     expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
     const corners = panel.getByTestId('corner-policy');
-    await expect(corners.locator('option:checked')).toHaveText('A hole on each corner');
+    await expect(shownIn(corners)).toHaveText('A hole on each corner');
     // The select's own width for its words, against the width it was given.
     const room = await corners.evaluate((select) => {
       const given = select.getBoundingClientRect().width;

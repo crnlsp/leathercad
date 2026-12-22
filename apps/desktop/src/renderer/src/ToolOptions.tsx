@@ -15,6 +15,7 @@ import { ToolIcon } from './icons/ToolIcon.js';
 import { DRAWING_TOOL_IDS, type ToolId } from './tools.js';
 import { Tooltip } from './Tooltip.js';
 import { fitWorkRow, type WorkRowFit } from './workRow.js';
+import { Select } from './Select.js';
 
 /** The line each choice makes, as the board draws it (decisions §4.1). */
 const MARK_OF: Readonly<Record<DrawMode, Mark>> = {
@@ -104,23 +105,16 @@ export function ToolOptions({
       <>
         <div className="tool-options drawing-options" data-testid="tool-options">
           {fit.choices === 'select' ? (
-            <label className="draw-as-select">
+            <div className="draw-as-select">
               <span className="field-label">{t('toolOptions.drawAs')}</span>
-              <select
-                data-testid="draw-as-select"
+              <Select
+                testId="draw-as-select"
+                label={t('toolOptions.drawAs')}
                 value={drawAs}
-                onChange={(event) => {
-                  const choice = DRAW_MODES.find((mode) => mode === event.target.value);
-                  if (choice !== undefined) onDrawAs(choice);
-                }}
-              >
-                {DRAW_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {t(`drawMode.${mode}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={DRAW_MODES.map((mode) => ({ value: mode, label: t(`drawMode.${mode}`) }))}
+                onChange={onDrawAs}
+              />
+            </div>
           ) : (
             <>
               <span className="draw-as-label">{t('toolOptions.drawAs')}</span>
@@ -185,39 +179,29 @@ export function ToolOptions({
 
   return (
     <div className="tool-options" data-testid="tool-options">
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('toolOptions.punch')}</span>
-        <select
-          data-testid="hardware-diameter"
+        <Select
+          testId="hardware-diameter"
+          label={t('toolOptions.punch')}
           value={String(hardware.diameterMm)}
-          onChange={(event) => onHardware({ ...hardware, diameterMm: Number(event.target.value) })}
-        >
-          {PUNCH_SIZES_MM.map((mm) => (
-            <option key={mm} value={String(mm)}>
-              {formatEditable(mm, 2)} mm
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
+          options={PUNCH_SIZES_MM.map((mm) => ({
+            value: String(mm),
+            label: `${formatEditable(mm, 2)} mm`,
+          }))}
+          onChange={(mm) => onHardware({ ...hardware, diameterMm: Number(mm) })}
+        />
+      </div>
+      <div className="field">
         <span className="field-label">{t('toolOptions.for')}</span>
-        <select
-          data-testid="hardware-type"
+        <Select
+          testId="hardware-type"
+          label={t('toolOptions.for')}
           value={hardware.hardwareType}
-          onChange={(event) =>
-            onHardware({
-              ...hardware,
-              hardwareType: event.target.value as HardwareOptions['hardwareType'],
-            })
-          }
-        >
-          {HARDWARE_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`hardware.${type}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={HARDWARE_TYPES.map((type) => ({ value: type, label: t(`hardware.${type}`) }))}
+          onChange={(hardwareType) => onHardware({ ...hardware, hardwareType })}
+        />
+      </div>
     </div>
   );
 }

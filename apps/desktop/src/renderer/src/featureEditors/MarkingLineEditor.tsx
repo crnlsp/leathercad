@@ -1,6 +1,7 @@
 import type { MarkingLine } from '@leathercad/domain';
 
 import { useI18n } from '../i18n.js';
+import { Select } from '../Select.js';
 
 const PURPOSES: readonly MarkingLine['purpose'][] = [
   'glue-area',
@@ -26,21 +27,18 @@ export function MarkingLineEditor({
 }) {
   const { t } = useI18n();
   return (
-    <label className="field">
+    <div className="field">
       <span className="field-label">{t('editor.purpose')}</span>
-      <select
-        data-testid="marking-purpose"
+      <Select
+        testId="marking-purpose"
+        label={t('editor.purpose')}
         value={feature.purpose}
-        onChange={(event) =>
-          onChange({ ...feature, purpose: event.target.value as MarkingLine['purpose'] })
-        }
-      >
-        {PURPOSES.map((purpose) => (
-          <option key={purpose} value={purpose}>
-            {t(`editor.marking.${purpose}`)}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={PURPOSES.map((purpose) => ({
+          value: purpose,
+          label: t(`editor.marking.${purpose}`),
+        }))}
+        onChange={(purpose) => onChange({ ...feature, purpose })}
+      />
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { resizeWindow } from './windowSize.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { choose, expectChosen } from './select.js';
 
 for (const size of [
   [1440, 900],
@@ -85,7 +86,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
     await row.click();
     const panel = window.getByTestId('property-panel');
-    await panel.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(panel.getByTestId('pocket-holds'), 'id-1');
     return panel;
   };
 
@@ -127,7 +128,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     await window.keyboard.press('ControlOrMeta+z');
     await expect(fully).not.toBeChecked();
     await window.keyboard.press('ControlOrMeta+z');
-    await expect(panel.getByTestId('pocket-holds')).toHaveValue('none');
+    await expectChosen(panel.getByTestId('pocket-holds'), 'none');
     await expect(problems).toHaveCount(0);
   } finally {
     await closeApp(bifold.app);

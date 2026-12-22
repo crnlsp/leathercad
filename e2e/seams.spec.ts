@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { loadProject, saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
+import { choose, expectChosen } from './select.js';
 
 const cardHolder = resolve(import.meta.dirname, '../fixtures/regressions/card-holder-1.6.lcp');
 
@@ -30,14 +31,14 @@ test('sew two hole sets inline, cancel, commit, edit and unsew in single undo st
     await window.getByTestId('context-sew').click();
     const sides = panel.getByTestId('seam-side');
     // Explicit chooser supports a fold, and also changing which piece is first.
-    await sides.nth(0).getByTestId('seam-holes').selectOption('pocket-holes');
-    await sides.nth(1).getByTestId('seam-holes').selectOption('outer-holes');
-    await sides.nth(0).getByTestId('seam-where').selectOption('between');
-    await sides.nth(0).getByLabel('From', { exact: true }).selectOption('0');
-    await sides.nth(0).getByLabel('To', { exact: true }).selectOption('start');
-    await sides.nth(1).getByTestId('seam-where').selectOption('from');
-    await sides.nth(1).getByLabel('From', { exact: true }).selectOption('3');
-    await sides.nth(1).getByLabel('Direction', { exact: true }).selectOption('previous');
+    await choose(sides.nth(0).getByTestId('seam-holes'), 'pocket-holes');
+    await choose(sides.nth(1).getByTestId('seam-holes'), 'outer-holes');
+    await choose(sides.nth(0).getByTestId('seam-where'), 'between');
+    await choose(sides.nth(0).getByLabel('From', { exact: true }), '0');
+    await choose(sides.nth(0).getByLabel('To', { exact: true }), 'start');
+    await choose(sides.nth(1).getByTestId('seam-where'), 'from');
+    await choose(sides.nth(1).getByLabel('From', { exact: true }), '3');
+    await choose(sides.nth(1).getByLabel('Direction', { exact: true }), 'previous');
     await expect(panel.getByTestId('seam-verdict')).toHaveText(/11 = 11 holes · drift 0.61 mm/);
     await expect(panel.getByTestId('seam-verdict')).toHaveAttribute('data-severity', 'warning');
     await expectNoViolations(window, 'live seam preview');
@@ -61,19 +62,17 @@ test('sew two hole sets inline, cancel, commit, edit and unsew in single undo st
       b: { holeSetId: 'outer-holes', stretch: { kind: 'from', anchor: 3, toward: 'previous' } },
     });
     await panel.getByTestId('seam-edit').click();
-    await panel
-      .getByTestId('seam-side')
-      .nth(1)
-      .getByLabel('Direction', { exact: true })
-      .selectOption('next');
+    await choose(
+      panel.getByTestId('seam-side').nth(1).getByLabel('Direction', { exact: true }),
+      'next',
+    );
     await panel.getByTestId('seam-cancel').click();
     await expect(panel.getByTestId('seam-verdict')).toHaveText(/11 = 11 holes · drift 0.61 mm/);
     await panel.getByTestId('seam-edit').click();
-    await panel
-      .getByTestId('seam-side')
-      .nth(1)
-      .getByLabel('Direction', { exact: true })
-      .selectOption('next');
+    await choose(
+      panel.getByTestId('seam-side').nth(1).getByLabel('Direction', { exact: true }),
+      'next',
+    );
     await panel.getByTestId('seam-commit').click();
     await window.getByTestId('undo').click();
     await expect(panel.getByTestId('seam-verdict')).toHaveText(/11 = 11 holes · drift 0.61 mm/);
@@ -120,12 +119,12 @@ test('Sew together from one hole set starts its second side on another piece (QA
     await window.getByTestId('sew-together').click();
     const panel = window.getByTestId('seam-panel');
     const sides = panel.getByTestId('seam-side');
-    await expect(sides.nth(0).getByTestId('seam-holes')).toHaveValue('pocket-holes');
-    await expect(sides.nth(1).getByTestId('seam-holes')).toHaveValue('outer-holes');
+    await expectChosen(sides.nth(0).getByTestId('seam-holes'), 'pocket-holes');
+    await expectChosen(sides.nth(1).getByTestId('seam-holes'), 'outer-holes');
     // Its stretch is still the maker's: the outer's left side, up from its bottom corner.
-    await sides.nth(1).getByTestId('seam-where').selectOption('from');
-    await sides.nth(1).getByLabel('From', { exact: true }).selectOption('3');
-    await sides.nth(1).getByLabel('Direction', { exact: true }).selectOption('previous');
+    await choose(sides.nth(1).getByTestId('seam-where'), 'from');
+    await choose(sides.nth(1).getByLabel('From', { exact: true }), '3');
+    await choose(sides.nth(1).getByLabel('Direction', { exact: true }), 'previous');
     await expect(panel.getByTestId('seam-verdict')).toHaveText(/11 = 11 holes/);
     await panel.getByTestId('seam-commit').click();
     await window.keyboard.press('ControlOrMeta+S');
@@ -155,16 +154,8 @@ test('fully orphaned seams remain editable and removable from empty Properties',
     await expect(panel.getByTestId('seam-row')).toHaveCount(1);
     await panel.getByTestId('seam-edit').click();
     await expect(panel.getByTestId('seam-commit')).toBeDisabled();
-    await panel
-      .getByTestId('seam-side')
-      .nth(0)
-      .getByTestId('seam-holes')
-      .selectOption('outer-holes');
-    await panel
-      .getByTestId('seam-side')
-      .nth(1)
-      .getByTestId('seam-holes')
-      .selectOption('pocket-holes');
+    await choose(panel.getByTestId('seam-side').nth(0).getByTestId('seam-holes'), 'outer-holes');
+    await choose(panel.getByTestId('seam-side').nth(1).getByTestId('seam-holes'), 'pocket-holes');
     await expect(panel.getByTestId('seam-commit')).toBeEnabled();
     await panel.getByTestId('seam-commit').click();
     await window.getByTestId('feature-row-outer-holes').click();

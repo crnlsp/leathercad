@@ -2,6 +2,7 @@ import type { FoldLine } from '@leathercad/domain';
 
 import { NumberField } from '../NumberField.js';
 import { useI18n } from '../i18n.js';
+import { Select } from '../Select.js';
 
 /**
  * Which way the leather bends, and how thick it is where it bends.
@@ -29,17 +30,19 @@ export function FoldLineEditor({
   const { t } = useI18n();
   return (
     <>
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('editor.direction')}</span>
-        <select
-          data-testid="fold-direction"
+        <Select
+          testId="fold-direction"
+          label={t('editor.direction')}
           value={feature.direction}
-          onChange={(event) => onDirection(event.target.value as FoldLine['direction'])}
-        >
-          <option value="valley">{t('editor.fold.valley')}</option>
-          <option value="mountain">{t('editor.fold.mountain')}</option>
-        </select>
-      </label>
+          options={(['valley', 'mountain'] as const).map((direction) => ({
+            value: direction,
+            label: t(`editor.fold.${direction}`),
+          }))}
+          onChange={onDirection}
+        />
+      </div>
       <NumberField
         label={t('editor.thickness')}
         value={feature.materialThicknessMm ?? null}

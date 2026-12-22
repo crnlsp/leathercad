@@ -11,6 +11,7 @@ import { launchApp, placeAt, positionField, readPosition, withApp } from './laun
 import { closeActiveTab, fromProjectMenu, renameProject } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
+import { expectChosen } from './select.js';
 
 let app: ElectronApplication;
 
@@ -781,7 +782,7 @@ test('the options row is always there, so the drawing never jumps (F.2)', async 
 
     // The hardware tool asks a different question in the same row.
     await window.getByTestId('tool-hardware').click();
-    await expect(window.getByTestId('hardware-diameter')).toHaveValue('4');
+    await expectChosen(window.getByTestId('hardware-diameter'), '4');
     expect(await canvas.boundingBox()).toEqual(drawing);
   });
 });
