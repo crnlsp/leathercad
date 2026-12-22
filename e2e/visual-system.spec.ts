@@ -99,9 +99,11 @@ test('shrinking the window keeps the selected piece in view (X34)', async () => 
 test('Settings is as tall as its section, up to the window (X37, U.27)', async () => {
   await withSample(
     async (window, app) => {
-      // General's three rows, without the empty box below them (F4).
       await openSettings(window);
       const dialog = window.getByTestId('settings-dialog');
+      expect((await dialog.boundingBox())?.height).toBeLessThan(900 - 64);
+      // Appearance's three rows, without the empty box below them (F4).
+      await window.getByTestId('settings-tab-appearance').click();
       expect((await dialog.boundingBox())?.height).toBeLessThan(400);
       // The long sections take the window's room, where they scrolled in 520 px (X37).
       await window.getByTestId('settings-tab-shortcuts').click();
