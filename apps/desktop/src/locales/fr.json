@@ -449,8 +449,7 @@
         "note": "Distance du bord à une nouvelle ligne de couture, et distance vers l’extérieur d’une nouvelle marge de couture."
       },
       "thickness": {
-        "name": "Épaisseur du cuir",
-        "note": "Inscrite dans chaque nouveau pli. Laissez vide pour ne pas en définir."
+        "name": "Épaisseur du cuir"
       }
     },
     "language": {
@@ -1336,7 +1335,6 @@
     "add-point": "Ajouter un point",
     "add-seam-allowance": "Ajouter une marge de couture",
     "change-fold-direction": "Changer le sens du pli",
-    "change-fold-thickness": "Changer l’épaisseur du pli",
     "change-hardware-type": "Changer le type de quincaillerie",
     "change-marking-purpose": "Changer l’usage du marquage",
     "change-paper": "Changer le papier",

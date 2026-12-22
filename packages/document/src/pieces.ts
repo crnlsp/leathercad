@@ -34,8 +34,9 @@ import { command, type Command } from './document.js';
 
 /**
  * Whole pieces lifted out of a project (8.8b): their parts as stored, and the
- * seams sewn between them. Nothing in them points outside them, so they paste
- * into any project — the one they came from, or another tab's.
+ * seams sewn between them. Nothing they draw points outside them, so they paste
+ * into any project — the one they came from, or another tab's. A fold may still
+ * name a piece left behind (`renested`).
  */
 export interface CopiedPieces {
   readonly parts: readonly Part[];
@@ -209,6 +210,18 @@ function resolveOut(
   return { kept, frozen, dropped };
 }
 
+/**
+ * A pasted fold, folding with the pasted copy of its other piece (9.1a). One
+ * whose other piece did not come goes on naming it: a copy wraps what its
+ * original wrapped, and in a project without that piece the fold says so.
+ */
+function renested(feature: Feature, pieceIds: ReadonlyMap<PartId, PartId>): Feature {
+  if (feature.kind !== 'fold-line' || feature.nesting === undefined) return feature;
+  const otherPartId = pieceIds.get(feature.nesting.otherPartId);
+  if (otherPartId === undefined) return feature;
+  return { ...feature, nesting: { ...feature.nesting, otherPartId } };
+}
+
 /** The seams whose two hole sets are both in a copy. */
 function seamsWithin(project: Project, kept: ReadonlyMap<FeatureId, Feature>): Seam[] {
   return (project.seams ?? []).filter(
@@ -270,6 +283,7 @@ export function pastePieces(
 
     const renamed = new Map(features.map((f, i) => [f.id, ids.features[i]!] as const));
     const into = (ref: FeatureId): FeatureId => renamed.get(ref) ?? ref;
+    const pieceIds = new Map(pieces.parts.map((part, i) => [part.id, ids.parts[i]!] as const));
     const wasLocked = new Map(features.map((f) => [renamed.get(f.id)!, f.locked] as const));
 
     // Unlocked until placed, as a duplicate is: a lock is the finished
@@ -278,7 +292,7 @@ export function pastePieces(
       ...part,
       id: ids.parts[i]!,
       features: part.features.map((f) => ({
-        ...repointed(f, renamed.get(f.id)!, into),
+        ...renested(repointed(f, renamed.get(f.id)!, into), pieceIds),
         locked: false,
       })),
     }));
@@ -549,9 +563,9 @@ export interface DrawnPiece {
 
 /**
  * Drawn pieces made parts, as one undo step (9.20): each outline a part, with
- * its cut-outs, its stitch lines drawn as they were, its folds (valley, with
- * the maker's leather thickness, as the fold tool makes them) and its markings
- * (alignment, as an open drawn line is). Every feature is drawn geometry, so
+ * its cut-outs, its stitch lines drawn as they were, its folds (valley, as the
+ * fold tool makes them) and its markings (alignment, as an open drawn line
+ * is), of the maker's leather when its thickness is given. Every feature is drawn geometry, so
  * the parts are sound by construction: one outer contour each, every inner
  * one closed. Into an empty project they keep their place; into one with a
  * drawing they land clear of it, as a paste does.
@@ -559,7 +573,7 @@ export interface DrawnPiece {
 export function importPieces(
   pieces: readonly DrawnPiece[],
   nextId: () => string,
-  foldThicknessMm?: Mm,
+  leatherThicknessMm?: Mm,
 ): { command: Command; partIds: readonly PartId[] } {
   const parts = pieces.map((piece): Part => {
     const outline = pathPart(nextId() as PartId, nextId() as FeatureId, piece.name, piece.outline);
@@ -567,11 +581,12 @@ export function importPieces(
     const id = () => nextId() as FeatureId;
     return {
       ...outline,
+      ...(leatherThicknessMm === undefined ? {} : { leatherThicknessMm }),
       features: [
         ...outline.features,
         ...piece.cutOuts.map((p) => cutOut(id(), drawn(p))),
         ...piece.stitchLines.map((p) => drawnStitchLine(id(), drawn(p))),
-        ...piece.foldLines.map((p) => foldLine(id(), drawn(p), 'valley', foldThicknessMm)),
+        ...piece.foldLines.map((p) => foldLine(id(), drawn(p), 'valley')),
         ...piece.markings.map((p) => markingLine(id(), drawn(p), 'alignment')),
       ],
     };

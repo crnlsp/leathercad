@@ -38,8 +38,10 @@ describe('importPieces (9.20b)', () => {
       'fold-line',
       'marking-line',
     ]);
-    const fold = part?.features.find((f) => f.kind === 'fold-line');
-    expect(fold?.kind === 'fold-line' && fold.materialThicknessMm).toBe(1.2);
+    // Of the maker's leather (9.1a), or saying nothing when they have said none.
+    expect(part?.leatherThicknessMm).toBe(1.2);
+    const unsaid = importPieces([card], nextId).command.apply(emptyDocument('p')).project;
+    expect(unsaid.parts[0]).not.toHaveProperty('leatherThicknessMm');
   });
 
   it('is sound by construction: no structure or graph problem, and it evaluates', () => {

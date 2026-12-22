@@ -11,7 +11,7 @@ import {
   emptyDocument,
   rectShape,
   setFoldDirection,
-  setFoldThickness,
+  setFoldNesting,
   setHardwareType,
   setMarkingPurpose,
   setPocketRequirement,
@@ -110,26 +110,39 @@ describe("a feature's own parameters", () => {
     expect(feature(store, 'fold-1')).toMatchObject({ direction: 'valley' });
   });
 
-  it('drops a cleared thickness from the record rather than storing a zero or undefined', () => {
+  it('says what a fold folds round, quantised, and drops it whole when unsaid (9.1a)', () => {
     const store = storeWithPanel();
+    store.dispatch(
+      addPart(shapePart('part-2', 'cut-2', 'Lining', rectShape({ x: 0, y: 80 }, 97, 60))),
+    );
     store.dispatch(addFoldLine('part-1', 'fold-1', spine));
+    expect(Object.keys(feature(store, 'fold-1')!)).not.toContain('nesting');
 
-    store.dispatch(setFoldThickness('fold-1', 1.2));
-    expect(feature(store, 'fold-1')).toMatchObject({ materialThicknessMm: 1.2 });
+    const round = { layer: 'outer', otherPartId: 'part-2', betweenMm: 3.000_04 } as const;
+    store.dispatch(setFoldNesting('fold-1', round));
+    expect(feature(store, 'fold-1')).toMatchObject({ nesting: { ...round, betweenMm: 3 } });
 
-    store.dispatch(setFoldThickness('fold-1', undefined));
-    // The key itself is gone. `undefined` would survive into the file as a
-    // property that means nothing, and 0 would claim leather with no thickness.
-    expect(Object.keys(feature(store, 'fold-1')!)).not.toContain('materialThicknessMm');
+    store.dispatch(setFoldNesting('fold-1', undefined));
+    // The key itself is gone: `undefined` would survive as a property that means nothing.
+    expect(Object.keys(feature(store, 'fold-1')!)).not.toContain('nesting');
+
+    store.undo();
+    expect(feature(store, 'fold-1')).toMatchObject({ nesting: { ...round, betweenMm: 3 } });
   });
 
-  it('writes a thickness into a new fold when one is given, and no key when none is (U.13)', () => {
+  it('refuses a fold round its own piece, or one that is not there', () => {
     const store = storeWithPanel();
-    store.dispatch(addFoldLine('part-1', 'fold-1', spine, 'valley', 1.4));
-    store.dispatch(addFoldLine('part-1', 'fold-2', spine));
-
-    expect(feature(store, 'fold-1')).toMatchObject({ materialThicknessMm: 1.4 });
-    expect(Object.keys(feature(store, 'fold-2')!)).not.toContain('materialThicknessMm');
+    store.dispatch(addFoldLine('part-1', 'fold-1', spine));
+    const before = store.getState().document;
+    for (const otherPartId of ['part-1', 'nowhere']) {
+      store.dispatch(setFoldNesting('fold-1', { layer: 'outer', otherPartId, betweenMm: 0 }));
+      expect(store.getState().document).toBe(before);
+    }
+    for (const betweenMm of [-1, NaN, Infinity]) {
+      expect(() =>
+        setFoldNesting('fold-1', { layer: 'outer', otherPartId: 'part-1', betweenMm }),
+      ).toThrow(RangeError);
+    }
   });
 
   it('changes a marking purpose and a hardware type', () => {

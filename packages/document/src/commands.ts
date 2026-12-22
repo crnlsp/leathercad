@@ -15,6 +15,7 @@ import type {
   FeatureId,
   FeatureKind,
   FoldLine,
+  FoldNesting,
   HardwareHole,
   MarkingLine,
   PocketRequirement,
@@ -1453,6 +1454,24 @@ export function setPartGrain(id: PartId, grainDeg: number | null): Command {
   }));
 }
 
+/**
+ * Says how thick a piece's leather is (9.1a, E1), quantised, or unsays it with
+ * `null`. Refused at once when it is not more than zero: leather has thickness.
+ */
+export function setPartThickness(id: PartId, thicknessMm: Mm | null): Command {
+  const leatherThicknessMm = thicknessMm === null ? null : quantise(thicknessMm);
+  if (leatherThicknessMm !== null && !(leatherThicknessMm > 0)) {
+    throw new RangeError(`leather needs a thickness more than zero, received ${thicknessMm}`);
+  }
+  const action = leatherThicknessMm === null ? 'clear-thickness' : 'set-thickness';
+  return command({ action }, (document) => ({
+    project: mapPart(document.project, id, (part) => {
+      const { leatherThicknessMm: _said, ...unsaid } = part;
+      return leatherThicknessMm === null ? unsaid : { ...unsaid, leatherThicknessMm };
+    }),
+  }));
+}
+
 function mapPart(project: Project, id: PartId, update: (part: Part) => Part): Project {
   return {
     ...project,
@@ -1522,11 +1541,8 @@ export function addFoldLine(
   featureId: FeatureId,
   source: GeometrySource,
   direction: FoldLine['direction'] = 'valley',
-  // The maker's leather, written in when the fold is made (U.13): evaluation
-  // never reads a preference, so a file folds the same on every machine.
-  materialThicknessMm?: Mm,
 ): Command {
-  return addFeature(partId, foldLine(featureId, source, direction, materialThicknessMm));
+  return addFeature(partId, foldLine(featureId, source, direction));
 }
 
 /** A fold's record, as `addFoldLine` adds it and an import makes it. */
@@ -1534,7 +1550,6 @@ export function foldLine(
   id: FeatureId,
   source: GeometrySource,
   direction: FoldLine['direction'],
-  materialThicknessMm?: Mm,
 ): Feature {
   return {
     id,
@@ -1544,7 +1559,6 @@ export function foldLine(
     visible: true,
     locked: false,
     source,
-    ...(materialThicknessMm === undefined ? {} : { materialThicknessMm }),
   };
 }
 
@@ -1719,6 +1733,7 @@ export function addAllowancePart(
   outlineId: FeatureId,
   source: GeometrySource,
   allowanceMm?: Mm,
+  leatherThicknessMm?: Mm,
 ): Command {
   return {
     label: { action: 'add', name: 'Pocket' },
@@ -1729,6 +1744,7 @@ export function addAllowancePart(
         id: partId,
         name: freshPieceName(document.project, 'Pocket'),
         quantity: 1,
+        ...(leatherThicknessMm === undefined ? {} : { leatherThicknessMm }),
         features: [
           {
             id: stitchId,
@@ -1984,14 +2000,31 @@ export function setFoldDirection(id: FeatureId, direction: FoldLine['direction']
   }));
 }
 
-/** Undefined means "inherit from the part" — see `FoldLineEditor`. */
-export function setFoldThickness(id: FeatureId, materialThicknessMm: Mm | undefined): Command {
-  return setFeatureField(id, 'fold-line', { action: 'change-fold-thickness' }, (fold) => {
-    if (materialThicknessMm === undefined) {
-      const { materialThicknessMm: _dropped, ...rest } = fold;
+/**
+ * Says which piece a fold folds with, which of the two is outside, and what
+ * lies between them (9.1a, E3); undefined unsays it. What lies between is
+ * quantised. Refused, changing nothing, for a piece that is not in the project
+ * or is the fold's own.
+ */
+export function setFoldNesting(id: FeatureId, nesting: FoldNesting | undefined): Command {
+  if (nesting !== undefined && !(Number.isFinite(nesting.betweenMm) && nesting.betweenMm >= 0)) {
+    throw new RangeError(
+      `what a fold closes round must be zero or more, received ${nesting.betweenMm}`,
+    );
+  }
+  const label = { action: 'change-fold-nesting' } as const;
+  if (nesting === undefined) {
+    return setFeatureField(id, 'fold-line', label, (fold) => {
+      const { nesting: _dropped, ...rest } = fold;
       return rest;
-    }
-    return { ...fold, materialThicknessMm };
+    });
+  }
+  const said = { ...nesting, betweenMm: quantise(nesting.betweenMm) };
+  const set = setFeatureField(id, 'fold-line', label, (fold) => ({ ...fold, nesting: said }));
+  return command(label, (document) => {
+    const other = document.project.parts.find((part) => part.id === nesting.otherPartId);
+    if (other === undefined || other.features.some((f) => f.id === id)) return document;
+    return set.apply(document);
   });
 }
 

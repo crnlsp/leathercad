@@ -108,8 +108,8 @@ export interface ToolContext {
   readonly requestDeletePart?: (partId: PartId) => void;
   /**
    * The maker's starting values (U.13, Settings › My tools), read when a tool
-   * makes something: *Stitch + allowance* grows by the margin, and a fold
-   * carries the leather's thickness. A function, like `drawAs`, because they
+   * makes something: *Stitch + allowance* grows by the margin, and a new
+   * piece is as thick as the maker's leather. A function, like `drawAs`, because they
    * change under a context built once.
    *
    * Absent means the project's own settings, as before — a test harness, or a
@@ -146,7 +146,7 @@ export interface ToolContext {
 /** What a tool takes from the maker's settings: values, never a reference to them. */
 export interface MakerDefaults {
   readonly stitchMarginMm: Mm;
-  /** `null` when the maker has not set one: a new fold then carries none. */
+  /** `null` when the maker has not set one: a new piece then says none. */
   readonly leatherThicknessMm: Mm | null;
 }
 

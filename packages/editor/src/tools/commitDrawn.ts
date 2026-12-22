@@ -17,7 +17,7 @@ import {
   type Problem,
 } from '@leathercad/domain';
 
-import { quantise, type Mm } from '@leathercad/core';
+import { quantise } from '@leathercad/core';
 import { Vec2Ops } from '@leathercad/geometry';
 
 import type { ToolContext } from '../tool.js';
@@ -162,6 +162,10 @@ function fileDrawn(
 ): FeatureId | null {
   const mode = modeOf(ctx);
   const featureId = nextId() as FeatureId;
+  // A new piece is of the maker's leather (9.1a, E1), written in when it is
+  // made: evaluation never reads a preference, so a file reads the same on
+  // every machine.
+  const leatherThicknessMm = ctx.makerDefaults?.().leatherThicknessMm ?? undefined;
 
   if (mode === 'outline') {
     // A new part, always, and the selection is never consulted: an outline is
@@ -172,7 +176,9 @@ function fileDrawn(
         : pathPart(nextId() as PartId, featureId, name, source.path);
 
     // Numbered by the command, "Panel 2" beside a "Panel" (X35).
-    ctx.dispatch(addNewPiece(part));
+    ctx.dispatch(
+      addNewPiece(leatherThicknessMm === undefined ? part : { ...part, leatherThicknessMm }),
+    );
     ctx.store.select([featureId]);
     return featureId;
   }
@@ -189,6 +195,7 @@ function fileDrawn(
         outlineId,
         source,
         ctx.makerDefaults?.().stitchMarginMm,
+        leatherThicknessMm,
       ),
     );
     // The stitch line is selected, not the edge: it is the thing the maker
@@ -200,9 +207,7 @@ function fileDrawn(
   const partId = targetPart(ctx);
   if (partId === null) return null;
 
-  ctx.dispatch(
-    commandFor(mode, partId, featureId, source, ctx.makerDefaults?.().leatherThicknessMm ?? null),
-  );
+  ctx.dispatch(commandFor(mode, partId, featureId, source));
   ctx.store.select([featureId]);
   return featureId;
 }
@@ -212,7 +217,6 @@ function commandFor(
   partId: PartId,
   featureId: FeatureId,
   source: DrawnSource,
-  thicknessMm: Mm | null,
 ) {
   switch (mode) {
     case 'cut-out':
@@ -220,7 +224,7 @@ function commandFor(
     case 'stitch':
       return addDrawnStitchLine(partId, featureId, source);
     case 'fold':
-      return addFoldLine(partId, featureId, source, 'valley', thicknessMm ?? undefined);
+      return addFoldLine(partId, featureId, source);
     case 'marking':
       return addMarkingLine(partId, featureId, source);
   }

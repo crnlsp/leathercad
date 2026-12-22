@@ -383,6 +383,28 @@ band on open. The version increases because the band prints (§4.5 rule 2): a fo
 not know the op and refuse the file rather than print it without its band. `fixtures/format/v17.lcp`
 skives the v16 panel 8 mm in along one short side, to 0.6 mm.
 
+### 4.1j Version 18 — a piece's thickness, and what a fold folds round
+
+A part may carry `"leatherThicknessMm"` (9.1a, E1), more than zero: one thickness for the piece.
+Absent means not said. A fold line may carry `"nesting"`: `{ "layer": "outer" | "inner",
+"otherPartId", "betweenMm" }`, which of the two layers its own piece is, the piece it folds with, and
+what lies between them, 0 or more ([domain-model.md](domain-model.md) §3.4). The allowance read from
+these is never stored (§3.3). A fold naming a piece the file does not hold opens, and says so.
+
+**The v17→v18 migration rewrites data.** Until version 18 each fold said its own
+`materialThicknessMm`, and nothing read it. The migration takes it off every fold and gives the piece
+the folds' thickness where they agree. Where they do not, the piece keeps the **largest**, since an
+outer cut too long can be trimmed, and `loadProject` returns a note naming the piece, what its folds
+said and what was kept (`LoadedProject.notes`), which the app words and shows on open. The file saved
+next holds one thickness, so it is said once. A fold that said nothing disagrees with nobody. Version
+17 allowed a thickness of 0, which is read as not said; what version 17 would have refused is still
+refused.
+
+The version increases because a field moved: a format-17 build would look for the thickness on the
+fold, and write files with it there. `fixtures/format/v18.lcp` gives the v17 shell 1.2 mm leather,
+folded round the 0.8 mm panel with 3 mm between; `fixtures/format/v17-fold-thickness.lcp`, saved by
+the version 17 writer, has folds that agree, disagree, and say nothing.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.
@@ -590,7 +612,7 @@ measurement of the maker's leather, and none is invented. `pocketEaseMm` (9.14b)
 positive length or `null`, copied into a new pocket requirement as its ease, which is 0 when none
 is set. **Nothing here reaches evaluation**: the
 app passes these values to the command that makes a stitch line, a hole set, a seam allowance or a
-fold, and that feature stores its own copy (a hole set its pitch and the iron's name), so a project
+piece, and that stores its own copy (a hole set its pitch and the iron's name, a piece its thickness), so a project
 evaluates the same on a machine with other tools. A project's own `settings.defaultStitchInsetMm`
 and `defaultIronPitchMm` are what a command takes when no maker's value is passed — a headless
 caller, or a maker with no irons.

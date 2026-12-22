@@ -643,6 +643,39 @@ division safe. A run of exactly two and a half pitches is a tie, and rounds up.
 Corner handling is *not* here. It is a domain policy that works by splitting the path at corner
 vertices and calling this function once per run. See [domain-model.md](domain-model.md) §6.
 
+## 9a. A fold's allowance
+
+How much longer the outer of two layers must be than the inner to fold half a turn round it and lie
+flat (9.1a, E2). It is a formula rather than a path operation, so it lives in `domain`
+(`foldAllowanceMm`), and geometry moves nothing for it.
+
+```
+allowance = π · (t_o/2 + t_i/2 + s)
+```
+
+*t_o* and *t_i* are the outer and inner layers' thicknesses, and *s* is what lies between them: 0 for
+a slim wallet, or the notes or cards it must close round. A layer bends about its neutral axis,
+taken at half its thickness. The two axes round one bend are concentric half circles
+`t_o/2 + t_i/2 + s` apart, so their lengths differ by π times that. The radius of the bend cancels
+out, so the maker is never asked for it. The property test checks the formula against the measured
+lengths of those two arcs, at any radius.
+
+It gives the figures makers publish:
+
+| Figure | Layers | Between | Allowance |
+|---|---|---|---|
+| [EasyPatt's bifold](https://easypatt.com/leather-wallet-patterns/bifold-wallet/): the outer 3 mm longer | 1.2 and 0.8 mm | 0 | 3.14 mm |
+| [A pattern calculator](https://superglobalcalculator.com/calculators/leatherworking/wallet-pattern/): π × thickness a fold | two alike, *t* | 0 | π·*t* |
+| [Makers' threads](https://leatherworker.net/forum/topic/59043-bifold-wallets-sizing-the-outermost-layer/): about 15 mm to close full of notes | 1.2 and 0.8 mm | 3.8 mm | 15.1 mm |
+
+The first two leave nothing to choose. The third gives no thicknesses, so it shows only that a
+plausible stack of notes accounts for it.
+
+**What it leaves out:** compression at the bend, the stitching's pull, a fold of less than half a
+turn, and leather thinned at the fold. It has not been checked in leather yet: the check is in the
+[print-verification log](print-verification-log.md#a-folds-allowance--91a), and one that disagrees by
+more than 0.5 mm on an empty bifold sends the formula back to be revisited, not tuned to fit.
+
 ## 10. Separation from rendering
 
 Restating the boundary, because it is the one most likely to erode:

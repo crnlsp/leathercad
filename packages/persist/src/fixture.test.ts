@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { alignmentMarks, evaluate, type Feature } from '@leathercad/domain';
+import { alignmentMarks, evaluate, foldAllowance, type Feature } from '@leathercad/domain';
 
 import { loadProject, readManifest, saveProject } from './lcp.js';
 import {
@@ -25,6 +25,7 @@ import {
   fixtureProjectV15,
   fixtureProjectV16,
   fixtureProjectV17,
+  fixtureProjectV18,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -45,6 +46,11 @@ const FIXTURE_V14 = resolve(import.meta.dirname, '../../../fixtures/format/v14.l
 const FIXTURE_V15 = resolve(import.meta.dirname, '../../../fixtures/format/v15.lcp');
 const FIXTURE_V16 = resolve(import.meta.dirname, '../../../fixtures/format/v16.lcp');
 const FIXTURE_V17 = resolve(import.meta.dirname, '../../../fixtures/format/v17.lcp');
+const FIXTURE_V17_FOLDS = resolve(
+  import.meta.dirname,
+  '../../../fixtures/format/v17-fold-thickness.lcp',
+);
+const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -71,9 +77,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V17), { recursive: true });
-      writeFileSync(FIXTURE_V17, saveProject(fixtureProjectV17(), OPTIONS));
-      expect(existsSync(FIXTURE_V17)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V18), { recursive: true });
+      writeFileSync(FIXTURE_V18, saveProject(fixtureProjectV18(), OPTIONS));
+      expect(existsSync(FIXTURE_V18)).toBe(true);
     });
   }
 
@@ -540,7 +546,10 @@ it('holds a piece’s grain in the version 16 fixture, as an angle and never its
 });
 
 it('holds a skive band in the version 17 fixture, as its parameters and never its edges', () => {
-  expect(readManifest(readFileSync(FIXTURE_V17)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v17 stopped being current when a piece took its folds' thickness (9.1a).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V17)).formatVersion).toBe(17);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(17);
   expect(loadProject(readFileSync(FIXTURE_V17)).project).toEqual(fixtureProjectV17());
   const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V17)))['document.json']!);
   const band = (
@@ -558,6 +567,46 @@ it('holds a skive band in the version 17 fixture, as its parameters and never it
       run: { kind: 'between', fromAnchor: 0, toAnchor: 1 },
     },
   });
+});
+
+it('holds a thickness and what a fold folds round in the version 18 fixture, never its allowance', () => {
+  expect(readManifest(readFileSync(FIXTURE_V18)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V18));
+  expect(project).toEqual(fixtureProjectV18());
+  expect(notes).toEqual([]);
+  // π · (0.6 + 0.4 + 3), read on open and stored nowhere (§3.3).
+  expect(foldAllowance(project, 'shell-fold')).toMatchObject({
+    kind: 'reading',
+    allowanceMm: Math.PI * 4,
+  });
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V18)))['document.json']!);
+  expect(raw).not.toMatch(/allowance|12\.56/i);
+});
+
+it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {
+  // Saved by the version 17 writer, before the field moved, and never to be
+  // regenerated: no later writer can put a thickness on a fold.
+  const bytes = readFileSync(FIXTURE_V17_FOLDS);
+  expect(readManifest(bytes).formatVersion).toBe(17);
+  expect(strFromU8(unzipSync(new Uint8Array(bytes))['document.json']!)).toContain(
+    'materialThicknessMm',
+  );
+
+  const { project, notes } = loadProject(bytes);
+  expect(project.parts.map((part) => [part.name, part.leatherThicknessMm])).toEqual([
+    ['Outer', 1.2],
+    ['Inner', 1.6],
+    ['Divider', 1],
+    ['Lining', undefined],
+  ]);
+  expect(notes).toEqual([
+    { kind: 'fold-thickness-differed', partName: 'Inner', saidMm: [0.8, 1.6], keptMm: 1.6 },
+  ]);
+
+  // Reported once: saved again, there is nothing left to disagree.
+  const saved = saveProject(project, OPTIONS);
+  expect(strFromU8(unzipSync(saved)['document.json']!)).not.toContain('materialThicknessMm');
+  expect(loadProject(saved)).toMatchObject({ project, notes: [] });
 });
 
 it('stores a tooth as its values, never its outlines or a style (§3.3, D25)', () => {

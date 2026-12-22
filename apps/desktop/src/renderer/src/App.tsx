@@ -37,7 +37,7 @@ import {
 } from '@leathercad/platform';
 import { rolesNamed } from '@leathercad/export';
 import type { Vec2 } from '@leathercad/geometry';
-import { InvalidProjectFileError, loadProject } from '@leathercad/persist';
+import { InvalidProjectFileError, loadProject, type MigrationNote } from '@leathercad/persist';
 import { zoomPercent } from '@leathercad/render';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -98,6 +98,7 @@ import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
 import { MessageDialog } from './MessageDialog.js';
+import { openedText } from './openedText.js';
 import { NewTabMenu, ProjectMenu } from './ProjectMenu.js';
 import {
   SaveTemplateDialog,
@@ -478,6 +479,16 @@ export function App({
     designToolRef.current = initial;
     setToolId(opened.view === 'sheets' ? 'select' : initial);
   }, []);
+  // What opening older projects chose for the maker (9.1a), one line each:
+  // several can open at once, as a session is restored.
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const noteOpened = useCallback(
+    (project: Project, notes: readonly MigrationNote[]) => {
+      if (notes.length === 0) return;
+      setOpened((said) => [...said, ...openedText(project, notes, i18n)]);
+    },
+    [i18n],
+  );
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -487,6 +498,7 @@ export function App({
     t,
     setStartError,
     startTab,
+    noteOpened,
   );
   // Read from the tab, which the store's mirror re-renders for.
   const dirty = isDirty(tab);
@@ -2437,6 +2449,25 @@ export function App({
               onCancel={() => setSvgImport(null)}
               onImport={importPiecesInto}
             />
+          </AreaBoundary>
+        )}
+
+        {opened.length > 0 && (
+          <AreaBoundary
+            area="dialog"
+            testArea="opened-notice"
+            retryOn={[]}
+            onClose={() => setOpened([])}
+          >
+            <MessageDialog
+              title={t('file.thicknessTitle')}
+              testId="opened-notice"
+              onClose={() => setOpened([])}
+            >
+              {opened.map((said, i) => (
+                <p key={i}>{said}</p>
+              ))}
+            </MessageDialog>
           </AreaBoundary>
         )}
 

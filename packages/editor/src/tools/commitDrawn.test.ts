@@ -86,21 +86,29 @@ describe('the drawing commit boundary', () => {
     expect(project.parts[0]!.features.map((f) => f.kind)).toEqual(['cut-contour', 'fold-line']);
   });
 
-  it('writes the maker’s leather thickness into a drawn fold, and none when they have not set one (U.13)', () => {
-    for (const [thickness, expected] of [
-      [1.4, { materialThicknessMm: 1.4 }],
-      [null, {}],
-    ] as const) {
-      const { ctx, store, draw } = harness('fold', () => ({
-        stitchMarginMm: 3.5,
-        leatherThicknessMm: thickness,
-      }));
-      store.select([addPanel(store, 'p1') as never]);
-      const id = draw.commit(ctx, nextId, 'Fold', line);
-      const fold = store.getState().document.project.parts[0]!.features.find((f) => f.id === id)!;
-      expect(fold).toMatchObject(expected);
-      if (thickness === null) expect(Object.keys(fold)).not.toContain('materialThicknessMm');
+  it('makes a new piece of the maker’s leather, and says no thickness when they have not (9.1a)', () => {
+    for (const mode of ['outline', 'stitch-allowance'] as const) {
+      for (const thickness of [1.4, null]) {
+        const { ctx, store, draw } = harness(mode, () => ({
+          stitchMarginMm: 3.5,
+          leatherThicknessMm: thickness,
+        }));
+        draw.commit(ctx, nextId, 'Panel', line);
+        const [piece] = store.getState().document.project.parts;
+        if (thickness === null) expect(piece).not.toHaveProperty('leatherThicknessMm');
+        else expect(piece!.leatherThicknessMm).toBe(thickness);
+      }
     }
+  });
+
+  it('leaves a piece as thick as it is when a fold is drawn on it (9.1a)', () => {
+    const { ctx, store, draw } = harness('fold', () => ({
+      stitchMarginMm: 3.5,
+      leatherThicknessMm: 1.4,
+    }));
+    store.select([addPanel(store, 'p1') as never]);
+    draw.commit(ctx, nextId, 'Fold', line);
+    expect(store.getState().document.project.parts[0]).not.toHaveProperty('leatherThicknessMm');
   });
 
   it('grows Stitch + allowance by the maker’s margin rather than the project’s (U.13)', () => {

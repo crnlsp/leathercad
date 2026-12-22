@@ -435,16 +435,29 @@ export interface StitchLine extends FeatureBase {
   readonly holds?: PocketRequirement;
 }
 
+/**
+ * Two pieces folded together, one round the other (9.1a, E3), said by the
+ * maker on a fold of either. Never inferred: the board does not stack pieces.
+ */
+export interface FoldNesting {
+  /** Which layer the fold's own piece is; the other piece is the other one. */
+  readonly layer: 'outer' | 'inner';
+  /** A piece since deleted is kept, and reported, as a seam's holes are (D2). */
+  readonly otherPartId: PartId;
+  /** What the fold must close round: notes, a card stack, or 0 for nothing. */
+  readonly betweenMm: Mm;
+}
+
 /** Where the leather bends rather than being cut. */
 export interface FoldLine extends FeatureBase {
   readonly kind: 'fold-line';
   readonly direction: 'mountain' | 'valley';
   /**
-   * Stored now though nothing consumes it yet: it costs nothing, and it is
-   * what makes thickness compensation an additive change rather than a
-   * migration. See docs/domain-model.md §3.4.
+   * The layer it folds round, or inside (9.1a): what its allowance is read
+   * from (`foldAllowance`). Absent: the maker has not said. Metadata: it
+   * changes nothing drawn, cut or printed.
    */
-  readonly materialThicknessMm?: Mm;
+  readonly nesting?: FoldNesting;
 }
 
 /**
@@ -559,6 +572,12 @@ export interface Part {
    * no head. Absent: not said, and nothing is drawn.
    */
   readonly grainDeg?: number;
+  /**
+   * How thick the leather is (9.1a, E1): one hide, one thickness, more than
+   * zero. Copied from Settings › My tools when the piece is made. Absent: not
+   * said — never 0, which would claim leather with no thickness.
+   */
+  readonly leatherThicknessMm?: Mm;
   readonly features: readonly Feature[];
 }
 

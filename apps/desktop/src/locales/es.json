@@ -449,8 +449,7 @@
         "note": "Distancia desde el borde hacia dentro para una nueva línea de puntadas y hacia fuera para un nuevo margen de costura."
       },
       "thickness": {
-        "name": "Grosor del cuero",
-        "note": "Se guarda en cada pliegue nuevo. Déjalo vacío para no registrar ninguno."
+        "name": "Grosor del cuero"
       }
     },
     "language": {
@@ -1336,7 +1335,6 @@
     "add-point": "Añadir punto",
     "add-seam-allowance": "Añadir margen de costura",
     "change-fold-direction": "Cambiar dirección del pliegue",
-    "change-fold-thickness": "Cambiar grosor del pliegue",
     "change-hardware-type": "Cambiar tipo de herraje",
     "change-marking-purpose": "Cambiar uso de la marca",
     "change-paper": "Cambiar papel",

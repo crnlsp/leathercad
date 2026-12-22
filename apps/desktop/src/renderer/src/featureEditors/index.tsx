@@ -3,7 +3,6 @@ import {
   convertToPathRefusal,
   setDerivation,
   setFoldDirection,
-  setFoldThickness,
   setHardwareType,
   setLabelSize,
   setLabelText,
@@ -208,7 +207,6 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
         <FoldLineEditor
           feature={feature}
           onDirection={(direction) => store.dispatch(setFoldDirection(feature.id, direction))}
-          onThickness={(mm) => store.dispatch(setFoldThickness(feature.id, mm))}
         />
       );
     case 'marking-line':

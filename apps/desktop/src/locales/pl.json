@@ -453,8 +453,7 @@
         "note": "Odległość nowej linii szycia od krawędzi do wewnątrz oraz nowego zapasu na szew na zewnątrz."
       },
       "thickness": {
-        "name": "Grubość skóry",
-        "note": "Zapisywana w każdym nowym zgięciu. Pozostaw puste, aby nie określać grubości."
+        "name": "Grubość skóry"
       }
     },
     "language": {
@@ -1375,7 +1374,6 @@
     "add-point": "Dodaj punkt",
     "add-seam-allowance": "Dodaj zapas na szew",
     "change-fold-direction": "Zmień kierunek zgięcia",
-    "change-fold-thickness": "Zmień grubość zgięcia",
     "change-hardware-type": "Zmień rodzaj okucia",
     "change-marking-purpose": "Zmień przeznaczenie oznaczenia",
     "change-paper": "Zmień papier",

@@ -33,6 +33,7 @@ export type {
   SeamSide,
   FeatureKind,
   FoldLine,
+  FoldNesting,
   GeometrySource,
   Guide,
   HardwareHole,
@@ -121,6 +122,8 @@ export { turnedOver } from './mirroredPair.js';
 export type { GrainMark } from './grain.js';
 export { grainMark } from './grain.js';
 export { skiveHatch } from './skiveBand.js';
+export type { FoldAllowance } from './foldAllowance.js';
+export { foldAllowance } from './foldAllowance.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,
