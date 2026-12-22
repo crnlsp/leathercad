@@ -876,3 +876,35 @@ export function fixtureProjectV17(): Project {
     ),
   };
 }
+
+/**
+ * Version 18 — a piece's thickness, and what a fold folds round (9.1a).
+ *
+ * The shell is 1.2 mm leather and folds round the panel, 0.8 mm, with 3 mm of
+ * notes between them: the file holds those three numbers and which piece is
+ * which; the allowance is read from them on every evaluation.
+ */
+export function fixtureProjectV18(): Project {
+  const previous = fixtureProjectV17();
+  const thickness: Readonly<Record<string, number>> = { 'part-shell': 1.2, 'part-panel': 0.8 };
+  return {
+    ...previous,
+    id: 'fixture-v18',
+    name: 'Format baseline v18',
+    parts: previous.parts.map((part) => {
+      const leatherThicknessMm = thickness[part.id];
+      return {
+        ...part,
+        ...(leatherThicknessMm === undefined ? {} : { leatherThicknessMm }),
+        features: part.features.map((feature) =>
+          feature.id === 'shell-fold' && feature.kind === 'fold-line'
+            ? {
+                ...feature,
+                nesting: { layer: 'outer', otherPartId: 'part-panel', betweenMm: 3 },
+              }
+            : feature,
+        ),
+      };
+    }),
+  };
+}

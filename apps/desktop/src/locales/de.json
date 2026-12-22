@@ -444,8 +444,7 @@
         "note": "Abstand einer neuen Nahtlinie nach innen vom Rand und einer neuen Nahtzugabe nach außen."
       },
       "thickness": {
-        "name": "Lederstärke",
-        "note": "Wird in jedem neuen Falz gespeichert. Leer lassen, um keine Stärke anzugeben."
+        "name": "Lederstärke"
       }
     },
     "language": {
@@ -1296,7 +1295,6 @@
     "add-point": "Punkt hinzufügen",
     "add-seam-allowance": "Nahtzugabe hinzufügen",
     "change-fold-direction": "Falzrichtung ändern",
-    "change-fold-thickness": "Falzstärke ändern",
     "change-hardware-type": "Beschlagtyp ändern",
     "change-marking-purpose": "Markierungszweck ändern",
     "change-paper": "Papier ändern",

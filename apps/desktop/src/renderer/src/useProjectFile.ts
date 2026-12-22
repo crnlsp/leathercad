@@ -1,7 +1,7 @@
 import { setProjectName, type Command, type Document } from '@leathercad/document';
 import { exportReadiness, type ExportReadiness, type Project } from '@leathercad/domain';
 import { exportDxf, exportSvg, type ExportRole, type TiledPart } from '@leathercad/export';
-import { LCP_EXTENSION, loadProject } from '@leathercad/persist';
+import { LCP_EXTENSION, loadProject, type MigrationNote } from '@leathercad/persist';
 import type { PlatformHost, TabCamera, TemplateSave } from '@leathercad/platform';
 import { useCallback, useRef, useState } from 'react';
 
@@ -98,6 +98,8 @@ export function useProjectFile(
   onStartError: (error: unknown) => void,
   /** Initialise the window's tool for a newly created tab, never for a tab switch (Q41). */
   onNewTab: (tab: ProjectTab) => void,
+  /** What opening an older project had to choose, for the maker to be told (9.1a); usually nothing. */
+  onNotes: (project: Project, notes: readonly MigrationNote[]) => void,
 ): {
   /** True once the project is written; false when the maker cancelled or the write failed. */
   save: (tab: ProjectTab, forcePrompt?: boolean) => Promise<boolean>;
@@ -132,7 +134,7 @@ export function useProjectFile(
    * Opens a recovered project **untitled and unsaved** (5.3b): it has no path,
    * so *Save* asks where, and the file it once came from is never written.
    */
-  adoptRecovered: (project: Project) => ProjectTab;
+  adoptRecovered: (project: Project, notes: readonly MigrationNote[]) => ProjectTab;
   /**
    * Exports, then says what the maker should check. Null when they cancelled
    * or it failed — and null too when there is nothing to say, so a clean
@@ -269,12 +271,13 @@ export function useProjectFile(
         const platform = host();
         const loaded = loadProject(await platform.readFile(target));
         show({ project: loaded.project }, target, loaded.manifest.createdUtc, restore);
+        onNotes(loaded.project, loaded.notes);
         void noteRecent(platform, target);
       } catch (error) {
         fail(tabs.active, error);
       }
     },
-    [fail, host, show, tabs],
+    [fail, host, onNotes, show, tabs],
   );
 
   const open = useCallback(async () => {
@@ -410,7 +413,7 @@ export function useProjectFile(
   );
 
   const adoptRecovered = useCallback(
-    (project: Project) => {
+    (project: Project, notes: readonly MigrationNote[]) => {
       const tab = tabFor({ project });
       // Never saved in this session, and never to be saved over its original:
       // unsaved by construction.
@@ -419,9 +422,10 @@ export function useProjectFile(
       tabs.open(tab);
       onNewTab(tab);
       onStartError(null);
+      onNotes(project, notes);
       return tab;
     },
-    [onNewTab, onStartError, tabFor, tabs],
+    [onNewTab, onNotes, onStartError, tabFor, tabs],
   );
 
   const reload = useCallback(
@@ -436,11 +440,12 @@ export function useProjectFile(
           each.createdUtc = loaded.manifest.createdUtc;
           each.file = { path, error: null };
         });
+        onNotes(loaded.project, loaded.notes);
       } catch (error) {
         fail(tab, error);
       }
     },
-    [fail, host, tabs],
+    [fail, host, onNotes, tabs],
   );
 
   const duplicate = useCallback(
@@ -463,6 +468,7 @@ export function useProjectFile(
         if (data === null) return;
         const loaded = loadProject(data);
         show({ project: { ...loaded.project, id: blank().project.id } }, null, undefined);
+        onNotes(loaded.project, loaded.notes);
         // It leads *Recently used* the next time the picker opens (8.14).
         void host()
           .templateUsed(id)
@@ -471,7 +477,7 @@ export function useProjectFile(
         fail(tabs.active, error);
       }
     },
-    [blank, fail, host, show, tabs],
+    [blank, fail, host, onNotes, show, tabs],
   );
 
   const saveAsTemplate = useCallback(
@@ -502,13 +508,14 @@ export function useProjectFile(
         tab.cameras.frameDrawing = true;
         tabs.open(tab);
         onNewTab(tab);
+        onNotes(loaded.project, loaded.notes);
         return tab;
       } catch {
         // A copy that does not load is not worth a start that fails over it.
         return null;
       }
     },
-    [onNewTab, tabFor, tabs],
+    [onNewTab, onNotes, tabFor, tabs],
   );
 
   return {

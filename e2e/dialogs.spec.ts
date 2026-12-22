@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
@@ -150,6 +150,20 @@ for (const [width, height] of [
         dialog: 'file-notice',
         focus: 'file-notice-close',
       });
+
+      // An older project whose folds said different thicknesses (9.1a), then away with its tab.
+      await app.evaluate(
+        ({ dialog }, path) => {
+          dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+        },
+        resolve(import.meta.dirname, '../fixtures/format/v17-fold-thickness.lcp'),
+      );
+      await window.keyboard.press('ControlOrMeta+o');
+      await expectFrame(window, 'What opening it kept', 'tells', {
+        dialog: 'opened-notice',
+        focus: 'opened-notice-close',
+      });
+      await window.keyboard.press('ControlOrMeta+w');
 
       // Print waits for its printers, then takes the focus; it is never pressed.
       await window.getByTestId('print').click();

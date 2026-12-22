@@ -8,6 +8,7 @@ export type { Manifest } from './schema.js';
 export { ManifestSchema, ProjectSchema } from './schema.js';
 
 export type { Migration } from './migrations/index.js';
+export type { MigrationNote } from './migrations/note.js';
 export {
   CURRENT_FORMAT_VERSION,
   MIGRATIONS,

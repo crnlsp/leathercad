@@ -88,15 +88,14 @@ at the release candidate, and on 2026-12-01 the two parts of R17's hand checks n
 
 ### Depth — leather has thickness
 
-Moved from *Later* whole. A fold already stores the leather's thickness, and nothing reads it. A
-pattern drawn flat comes out short wherever leather wraps or folds over leather.
+Moved from *Later* whole. A pattern drawn flat comes out short wherever leather wraps or folds
+over leather.
 
 - ☐ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
   leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
   checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
   what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
-  length along its seam (9.6). To decide first: whether thickness belongs to a piece or, as today, to
-  a fold.
+  length along its seam (9.6). Thickness belongs to the piece (E1).
 - ✅ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
@@ -104,7 +103,7 @@ pattern drawn flat comes out short wherever leather wraps or folds over leather.
 - ✅ **9.22 Grain direction** in the model: an arrow on the part, which turns with it on paper (7.8
   turns parts to save sheets).
 
-**Needs:** 9.6 for gussets; where thickness lives, decided.
+**Needs:** 9.6 for gussets.
 
 **Done when:**
 - a fold reports the allowance it needs; applied, the outline grows by that, and undo removes it;

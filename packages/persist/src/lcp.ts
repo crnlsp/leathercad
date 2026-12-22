@@ -12,6 +12,7 @@ import {
 
 import { checkJsonSize, readArchive } from './archive.js';
 import { CURRENT_FORMAT_VERSION, NewerFormatError, migrate } from './migrations/index.js';
+import type { MigrationNote } from './migrations/note.js';
 import { ManifestSchema, ProjectSchema, type Manifest } from './schema.js';
 
 export const LCP_MIME = 'application/vnd.leathercad.project';
@@ -154,6 +155,8 @@ function archiveOf(document: string, options: SaveOptions): Uint8Array {
 export interface LoadedProject {
   readonly project: Project;
   readonly manifest: Manifest;
+  /** What opening an older file had to choose, for the maker to be told; usually nothing. */
+  readonly notes: readonly MigrationNote[];
 }
 
 /**
@@ -197,9 +200,10 @@ export function loadProject(bytes: Uint8Array): LoadedProject {
   // Migrate before validating: an old file is invalid against the current
   // schema by definition, so checking first would reject exactly the files
   // migrations exist to rescue.
-  const migrated = migrate(rawDocument, manifest.formatVersion);
+  const notes: MigrationNote[] = [];
+  const migrated = migrate(rawDocument, manifest.formatVersion, (note) => notes.push(note));
 
-  return { project: checkedProject(migrated), manifest };
+  return { project: checkedProject(migrated), manifest, notes };
 }
 
 /**

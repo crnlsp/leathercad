@@ -79,8 +79,12 @@ cut contour, and should have exactly one, plus any number of inner ones.
 *outside* it, so "inward" from a cut-out points away from the hole.
 
 **Fold line** — Where the leather bends rather than being cut. Carries a fold direction (mountain
-or valley) and, later, a bend allowance, because leather with thickness does not fold on a
-zero-radius line.
+or valley) and may say which piece it folds with, from which its **fold allowance** is read.
+
+**Fold allowance** — How much longer the outer of two layers must be than the inner to fold round it
+and lie flat, because leather with thickness does not fold on a zero-radius line: π × the distance
+between the middles of the two layers ([geometry.md](geometry.md) §9a). A difference between two
+pieces, not a length one piece needs alone. A **seam allowance** is something else.
 
 **Marking line** — A non-cut, non-stitch guide printed on the template: glue-area boundaries, logo
 placement, alignment references.

@@ -1,6 +1,6 @@
 import { ResourceLimitError } from '@leathercad/core';
 import type { Project } from '@leathercad/domain';
-import { loadProject } from '@leathercad/persist';
+import { loadProject, type MigrationNote } from '@leathercad/persist';
 import type { PlatformHost } from '@leathercad/platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -13,6 +13,8 @@ export interface RecoveryOffer {
   readonly id: string;
   readonly savedAt: string;
   readonly project: Project | null;
+  /** What opening it had to choose, told once it is recovered (9.1a). */
+  readonly notes: readonly MigrationNote[];
 }
 
 /** How many unloadable copies startup will set aside before it stops looking. */
@@ -52,7 +54,7 @@ export function useRecovery({
   host: () => PlatformHost;
   appVersion: string;
   /** Opens the recovered project in a tab of its own (8.12), and gives the tab back. */
-  adoptRecovered: (project: Project) => ProjectTab;
+  adoptRecovered: (project: Project, notes: readonly MigrationNote[]) => ProjectTab;
 }): {
   error: unknown;
   offer: RecoveryOffer | null;
@@ -72,14 +74,14 @@ export function useRecovery({
         const found = await host().findRecovery();
         if (found === null) return;
         try {
-          const { project } = loadProject(found.data);
-          setOffer({ id: found.id, savedAt: found.savedAt, project });
+          const { project, notes } = loadProject(found.data);
+          setOffer({ id: found.id, savedAt: found.savedAt, project, notes });
           return;
         } catch (error) {
           if (error instanceof ResourceLimitError) {
             // Valid work beyond this build's capacity is not a corrupt file.
             setError(error);
-            setOffer({ id: found.id, savedAt: found.savedAt, project: null });
+            setOffer({ id: found.id, savedAt: found.savedAt, project: null, notes: [] });
             return;
           }
           // Incomplete or damaged: set aside, never trusted, never fatal.
@@ -138,7 +140,7 @@ export function useRecovery({
     if (offer === null || offer.project === null) return;
     let tab: ProjectTab;
     try {
-      tab = adoptRecovered(offer.project);
+      tab = adoptRecovered(offer.project, offer.notes);
     } catch (error) {
       // A resource refusal keeps both the offer and its only copy on disk.
       setError(error);

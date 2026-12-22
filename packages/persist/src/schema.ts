@@ -237,6 +237,13 @@ const pocketRequirement = z.looseObject({
   fully: z.boolean(),
 });
 
+const foldNesting = z.looseObject({
+  layer: z.enum(['outer', 'inner']),
+  // Not checked against the pieces: one since deleted is reported, not refused.
+  otherPartId: z.string().min(1),
+  betweenMm: nonNegativeMm,
+});
+
 const featureBase = {
   id: z.string().min(1),
   name: z.string(),
@@ -265,7 +272,8 @@ const feature = z.discriminatedUnion('kind', [
     ...featureBase,
     kind: z.literal('fold-line'),
     direction: z.enum(['mountain', 'valley']),
-    materialThicknessMm: nonNegativeMm.optional(),
+    // Version 18 (9.1a): the piece it folds with. Read only for its allowance.
+    nesting: foldNesting.optional(),
   }),
   z.looseObject({
     ...featureBase,
@@ -307,6 +315,9 @@ const part = z
     // Version 16 (9.22): which way the grain runs, in degrees in the piece's
     // own frame, folded onto [0, 180) since a grain has no head. Absent: not said.
     grainDeg: z.number().min(0).lt(180).optional(),
+    // Version 18 (9.1a): one thickness for the piece, which each fold said
+    // for itself until then. Absent: not said.
+    leatherThicknessMm: positiveMm.optional(),
     features: z.array(feature),
   })
   .refine((one) => one.mirroredPair !== true || one.quantity % 2 === 0, {

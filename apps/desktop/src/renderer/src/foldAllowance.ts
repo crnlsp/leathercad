@@ -1,0 +1,63 @@
+import { formatMm } from '@leathercad/core';
+import type { FoldAllowance, FoldLine, FoldNesting, PartId, Project } from '@leathercad/domain';
+
+import type { I18n } from '../../shared/i18n.js';
+import type { SelectOption } from './Select.js';
+
+/** The choice that says nothing of another piece. No piece's id: an id is never empty. */
+export const NOT_SAID = '';
+
+/**
+ * The pieces a fold can fold with (9.1a): every piece but its own, after
+ * saying none. One it names that has been deleted is listed as gone, so the
+ * choice is seen and can be changed.
+ */
+export function foldsWithChoices(
+  project: Project,
+  fold: FoldLine,
+  { t }: I18n,
+): readonly SelectOption[] {
+  const others = project.parts.filter((part) => !part.features.some((f) => f.id === fold.id));
+  const named = fold.nesting?.otherPartId;
+  const gone = named !== undefined && !others.some((part) => part.id === named);
+  return [
+    { value: NOT_SAID, label: t('fold.none') },
+    ...(gone ? [{ value: named, label: t('fold.gone') }] : []),
+    ...others.map((part) => ({ value: part.id, label: part.name })),
+  ];
+}
+
+/**
+ * A fold told which piece it folds with, keeping what it already said of the
+ * layers. First said, its own piece is outside with nothing between: the piece
+ * drawn too short is the outer one, and its fold is where that is looked for.
+ */
+export function foldedWith(fold: FoldLine, otherPartId: PartId): FoldNesting | undefined {
+  if (otherPartId === NOT_SAID) return undefined;
+  return { layer: 'outer', betweenMm: 0, ...fold.nesting, otherPartId };
+}
+
+/**
+ * What a fold's allowance says, or the one thing it needs before it can: the
+ * outer piece is always named as the one to be longer, and a piece whose
+ * thickness is not said by its name.
+ */
+export function allowanceText(allowance: FoldAllowance, { t, list }: I18n): string {
+  switch (allowance.kind) {
+    case 'reading':
+      return t('fold.reading', {
+        outer: allowance.outer.name,
+        inner: allowance.inner.name,
+        allowance: formatMm(allowance.allowanceMm),
+      });
+    case 'not-said':
+      return t('fold.invite');
+    case 'other-piece-gone':
+      return t('fold.goneNote');
+    case 'thickness-not-said':
+      return t('fold.thicknessNotSaid', {
+        count: allowance.parts.length,
+        pieces: list(allowance.parts.map((part) => part.name)),
+      });
+  }
+}

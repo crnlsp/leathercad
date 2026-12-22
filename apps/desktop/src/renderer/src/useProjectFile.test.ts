@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   DocumentStore,
   addPart,
@@ -7,13 +10,14 @@ import {
   setProjectName,
   translateFeatures,
 } from '@leathercad/document';
-import { loadProject, UnsavableProjectError } from '@leathercad/persist';
+import { loadProject, UnsavableProjectError, type MigrationNote } from '@leathercad/persist';
 import type { PlatformHost } from '@leathercad/platform';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import type { Translate } from '../../shared/i18n.js';
+import { createI18n, type Translate } from '../../shared/i18n.js';
+import { openedText } from './openedText.js';
 import { ProjectTabs, isDirty, newTab, projectNameOf } from './projectTabs.js';
 import { fileName, useProjectFile } from './useProjectFile.js';
 
@@ -50,11 +54,13 @@ function setup() {
   tab.file = { path: '/p/Wallet.lcp', error: null };
   const tabs = new ProjectTabs(tab);
   const writes: Uint8Array[] = [];
+  const told: MigrationNote[] = [];
   const host = {
     writeFile: (_path: string, data: Uint8Array) => {
       writes.push(data);
       return Promise.resolve();
     },
+    readFile: (path: string) => Promise.resolve(new Uint8Array(readFileSync(path))),
     noteRecentFile: () => Promise.resolve(),
   } as unknown as PlatformHost;
   let file: ReturnType<typeof useProjectFile> | undefined;
@@ -68,11 +74,12 @@ function setup() {
       ((key: string) => key) as Translate,
       () => undefined,
       () => undefined,
+      (_project, notes) => told.push(...notes),
     );
     return null;
   }
   renderToStaticMarkup(createElement(Probe));
-  return { store, tab, writes, save: () => file!.save(tab) };
+  return { store, tab, tabs, writes, told, save: () => file!.save(tab), open: file!.openPath };
 }
 
 /** Ctrl+S during a drag writes the document from before it (Q36). */
@@ -109,5 +116,46 @@ describe('saving a project its file could not hold', () => {
     expect(writes).toEqual([]);
     expect(tab.file.error).toBeInstanceOf(UnsavableProjectError);
     expect(isDirty(tab)).toBe(true);
+  });
+});
+
+/** A piece takes its folds' thickness on open, and where two disagreed the maker hears (9.1a, E1). */
+describe('opening a file from before pieces had a thickness', () => {
+  const format = (name: string) =>
+    resolve(import.meta.dirname, `../../../../../fixtures/format/${name}.lcp`);
+
+  it('tells the maker which piece’s folds disagreed', async () => {
+    const { told, open } = setup();
+    await open(format('v17-fold-thickness'));
+    expect(told).toEqual([
+      {
+        kind: 'fold-thickness-differed',
+        partId: 'part-differ',
+        partName: 'Inner',
+        saidMm: [0.8, 1.6],
+        keptMm: 1.6,
+      },
+    ]);
+  });
+
+  it('says nothing when there was nothing to choose', async () => {
+    const { told, open } = setup();
+    await open(format('v17'));
+    expect(told).toEqual([]);
+  });
+
+  it('is said in the interface’s words, naming the piece, the project and each thickness', () => {
+    const note = {
+      kind: 'fold-thickness-differed',
+      partId: 'part-differ',
+      partName: 'Inner',
+      saidMm: [0.8, 1.6],
+      keptMm: 1.6,
+    } as const;
+    const { project } = emptyDocument('p', 'Wallet');
+    expect(openedText(project, [note], createI18n('en'))).toEqual([
+      'Inner in Wallet was saved with folds of different thicknesses: 0.80 mm and 1.60 mm. ' +
+        'A piece now has one thickness, so it kept the largest, 1.60 mm.',
+    ]);
   });
 });

@@ -508,7 +508,7 @@
       },
       "thickness": {
         "name": "Leather thickness",
-        "note": "Written into each new fold. Leave it blank to record none."
+        "note": "Written into each new piece, and what a fold’s allowance is read from. Leave it blank to record none."
       },
       "pocketEase": {
         "name": "Pocket ease",
@@ -622,6 +622,8 @@
     "exportSvgTitle": "Export SVG",
     "exportTitle": "Export PDF",
     "invalid": "This project file can’t be opened: {{problems}}",
+    "thicknessTitle": "Check the leather’s thickness",
+    "thicknessKept": "{{piece}} in {{project}} was saved with folds of different thicknesses: {{said}}. A piece now has one thickness, so it kept the largest, {{kept}}.",
     "notArchive": "This file can’t be opened: it isn’t a LeatherCAD project, or it is damaged.",
     "notProject": "This file can’t be opened: it isn’t a LeatherCAD project.",
     "entryMissing": "This project file is damaged and can’t be opened: it has no {{entry}}.",
@@ -950,6 +952,7 @@
     "grain": "Grain",
     "grainName": "Grain direction, in degrees",
     "grainNotSaid": "Not said",
+    "thicknessName": "Leather thickness",
     "drawing": "Rectangle being drawn",
     "flipLabel": "Flip",
     "foldMirror": "Mirror across fold",
@@ -1641,7 +1644,7 @@
     "add-point": "Add point",
     "add-seam-allowance": "Add seam allowance",
     "change-fold-direction": "Change fold direction",
-    "change-fold-thickness": "Change fold thickness",
+    "change-fold-nesting": "Change what a fold folds with",
     "change-pocket-requirement": "Change what the pocket holds",
     "change-hardware-type": "Change hardware type",
     "change-marking-purpose": "Change marking purpose",
@@ -1707,6 +1710,8 @@
     "cut-alike": "Cut alike",
     "set-grain": "Set grain",
     "clear-grain": "Clear grain",
+    "set-thickness": "Set leather thickness",
+    "clear-thickness": "Clear leather thickness",
     "sharpen-corner": "Sharpen corner",
     "show_one": "Show feature",
     "show_other": "Show {{count}} features",
@@ -1781,6 +1786,21 @@
       "unbuilt": "Not checked until the stitch line builds.",
       "note": "Checks the stitching only, not the leather’s thickness or the thread’s pull: leave ease across the pocket for those. With Holds it fully, the contents must fit below the opening; without it, depth is only shown."
     }
+  },
+  "fold": {
+    "with": "Folds with",
+    "none": "Not said",
+    "gone": "Deleted piece",
+    "layer": "This piece is",
+    "outer": "The outer layer",
+    "inner": "The inner layer",
+    "between": "Between",
+    "invite": "Choose the piece it folds with to read how much longer the outer one must be.",
+    "goneNote": "The piece it folded with is not in this project. Choose another to read the allowance.",
+    "thicknessNotSaid_one": "Set the leather’s thickness on {{pieces}} to read the allowance.",
+    "thicknessNotSaid_other": "Set the leather’s thickness on {{pieces}} to read the allowance.",
+    "reading": "Allowance: {{allowance}}. {{outer}} must be this much longer than {{inner}} to fold round it and lie flat.",
+    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is what it must close round, such as notes or cards. Compression at the bend and the stitching’s pull are not counted. The drawing is not changed."
   },
   "selectionBar": {
     "title": "Stitching of {{piece}}",

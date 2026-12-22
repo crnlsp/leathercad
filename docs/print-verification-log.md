@@ -341,6 +341,41 @@ holds its SVG. Every other export snapshot is unchanged. None of that is the pri
 |---|---|---|---|---|---|
 | _pending_ | | | | | |
 
+## A fold's allowance — 9.1a
+
+9.1a reads how much longer a fold's outer piece must be than its inner one. It prints nothing new
+and moves no outline, so this is a check in leather, not of the printer. Until a row below carries
+real readings, the formula ([geometry.md](geometry.md) §9a) is not verified.
+
+**What is checked automatically.** `foldAllowance.test.ts` holds the reading to the measured lengths
+of two concentric half circles, at any thickness and bend, and to the figures makers publish. None of
+that is leather, which compresses at a bend.
+
+**The procedure**, about half an hour, with calipers and the steel rule of the procedure above:
+
+1. **Measure** each leather's thickness with the calipers in three places, and take the middle one:
+   the outer's, *t_o*, and the lining's, *t_i*. Do not skive either at the fold.
+2. **Cut** from the leather, square, two strips 95 mm wide: the lining 200 mm long, as the shipped
+   *Bifold wallet* has it, and the outer 230 mm, too long on purpose.
+3. **Read** the allowance in the build under test: *Bifold wallet* from the templates, *Outer*'s and
+   *Lining*'s thickness set to *t_o* and *t_i*, and *Outer*'s fold folded round *Lining* with 0
+   between. Note the version in Help › *About LeatherCAD*.
+4. **Fold, empty.** Lay the lining on the outer, flesh to flesh, and clip them together along one
+   short edge, flush. Fold both in half, the outer outside, press the fold flat, and hold it until
+   the layers lie flat with no bulge in the lining. Mark the outer where the lining's free short
+   edge ends. Open it, and measure the outer from the clipped edge to the mark. The allowance found
+   is that length less 200 mm.
+5. **Fold, full.** Measure a stack of notes or card with the calipers, 3 to 4 mm. Repeat step 4 with
+   it between the two layers and reaching into the fold, and with its thickness typed as what lies
+   between.
+6. **Record** a row. The check passes when the empty fold is within **0.5 mm** of the reading. If it
+   is not, the formula is revisited before 9.1b, not tuned to fit. The full fold is recorded beside
+   its reading. A stack does not bend like leather, so a difference there is explained, not failed.
+
+| Date | Build | Leather (outer, inner), *t_o* · *t_i* | Empty: read · found | Between, *s* | Full: read · found | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs the maintainer, leather and calipers |
+
 ## A card holder from blank — R16
 
 R16 builds the card holder from a blank project and prints it, so it is checked in leather once:

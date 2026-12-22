@@ -17,6 +17,7 @@ import {
   setSource,
   setPartName,
   setPartGrain,
+  setPartThickness,
   setPartMirroredPair,
   setPartQuantity,
   selectedFeatureIds,
@@ -514,6 +515,18 @@ function PartFields({
         precision={1}
         onCommit={(value) => store.dispatch(setPartGrain(part.id, value))}
         onClear={() => store.dispatch(setPartGrain(part.id, null))}
+      />
+      {/* How thick its leather is (9.1a, E1), or blank for not said: a fold's allowance reads it. */}
+      <NumberField
+        label={t('editor.thickness')}
+        value={part.leatherThicknessMm ?? null}
+        accessibleName={t('properties.thicknessName')}
+        placeholder={t('editor.notSet')}
+        // Leather has thickness: none is said by clearing the field, not by 0.
+        min={0.1}
+        step={0.2}
+        onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
+        onClear={() => store.dispatch(setPartThickness(part.id, null))}
       />
     </section>
   );

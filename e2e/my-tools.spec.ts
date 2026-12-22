@@ -120,7 +120,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
   }
 });
 
-test('a new stitch line, allowance and fold take the maker’s margin and leather (U.13)', async () => {
+test('a new stitch line, allowance and piece take the maker’s margin and leather (U.13)', async () => {
   const configHome = mkdtempSync(join(tmpdir(), 'leathercad-e2e-tools-'));
   const { app, window } = await launch(configHome);
   try {
@@ -145,8 +145,11 @@ test('a new stitch line, allowance and fold take the maker’s margin and leathe
     await panel.getByTestId('add-stitch-line').click();
     await expect(panel.getByLabel('Edge margin')).toHaveValue('5');
 
-    // A fold drawn on the selected piece carries the thickness.
+    // The sample's piece was made elsewhere, and a fold drawn on it does not
+    // say how thick it is (9.1a).
+    await expect(panel.getByLabel('Thickness')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-outline').click();
+    await expect(panel.getByLabel('Thickness')).toHaveValue('');
     await window.getByTestId('tool-line').click();
     await window.getByTestId('draw-as-fold').click();
     await expect(window.getByTestId('draw-as-fold')).toHaveAttribute('aria-pressed', 'true');
@@ -154,6 +157,18 @@ test('a new stitch line, allowance and fold take the maker’s margin and leathe
     const y = box.y + box.height / 2;
     await window.mouse.click(box.x + box.width * 0.45, y);
     await window.mouse.click(box.x + box.width * 0.55, y);
+    await expect(window.getByTestId('fold-with')).toBeVisible();
+    await window.getByTestId('feature-row-outer-outline').click();
+    await expect(panel.getByLabel('Thickness')).toHaveValue('');
+
+    // A piece drawn now is of the maker's leather.
+    await window.getByTestId('tool-rectangle').click();
+    await window.getByTestId('draw-as-outline').click();
+    await expect(window.getByTestId('draw-as-outline')).toHaveAttribute('aria-pressed', 'true');
+    await window.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1);
+    await window.mouse.down();
+    await window.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2, { steps: 4 });
+    await window.mouse.up();
     await expect(panel.getByLabel('Thickness')).toHaveValue('1.4');
   } finally {
     await closeApp(app);

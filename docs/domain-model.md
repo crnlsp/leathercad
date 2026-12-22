@@ -47,7 +47,8 @@ Project                                     built
                └── TextLabel                 designed, 4.11 — an annotation
 ```
 
-**Later:** the leather's thickness beyond a fold's own (roadmap 9.1), grain direction (9.22). **Not planned:** a notes field on a part — a text label prints what a note
+**A part's leather** (9.1a, E1; 9.22): `leatherThicknessMm?`, one thickness for the piece, copied
+from *My tools* when it is made and absent when not said; and `grainDeg?`. **Not planned:** a notes field on a part — a text label prints what a note
 would say; and iron presets as document data — irons are the maker's, in *My tools*, and a hole set
 stores the pitch (§6.2). **Not planned for Phase 4:** a per-part placement transform. A part is
 placed by its features' own geometry ([ADR 0012](adr/0012-mirror-is-a-derivation.md)).
@@ -176,9 +177,24 @@ the production summary and alignment marks read holes, not teeth.
 interface FoldLine extends GeometricFeature {
   kind: 'fold-line';
   direction: 'mountain' | 'valley';
-  materialThicknessMm?: Mm;           // stored now; consumed by thickness compensation (9.1)
+  nesting?: FoldNesting;              // the piece it folds with; absent when not said (9.1a)
+}
+
+interface FoldNesting {
+  layer: 'outer' | 'inner';           // which of the two layers the fold's own piece is
+  otherPartId: PartId;
+  betweenMm: Mm;                      // what the fold must close round: 0, notes, a card stack
 }
 ```
+
+`foldAllowance(project, foldId)` reads how much longer the outer piece must be (9.1a), from the two
+pieces' `leatherThicknessMm` and `betweenMm`, by the formula in [geometry.md](geometry.md) §9a. It
+is a reading: nothing it says is stored, and no outline moves for it until 9.1b. Where it cannot
+read, it says the one thing missing: which piece the fold folds with, a thickness, or a piece since
+deleted, which the fold goes on naming as a seam names its lost holes (D2). Nothing is inferred
+from how pieces lie on the board, which does not stack them (E3). A copy pasted with its other piece
+folds with the pasted one; pasted alone, it goes on naming the original. A fold pasted into the very piece it named says nothing of
+another, since a piece does not fold round itself.
 
 Named for its direction on creation ("Fold (valley)"), because both directions draw identically.
 
@@ -1204,7 +1220,7 @@ reuse.
 | Templates as copies | Built 9.7, through templates and paste | Parameterised: *Exploring* |
 | `Seam` and assembly | Model, checks, creation, editing and deletion (9.6a–b); alignment marks (9.13); fixes (9.17) | |
 | The iron's tooth, a mirrored pair | Built: 9.26, Q21 | |
-| Material thickness compensation | Fields stored | 9.1 |
+| Material thickness compensation | A fold's allowance as a reading (9.1a) | Applied to the outline 9.1b; a gusset's length 9.1c |
 | Hardware library | `hardwareType` only | 9.3 |
 
 ### Stitch dimensions (9.14a)
@@ -1238,7 +1254,7 @@ below it; the bifold's 4 mm, so 57 mm. A thumb scoop between the sides does not 
 reaches over a side does. Cut-outs are not read, so a pocket entered through a slit cut into the
 piece reads its depth to the outer edge and overstates it (D21's limit). A stitch end off the
 outline, or an outline that is not closed, finds none. Ease is the maker's (*Settings › My tools*, or typed), copied into each new
-requirement and 0 when none is set; leather thickness is not counted until 9.1.
+requirement and 0 when none is set; leather thickness is not counted.
 
 ## 11. Where the model is going
 
@@ -1266,9 +1282,9 @@ decisions still open. No schema is fixed here before its slice.
   only when it is the single plainly safe change and the evaluator shows it clears its problem and
   adds no warning or error. A fix whose problem has gone, or whose pattern changed since it was
   offered, is refused with `FIX_NO_LONGER_APPLIES` (X1).
-- **Thickness (9.1).** A fold stores its own today, and the maker's default is copied into each new
-  fold (U.13). Compensation needs what lies inside a fold or along a seam — a stack. Open: whether
-  thickness belongs to a part, a fold, or both.
+- **Thickness (9.1).** It belongs to the part (E1), and a fold says what it folds round (§3.4), so its
+  allowance is read (9.1a). Next: the allowance as a derivation on the outline (9.1b), then a
+  gusset's length along its seam (9.1c). A skive band's thickness left is not read at a fold yet.
 - **Pieces placed as they are stacked** (*Exploring*). Each part placed where it sits in the
   assembled good, still flat, would let holes through several layers and hardware across them be
   checked. It would be the first per-part placement the model holds (§2), so it is weighed only

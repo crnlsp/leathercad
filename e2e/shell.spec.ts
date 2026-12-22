@@ -1285,8 +1285,10 @@ test('a fold line joins the panel it is drawn on', async () => {
     await expectFeatures(window, '2');
     await expect(window.getByTestId('parts-list')).toContainText('Fold (valley)');
 
-    // The new fold is selected. Its thickness is not set, and the field says
-    // so rather than claiming 0 mm; set it, then clear it again.
+    // The thickness is the piece's (9.1a), asked on its outline. It is not
+    // set, and the field says so rather than claiming 0 mm; set it, then clear
+    // it again.
+    await window.getByTestId('parts-list').getByText('Outline').click();
     const thickness = window.getByTestId('property-panel').getByLabel('Thickness');
     await expect(thickness).toHaveValue('');
     await expect(thickness).toHaveAttribute('placeholder', 'not set');
