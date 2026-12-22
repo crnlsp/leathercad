@@ -159,3 +159,72 @@ describe('opening a file from before pieces had a thickness', () => {
     ]);
   });
 });
+
+/** The paper a new project starts on (9.32): the maker's, unless what it is made from is theirs too. */
+describe('the paper of a new project', () => {
+  const LETTER = { paper: 'Letter', orientation: 'landscape' } as const;
+  const template = new Uint8Array(
+    readFileSync(resolve(import.meta.dirname, '../../../../../fixtures/projects/card-holder.lcp')),
+  );
+
+  /** A window with nothing open, whose maker starts projects on Letter, landscape. */
+  function starting() {
+    const tabs = new ProjectTabs();
+    const host = {
+      readTemplate: () => Promise.resolve(template),
+      templateUsed: () => Promise.resolve(),
+    } as unknown as PlatformHost;
+    let file: ReturnType<typeof useProjectFile> | undefined;
+    function Probe() {
+      file = useProjectFile(
+        tabs,
+        () => host,
+        '0.0.0',
+        (document, untitled) => newTab('tab', new DocumentStore(document), untitled),
+        () => emptyDocument('fresh', '', LETTER),
+        ((key: string) => key) as Translate,
+        () => undefined,
+        () => undefined,
+        () => undefined,
+      );
+      return null;
+    }
+    renderToStaticMarkup(createElement(Probe));
+    return { file: file!, made: () => tabs.active! };
+  }
+  const settingsOf = (tab: ReturnType<typeof newTab>) =>
+    tab.store.getState().document.project.settings;
+
+  it('is the maker’s for a blank one, and for one made from an SVG’s pieces', () => {
+    const blank = starting();
+    blank.file.newProject();
+    expect(settingsOf(blank.made())).toMatchObject(LETTER);
+
+    const imported = starting();
+    imported.file.newWith(
+      addPart(rectanglePart('part-1', 'feat-1', 'Panel', rectShape({ x: 0, y: 0 }, 100, 50))),
+    );
+    expect(settingsOf(imported.made())).toMatchObject(LETTER);
+  });
+
+  it('is the maker’s for one from a template that ships, which opens untitled and unchanged', async () => {
+    const { file, made } = starting();
+    await file.newFromTemplate('builtin:card-holder');
+    expect(settingsOf(made())).toEqual({ ...loadProject(template).project.settings, ...LETTER });
+    expect(made().file.path).toBeNull();
+    expect(isDirty(made())).toBe(false);
+    expect(made().store.getState().canUndo).toBe(false);
+    // Only the paper: the pieces are the template's.
+    expect(made().store.getState().document.project.parts).toEqual(
+      loadProject(template).project.parts,
+    );
+  });
+
+  it('is the template’s own for one the maker saved, whatever it is called', async () => {
+    for (const id of ['mine:Wallet', 'mine:builtin:card-holder']) {
+      const { file, made } = starting();
+      await file.newFromTemplate(id);
+      expect(settingsOf(made())).toEqual(loadProject(template).project.settings);
+    }
+  });
+});

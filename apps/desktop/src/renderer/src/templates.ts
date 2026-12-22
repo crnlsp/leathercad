@@ -33,6 +33,10 @@ export const BUILT_IN_TEMPLATES: readonly {
   },
 ];
 
+/** Whether a template's id names one that ships with the app, rather than the maker's. */
+export const isBuiltIn = (id: string): boolean =>
+  BUILT_IN_TEMPLATES.some((template) => `builtin:${template.id}` === id);
+
 /**
  * What an imported project is listed as (X29): its own name, as its tab would
  * say it — "Card holder", not the file's "card-holder" — or its file's when it

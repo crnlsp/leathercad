@@ -10,7 +10,7 @@ import {
 import type { Iron } from '@leathercad/platform';
 import { useId } from 'react';
 
-import { PITCH_UNIT } from '../../../shared/lengths.js';
+import { TOOL_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
 import { ironOf, shownTooth, slitRefusal, withIron, withTypedTooth } from '../irons.js';
 import { useKeysInSentences } from '../keyCaps.js';
@@ -98,7 +98,7 @@ export function StitchHoleSetEditor({
         step={0.05}
         // The Spacing readout's precision, which "matches" is decided at.
         precision={SPACING_DECIMALS}
-        suffix={PITCH_UNIT}
+        suffix={TOOL_UNIT}
         // Typing a pitch by hand means it is no longer that iron's pitch, so
         // the label goes with it rather than lying about where the number came
         // from.
@@ -159,7 +159,7 @@ export function StitchHoleSetEditor({
               <span>{t('editor.spacing')}</span>
               <b data-testid="achieved-spacing">
                 {formatSpacing(holes.achievedPitchMm)}{' '}
-                <span className="readout-unit">{PITCH_UNIT}</span>
+                <span className="readout-unit">{TOOL_UNIT}</span>
               </b>
             </div>
             {holes.runs.length > 1 && (
@@ -254,6 +254,7 @@ function ToothFields({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) =>
           label={t('editor.diameter')}
           value={tooth.diameterMm}
           min={0.05}
+          suffix={TOOL_UNIT}
           step={0.1}
           onCommit={(diameterMm) => type({ ...tooth, diameterMm })}
         />
@@ -263,6 +264,7 @@ function ToothFields({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) =>
             label={t('editor.tooth.length')}
             value={tooth.lengthMm}
             min={0.05}
+            suffix={TOOL_UNIT}
             step={0.05}
             refuse={(lengthMm) => slitRefusal(lengthMm, op.pitchMm, words)}
             onCommit={(lengthMm) => type({ ...tooth, lengthMm })}
@@ -271,6 +273,7 @@ function ToothFields({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) =>
             label={t('editor.tooth.blade')}
             value={tooth.widthMm}
             min={0.05}
+            suffix={TOOL_UNIT}
             step={0.05}
             onCommit={(widthMm) => type({ ...tooth, widthMm })}
           />

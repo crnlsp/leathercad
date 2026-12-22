@@ -608,7 +608,8 @@ stays 2, as for `keyBindings`.
 **Units and paper** (9.32). `lengthUnit` (`mm` or `in`) and `leatherAreaUnit` (`dm2` or `ft2`) are what
 the app shows, and neither is ever in a `.lcp`: a project is millimetres, and one opened by two
 makers shows each their own. `newProjectPaper` and `newProjectOrientation` are copied into a new
-project, which then keeps its own (§3). They are taken from the system once: a **first run** — no
+project — a blank one, an imported SVG's, one from a template that ships — which then keeps its own
+(§3); a project from the maker's own template keeps that template's. They are taken from the system once: a **first run** — no
 `preferences.json`, and no log from an earlier start — whose first system language is `en-US` or
 `en-CA` starts in inches, square feet and on Letter, and writes that at once. Anywhere else, and in a
 file from before 9.32 or a damaged one, they are `mm`, `dm2`, `A4` and `portrait`, so updating

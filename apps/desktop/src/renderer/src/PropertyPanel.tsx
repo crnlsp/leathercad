@@ -33,7 +33,7 @@ import { PocketReading } from './PocketReading.js';
 import { PocketRequirementEditor } from './PocketRequirementEditor.js';
 import { outlineOf } from './pocketRequirement.js';
 import type { Translate } from '../../shared/i18n.js';
-import { reading, typed } from '../../shared/lengths.js';
+import { THICKNESS_UNIT, reading, typed } from '../../shared/lengths.js';
 import { pieceArea } from './areaText.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
@@ -527,6 +527,7 @@ function PartFields({
         // Leather has thickness: none is said by clearing the field, not by 0.
         min={0.1}
         step={0.2}
+        suffix={THICKNESS_UNIT}
         onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
         onClear={() => store.dispatch(setPartThickness(part.id, null))}
       />

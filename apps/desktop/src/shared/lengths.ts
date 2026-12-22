@@ -65,14 +65,28 @@ export const shortOf = (mm: number, neededMm: number): Length => ({
 });
 
 /**
- * The unit of an iron's pitch and of the spacing it achieves, whatever lengths
- * are shown in: irons are made, sold and stamped in millimetres, and 3.85 mm is
- * a tool's name where 0.152 in is no one's.
+ * The unit of a tool's sizes, whatever lengths are shown in: an iron's pitch
+ * and the spacing it achieves, its teeth, and a punch's diameter. They are
+ * made, sold and stamped in millimetres, and 3.85 mm is a tool's name where
+ * 0.152 in is no one's (the maintainer, 2026-12-22).
  */
-export const PITCH_UNIT: LengthUnit = 'mm';
+export const TOOL_UNIT: LengthUnit = 'mm';
+
+/** A tool's size, in the unit it is sold by. */
+export const toolSize = (length: Length): Length => ({ ...length, always: TOOL_UNIT });
 
 /** A pitch or a spacing: `3.85 mm`. */
-export const pitch = (mm: number): Length => ({ ...reading(mm), always: PITCH_UNIT });
+export const pitch = (mm: number): Length => toolSize(reading(mm));
+
+/**
+ * The unit of leather's thickness, and of what lies between two layers of it.
+ * Apart from `TOOL_UNIT`, because its reason is: US leather is sold in ounces,
+ * which inches would not say either. Until the app has those, millimetres.
+ */
+export const THICKNESS_UNIT: LengthUnit = 'mm';
+
+/** How thick leather is: `1.20 mm`. */
+export const thickness = (mm: number): Length => ({ ...reading(mm), always: THICKNESS_UNIT });
 
 /** `length` in the maker's `unit`, as `locale` writes it. */
 export function writeLength(length: Length, unit: LengthUnit, locale: string): string {

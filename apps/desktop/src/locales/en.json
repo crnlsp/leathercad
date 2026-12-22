@@ -460,7 +460,7 @@
     },
     "units": {
       "length": "Show lengths in",
-      "lengthNote": "What readings and fields show, and what a number typed without a unit means. Projects are kept in millimetres. An iron’s pitch and everything printed stay in millimetres.",
+      "lengthNote": "What readings and fields show, and what a number typed without a unit means. Projects are kept in millimetres. Tool sizes, leather thickness and everything printed stay in millimetres.",
       "mm": "Millimetres (mm)",
       "in": "Inches (in)",
       "area": "Leather area in",

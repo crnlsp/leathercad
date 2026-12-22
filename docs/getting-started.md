@@ -101,8 +101,9 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
 
    To work in inches, choose them in *Settings → General → Show lengths in*; *Leather area in* sets
    what the summary totals leather by. A number typed without a unit is then in inches, as the field
-   says beside it, and `96mm` still works. An iron's pitch stays in millimetres, as irons are sold,
-   and so does everything printed: the project itself is always in millimetres. On a computer set to
+   says beside it, and `96mm` still works. Tool sizes, such as an iron's pitch or a punch's
+   diameter, and leather thickness stay in millimetres, and so does everything printed: the project
+   itself is always in millimetres. On a computer set to
    US or Canadian English, a first start begins in inches, square feet and on Letter paper.
 
    Or type them on the drawing: while the outline is selected, its width, height and corner

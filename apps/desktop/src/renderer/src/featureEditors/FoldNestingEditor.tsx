@@ -2,6 +2,7 @@ import { foldAllowance, type FoldLine, type FoldNesting, type Project } from '@l
 
 import { allowanceText, foldedWith, foldsWithChoices } from '../foldAllowance.js';
 import { useI18n } from '../i18n.js';
+import { THICKNESS_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
 import { Select } from '../Select.js';
 import { HelpTip } from '../Tooltip.js';
@@ -57,6 +58,8 @@ export function FoldNestingEditor({
             value={nesting.betweenMm}
             min={0}
             step={0.5}
+            // A thickness, read beside the pieces' own.
+            suffix={THICKNESS_UNIT}
             onCommit={(betweenMm) => onNesting({ ...nesting, betweenMm })}
           />
         </>

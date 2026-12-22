@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { PITCH_UNIT } from '../../shared/lengths.js';
+import { THICKNESS_UNIT, TOOL_UNIT } from '../../shared/lengths.js';
 import {
   LANGUAGES,
   SYSTEM_LANGUAGE,
@@ -365,7 +365,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                     value={iron.pitchMm}
                     // The domain's floor, as the hole set's own Pitch field.
                     min={MIN_PITCH_MM}
-                    suffix={PITCH_UNIT}
+                    suffix={TOOL_UNIT}
                     step={0.05}
                     onCommit={(pitchMm) => change(iron.id, { pitchMm })}
                   />
@@ -457,6 +457,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
             // Leather has thickness: "none" is said by clearing, never by 0.
             min={0.1}
             step={0.1}
+            suffix={THICKNESS_UNIT}
             onCommit={(leatherThicknessMm) => onPreferences({ leatherThicknessMm })}
             onClear={() => onPreferences({ leatherThicknessMm: null })}
           />

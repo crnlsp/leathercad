@@ -6,7 +6,18 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGUES, createI18n } from './i18n.js';
-import { METRIC, bare, pitch, reading, shortOf, typed, writeLength, written } from './lengths.js';
+import {
+  METRIC,
+  bare,
+  pitch,
+  reading,
+  shortOf,
+  thickness,
+  toolSize,
+  typed,
+  writeLength,
+  written,
+} from './lengths.js';
 
 const inches = createI18n('en', undefined, { length: 'in', area: 'ft2' });
 const metric = createI18n('en');
@@ -29,8 +40,10 @@ describe('a length in a message (9.32)', () => {
     expect(metric.length(written(40, 1, 1))).toBe('40.0 mm');
   });
 
-  it('keeps a pitch in the millimetres an iron is sold by', () => {
+  it('keeps a tool’s sizes and leather’s thickness in millimetres', () => {
     expect(inches.length(pitch(3.85))).toBe('3.85 mm');
+    expect(inches.length(toolSize(typed(4)))).toBe('4 mm');
+    expect(inches.length(thickness(1.2))).toBe('1.20 mm');
   });
 
   it('never rounds a shortfall up to the figure it misses, in either unit', () => {

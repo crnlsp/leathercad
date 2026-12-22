@@ -278,9 +278,10 @@ See [domain-model.md](domain-model.md) §4.
   *typed* in centimetres or inches, or as a sum, and is stored in millimetres. Since 1.8 (9.32) the
   maker may *read* inches too, with leather in square feet: a preference, confined to the app's own
   words, never in a project. A number typed without a unit is in the unit its field shows beside it.
-  Two things stay in millimetres whatever is chosen: an iron's pitch and the spacing it achieves,
-  since irons are sold by the millimetre, and everything that prints or is exported, with the words
-  that quote it — the 100 × 5 mm box, the calibration lines, the Sheets view.
+  Three things stay in millimetres whatever is chosen: a tool's sizes — an iron's pitch, the spacing
+  it achieves, its teeth, a punch's diameter — since tools are sold by the millimetre; leather's
+  thickness, which US suppliers give in ounces; and everything that prints or is exported, with the
+  words that quote it — the 100 × 5 mm box, the calibration lines, the Sheets view.
 
 ## 9. Where it is going
 

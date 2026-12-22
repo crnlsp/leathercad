@@ -15,6 +15,7 @@ import {
   type ProjectTab,
   type ProjectTabs,
 } from './projectTabs.js';
+import { isBuiltIn } from './templates.js';
 import { drawingSceneFor, sheetPlanFor } from './sheets.js';
 
 // The unnamed tab’s placeholder is translated. A filename becomes persisted
@@ -467,7 +468,13 @@ export function useProjectFile(
         const data = await host().readTemplate(id);
         if (data === null) return;
         const loaded = loadProject(data);
-        show({ project: { ...loaded.project, id: blank().project.id } }, null, undefined);
+        const fresh = blank().project;
+        // One that ships has no paper of its own to keep: it starts on the
+        // maker's (9.32), before it opens, so it opens unchanged. A template
+        // the maker saved keeps the paper they saved it on.
+        const { paper, orientation } = isBuiltIn(id) ? fresh.settings : loaded.project.settings;
+        const settings = { ...loaded.project.settings, paper, orientation };
+        show({ project: { ...loaded.project, id: fresh.id, settings } }, null, undefined);
         onNotes(loaded.project, loaded.notes);
         // It leads *Recently used* the next time the picker opens (8.14).
         void host()

@@ -2,7 +2,7 @@ import type { DrawMode, EditPointsOptions, HardwareOptions } from '@leathercad/e
 import { useId, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { typed } from '../../shared/lengths.js';
+import { toolSize, typed } from '../../shared/lengths.js';
 import { DRAW_GROUPS } from './drawModes.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeyLabel } from './keyCaps.js';
@@ -187,7 +187,7 @@ export function ToolOptions({
           value={String(hardware.diameterMm)}
           options={PUNCH_SIZES_MM.map((mm) => ({
             value: String(mm),
-            label: length(typed(mm)),
+            label: length(toolSize(typed(mm))),
           }))}
           onChange={(mm) => onHardware({ ...hardware, diameterMm: Number(mm) })}
         />

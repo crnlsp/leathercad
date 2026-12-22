@@ -68,7 +68,7 @@ export function NumberField({
   /** What an arrow key adds: millimetres, for a length, whatever it is shown in. */
   step?: number;
   /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
-  suffix?: string;
+  suffix?: string | undefined;
   disabled?: boolean;
   /** The most decimals it shows; for a length, those it has in millimetres. */
   precision?: number;

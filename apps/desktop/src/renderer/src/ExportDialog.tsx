@@ -10,7 +10,7 @@ import {
 } from '@leathercad/export';
 import { useId, useMemo } from 'react';
 
-import { reading, typed } from '../../shared/lengths.js';
+import { reading, toolSize, typed } from '../../shared/lengths.js';
 import { Dialog } from './Dialog.js';
 import { overlappingExportParts, withRole } from './exportChoice.js';
 import { useI18n } from './i18n.js';
@@ -118,7 +118,7 @@ export function ExportDialog({
                     data-testid="export-holes-note"
                   >
                     {t('exportDialog.stitchHolesNote', {
-                      size: typed(STITCH_HOLE_MARKER_DIAMETER_MM),
+                      size: toolSize(typed(STITCH_HOLE_MARKER_DIAMETER_MM)),
                     })}
                   </span>
                 </span>

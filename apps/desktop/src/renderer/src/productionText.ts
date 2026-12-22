@@ -2,7 +2,7 @@ import { MM_PER_INCH } from '@leathercad/core';
 import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, type ProductionSummary } from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
-import { typed, written } from '../../shared/lengths.js';
+import { toolSize, typed, written } from '../../shared/lengths.js';
 import { MM2_PER_CM2, MM2_PER_DM2, MM2_PER_FT2, MM2_PER_IN2 } from './areaText.js';
 
 /** One row of the summary, in words: what Properties shows and *Copy* writes. */
@@ -42,7 +42,7 @@ function hardwareLines(summary: ProductionSummary, { t }: I18n): string[] {
   return summary.hardware.map((line) => {
     const words = {
       type: t(`hardware.${line.hardwareType}`),
-      diameter: typed(line.diameterMm, 4),
+      diameter: toolSize(typed(line.diameterMm, 4)),
       pieces: line.pieces,
     };
     return line.holes === line.pieces

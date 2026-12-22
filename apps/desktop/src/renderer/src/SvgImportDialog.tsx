@@ -3,7 +3,7 @@ import type { SvgElement } from '@leathercad/import';
 import { useId, useMemo, useState } from 'react';
 
 import { Dialog } from './Dialog.js';
-import { bare, written } from '../../shared/lengths.js';
+import { bare, toolSize, written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import {
   contentsText,
@@ -165,7 +165,10 @@ function Preview({ reading }: { reading: Extract<SvgReading, { kind: 'read' }> }
       </dl>
       {reading.pattern.likelyHoles.map((row, index) => (
         <p key={index} data-testid="svg-import-holes">
-          {t('svgImport.holes', { count: row.count, diameter: written(row.diameterMm, 1, 1) })}
+          {t('svgImport.holes', {
+            count: row.count,
+            diameter: toolSize(written(row.diameterMm, 1, 1)),
+          })}
         </p>
       ))}
       {leftOut.length > 0 && (

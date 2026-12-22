@@ -7,11 +7,12 @@ import {
 
 import type { MessageKey, Translate } from '../../shared/i18n.js';
 import {
-  PITCH_UNIT,
+  THICKNESS_UNIT,
   bare,
   pitch,
   reading,
   shortOf,
+  toolSize,
   typed,
   type Length,
 } from '../../shared/lengths.js';
@@ -119,10 +120,10 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     return f.requirement === 'at-least'
       ? t('problems.PARAMETER_INVALID.at-least', {
           ...about,
-          minimum: f.parameter === 'pitch' ? pitch(f.minimum) : reading(f.minimum),
+          minimum: TOOL_SIZES.has(f.parameter) ? pitch(f.minimum) : reading(f.minimum),
         })
       : f.requirement === 'at-most'
-        ? t('problems.PARAMETER_INVALID.at-most', { ...about, maximum: reading(f.maximum) })
+        ? t('problems.PARAMETER_INVALID.at-most', { ...about, maximum: pitch(f.maximum) })
         : t(`problems.PARAMETER_INVALID.${f.requirement}`, { ...about, value: valueOf(f) });
   },
   OFFSET_COLLAPSED: (f, t) =>
@@ -164,7 +165,6 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   HOLES_OVERLAP: (f, t) =>
     t('problems.HOLES_OVERLAP.description', {
       featureName: f.featureName,
-      // Set against the spacing, so in the spacing's unit.
       spacing: pitch(f.spacingMm),
       diameter: pitch(f.diameterMm),
     }),
@@ -319,9 +319,18 @@ const NOT_LENGTHS: ReadonlySet<ProblemFacts['PARAMETER_INVALID']['parameter']> =
   'tooth slant',
 ]);
 
+/** The parameters that are an iron's: in millimetres, as their fields are. */
+const TOOL_SIZES: ReadonlySet<ProblemFacts['PARAMETER_INVALID']['parameter']> = new Set([
+  'pitch',
+  'tooth diameter',
+  'tooth length',
+  'tooth width',
+]);
+
 /** The value a parameter has, as its field shows it: enough precision to recognise, no float noise. */
 function valueOf(f: ProblemFacts['PARAMETER_INVALID']): string | Length {
   if (NOT_LENGTHS.has(f.parameter)) return String(Math.round(f.value * 10_000) / 10_000);
-  const length = bare(typed(f.value, 4));
-  return f.parameter === 'pitch' ? { ...length, always: PITCH_UNIT } : length;
+  const length = typed(f.value, 4);
+  if (TOOL_SIZES.has(f.parameter)) return bare(toolSize(length));
+  return bare(f.parameter === 'thickness left' ? { ...length, always: THICKNESS_UNIT } : length);
 }

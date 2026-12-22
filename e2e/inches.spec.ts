@@ -57,12 +57,16 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
     await expect(width).toHaveAccessibleDescription(/3\.5in/);
     await width.press('Escape');
 
-    // An iron's pitch is a millimetre size, and says so.
+    // Leather's thickness, and an iron's sizes, are in millimetres, and say so.
+    const thickness = panel.getByLabel(/thick/i).first();
+    await expect(thickness.locator('..')).toContainText('mm');
     await window.getByTestId('feature-row-outer-holes').click();
     const pitch = panel.getByLabel(/^Pitch/);
     await expect(pitch).toHaveValue('3.85');
     await expect(pitch.locator('..')).toContainText('mm');
     await expect(panel.getByTestId('achieved-spacing')).toContainText('mm');
+    const slit = panel.getByLabel(/^(Length|Slit)/).first();
+    await expect(slit.locator('..')).toContainText('mm');
   });
 });
 
