@@ -12,6 +12,7 @@ import { expectNoViolations, launchApp } from './launchApp.js';
 import { PRINT_TEST } from './printTest.js';
 import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces, expectSelected } from './counts.js';
+import { choose } from './select.js';
 
 /**
  * The sheet workflow (7.4a–7.4d): the maker's question, answered before
@@ -266,7 +267,7 @@ test('the Sheets view has its own rail, hint and Properties, and the paper is ed
 
     // The paper is changed here, as in the paper button: one undo step, and
     // the sheets, Parts and the PDF all follow the same plan.
-    await props.getByTestId('sheets-paper').selectOption('A4');
+    await choose(props.getByTestId('sheets-paper'), 'A4');
     await props.getByTestId('sheets-paper-landscape').click();
     await expect(props.getByTestId('sheets-count')).toContainText('1');
     await expect(window.getByTestId('sheets-taped-none')).toBeVisible();

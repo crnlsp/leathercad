@@ -168,7 +168,9 @@
     "insertPieces": "Insert pieces from template…",
     "insertPiecesNote": "Your saved pieces, or any template's",
     "newVersion": "A new version is available",
-    "keyboardShortcuts": "Keyboard shortcuts"
+    "keyboardShortcuts": "Keyboard shortcuts",
+    "gettingStarted": "Getting started",
+    "reportProblem": "Report a problem…"
   },
   "macMenu": {
     "edit": "Edit",
@@ -433,7 +435,7 @@
     "zoom": "Zoom about the pointer",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "help": "Open the Help menu",
+    "gettingStarted": "Open the getting started guide",
     "nextProblem": "Go to the next problem",
     "previousProblem": "Go to the previous problem"
   },
@@ -561,7 +563,7 @@
     "blurb": "Leathercraft patterns that print at exact 1:1 scale. Free and open source under the Apache License 2.0.",
     "logFolder": "Show log folder",
     "notices": "Third-party notices",
-    "reporting": "To report a problem, attach the log.",
+    "reporting": "To report a problem, choose Report a problem in the Help menu, and attach the log.",
     "source": "Source code on GitHub",
     "version": "Version {{version}}",
     "noticesInDevelopment": "Third-party notices are written by a production build (pnpm build)."
@@ -950,6 +952,7 @@
     "grain": "Grain",
     "grainName": "Grain direction, in degrees",
     "grainNotSaid": "Not said",
+    "thicknessName": "Leather thickness",
     "drawing": "Rectangle being drawn",
     "flipLabel": "Flip",
     "foldMirror": "Mirror across fold",
@@ -1783,6 +1786,21 @@
       "unbuilt": "Not checked until the stitch line builds.",
       "note": "Checks the stitching only, not the leather’s thickness or the thread’s pull: leave ease across the pocket for those. With Holds it fully, the contents must fit below the opening; without it, depth is only shown."
     }
+  },
+  "fold": {
+    "with": "Folds with",
+    "none": "Not said",
+    "gone": "Deleted piece",
+    "layer": "This piece is",
+    "outer": "The outer layer",
+    "inner": "The inner layer",
+    "between": "Between",
+    "invite": "Choose the piece it folds with to read how much longer the outer one must be.",
+    "goneNote": "The piece it folded with is not in this project. Choose another to read the allowance.",
+    "thicknessNotSaid_one": "Set the leather’s thickness on {{pieces}} to read the allowance.",
+    "thicknessNotSaid_other": "Set the leather’s thickness on {{pieces}} to read the allowance.",
+    "reading": "Allowance: {{allowance}}. {{outer}} must be this much longer than {{inner}} to fold round it and lie flat.",
+    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is what it must close round, such as notes or cards. Compression at the bend and the stitching’s pull are not counted. The drawing is not changed."
   },
   "selectionBar": {
     "title": "Stitching of {{piece}}",

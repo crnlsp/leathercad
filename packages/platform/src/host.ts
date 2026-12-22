@@ -194,6 +194,19 @@ export interface PlatformHost {
   showLogFolder(): Promise<void>;
 
   /**
+   * Opens the getting started guide for the running version in the system
+   * browser (9.33). Rejects where the system cannot open a page.
+   */
+  openGettingStarted(): Promise<void>;
+
+  /**
+   * Opens a new issue in the system browser, with the version, system and
+   * interface language filled in and nothing else (9.33). Nothing is sent
+   * until the maker submits it there. Rejects as `openGettingStarted` does.
+   */
+  reportProblem(): Promise<void>;
+
+  /**
    * The licences of what the app ships (8.6b), as the text the build wrote,
    * for About to show (U.20); null in a development build, which writes none.
    */

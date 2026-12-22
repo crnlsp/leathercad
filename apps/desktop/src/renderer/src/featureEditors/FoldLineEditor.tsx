@@ -1,6 +1,7 @@
 import type { FoldLine } from '@leathercad/domain';
 
 import { useI18n } from '../i18n.js';
+import { Select } from '../Select.js';
 
 /** Which way the leather bends. */
 export function FoldLineEditor({
@@ -12,18 +13,18 @@ export function FoldLineEditor({
 }) {
   const { t } = useI18n();
   return (
-    <>
-      <label className="field">
-        <span className="field-label">{t('editor.direction')}</span>
-        <select
-          data-testid="fold-direction"
-          value={feature.direction}
-          onChange={(event) => onDirection(event.target.value as FoldLine['direction'])}
-        >
-          <option value="valley">{t('editor.fold.valley')}</option>
-          <option value="mountain">{t('editor.fold.mountain')}</option>
-        </select>
-      </label>
-    </>
+    <div className="field">
+      <span className="field-label">{t('editor.direction')}</span>
+      <Select
+        testId="fold-direction"
+        label={t('editor.direction')}
+        value={feature.direction}
+        options={(['valley', 'mountain'] as const).map((direction) => ({
+          value: direction,
+          label: t(`editor.fold.${direction}`),
+        }))}
+        onChange={onDirection}
+      />
+    </div>
   );
 }

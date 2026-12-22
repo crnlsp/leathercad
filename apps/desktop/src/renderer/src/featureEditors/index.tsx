@@ -3,6 +3,7 @@ import {
   convertToPathRefusal,
   setDerivation,
   setFoldDirection,
+  setFoldNesting,
   setHardwareType,
   setLabelSize,
   setLabelText,
@@ -28,6 +29,7 @@ import { ReasonedButton } from '../ReasonedButton.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
+import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { HardwareHoleEditor } from './HardwareHoleEditor.js';
 import { HoleRowEditor } from './HoleRowEditor.js';
 import { SkiveBandEditor } from './SkiveBandEditor.js';
@@ -204,10 +206,17 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
   switch (feature.kind) {
     case 'fold-line':
       return (
-        <FoldLineEditor
-          feature={feature}
-          onDirection={(direction) => store.dispatch(setFoldDirection(feature.id, direction))}
-        />
+        <>
+          <FoldLineEditor
+            feature={feature}
+            onDirection={(direction) => store.dispatch(setFoldDirection(feature.id, direction))}
+          />
+          <FoldNestingEditor
+            project={store.getState().document.project}
+            feature={feature}
+            onNesting={(nesting) => store.dispatch(setFoldNesting(feature.id, nesting))}
+          />
+        </>
       );
     case 'marking-line':
       return (

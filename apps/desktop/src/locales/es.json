@@ -388,8 +388,7 @@
     "undo": "Deshacer",
     "zoom": "Ampliar alrededor del puntero",
     "zoomIn": "Acercar",
-    "zoomOut": "Alejar",
-    "help": "Abrir el menú Ayuda"
+    "zoomOut": "Alejar"
   },
   "settings": {
     "sections": "Secciones",

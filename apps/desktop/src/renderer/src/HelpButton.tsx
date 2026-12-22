@@ -1,21 +1,18 @@
-import type { RefObject } from 'react';
-
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { MenuButton } from './Menu.js';
 import { helpMenu } from './menus.js';
+import { getPlatformHost } from './platformBridge.js';
 
 /**
  * **?** in the status bar's corner (MS.3), on the project screen and the
- * start screen: the Help menu, which F1 opens through `helpRef`. It opens
- * upwards, since nothing is below it.
+ * start screen: the Help menu. It opens upwards, since nothing is below it.
+ * Its two links open in the system browser (9.33).
  */
 export function HelpButton({
-  helpRef,
   onShortcuts,
   onAbout,
 }: {
-  helpRef: RefObject<HTMLButtonElement | null>;
   onShortcuts: () => void;
   onAbout: () => void;
 }) {
@@ -25,13 +22,25 @@ export function HelpButton({
       <MenuButton
         label={t('projectBar.help')}
         tooltip={t('projectBar.helpTooltip')}
-        keys="help"
         testId="help-menu"
         className="tool quiet icon-only"
         align="end"
         above
-        triggerRef={helpRef}
-        entries={helpMenu({ shortcuts: onShortcuts, about: onAbout }, t)}
+        entries={helpMenu(
+          {
+            gettingStarted: () =>
+              void getPlatformHost()
+                .openGettingStarted()
+                .catch(() => undefined),
+            shortcuts: onShortcuts,
+            reportProblem: () =>
+              void getPlatformHost()
+                .reportProblem()
+                .catch(() => undefined),
+            about: onAbout,
+          },
+          t,
+        )}
       >
         <Icon of="help" />
       </MenuButton>

@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { openApp, openSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { openSelect, shownIn } from './select.js';
 
 /**
  * U.13, R-15: Settings › My tools. The maker's irons are what a hole set's
@@ -54,7 +55,7 @@ test('a maker’s own iron becomes the default a new hole set takes, and is kept
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
     const iron = panel.getByTestId('iron-preset');
-    await expect(iron.locator('option:checked')).toHaveText('Diamond 3.38');
+    await expect(shownIn(iron)).toHaveText('Diamond 3.38');
     await expect(panel.getByRole('textbox', { name: /^Pitch/ })).toHaveValue('3.38');
   } finally {
     await closeApp(first.app);
@@ -80,7 +81,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
     const iron = panel.getByTestId('iron-preset');
-    await expect(iron.locator('option:checked')).toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron)).toHaveText('KS Blade 3.85 mm');
 
     // Rename the default from its menu: the caret goes to its name.
     const pane = await myTools(window);
@@ -94,8 +95,10 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
 
     // The set was made with "KS Blade 3.85 mm", and still says so; the
     // renamed iron is offered beside it.
-    await expect(iron.locator('option:checked')).toHaveText('KS Blade 3.85 mm');
-    await expect(iron.locator('option', { hasText: 'Diamond 3.85' })).toHaveCount(1);
+    await expect(shownIn(iron)).toHaveText('KS Blade 3.85 mm');
+    const offered = await openSelect(iron);
+    await expect(offered.getByRole('option', { name: 'Diamond 3.85' })).toHaveCount(1);
+    await window.keyboard.press('Escape');
 
     // Deleting every iron leaves Custom, and a new set the project's pitch.
     const again = await myTools(window);
@@ -110,14 +113,14 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
     await window.getByTestId('settings-dialog-x').click();
     await window.getByTestId('feature-row-outer-stitch').click();
     await panel.getByTestId('add-stitch-holes').click();
-    await expect(iron.locator('option:checked')).toHaveText('Custom');
+    await expect(shownIn(iron)).toHaveText('Custom');
     await expect(panel.getByRole('textbox', { name: /^Pitch/ })).toHaveValue('3.85');
   } finally {
     await closeApp(app);
   }
 });
 
-test('a new stitch line, allowance and fold take the maker’s margin and leather (U.13)', async () => {
+test('a new stitch line, allowance and piece take the maker’s margin and leather (U.13)', async () => {
   const configHome = mkdtempSync(join(tmpdir(), 'leathercad-e2e-tools-'));
   const { app, window } = await launch(configHome);
   try {
@@ -142,8 +145,11 @@ test('a new stitch line, allowance and fold take the maker’s margin and leathe
     await panel.getByTestId('add-stitch-line').click();
     await expect(panel.getByLabel('Edge margin')).toHaveValue('5');
 
-    // A fold drawn on the selected piece carries the thickness.
+    // The sample's piece was made elsewhere, and a fold drawn on it does not
+    // say how thick it is (9.1a).
+    await expect(panel.getByLabel('Thickness')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-outline').click();
+    await expect(panel.getByLabel('Thickness')).toHaveValue('');
     await window.getByTestId('tool-line').click();
     await window.getByTestId('draw-as-fold').click();
     await expect(window.getByTestId('draw-as-fold')).toHaveAttribute('aria-pressed', 'true');
@@ -151,6 +157,18 @@ test('a new stitch line, allowance and fold take the maker’s margin and leathe
     const y = box.y + box.height / 2;
     await window.mouse.click(box.x + box.width * 0.45, y);
     await window.mouse.click(box.x + box.width * 0.55, y);
+    await expect(window.getByTestId('fold-with')).toBeVisible();
+    await window.getByTestId('feature-row-outer-outline').click();
+    await expect(panel.getByLabel('Thickness')).toHaveValue('');
+
+    // A piece drawn now is of the maker's leather.
+    await window.getByTestId('tool-rectangle').click();
+    await window.getByTestId('draw-as-outline').click();
+    await expect(window.getByTestId('draw-as-outline')).toHaveAttribute('aria-pressed', 'true');
+    await window.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1);
+    await window.mouse.down();
+    await window.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2, { steps: 4 });
+    await window.mouse.up();
     await expect(panel.getByLabel('Thickness')).toHaveValue('1.4');
   } finally {
     await closeApp(app);

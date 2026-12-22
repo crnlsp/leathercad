@@ -22,6 +22,7 @@ import {
   stretchChoices,
   type SeamWorkflow,
 } from './seams.js';
+import { Select } from './Select.js';
 
 /** One reading shared by Properties, the live preview and the selection bar. */
 export function SeamReading({ project, seam }: { project: Project; seam: Seam }) {
@@ -68,7 +69,9 @@ export function SeamPanel({
   const panel = useRef<HTMLElement>(null);
   const draftId = draft?.seam.id;
   useEffect(() => {
-    if (draftId !== undefined) panel.current?.querySelector<HTMLSelectElement>('select')?.focus();
+    if (draftId !== undefined) {
+      panel.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+    }
   }, [draftId]);
   const sets = holeSets(project);
   const seams = (project.seams ?? []).filter(
@@ -209,27 +212,28 @@ function SeamMarksFields({
   const { t } = useI18n();
   return (
     <>
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('seams.marks')}</span>
-        <select
-          data-testid="seam-marks"
-          aria-label={t('seams.marks')}
+        <Select
+          testId="seam-marks"
+          label={t('seams.marks')}
           value={marks?.kind ?? 'none'}
-          onChange={(e) =>
+          options={[
+            { value: 'none', label: t('seams.marksNone') },
+            { value: 'ends', label: t('seams.marksEnds') },
+            { value: 'every', label: t('seams.marksEvery') },
+          ]}
+          onChange={(kind) =>
             onChange(
-              e.target.value === 'ends'
+              kind === 'ends'
                 ? { kind: 'ends' }
-                : e.target.value === 'every'
+                : kind === 'every'
                   ? { kind: 'every', n: MARKS_STEP }
                   : undefined,
             )
           }
-        >
-          <option value="none">{t('seams.marksNone')}</option>
-          <option value="ends">{t('seams.marksEnds')}</option>
-          <option value="every">{t('seams.marksEvery')}</option>
-        </select>
-      </label>
+        />
+      </div>
       {marks?.kind === 'every' && (
         <NumberField
           label={t('seams.marksStep')}
@@ -278,56 +282,64 @@ function SeamSideFields({
     fieldLabel: string,
     change: (anchor: SeamAnchor) => void,
   ) => (
-    <label className="field">
+    <div className="field">
       <span className="field-label">{fieldLabel}</span>
-      <select
-        aria-label={fieldLabel}
+      <Select
+        label={fieldLabel}
         value={String(value)}
         {...focus}
-        onChange={(e) => {
-          const chosen = anchors.find((a) => String(a) === e.target.value);
+        options={(anchors.includes(value) ? anchors : [value, ...anchors]).map((a) => ({
+          value: String(a),
+          label: anchorLabel(a),
+        }))}
+        onChange={(picked) => {
+          const chosen = anchors.find((a) => String(a) === picked);
           if (chosen !== undefined) change(chosen);
         }}
-      >
-        {!anchors.includes(value) && <option value={String(value)}>{anchorLabel(value)}</option>}
-        {anchors.map((a) => (
-          <option key={a} value={String(a)}>
-            {anchorLabel(a)}
-          </option>
-        ))}
-      </select>
-    </label>
+      />
+    </div>
   );
   return (
     <fieldset className="field-group" data-testid="seam-side">
       <legend>{label}</legend>
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('seams.holes')}</span>
-        <select
-          data-testid="seam-holes"
-          aria-label={t('seams.holes')}
+        <Select
+          testId="seam-holes"
+          label={t('seams.holes')}
           value={side.holeSetId}
-          onChange={(e) => onChange({ ...side, ...defaultSide(project, e.target.value) })}
-        >
-          {!sets.some((h) => h.feature.id === side.holeSetId) && (
-            <option value={side.holeSetId}>{t('seams.missing')}</option>
-          )}
-          {sets.map(({ part, feature }) => (
-            <option key={feature.id} value={feature.id}>
-              {part.name} › {feature.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
+          options={[
+            ...(sets.some((h) => h.feature.id === side.holeSetId)
+              ? []
+              : [{ value: side.holeSetId, label: t('seams.missing') }]),
+            ...sets.map(({ part, feature }) => ({
+              value: feature.id,
+              label: `${part.name} › ${feature.name}`,
+            })),
+          ]}
+          onChange={(holeSetId) => onChange({ ...side, ...defaultSide(project, holeSetId) })}
+        />
+      </div>
+      <div className="field">
         <span className="field-label">{t('seams.where')}</span>
-        <select
-          data-testid="seam-where"
-          aria-label={t('seams.where')}
+        <Select
+          testId="seam-where"
+          label={t('seams.where')}
           value={selected < 0 ? stretch.kind : String(selected)}
           {...focus}
-          onChange={(e) => {
-            const value = e.target.value;
+          options={[
+            ...choices.map((choice, i) => ({
+              value: String(i),
+              label: t('seams.run', {
+                name: seamStretchName(choice.stretch, t),
+                length: number.format(choice.lengthMm ?? 0),
+                count: choice.count ?? 0,
+              }),
+            })),
+            { value: 'between', label: t('seams.customBetween') },
+            { value: 'from', label: t('seams.customFrom'), disabled: !canFollow },
+          ]}
+          onChange={(value) => {
             const first = anchors[0] ?? 'start';
             const next =
               value === 'from'
@@ -341,22 +353,8 @@ function SeamSideFields({
                   : choices[Number(value)]?.stretch;
             if (next !== undefined) onChange({ ...side, stretch: next });
           }}
-        >
-          {choices.map((choice, i) => (
-            <option key={i} value={String(i)}>
-              {t('seams.run', {
-                name: seamStretchName(choice.stretch, t),
-                length: number.format(choice.lengthMm ?? 0),
-                count: choice.count ?? 0,
-              })}
-            </option>
-          ))}
-          <option value="between">{t('seams.customBetween')}</option>
-          <option value="from" disabled={!canFollow}>
-            {t('seams.customFrom')}
-          </option>
-        </select>
-      </label>
+        />
+      </div>
       {stretch.kind === 'between' && (
         <>
           {anchorField(stretch.fromAnchor, t('seams.fromAnchor'), (anchor) =>
@@ -372,25 +370,18 @@ function SeamSideFields({
           {anchorField(stretch.anchor, t('seams.fromAnchor'), (anchor) =>
             onChange({ ...side, stretch: { ...stretch, anchor } }),
           )}
-          <label className="field">
+          <div className="field">
             <span className="field-label">{t('seams.direction')}</span>
-            <select
-              aria-label={t('seams.direction')}
+            <Select
+              label={t('seams.direction')}
               value={stretch.toward}
-              onChange={(e) =>
-                onChange({
-                  ...side,
-                  stretch: {
-                    ...stretch,
-                    toward: e.target.value === 'previous' ? 'previous' : 'next',
-                  },
-                })
-              }
-            >
-              <option value="next">{t('seams.next')}</option>
-              <option value="previous">{t('seams.previous')}</option>
-            </select>
-          </label>
+              options={[
+                { value: 'next', label: t('seams.next') },
+                { value: 'previous', label: t('seams.previous') },
+              ]}
+              onChange={(toward) => onChange({ ...side, stretch: { ...stretch, toward } })}
+            />
+          </div>
         </>
       )}
     </fieldset>

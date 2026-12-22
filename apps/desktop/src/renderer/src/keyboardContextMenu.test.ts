@@ -9,7 +9,7 @@ class FocusedElement extends EventTarget {
     return { left: 40, bottom: 90 };
   }
   closest(selector: string) {
-    return selector === 'select' && this.select ? this : null;
+    return this.select && selector.includes('[role="combobox"]') ? this : null;
   }
 }
 class BrowserPointerEvent extends Event {
@@ -92,7 +92,7 @@ describe('keyboard context menus (#194)', () => {
     expect(menu).not.toHaveBeenCalled();
   });
 
-  it('leaves a select to its own browser keyboard handling', () => {
+  it('opens no menu on a select or in its list', () => {
     focused.select = true;
     listenForContextMenuKeys(false);
     const event = key();

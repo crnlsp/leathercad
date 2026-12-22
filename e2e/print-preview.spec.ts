@@ -8,6 +8,7 @@ import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { launchApp } from './launchApp.js';
 import { expectAccurate, inkOn, measurePrintTest, openPrintTest } from './printTest.js';
+import { expectChosen } from './select.js';
 
 /**
  * 7.6: Print → LeatherCAD's Print Preview → the printer.
@@ -109,14 +110,16 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
       .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
       .toBeGreaterThan(1000);
 
-    await expect(preview.getByTestId('print-printer')).toHaveValue('LeatherCAD_Test');
+    await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
     await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
     await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     await expect(preview.getByTestId('export-tiled')).toContainText('Strap');
     // Nothing that could scale is on offer: printer, paper, which way up and
     // copies are every control there is, beside a checkbox for each sheet.
-    await expect(preview.locator('.print-options').locator('select, input')).toHaveCount(5);
+    await expect(preview.locator('.print-options').locator('[role="combobox"], input')).toHaveCount(
+      5,
+    );
 
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 3 sheets');

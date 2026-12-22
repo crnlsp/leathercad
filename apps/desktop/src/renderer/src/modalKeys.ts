@@ -1,7 +1,4 @@
-/**
- * Keys that belong to what is open on top (U.20): a dialog's Tab, and an open
- * list's every key.
- */
+/** Keys that belong to the dialog on top (U.20). */
 
 /**
  * Where Tab goes from stop `index` of a dialog's `count` (U.20): round from
@@ -16,7 +13,7 @@ export function wrapTab(index: number, count: number, back: boolean): number | n
   return index === count - 1 ? 0 : null;
 }
 
-const STOPS = 'a[href], button, input, select, textarea, [tabindex]';
+const STOPS = 'a[href], button, input, textarea, [tabindex]';
 
 /** A dialog's tab stops, in order: enabled, shown, and not taken out of Tab's way. */
 export function stopsIn(dialog: Element): HTMLElement[] {
@@ -41,7 +38,7 @@ export function keepTabInDialogs(document: Document): void {
       const dialog = dialogs[dialogs.length - 1];
       if (dialog === undefined) return;
       const active = document.activeElement;
-      if (active?.closest('[role="menu"]')) return;
+      if (active?.closest('[role="menu"], [role="listbox"]')) return;
       const stops = stopsIn(dialog);
       const next = wrapTab(stops.indexOf(active as HTMLElement), stops.length, event.shiftKey);
       if (next === null) return;
@@ -115,21 +112,4 @@ export function returnFocusFromDialogs(document: Document): void {
     const active = document.activeElement;
     if (active === null || active === document.body) before.focus();
   }).observe(document.body, { childList: true, subtree: true });
-}
-
-/**
- * Keeps every key pressed in a select's open list to the list (U.20). Since
- * the list is the page's own (`appearance: base-select`), its keys reach the
- * page: Escape closing the list closed the dialog under it too, and a letter
- * typed to find an option chose a tool. The list still hears them.
- */
-export function keepKeysInOpenLists(document: Document): void {
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      const list = event.target instanceof Element ? event.target.closest('select') : null;
-      if (list?.matches(':open') === true) event.stopPropagation();
-    },
-    true,
-  );
 }

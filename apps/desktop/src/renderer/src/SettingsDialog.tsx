@@ -49,6 +49,7 @@ import { shortcutGroups } from './shortcuts.js';
 import { Spinner, useChecking } from './Spinner.js';
 import { HelpTip } from './Tooltip.js';
 import { useMinutesUntilAgain } from './updateWait.js';
+import { Select } from './Select.js';
 
 export type SettingsSection =
   'general' | 'appearance' | 'tools' | 'language' | 'shortcuts' | 'updates';
@@ -346,21 +347,16 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                 </td>
                 <td className="iron-style">
                   {/* Fills a new hole set's tooth at this iron's pitch (9.26). */}
-                  <select
-                    data-testid={`iron-style-${iron.id}`}
-                    aria-label={t('settings.tools.styleOf', { name: iron.name })}
+                  <Select
+                    testId={`iron-style-${iron.id}`}
+                    label={t('settings.tools.styleOf', { name: iron.name })}
                     value={iron.style ?? 'french'}
-                    onChange={(event) => {
-                      const style = IRON_STYLES.find((each) => each === event.target.value);
-                      if (style !== undefined) change(iron.id, { style });
-                    }}
-                  >
-                    {IRON_STYLES.map((style) => (
-                      <option key={style} value={style}>
-                        {t(`settings.tools.styles.${style}`)}
-                      </option>
-                    ))}
-                  </select>
+                    options={IRON_STYLES.map((style) => ({
+                      value: style,
+                      label: t(`settings.tools.styles.${style}`),
+                    }))}
+                    onChange={(style) => change(iron.id, { style })}
+                  />
                 </td>
                 <td>
                   <MenuButton
@@ -568,27 +564,30 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
           {after}
         </span>
       </div>
-      <select
+      <Select
         id="setting-language"
-        data-testid="setting-language"
+        testId="setting-language"
+        label={t('settings.language.name')}
         value={preferences.language}
-        onChange={(event) => onPreferences({ language: event.target.value })}
-      >
-        <option value={SYSTEM_LANGUAGE}>
-          {t('settings.language.system', { language: named(followed) })}
-        </option>
-        {LANGUAGES.map(({ tag, name, preview }) => {
-          const label =
-            tag === catalogueFor(i18n.locale)
-              ? name
-              : t('settings.language.option', { own: name, here: named(tag) });
-          return (
-            <option key={tag} value={tag} lang={tag}>
-              {preview === true ? t('settings.language.preview', { language: label }) : label}
-            </option>
-          );
-        })}
-      </select>
+        options={[
+          {
+            value: SYSTEM_LANGUAGE,
+            label: t('settings.language.system', { language: named(followed) }),
+          },
+          ...LANGUAGES.map(({ tag, name, preview }) => {
+            const label =
+              tag === catalogueFor(i18n.locale)
+                ? name
+                : t('settings.language.option', { own: name, here: named(tag) });
+            return {
+              value: tag,
+              lang: tag,
+              label: preview === true ? t('settings.language.preview', { language: label }) : label,
+            };
+          }),
+        ]}
+        onChange={(language) => onPreferences({ language })}
+      />
     </div>
   );
 }

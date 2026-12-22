@@ -412,6 +412,7 @@ app.whenReady().then(() => {
     projectWatch,
     kept,
     templates,
+    () => i18n.locale,
   );
 
   followLanguage();

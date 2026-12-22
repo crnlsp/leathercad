@@ -53,7 +53,8 @@ test('a tooltip at the window’s right edge is one line, 8 px inside it (R-10, 
     expect(box.x + box.width).toBeCloseTo(860 - 8, 0);
     expect(box.width).toBeLessThanOrEqual(360);
     expect(box.height).toBeLessThan(36);
-    await expect(tip.locator('kbd')).toHaveText('F1');
+    // F1 is the guide's since 9.33, not this button's.
+    await expect(tip.locator('kbd')).toHaveCount(0);
   });
 });
 

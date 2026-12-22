@@ -10,6 +10,7 @@ import { launchApp, scanA11y, expectNoViolations } from './launchApp.js';
 import { openPrintTest } from './printTest.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
+import { expectChosen } from './select.js';
 
 /**
  * An automated accessibility scan of the running window.
@@ -164,7 +165,7 @@ test('the top bar’s menus, Settings, About and the Print Preview have no acces
       preview.getByTestId('print-no-scaling').or(preview.getByTestId('print-actual-size')),
     ).toBeVisible();
     if (process.platform !== 'win32') {
-      await expect(preview.getByTestId('print-printer')).toHaveValue('LeatherCAD_Test');
+      await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
       await expect(preview.getByTestId('print-include').first()).toBeVisible();
       await expect(preview.getByLabel('Copies')).toBeVisible();
     }

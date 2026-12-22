@@ -413,8 +413,6 @@ export function App({
       );
     }
   }, []);
-  // The Help menu's button: F1 opens it (U.7).
-  const helpRef = useRef<HTMLButtonElement>(null);
 
   // The canvas owns the viewport; this is the only handle on it. Anyone may
   // ask it to show a rectangle, zoom about its centre, or fit the pattern.
@@ -1326,7 +1324,11 @@ export function App({
       // The shortcut map (8.2), where many apps keep it: in Settings (8.7).
       keyboardShortcuts: () => setSettings('shortcuts'),
       settings: openSettings,
-      help: () => helpRef.current?.click(),
+      // F1 opens the guide (9.33), as Help's first item does.
+      help: () =>
+        void getPlatformHost()
+          .openGettingStarted()
+          .catch(() => undefined),
       // The view (8.4b, U.4): zoom in and out, fit, and true size.
       zoomIn: () => runZoom('zoomIn'),
       zoomOut: () => runZoom('zoomOut'),
@@ -1890,7 +1892,6 @@ export function App({
                   </span>
                 </span>
                 <HelpButton
-                  helpRef={helpRef}
                   onShortcuts={() => setSettings('shortcuts')}
                   onAbout={() => setAboutOpen(true)}
                 />
@@ -2276,7 +2277,6 @@ export function App({
                 )}
               </span>
               <HelpButton
-                helpRef={helpRef}
                 onShortcuts={() => setSettings('shortcuts')}
                 onAbout={() => setAboutOpen(true)}
               />

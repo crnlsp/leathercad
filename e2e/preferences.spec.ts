@@ -10,6 +10,7 @@ import { closeActiveTab, fromProjectMenu } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
 import { openSettings } from './openSettings.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
+import { choose, expectChosen, openSelect } from './select.js';
 
 /**
  * Slice 8.2: the app remembers how the maker likes it, and what they worked
@@ -331,9 +332,11 @@ test('the interface language follows the system, or keeps the one chosen, at onc
     await first.window.getByTestId('settings-tab-language').click();
     const choice = first.window.getByTestId('setting-language');
 
-    await expect(choice).toHaveValue('system');
-    await expect(choice.locator('option').first()).toHaveText('Follow system (English)');
-    await expect(choice.locator('option[value="en"]')).toHaveText('English');
+    await expectChosen(choice, 'system');
+    const languages = await openSelect(choice);
+    await expect(languages.getByRole('option').first()).toHaveText('Follow system (English)');
+    await expect(languages.locator('[data-value="en"]')).toHaveText('English');
+    await choice.page().keyboard.press('Escape');
     // Linux takes the system's languages from the environment; Windows and
     // macOS from their settings, which a test does not change.
     if (process.platform === 'linux') {
@@ -348,8 +351,8 @@ test('the interface language follows the system, or keeps the one chosen, at onc
     ).toHaveAttribute('href', 'https://github.com/crnlsp/leathercad#translations');
 
     // Applied at once, and kept: nothing to save, nothing to cancel.
-    await choice.selectOption('en');
-    await expect(choice).toHaveValue('en');
+    await choose(choice, 'en');
+    await expectChosen(choice, 'en');
     await expect(first.window.getByTestId('language-unavailable')).toHaveCount(0);
     // The file lands in the background, and until it does there is none: a
     // poll whose read throws ends at once instead of asking again.
@@ -365,7 +368,7 @@ test('the interface language follows the system, or keeps the one chosen, at onc
   try {
     await openSettings(second.window);
     await second.window.getByTestId('settings-tab-language').click();
-    await expect(second.window.getByTestId('setting-language')).toHaveValue('en');
+    await expectChosen(second.window.getByTestId('setting-language'), 'en');
   } finally {
     await closeApp(second.app);
   }

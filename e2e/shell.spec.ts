@@ -11,6 +11,7 @@ import { launchApp, placeAt, positionField, readPosition, withApp } from './laun
 import { closeActiveTab, fromProjectMenu, renameProject } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
+import { expectChosen } from './select.js';
 
 let app: ElectronApplication;
 
@@ -781,7 +782,7 @@ test('the options row is always there, so the drawing never jumps (F.2)', async 
 
     // The hardware tool asks a different question in the same row.
     await window.getByTestId('tool-hardware').click();
-    await expect(window.getByTestId('hardware-diameter')).toHaveValue('4');
+    await expectChosen(window.getByTestId('hardware-diameter'), '4');
     expect(await canvas.boundingBox()).toEqual(drawing);
   });
 });
@@ -1284,8 +1285,10 @@ test('a fold line joins the panel it is drawn on', async () => {
     await expectFeatures(window, '2');
     await expect(window.getByTestId('parts-list')).toContainText('Fold (valley)');
 
-    // The new fold is selected. Its thickness is not set, and the field says
-    // so rather than claiming 0 mm; set it, then clear it again.
+    // The thickness is the piece's (9.1a), asked on its outline. It is not
+    // set, and the field says so rather than claiming 0 mm; set it, then clear
+    // it again.
+    await window.getByTestId('parts-list').getByText('Outline').click();
     const thickness = window.getByTestId('property-panel').getByLabel('Thickness');
     await expect(thickness).toHaveValue('');
     await expect(thickness).toHaveAttribute('placeholder', 'not set');

@@ -9,6 +9,7 @@ import { saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { choose, expectChosen, shownIn } from './select.js';
 
 /**
  * Smart Features in the app (docs/smart-features.md §6): only what needs the
@@ -89,9 +90,9 @@ test('SF-UI2 · a pocket said to hold a card warns while it is too narrow, and u
     const step = window.getByTestId('selection-bar-step');
     await step.click();
     await enter(panel.getByLabel('Edge margin'), '3');
-    await panel.getByTestId('stitch-run').selectOption('between');
-    await panel.getByLabel('From corner', { exact: true }).selectOption({ label: 'Corner 3' });
-    await panel.getByLabel('To corner', { exact: true }).selectOption({ label: 'Corner 2' });
+    await choose(panel.getByTestId('stitch-run'), 'between');
+    await choose(panel.getByLabel('From corner', { exact: true }), { label: 'Corner 3' });
+    await choose(panel.getByLabel('To corner', { exact: true }), { label: 'Corner 2' });
     await expect(step).toHaveAttribute('data-step', 'holes');
     await step.click();
     await expect(verdict).toHaveText('Nothing to fix.');
@@ -99,7 +100,7 @@ test('SF-UI2 · a pocket said to hold a card warns while it is too narrow, and u
     // Said to hold a card with 2 mm of ease: 94 mm across is enough.
     await parts.getByText('Stitch line', { exact: true }).click();
     await expect(panel.getByTestId('pocket-width')).toHaveText('94 mm');
-    await panel.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(panel.getByTestId('pocket-holds'), 'id-1');
     await enter(panel.getByRole('textbox', { name: 'Ease' }), '2');
     await expect(panel.getByTestId('feature-problems')).toHaveCount(0);
     await expect(verdict).toHaveText('Nothing to fix.');
@@ -363,7 +364,7 @@ test('SF-UI4 · Holds says which edge it measured to, says no ease, and stays wh
     );
 
     // Nothing stated: one optional line, never "missing".
-    await panel.getByTestId('pocket-holds').selectOption('none');
+    await choose(panel.getByTestId('pocket-holds'), 'none');
     await expect(panel.getByTestId('pocket-invite')).toHaveText(
       'Say what goes in to check that it fits.',
     );
@@ -373,7 +374,7 @@ test('SF-UI4 · Holds says which edge it measured to, says no ease, and stays wh
     // The collapsed inset keeps its Holds, unchecked, and it can be taken away.
     await select('narrow-stitch');
     await expect(panel.getByTestId('feature-problems')).toContainText('Offset collapsed');
-    await expect(panel.getByTestId('pocket-holds')).toHaveValue('id-1');
+    await expectChosen(panel.getByTestId('pocket-holds'), 'id-1');
     await expect(panel.getByTestId('pocket-unbuilt')).toHaveText(
       'Not checked until the stitch line builds.',
     );
@@ -382,13 +383,13 @@ test('SF-UI4 · Holds says which edge it measured to, says no ease, and stays wh
     await holds.getByRole('button', { name: 'About this' }).hover();
     await expect(window.getByRole('tooltip')).toContainText(note);
     await expectNoViolations(window, 'a requirement on stitching that fails');
-    await panel.getByTestId('pocket-holds').selectOption('none');
+    await choose(panel.getByTestId('pocket-holds'), 'none');
     await expect(panel.getByTestId('pocket-requirement')).toHaveCount(0);
 
     // One undo step brings it back.
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('ControlOrMeta+z');
-    await expect(panel.getByTestId('pocket-holds')).toHaveValue('id-1');
+    await expectChosen(panel.getByTestId('pocket-holds'), 'id-1');
     await expect(panel.getByTestId('pocket-unbuilt')).toBeVisible();
   } finally {
     await window.screenshot({ path: test.info().outputPath('holds-measured.png') });
@@ -414,14 +415,14 @@ test('SF-UI4 · Stitched sides names the open side of a rectangle, and the board
 
     // Named, not numbered: the opening is the top, 94 mm across between the sides.
     const sides = panel.getByTestId('stitch-run');
-    await sides.selectOption({ label: 'Open at the top' });
-    await expect(sides.locator('option:checked')).toHaveText('Open at the top');
-    await expect(panel.getByLabel('From corner', { exact: true })).toHaveValue('2');
-    await expect(panel.getByLabel('To corner', { exact: true })).toHaveValue('1');
+    await choose(sides, { label: 'Open at the top' });
+    await expect(shownIn(sides)).toHaveText('Open at the top');
+    await expectChosen(panel.getByLabel('From corner', { exact: true }), '2');
+    await expectChosen(panel.getByLabel('To corner', { exact: true }), '1');
     await expect(panel.getByTestId('pocket-width')).toHaveText('94 mm');
     // Held fully, the depth is read from the opening the run leaves, which is
     // the panel's edge at the stitch ends: 57 mm down, nothing above them.
-    await panel.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(panel.getByTestId('pocket-holds'), 'id-1');
     await panel.getByTestId('pocket-fully').check();
     await expect(panel.getByTestId('pocket-down')).toHaveText(
       "57 mm below Panel's edge, 0 mm above the stitch ends; 53.98 mm stated.",
@@ -437,14 +438,14 @@ test('SF-UI4 · Stitched sides names the open side of a rectangle, and the board
 
     // Chosen by corners instead, the select says so while they are edited,
     // even when the pair chosen is a named side: it never jumps to the name.
-    await sides.selectOption('between');
-    await expect(sides).toHaveValue('between');
-    await expect(panel.getByLabel('From corner', { exact: true })).toHaveValue('0');
-    await expect(panel.getByLabel('To corner', { exact: true })).toHaveValue('3');
-    await panel.getByLabel('From corner', { exact: true }).selectOption({ label: 'Corner 3' });
-    await panel.getByLabel('To corner', { exact: true }).selectOption({ label: 'Corner 2' });
-    await expect(sides).toHaveValue('between');
-    await expect(panel.getByLabel('To corner', { exact: true })).toHaveValue('1');
+    await choose(sides, 'between');
+    await expectChosen(sides, 'between');
+    await expectChosen(panel.getByLabel('From corner', { exact: true }), '0');
+    await expectChosen(panel.getByLabel('To corner', { exact: true }), '3');
+    await choose(panel.getByLabel('From corner', { exact: true }), { label: 'Corner 3' });
+    await choose(panel.getByLabel('To corner', { exact: true }), { label: 'Corner 2' });
+    await expectChosen(sides, 'between');
+    await expectChosen(panel.getByLabel('To corner', { exact: true }), '1');
     await expect(panel.getByTestId('pocket-width')).toHaveText('94 mm');
   } finally {
     await window.screenshot({ path: test.info().outputPath('open-at-the-top.png') });

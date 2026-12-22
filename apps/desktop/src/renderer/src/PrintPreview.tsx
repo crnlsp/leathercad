@@ -42,6 +42,7 @@ import { describeSheets } from './sheetWords.js';
 import { sheetPlanFor } from './sheets.js';
 import { fileErrorText } from './fileErrorText.js';
 import { exportReportFor } from './useProjectFile.js';
+import { Select } from './Select.js';
 
 const PAPERS = Object.keys(PAPER_SIZES) as PaperName[];
 const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape'];
@@ -436,18 +437,14 @@ export function PrintPreview({
                 {t('printPreview.printer')}
               </label>
               {direct ? (
-                <select
+                <Select
                   id={`${ids}printer`}
-                  data-testid="print-printer"
+                  testId="print-printer"
+                  label={t('printPreview.printer')}
                   value={printerName}
-                  onChange={(event) => setPrinterName(event.target.value)}
-                >
-                  {printers.printers.map((p) => (
-                    <option key={p.name} value={p.name}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  options={printers.printers.map((p) => ({ value: p.name, label: p.name }))}
+                  onChange={setPrinterName}
+                />
               ) : printers === null ? (
                 // Asking CUPS takes a second or two: say so, rather than an
                 // empty Printer and a Print button disabled for no stated reason.
@@ -507,20 +504,14 @@ export function PrintPreview({
               <label className="field-label" htmlFor={`${ids}paper`}>
                 {t('printPreview.paper')}
               </label>
-              <select
+              <Select
                 id={`${ids}paper`}
-                data-testid="print-paper"
+                testId="print-paper"
+                label={t('printPreview.paper')}
                 value={paper}
-                onChange={(event) =>
-                  store.dispatch(setPageSetup(event.target.value as PaperName, orientation))
-                }
-              >
-                {PAPERS.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                options={PAPERS.map((name) => ({ value: name, label: name }))}
+                onChange={(name) => store.dispatch(setPageSetup(name, orientation))}
+              />
             </div>
 
             <div className="field" role="radiogroup" aria-labelledby={`${ids}orientation`}>

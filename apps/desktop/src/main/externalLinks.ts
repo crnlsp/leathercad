@@ -1,8 +1,8 @@
 /**
- * Whether a URL a window asked to open may go to the system browser.
+ * Whether a URL may go to the system browser: one a window asked to open, or
+ * one Help builds (9.33).
  *
- * Nothing in LeatherCAD links out today, so the window-open handler exists to
- * refuse. What it lets through is `https:` and nothing else: `shell.openExternal`
+ * What it lets through is `https:` and nothing else: `shell.openExternal`
  * hands a URL to whatever the operating system registered for its scheme, and
  * `file:`, `smb:`, `javascript:` or a custom handler would turn a link into
  * opening a local file, mounting a share or running another program. A URL

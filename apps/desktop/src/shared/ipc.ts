@@ -56,6 +56,8 @@ export const IPC = {
   pinRecent: 'platform:pinRecent',
   removeRecent: 'platform:removeRecent',
   showLogFolder: 'platform:showLogFolder',
+  openGettingStarted: 'platform:openGettingStarted',
+  reportProblem: 'platform:reportProblem',
   readNotices: 'platform:readNotices',
   getUpdateStatus: 'platform:getUpdateStatus',
   checkForUpdates: 'platform:checkForUpdates',

@@ -118,6 +118,9 @@ ones (`gh issue list --label known-issue`).
    check. The third is the tool row: the active tool and *Draw as*. Help is the **?** at the
    status bar's right, and the panel chips *Parts*, *Focus*, *Properties* lead its left.
 3. The paper field reads **Paper 1 × A4 portrait**, and the Sheets tab **1**.
+4. **F1** opens the getting started guide in the system browser, and *Report a problem…* in Help
+   opens the issue form with the version, system and language filled in (close it unsent). CI
+   stubs the browser on every system, so only this check opens a real one.
 
 ### 2. An empty project
 

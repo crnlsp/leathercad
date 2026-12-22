@@ -48,7 +48,7 @@ describe('the keyboard shortcut map', () => {
         [],
         t,
       ),
-      ...helpMenu({ shortcuts: noop, about: noop }, t),
+      ...helpMenu({ gettingStarted: noop, shortcuts: noop, reportProblem: noop, about: noop }, t),
     ].flatMap((entry) => (entry.kind === 'item' && entry.keys !== undefined ? [entry.keys] : []));
     expect(shown.length).toBeGreaterThan(0);
     for (const command of shown) {
@@ -127,12 +127,21 @@ describe('a focused control’s own key (U.12)', () => {
 });
 
 describe('what counts as typing (8.7)', () => {
-  const at = (tagName: string, isContentEditable = false): EventTarget =>
-    ({ tagName, isContentEditable }) as unknown as EventTarget;
+  const at = (
+    tagName: string,
+    isContentEditable = false,
+    role: string | null = null,
+  ): EventTarget =>
+    ({ tagName, isContentEditable, getAttribute: () => role }) as unknown as EventTarget;
 
-  it('is a field, a text area, a list or anything editable', () => {
-    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) expect(isTyping(at(tag)), tag).toBe(true);
+  it('is a field, a text area or anything editable', () => {
+    for (const tag of ['INPUT', 'TEXTAREA']) expect(isTyping(at(tag)), tag).toBe(true);
     expect(isTyping(at('DIV', true))).toBe(true);
+  });
+
+  // Its letters find an option, and Delete on it must not reach the board (U.28).
+  it('is a select, the app’s own button', () => {
+    expect(isTyping(at('BUTTON', false, 'combobox'))).toBe(true);
   });
 
   it('is not the canvas, a button, the page, or nothing', () => {

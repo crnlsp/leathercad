@@ -181,6 +181,11 @@ await window.evaluate(() => {
     }
   };
 });
+// The app's own select (U.28): open it, then press the paper.
+const choosePaper = async (paper) => {
+  await window.getByTestId('print-paper').click();
+  await window.locator(`[role="option"][data-value="${paper}"]`).click();
+};
 const heap = async () => {
   await cdp.send('HeapProfiler.collectGarbage');
   return (await cdp.send('Runtime.getHeapUsage')).usedSize / 2 ** 20;
@@ -190,9 +195,9 @@ for (let i = 0; i < 20; i++) {
   await window.getByTestId('print').click();
   await window.waitForTimeout(i * 50);
   if (i % 2 === 1) {
-    await window.getByTestId('print-paper').selectOption('A3');
+    await choosePaper('A3');
     await window.waitForTimeout(i * 25);
-    await window.getByTestId('print-paper').selectOption('A4');
+    await choosePaper('A4');
   }
   await window.keyboard.press('Escape');
   await window.getByTestId('print-preview').waitFor({ state: 'detached' });
