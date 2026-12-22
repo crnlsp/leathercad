@@ -74,13 +74,15 @@ export function narrowedTo(
 
 /**
  * Whether what a row shows — its name and its keys — has every word typed.
- * Keys typed spaced out, `Ctrl + S`, are the keys.
+ * Keys typed spaced out, `Ctrl + S`, are the keys: a plus is joined up only
+ * with something on both sides, so “zoom +” stays two words.
  */
 export function matchesFilter(row: string, typed: string, locale: string): boolean {
   const lower = row.toLocaleLowerCase(locale);
   return typed
     .toLocaleLowerCase(locale)
-    .replace(/\s*\+\s*/g, '+')
+    .replace(/(?<=\S)\s*\+\s*(?=\S)/g, '+')
+    .trim()
     .split(/\s+/)
     .every((word) => lower.includes(word));
 }

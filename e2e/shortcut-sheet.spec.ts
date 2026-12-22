@@ -20,6 +20,8 @@ test('Ctrl+/ opens a sheet to read, which narrows by name or key as you type (U.
     const sheet = window.getByTestId('shortcut-sheet');
     const filter = window.getByTestId('shortcut-filter');
     await expect(filter).toBeFocused();
+    // In the accessibility tree before it has anything to say, so it is read.
+    await expect(sheet.getByRole('status')).toHaveText('');
     await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
       'Design',
       'Sheets',
@@ -35,6 +37,9 @@ test('Ctrl+/ opens a sheet to read, which narrows by name or key as you type (U.
     await filter.fill(caption('Ctrl+Shift+S'));
     await expect(sheet.locator('.shortcut-does')).toHaveText(['Save as']);
 
+    await filter.fill('zoom +');
+    await expect(window.getByTestId('sheet-shortcut-zoomIn')).toBeVisible();
+
     await filter.fill('nothing of the kind');
     await expect(window.getByTestId('shortcut-none')).toHaveText(
       'No shortcut matches “nothing of the kind”.',
@@ -48,6 +53,10 @@ test('Change… opens Settings at that shortcut; a fixed one only says so (U.32)
     await window.keyboard.press('?');
     await expect(window.getByTestId('sheet-shortcut-cancel')).toContainText('Fixed');
     await expect(window.getByTestId('sheet-change-cancel')).toHaveCount(0);
+    const height = async (id: string): Promise<number> =>
+      (await window.getByTestId(`sheet-shortcut-${id}`).locator('.shortcut-actions').boundingBox())!
+        .height;
+    expect(await height('cancel')).toBe(await height('undo'));
 
     // Far down Settings' list, so it is in view only if it was scrolled to.
     await window.getByTestId('sheet-change-rename').click();

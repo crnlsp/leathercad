@@ -47,6 +47,13 @@ describe('the sheet’s filter', () => {
     expect(matchesFilter(save, 'save paste', 'en')).toBe(false);
   });
 
+  it.each(['zoom +', '+', 'Ctrl +', 'ctrl + shift + s'])(
+    'takes a plus still being typed, or spaced out: “%s”',
+    (typed) => {
+      expect(matchesFilter('Zoom in Ctrl+Shift+S', typed, 'en')).toBe(true);
+    },
+  );
+
   it('lower-cases as the interface’s language does', () => {
     expect(matchesFilter('Zmień nazwę', 'ZMIEŃ', 'pl')).toBe(true);
     expect(matchesFilter('Отменить', 'отмен', 'ru')).toBe(true);

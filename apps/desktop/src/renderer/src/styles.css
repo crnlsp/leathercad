@@ -3695,8 +3695,10 @@ body {
   font: var(--t-strong);
 }
 
-.shortcut-sheet-list [role='status']:empty {
-  display: none;
+/* A row that says Fixed is as tall as one with a button. */
+.shortcut-sheet-list .shortcut-actions {
+  align-items: center;
+  min-height: var(--h-control);
 }
 
 /* About (8.7): the icon beside the name and the version. */

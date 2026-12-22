@@ -35,6 +35,8 @@ export function ShortcutSheet({
     matchesFilter(reads(shortcut), typed, locale),
   );
 
+  const none = areas.length === 0 ? t('shortcutSheet.none', { query: typed }) : '';
+
   return (
     <Dialog
       title={t('menu.keyboardShortcuts')}
@@ -60,9 +62,15 @@ export function ShortcutSheet({
       </label>
       {/* Reachable by keys, to scroll it where no row left has a button. */}
       <div className="shortcut-sheet-list" tabIndex={0}>
-        <p className="setting-note" role="status" data-testid="shortcut-none">
-          {areas.length === 0 ? t('shortcutSheet.none', { query: typed }) : null}
+        {/* Drawn always: a live region that arrives with its words is often not read. */}
+        <p className="visually-hidden" role="status" data-testid="shortcut-none">
+          {none}
         </p>
+        {none !== '' && (
+          <p className="setting-note" aria-hidden="true">
+            {none}
+          </p>
+        )}
         {areas.map((area) => (
           <section
             key={area.id}
