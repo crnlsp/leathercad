@@ -14,6 +14,7 @@ import {
   fieldErrorText,
   fieldUnit,
   readField,
+  typedOver,
 } from './fieldText.js';
 
 const english = createI18n('en').t;
@@ -127,6 +128,24 @@ describe('a field in inches (9.32)', () => {
     expect(fieldUnit('mm', 'in')).toBe('mm');
     // Not lengths.
     for (const suffix of ['°', '', 'pairs']) expect(fieldUnit(suffix, 'in')).toBeNull();
+  });
+
+  it('reads what is typed over a size on the board in the unit the chip shows', () => {
+    const stored = (text: string, unit: 'mm' | 'in') => {
+      const read = typedOver(text, '3.75', unit);
+      return read?.ok === true ? quantise(read.value) : read;
+    };
+    expect(stored('4', 'in')).toBe(101.6);
+    expect(stored('4mm', 'in')).toBe(4);
+    expect(stored('4', 'mm')).toBe(4);
+    expect(stored('3-1/2', 'in')).toEqual({ ok: false, error: { kind: 'mixed' } });
+  });
+
+  it('takes a size opened and left as no edit, except in a shape being drawn', () => {
+    // 1/16 in, 1.5875 mm, shows as 0.063: read back it would be 1.6002 mm.
+    expect(typedOver('0.063', '0.063', 'in')).toBeNull();
+    expect(typedOver(' ', '0.063', 'in')).toBeNull();
+    expect(typedOver('0.063', null, 'in')?.ok).toBe(true);
   });
 
   it('leaves nothing in the file: the same size typed in either unit saves the same bytes', () => {
