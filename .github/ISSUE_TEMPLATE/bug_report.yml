@@ -42,7 +42,7 @@ body:
     id: version
     attributes:
       label: LeatherCAD version
-      description: Shown at the bottom left of the window.
+      description: Shown at the bottom left of the window. Help → Report a problem fills it in.
       placeholder: v1.0.1
     validations:
       required: true
@@ -53,6 +53,12 @@ body:
       placeholder: Arch Linux, Windows 11, macOS 15, …
     validations:
       required: true
+  - type: input
+    id: language
+    attributes:
+      label: Interface language
+      description: The language the app is shown in.
+      placeholder: en
   - type: textarea
     id: print
     attributes:

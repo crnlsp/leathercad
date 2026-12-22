@@ -391,8 +391,7 @@
     "undo": "Cofnij",
     "zoom": "Powiększaj względem wskaźnika",
     "zoomIn": "Powiększ",
-    "zoomOut": "Pomniejsz",
-    "help": "Otwórz menu Pomoc"
+    "zoomOut": "Pomniejsz"
   },
   "settings": {
     "sections": "Sekcje",

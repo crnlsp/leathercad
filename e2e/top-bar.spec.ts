@@ -492,14 +492,14 @@ test('Print’s second half shows the problems, opens the drawer, and Print list
   }
 });
 
-test('F1 opens Help, and the keyboard gets its place back (U.7)', async () => {
+test('Help by keyboard shows F1 beside the guide, and gets its place back (U.7, 9.33)', async () => {
   const { app, window } = await launch(fresh());
   try {
-    await window.getByTestId('help-menu').hover();
-    await expect(window.getByRole('tooltip', { name: /Help/ }).locator('kbd')).toHaveText('F1');
-    await window.mouse.move(600, 500);
-    await window.keyboard.press('F1');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
+    await window.getByTestId('help-menu').focus();
+    await window.keyboard.press('Enter');
+    const guide = window.getByTestId('help-getting-started');
+    await expect(guide).toBeFocused();
+    await expect(guide).toContainText('F1');
     await window.keyboard.press('Escape');
     await expect(window.getByTestId('help-menu-items')).toHaveCount(0);
     await expect(window.getByTestId('help-menu')).toBeFocused();
@@ -586,12 +586,16 @@ test('keys still reach Settings and Help after they leave the bar', async () => 
     await expect(window.getByTestId('settings-dialog')).toHaveCount(0);
     await expect(window.getByTestId('editor-canvas')).toBeFocused();
 
-    const help = window.getByTestId('status-bar').getByTestId('help-menu');
+    // F1 is the guide's (9.33): the system browser is stubbed, so none opens.
+    await app.evaluate(({ shell }) => {
+      shell.openExternal = async (url) =>
+        void ((globalThis as unknown as { openedUrl: string }).openedUrl = url);
+    });
     await window.keyboard.press('F1');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
-    await window.keyboard.press('Escape');
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as unknown as { openedUrl?: string }).openedUrl))
+      .toContain('getting-started.md');
     await expect(window.getByTestId('help-menu-items')).toHaveCount(0);
-    await expect(help).toBeFocused();
   } finally {
     await closeApp(app);
   }

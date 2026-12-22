@@ -301,7 +301,12 @@ not cut through both: move them apart, or *Export anyway*.
   *Save*, *Save as…*, *Rename…*, your recent projects and *Settings…*), then Undo and Redo, then the
   project tabs. The second is the view and the output: the **Design | Sheets** tabs, then the
   paper, **Export PDF** (with **▾** for SVG and DXF) and **Print** (with the problems). The third
-  holds the active tool's options. **?** Help (**F1**) is at the status bar's right.
+  holds the active tool's options. **?** Help is at the status bar's right.
+- **Help:** *Getting started* (**F1**) opens this guide in your browser, as it was for the version
+  you run. *Report a problem…* opens a new issue on GitHub with the version, operating system,
+  processor type and interface language filled in, and nothing else; nothing is sent until you
+  submit it there. Attach the log (*About LeatherCAD › Show log folder*) and, if you can, the
+  project that shows the problem.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow
   keys move what is selected 1 mm, **Shift** with an arrow 10 mm, and **Alt** with an arrow (**⌥**
   on macOS) 0.1 mm. One press is one Undo step, and so is a key held down. **Ctrl+A** selects every

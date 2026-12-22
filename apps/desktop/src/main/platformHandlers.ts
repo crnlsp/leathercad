@@ -10,6 +10,8 @@ import { IPC } from '../shared/ipc.js';
 import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
 import { stateDirectory } from './diagnostics.js';
+import { mayOpenExternally } from './externalLinks.js';
+import { guideUrl, problemReportUrl } from './help.js';
 import type { PathGrants, PathUse } from './pathGrants.js';
 import { OneAtATime } from './oneAtATime.js';
 import type { KeptCopies } from './keptCopies.js';
@@ -67,6 +69,8 @@ export function registerPlatformHandlers(
   kept: KeptCopies,
   /** The project templates: the built-in ones and the maker's own (8.12). */
   templates: Templates,
+  /** The interface's language now, for a problem report (9.33). */
+  language: () => string,
 ): void {
   ipcMain.handle(IPC.readFile, async (_event, path: unknown) => {
     const buffer = await readFile(guard(grants, path, 'read'));
@@ -413,6 +417,21 @@ export function registerPlatformHandlers(
   });
   ipcMain.handle(IPC.readNotices, () => readNotices());
 
+  // Help's two links (9.33). Neither takes anything from the renderer.
+  ipcMain.handle(IPC.openGettingStarted, () =>
+    openInBrowser(guideUrl({ version: app.getVersion(), packaged: app.isPackaged })),
+  );
+  ipcMain.handle(IPC.reportProblem, () =>
+    openInBrowser(
+      problemReportUrl({
+        version: app.getVersion(),
+        platform: process.platform,
+        arch: process.arch,
+        language: language(),
+      }),
+    ),
+  );
+
   // The update check (8.9): the main process asks, the renderer only hears
   // the answer, so its Content-Security-Policy still connects to nothing.
   ipcMain.handle(IPC.getUpdateStatus, () => updates.status());
@@ -421,6 +440,17 @@ export function registerPlatformHandlers(
     log.info(`update check, asked for: ${status.state}`);
     return status;
   });
+}
+
+/** Opens a page the main process built, if it may leave the app at all. */
+async function openInBrowser(url: string): Promise<void> {
+  if (!mayOpenExternally(url)) return;
+  try {
+    await shell.openExternal(url);
+  } catch (error) {
+    log.warn(`could not open ${url} in a browser: ${String(error)}`);
+    throw error;
+  }
 }
 
 /** The path, if the renderer may use it this way; otherwise logged and refused. */

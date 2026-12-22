@@ -168,7 +168,9 @@
     "insertPieces": "Insert pieces from template…",
     "insertPiecesNote": "Your saved pieces, or any template's",
     "newVersion": "A new version is available",
-    "keyboardShortcuts": "Keyboard shortcuts"
+    "keyboardShortcuts": "Keyboard shortcuts",
+    "gettingStarted": "Getting started",
+    "reportProblem": "Report a problem…"
   },
   "macMenu": {
     "edit": "Edit",
@@ -433,7 +435,7 @@
     "zoom": "Zoom about the pointer",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "help": "Open the Help menu",
+    "gettingStarted": "Open the getting started guide",
     "nextProblem": "Go to the next problem",
     "previousProblem": "Go to the previous problem"
   },
@@ -561,7 +563,7 @@
     "blurb": "Leathercraft patterns that print at exact 1:1 scale. Free and open source under the Apache License 2.0.",
     "logFolder": "Show log folder",
     "notices": "Third-party notices",
-    "reporting": "To report a problem, attach the log.",
+    "reporting": "To report a problem, choose Report a problem in the Help menu, and attach the log.",
     "source": "Source code on GitHub",
     "version": "Version {{version}}",
     "noticesInDevelopment": "Third-party notices are written by a production build (pnpm build)."
