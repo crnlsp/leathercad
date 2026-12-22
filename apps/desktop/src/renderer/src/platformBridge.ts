@@ -56,6 +56,8 @@ interface PreloadBridge {
   pinRecent(path: string, pinned: boolean): Promise<void>;
   removeRecent(path: string): Promise<void>;
   showLogFolder(): Promise<void>;
+  openGettingStarted(): Promise<void>;
+  reportProblem(): Promise<void>;
   readNotices(): Promise<string | null>;
   onOpenFile(listener: (path: string) => void): () => void;
   takeLaunchFile(): Promise<string | null>;

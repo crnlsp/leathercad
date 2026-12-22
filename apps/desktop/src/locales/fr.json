@@ -388,8 +388,7 @@
     "undo": "Annuler",
     "zoom": "Zoomer autour du pointeur",
     "zoomIn": "Zoom avant",
-    "zoomOut": "Zoom arrière",
-    "help": "Ouvrir le menu Aide"
+    "zoomOut": "Zoom arrière"
   },
   "settings": {
     "sections": "Sections",

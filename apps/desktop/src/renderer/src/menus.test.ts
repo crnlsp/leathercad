@@ -139,14 +139,34 @@ describe('the Project and Help menus (8.7)', () => {
     expect(marked.kind === 'item' && marked.note).toBe('A new version is available');
   });
 
-  it('lists keyboard shortcuts before About', () => {
-    const entries = helpMenu({ shortcuts: noop, about: noop }, t);
+  it('leads with the guide, on F1, and keeps reporting beside About (9.33)', () => {
+    const chosen: string[] = [];
+    const say = (what: string) => () => void chosen.push(what);
+    const entries = helpMenu(
+      {
+        gettingStarted: say('guide'),
+        shortcuts: say('shortcuts'),
+        reportProblem: say('report'),
+        about: say('about'),
+      },
+      t,
+    );
     expect(entries.map((entry) => (entry.kind === 'item' ? entry.id : entry.kind))).toEqual([
+      'help-getting-started',
       'help-shortcuts',
       'separator',
+      'help-report',
       'help-about',
     ]);
-    expect(entries[0]).toMatchObject({ label: 'Keyboard shortcuts', keys: 'keyboardShortcuts' });
+    const items = entries.flatMap((entry) => (entry.kind === 'item' ? [entry] : []));
+    expect(items.map((item) => [item.label, item.keys])).toEqual([
+      ['Getting started', 'help'],
+      ['Keyboard shortcuts', 'keyboardShortcuts'],
+      ['Report a problem…', undefined],
+      ['About LeatherCAD', undefined],
+    ]);
+    for (const item of items) item.onChoose();
+    expect(chosen).toEqual(['guide', 'shortcuts', 'report', 'about']);
   });
 });
 

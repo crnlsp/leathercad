@@ -199,10 +199,12 @@ test('U.21 keyboard only: the start screen to a PDF, every stop named, ringed an
     await window.keyboard.press('Escape');
     await expect(settings).toHaveCount(0);
 
-    // Help, by F1: a menu, gone round with ↓; Escape gives the focus back.
-    await window.keyboard.press('F1');
+    // Help: a menu, gone round with ↓; Escape gives the focus back. F1 opens
+    // the guide in the browser (9.33), which this walk leaves alone.
+    await tabTo(window, 'help-menu');
+    await window.keyboard.press('Enter');
     const help = window.getByTestId('help-menu-items');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
+    await expect(window.getByTestId('help-getting-started')).toBeFocused();
     expectReachable(await walk(window, 'Help', help, 'ArrowDown'), 'Help');
     await window.keyboard.press('Escape');
     await expect(help).toHaveCount(0);

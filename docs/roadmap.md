@@ -117,7 +117,7 @@ pattern drawn flat comes out short wherever leather wraps or folds over leather.
 
 - ☐ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
 - ☐ **9.32 Inches and Letter** — readings shown in inches when chosen, leather area in square feet, and new projects on the paper and units a preference sets, from the locale at first run ([product-spec](product-spec.md) §8 already calls an inch display a UI-only change).
-- ☐ **9.33 Help that leads somewhere** — Help opens the [getting started](getting-started.md) guide, and *Report a problem* opens an issue filled with the version and system; About's link styled as the app's.
+- ✅ **9.33 Help that leads somewhere** — Help opens the [getting started](getting-started.md) guide, and *Report a problem* opens an issue filled with the version and system; About's link styled as the app's.
 - ☐ **Q51 The offered languages, complete** — German, Spanish, French, Polish and Russian translated in full, or shown as a preview until they are; and the names templates give their pieces, decided.
 - ✅ **Q52 Polyline arcs say how they work** — the hint names the through-point; L, Esc or a second A cancels a pending arc instead of taking the next click.
 - ✅ **Q53 "✓ Seam allowance" only when one was added** — today it ticks for an outline cut as drawn.

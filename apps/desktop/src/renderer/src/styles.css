@@ -2563,16 +2563,21 @@ body {
 
 /* An action inside a sentence, such as the empty Parts panel's offer of the
    sample (8.3): reads as the words it is, in the accent. */
+.dialog a,
+.link-button {
+  color: var(--tan);
+}
+
 .link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tan);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
 }
 
+.dialog a:focus-visible,
 .link-button:focus-visible {
   outline: 2px solid var(--tan);
   outline-offset: 2px;
@@ -3630,10 +3635,6 @@ body {
   display: flex;
   gap: var(--space-4);
   align-items: center;
-}
-
-.dialog a {
-  color: var(--text);
 }
 
 /* The foot: what is not the main action at the left, Cancel and the main

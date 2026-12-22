@@ -395,8 +395,14 @@ export const KEYMAP: readonly Command[] = [
     // `?` first: what the work bar's "all keys" shows (U.11), on any layout.
     keys: [{ char: '?' }, mod('Slash')],
   },
-  // F1 (U.7): the Help menu, where help is in most apps.
-  { id: 'help', does: 'shortcuts.help', group: 'window', scope: 'window', keys: [key('F1')] },
+  // F1 (9.33): the guide, as in most apps. The id is what a maker's own key is kept under.
+  {
+    id: 'help',
+    does: 'shortcuts.gettingStarted',
+    group: 'window',
+    scope: 'window',
+    keys: [key('F1')],
+  },
   {
     id: 'fullScreen',
     does: 'shortcuts.fullScreen',

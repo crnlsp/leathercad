@@ -410,7 +410,9 @@ export function exportMenu(
  */
 export function helpMenu(
   actions: {
+    readonly gettingStarted: () => void;
     readonly shortcuts: () => void;
+    readonly reportProblem: () => void;
     readonly about: () => void;
   },
   t: Translate,
@@ -419,12 +421,25 @@ export function helpMenu(
   return [
     {
       kind: 'item',
+      id: 'help-getting-started',
+      label: t('menu.gettingStarted'),
+      keys: 'help',
+      onChoose: actions.gettingStarted,
+    },
+    {
+      kind: 'item',
       id: 'help-shortcuts',
       label: t('menu.keyboardShortcuts'),
       keys: 'keyboardShortcuts',
       onChoose: actions.shortcuts,
     },
     { kind: 'separator' },
+    {
+      kind: 'item',
+      id: 'help-report',
+      label: t('menu.reportProblem'),
+      onChoose: actions.reportProblem,
+    },
     { kind: 'item', id: 'help-about', label: t('menu.about'), onChoose: actions.about },
   ];
 }
