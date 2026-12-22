@@ -1,11 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
-import { expectNoViolations, openApp, withApp, withSample } from './launchApp.js';
+import { expectNoViolations, openApp, openSample, withApp, withSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
 import { choose, expectChosen } from './select.js';
 
@@ -101,6 +101,46 @@ test('sizes typed on the board and while drawing are read in inches, and say so 
     await window.keyboard.press('Escape');
     await expect(width).toHaveValue('88.9');
   });
+});
+
+test('new projects start on the paper Settings says, and the open one keeps its own (9.32)', async () => {
+  await withApp(async (window) => {
+    const paper = window.getByTestId('paper-button');
+    await expect(paper).toContainText('A4 portrait');
+    await openSettings(window);
+    await expectChosen(window.getByTestId('new-projects-paper'), 'A4');
+    await choose(window.getByTestId('new-projects-paper'), 'Letter');
+    await window.getByTestId('new-projects-paper-landscape').click();
+    await expect(window.getByTestId('new-projects-paper-landscape')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expectNoViolations(window);
+    await window.keyboard.press('Escape');
+    await expect(paper).toContainText('A4 portrait');
+    await expect(window.getByTestId('undo')).toBeDisabled();
+
+    await window.keyboard.press('ControlOrMeta+n');
+    await expect(paper).toContainText('Letter landscape');
+    // One made from a template that ships, too: untitled, with nothing to undo.
+    await openSample(window);
+    await expect(paper).toContainText('Letter landscape');
+    await expect(window.getByTestId('undo')).toBeDisabled();
+  });
+});
+
+test('what Print says of the sheets stays in millimetres, as they are (9.32)', async () => {
+  const { app, window } = await openApp({ args: [resolve('fixtures/projects/print-test.lcp')] });
+  try {
+    await readInches(window);
+    await window.getByTestId('print').click();
+    const preview = window.getByTestId('print-preview');
+    await expect(preview.getByTestId('export-tiled')).toContainText('overlapping by 10 mm');
+    await expect(preview.getByTestId('export-tiled')).toContainText(/× [\d.]+ mm/);
+    expect(await preview.innerText()).not.toMatch(/\d in\b/);
+  } finally {
+    await closeApp(app);
+  }
 });
 
 test('looking at a size in inches, and leaving it, changes nothing (9.32)', async () => {

@@ -3497,6 +3497,19 @@ body {
   padding: 4px 6px;
 }
 
+/* A paper and which way up (9.32): its two fields, as wide as a select. */
+.setting-paper {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setting-paper .select,
+.setting-paper .segmented {
+  flex: 1 1 0;
+}
+
 .setting input[type='checkbox'] {
   flex: none;
 }

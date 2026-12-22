@@ -480,6 +480,10 @@
       "dm2": "Square decimetres (dm²)",
       "ft2": "Square feet (ft²)"
     },
+    "newProjects": {
+      "name": "New projects on",
+      "note": "The paper a new project starts on, blank, imported or from a template that ships with LeatherCAD. Your own templates keep the paper you saved them on, and projects you already have keep theirs."
+    },
     "keepUnsaved": {
       "name": "Keep unsaved projects when closing",
       "note": "Close without being asked. Projects with unsaved changes open again next time, still unsaved."

@@ -104,7 +104,8 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    says beside it, and `96mm` still works. Tool sizes, such as an iron's pitch or a punch's
    diameter, and leather thickness stay in millimetres, and so does everything printed: the project
    itself is always in millimetres. On a computer set to
-   US or Canadian English, a first start begins in inches, square feet and on Letter paper.
+   US or Canadian English, a first start begins in inches, square feet and on Letter paper;
+   *New projects on* sets the paper new ones start with.
 
    Or type them on the drawing: while the outline is selected, its width, height and corner
    radius sit beside it — and, once it has a stitch line, the stitch margin just inside the edge.

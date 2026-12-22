@@ -25,6 +25,7 @@ import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons
 import { MenuButton } from './Menu.js';
 import { focusAfter } from './menus.js';
 import { NumberField } from './NumberField.js';
+import { PaperFields } from './PaperFields.js';
 import { getPlatformHost } from './platformBridge.js';
 import {
   IS_MAC,
@@ -209,6 +210,28 @@ function General({ recentCount, onClearRecent, preferences, onPreferences }: Pro
         ]}
         onChange={(leatherAreaUnit) => onPreferences({ leatherAreaUnit })}
       />
+      <div className="setting" role="group" aria-labelledby="setting-new-projects">
+        <div className="setting-text">
+          <span>
+            <span className="setting-name" id="setting-new-projects">
+              {t('settings.newProjects.name')}
+            </span>
+            <HelpTip text={t('settings.newProjects.note')} />
+          </span>
+        </div>
+        <div className="setting-paper">
+          <PaperFields
+            value={{
+              paper: preferences.newProjectPaper,
+              orientation: preferences.newProjectOrientation,
+            }}
+            onChange={({ paper, orientation }) =>
+              onPreferences({ newProjectPaper: paper, newProjectOrientation: orientation })
+            }
+            testPrefix="new-projects-"
+          />
+        </div>
+      </div>
       <Toggle
         id="keep-unsaved"
         name={t('settings.keepUnsaved.name')}
