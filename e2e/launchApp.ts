@@ -35,10 +35,12 @@ export function freshStateHome(): string {
  */
 export function usedConfig(configHome: string): string {
   const folder = join(configHome, 'leathercad');
-  const preferences = join(folder, 'preferences.json');
-  if (!existsSync(preferences)) {
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(preferences, '{ "version": 2 }\n');
+  mkdirSync(folder, { recursive: true });
+  try {
+    // `wx`: made only where there is none, in one step.
+    writeFileSync(join(folder, 'preferences.json'), '{ "version": 2 }\n', { flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
   return configHome;
 }
