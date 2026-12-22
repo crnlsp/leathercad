@@ -6,7 +6,7 @@ import { Icon } from './icons/Icon.js';
 import { IS_MAC, KeyCap, useKeyLabel, useKeymap, useShownKeys } from './keyCaps.js';
 import type { CommandId } from './keymap.js';
 import { isChangeable } from './rebind.js';
-import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheet.js';
+import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
 
 /**
