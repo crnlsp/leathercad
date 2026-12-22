@@ -3221,46 +3221,55 @@ body {
 }
 
 .print-sheets {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: var(--space-3);
+  flex: 0 0 176px;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-2);
   overflow-y: auto;
   border-right: 1px solid var(--shell-line);
   list-style: none;
 }
 
-.print-thumb {
+/* A sheet in words: its tick, its number, and what is on it (U.29). */
+.print-sheet {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
 }
 
-.print-thumb-page {
-  display: block;
-  width: 98px;
-  padding: 0;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-sm);
-  background: var(--shell-900);
+.print-sheet > input {
+  flex: none;
+  margin-top: 7px;
+}
+
+.print-sheet > button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: var(--t-label);
+  text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.print-thumb.current .print-thumb-page {
-  border-color: var(--tan);
-  outline: 1px solid var(--tan);
+.print-sheet.current {
+  background: var(--shell-600);
 }
 
-.print-thumb-label {
-  display: flex;
-  gap: 4px;
-  align-items: center;
+.print-sheet-on {
   color: var(--text-dim);
-  font: var(--t-label);
   font-weight: 400;
+}
+
+/* Dim is under 4.5:1 on the chosen row's ground. */
+.print-sheet.current .print-sheet-on {
+  color: var(--text);
 }
 
 .print-page {
@@ -3328,31 +3337,6 @@ body {
   overflow-y: auto;
 }
 
-.print-choice {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  margin-right: var(--space-3);
-  color: var(--text);
-}
-
-.print-facts {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 4px 8px;
-  margin: 0;
-  font: var(--t-label);
-}
-
-.print-facts dt {
-  color: var(--text-dim);
-  font-weight: 400;
-}
-
-.print-facts dd {
-  margin: 0;
-}
-
 .print-status {
   display: flex;
   gap: 6px;
@@ -3416,7 +3400,11 @@ body {
   align-self: flex-end;
 }
 
-.print-sent {
+.print-sent,
+.print-busy {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   margin: 0;
 }
 

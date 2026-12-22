@@ -1,25 +1,16 @@
 import { NO_CORRECTION, isNoCorrection, type ScaleCorrection } from '@leathercad/core';
-import { setPageSetup, type DocumentStore } from '@leathercad/document';
+import type { DocumentStore } from '@leathercad/document';
 import {
   PAPER_SIZES,
   countBySeverity,
   type Diagnostic,
-  type Orientation,
   type PaperName,
   type Project,
 } from '@leathercad/domain';
 import { exportCalibrationPdf } from '@leathercad/export';
 import type { PrinterList } from '@leathercad/platform';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type RefObject,
-} from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { offersPaper } from '../../shared/paper.js';
 
@@ -31,32 +22,31 @@ import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { NumberField } from './NumberField.js';
-import { drawPage, limitConcurrency, openPdf } from './pdfPages.js';
+import { ProjectPaper } from './PaperFields.js';
+import { drawPage, openPdf } from './pdfPages.js';
 import { writePdf } from './pdfWriter.js';
 import { getPlatformHost, refusalOf } from './platformBridge.js';
 import { ProblemRows } from './ProblemList.js';
 import { leaveOut } from './printSheets.js';
 import { describeCounts } from './problemsIndicator.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
-import { describeSheets } from './sheetWords.js';
+import { sheetContents } from './sheetContents.js';
+import { describeSheets, describeSheetContents } from './sheetWords.js';
 import { sheetPlanFor } from './sheets.js';
 import { fileErrorText } from './fileErrorText.js';
 import { exportReportFor } from './useProjectFile.js';
 import { Select } from './Select.js';
+import { Spinner } from './Spinner.js';
 
-const PAPERS = Object.keys(PAPER_SIZES) as PaperName[];
-const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape'];
 const MAX_COPIES = 99;
-/** How wide the sheets are drawn, in CSS pixels: the list, and the one looked at. */
-const THUMB_PX = 96;
+/** How wide the page looked at is drawn, in CSS pixels. */
 const PAGE_PX = 520;
-/**
- * The sheet list draws only the sheets in or near its view (PERF-013), this
- * far below and above it, and a few at a time: 33 sheets drew 33 pages on
- * every open, most of them never scrolled to.
- */
-const NEAR_VIEW = '200px 0px';
-const drawThumbnail = limitConcurrency(3);
+
+/** The PDF, and pdf.js's reading of those bytes. */
+interface WrittenPdf {
+  readonly bytes: Uint8Array;
+  readonly doc: PDFDocumentProxy;
+}
 
 type Sending =
   | { readonly kind: 'idle' }
@@ -73,8 +63,8 @@ type Sending =
  * the file *Save PDF…* writes. Nothing here lays out a sheet, and nothing
  * scales one: the only choices are the ones that cannot change the size of
  * what prints — printer, paper, which way up, which sheets, how many copies.
- * Paper and orientation are the project's (`setPageSetup`, one undo step), so
- * changing them here is changing them everywhere, and the PDF is written again.
+ * The paper is the project's (`ProjectPaper`), so changing it here is changing
+ * it everywhere, and the PDF is written again.
  *
  * Where the app cannot print itself (Windows, the Flatpak, no CUPS) the same
  * preview saves the PDF instead, and says how it must be printed.
@@ -105,11 +95,10 @@ export function PrintPreview({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const dpr = useSyncExternalStore(observePixelRatio, pixelRatio);
   const ids = useId();
   const problems = describeCounts(countBySeverity(diagnostics), i18n);
   const plan = sheetPlanFor(project);
-  const { paper, orientation } = project.settings;
+  const { paper } = project.settings;
   const report = useMemo(() => exportReportFor(project), [project]);
 
   const [printers, setPrinters] = useState<PrinterList | null>(null);
@@ -189,43 +178,37 @@ export function PrintPreview({
 
   // The PDF: written once per plan and correction, previewed, then printed or
   // saved. One written for another — the paper just changed — is not shown.
-  const [written, setWritten] = useState<{
-    plan: typeof plan;
-    correction: ScaleCorrection;
-    bytes: Uint8Array;
-    doc: PDFDocumentProxy;
-  } | null>(null);
-  const pdf =
-    written?.plan === plan &&
-    written.correction.x === correction.x &&
-    written.correction.y === correction.y
-      ? written
-      : null;
-  const [failure, setFailure] = useState<{ readonly error: unknown } | null>(null);
   const { x: correctX, y: correctY } = correction;
+  const [written, setWritten] = useState<{
+    readonly plan: typeof plan;
+    readonly correction: ScaleCorrection;
+    readonly result: WrittenPdf | { readonly error: unknown };
+  } | null>(null);
+  const result =
+    written?.plan === plan && written.correction.x === correctX && written.correction.y === correctY
+      ? written.result
+      : null;
+  const pdf = result !== null && 'bytes' in result ? result : null;
   useEffect(() => {
     // The file is written in a worker, then opened by pdf.js in another, and
     // both end with the effect: a plan or a correction that changed, or a
     // preview that closed, does not wait for a file nobody will look at
     // (PERF-002), nor for pdf.js to read one (PERF-013).
     const ended = new AbortController();
-    void (async () => {
-      try {
-        // The print form: every page upright, as printers take paper, and a
-        // landscape sheet turned a quarter on it — the one way CUPS prints it
-        // whole, at 1:1 (7.6b, docs/printing.md §13) — corrected for the
-        // printer when it was calibrated (7.5).
-        const applied = { x: correctX, y: correctY };
-        const bytes = await writePdf(
-          { plan, applicationVersion: appVersion, upright: true, correction: applied },
-          ended.signal,
-        );
-        const doc = await openPdf(bytes, ended.signal);
-        if (!ended.signal.aborted) setWritten({ plan, correction: applied, bytes, doc });
-      } catch (error) {
-        if (!ended.signal.aborted) setFailure({ error });
-      }
-    })();
+    const applied = { x: correctX, y: correctY };
+    const settle = (made: WrittenPdf | { readonly error: unknown }): void => {
+      if (!ended.signal.aborted) setWritten({ plan, correction: applied, result: made });
+    };
+    // The print form: every page upright, as printers take paper, and a
+    // landscape sheet turned a quarter on it — the one way CUPS prints it
+    // whole, at 1:1 (7.6b, docs/printing.md §13) — corrected for the printer
+    // when it was calibrated (7.5).
+    writePdf(
+      { plan, applicationVersion: appVersion, upright: true, correction: applied },
+      ended.signal,
+    )
+      .then(async (bytes) => ({ bytes, doc: await openPdf(bytes, ended.signal) }))
+      .then(settle, (error: unknown) => settle({ error }));
     return () => ended.abort();
   }, [plan, appVersion, correctX, correctY]);
 
@@ -255,12 +238,6 @@ export function PrintPreview({
   const [sending, setSending] = useState<Sending>({ kind: 'idle' });
   // A printer not chosen yet is not refused: Print stays disabled without one.
   const paperOffered = offersPaper(printer?.papers ?? null, paper);
-  // A landscape sheet lies turned a quarter counter-clockwise on its upright
-  // page. Only the view turns it back, a quarter clockwise, so it reads as the
-  // Sheets view shows it: what is drawn is still the bytes sent.
-  const turn = pdf?.plan.setup.orientation === 'landscape' ? 90 : 0;
-
-  const listRef = useRef<HTMLOListElement>(null);
 
   const print = async (bytes: Uint8Array, to: string): Promise<void> => {
     // Print is disabled while the job goes; the frame gives its focus to
@@ -330,7 +307,11 @@ export function PrintPreview({
       }
       secondary={
         <p className="print-sent" role="status" data-testid="print-result">
-          {sending.kind === 'sending' && t('printPreview.sending')}
+          {sending.kind === 'sending' && (
+            <>
+              <Spinner /> {t('printPreview.sending')}
+            </>
+          )}
           {sending.kind === 'sent' &&
             t('printPreview.sent', { printer: sending.printer, job: sending.job })}
           {sending.kind === 'failed' &&
@@ -340,65 +321,62 @@ export function PrintPreview({
     >
       <div className="print-body">
         {!calibrating && (
-          <ol ref={listRef} className="print-sheets" aria-label={t('printPreview.sheets')}>
-            {pages.map((n) => (
-              <li key={n} className={n === current ? 'print-thumb current' : 'print-thumb'}>
+          <ol className="print-sheets" aria-label={t('printPreview.sheets')}>
+            {sheetContents(plan).map((sheet) => (
+              <li
+                key={sheet.number}
+                className={sheet.number === current ? 'print-sheet current' : 'print-sheet'}
+              >
+                {direct && (
+                  <input
+                    type="checkbox"
+                    data-testid="print-include"
+                    aria-label={t('printPreview.include', { number: sheet.number })}
+                    checked={!omitted.has(sheet.number)}
+                    onChange={(event) =>
+                      setOmitted({
+                        plan,
+                        pages: leaveOut(plan, omitted, sheet.number, event.target.checked),
+                      })
+                    }
+                  />
+                )}
                 <button
                   type="button"
-                  className="print-thumb-page"
-                  aria-label={t('printPreview.show', { number: n })}
-                  aria-pressed={n === current}
-                  data-testid="print-thumb"
-                  onClick={() => setCurrent(n)}
+                  aria-pressed={sheet.number === current}
+                  data-testid="print-sheet"
+                  onClick={() => setCurrent(sheet.number)}
                 >
-                  {pdf !== null && (
-                    <PageCanvas
-                      pdf={pdf.doc}
-                      number={n}
-                      widthPx={THUMB_PX}
-                      turn={turn}
-                      dpr={dpr}
-                      list={listRef}
-                    />
-                  )}
+                  <span>{t('sheetNumbers.one', { number: sheet.number })}</span>{' '}
+                  <span className="print-sheet-on">{describeSheetContents(sheet, i18n)}</span>
                 </button>
-                <label className="print-thumb-label">
-                  {direct && (
-                    <input
-                      type="checkbox"
-                      data-testid="print-include"
-                      aria-label={t('printPreview.include', { number: n })}
-                      checked={!omitted.has(n)}
-                      onChange={(event) =>
-                        setOmitted({
-                          plan,
-                          pages: leaveOut(plan, omitted, n, event.target.checked),
-                        })
-                      }
-                    />
-                  )}
-                  {t('sheetNumbers.one', { number: n })}
-                </label>
               </li>
             ))}
           </ol>
         )}
 
         <div className="print-page" data-testid="print-page">
-          {calibration !== null && 'doc' in calibration ? (
-            <PageCanvas pdf={calibration.doc} number={1} widthPx={PAGE_PX} turn={0} dpr={dpr} />
-          ) : calibrating ? (
-            <p className="dialog-note">
-              {calibration === null
-                ? t('printPreview.loading')
-                : fileErrorText(calibration.error, t)}
+          {calibrating ? (
+            calibration !== null && 'error' in calibration ? (
+              <p className="dialog-note">{fileErrorText(calibration.error, t)}</p>
+            ) : (
+              <PrintPage pdf={calibration?.doc ?? null} number={1} count={1} />
+            )
+          ) : result !== null && 'error' in result ? (
+            <p className="print-status" role="alert" data-testid="print-pdf-failed">
+              <SeverityGlyph severity="error" />
+              <span>{fileErrorText(result.error, t)}</span>
             </p>
-          ) : pdf !== null ? (
-            <PageCanvas pdf={pdf.doc} number={current} widthPx={PAGE_PX} turn={turn} dpr={dpr} />
           ) : (
-            <p className="dialog-note">
-              {failure === null ? t('printPreview.loading') : fileErrorText(failure.error, t)}
-            </p>
+            <PrintPage
+              pdf={pdf?.doc ?? null}
+              number={current}
+              count={total}
+              // A landscape sheet lies turned a quarter counter-clockwise on its
+              // upright page. Only the view turns it back, so it reads as the
+              // Sheets view shows it: what is drawn is still the bytes sent.
+              turn={plan.setup.orientation === 'landscape' ? 90 : 0}
+            />
           )}
         </div>
 
@@ -448,8 +426,9 @@ export function PrintPreview({
               ) : printers === null ? (
                 // Asking CUPS takes a second or two: say so, rather than an
                 // empty Printer and a Print button disabled for no stated reason.
-                <p id={`${ids}printer`} data-testid="print-finding-printers">
-                  {t('printPreview.findingPrinters')}
+                // It says no more than that: CUPS does not say how far it is.
+                <p id={`${ids}printer`} className="print-busy" data-testid="print-finding-printers">
+                  <Spinner /> {t('printPreview.findingPrinters')}
                 </p>
               ) : (
                 <p id={`${ids}printer`} data-testid="print-unavailable">
@@ -500,37 +479,7 @@ export function PrintPreview({
               </div>
             )}
 
-            <div className="field">
-              <label className="field-label" htmlFor={`${ids}paper`}>
-                {t('printPreview.paper')}
-              </label>
-              <Select
-                id={`${ids}paper`}
-                testId="print-paper"
-                label={t('printPreview.paper')}
-                value={paper}
-                options={PAPERS.map((name) => ({ value: name, label: name }))}
-                onChange={(name) => store.dispatch(setPageSetup(name, orientation))}
-              />
-            </div>
-
-            <div className="field" role="radiogroup" aria-labelledby={`${ids}orientation`}>
-              <span className="field-label" id={`${ids}orientation`}>
-                {t('printPreview.orientation')}
-              </span>
-              {ORIENTATIONS.map((way) => (
-                <label key={way} className="print-choice">
-                  <input
-                    type="radio"
-                    name={`${ids}orientation`}
-                    data-testid={`print-${way}`}
-                    checked={orientation === way}
-                    onChange={() => store.dispatch(setPageSetup(paper, way))}
-                  />
-                  {t(`printPreview.${way}`)}
-                </label>
-              ))}
-            </div>
+            <ProjectPaper project={project} store={store} testPrefix="print-" />
 
             {direct && (
               // A count, as a dimension's Decimals is: no unit, no sums, and
@@ -545,12 +494,12 @@ export function PrintPreview({
               />
             )}
 
-            <dl className="print-facts">
-              <dt>{t('printPreview.sheets')}</dt>
-              <dd data-testid="print-summary">{describeSheets(plan, t)}</dd>
-              <dt>{t('printPreview.scale')}</dt>
-              <dd data-testid="print-scale">{t('printPreview.scaleLocked')}</dd>
-            </dl>
+            <div className="field">
+              <span className="field-label">{t('printPreview.sheets')}</span>
+              <span className="field-value" data-testid="print-summary">
+                {describeSheets(plan, t)}
+              </span>
+            </div>
 
             {direct ? (
               <p className="print-status ok" data-testid="print-no-scaling">
@@ -592,48 +541,46 @@ export function PrintPreview({
 }
 
 /**
- * One page of the PDF, drawn by pdf.js, its view turned `turn` degrees
- * clockwise; redrawn when the page or the PDF changes. In the sheet `list`, it
- * is drawn once it comes near the list's view, a few at a time.
+ * The page looked at, and the only drawing of a sheet Print has (U.29): one
+ * page of the PDF itself, drawn by pdf.js from the bytes that are sent (ADR
+ * 0019), its view turned `turn` degrees clockwise. Until the PDF is written it
+ * says so, and no more: nothing knows how far it has come.
  */
-function PageCanvas({
+function PrintPage({
   pdf,
   number,
-  widthPx,
-  turn,
-  dpr,
-  list,
+  count,
+  turn = 0,
 }: {
-  pdf: PDFDocumentProxy;
+  pdf: PDFDocumentProxy | null;
   number: number;
-  widthPx: number;
-  turn: number;
-  dpr: number;
-  list?: RefObject<HTMLElement | null>;
+  count: number;
+  turn?: number;
 }) {
+  const { t } = useI18n();
+  const dpr = useSyncExternalStore(observePixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
-  // Once near, it stays drawn: scrolling back does not draw it again. A new
-  // PDF mounts a new canvas, which waits to come near again.
-  const [near, setNear] = useState(list === undefined);
   useEffect(() => {
     const canvas = ref.current;
-    if (near || canvas === null || list === undefined) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
-      },
-      { root: list.current, rootMargin: NEAR_VIEW },
-    );
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [near, list]);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (canvas === null || !near) return;
+    if (canvas === null || pdf === null) return;
     const abort = new AbortController();
-    const draw = () => drawPage(pdf, number, canvas, widthPx, dpr, abort.signal, turn);
-    (list === undefined ? draw() : drawThumbnail(draw)).catch(() => undefined);
+    drawPage(pdf, number, canvas, PAGE_PX, dpr, abort.signal, turn).catch(() => undefined);
     return () => abort.abort();
-  }, [pdf, number, widthPx, turn, dpr, near, list]);
-  return <canvas ref={ref} className="print-canvas" data-page={number} />;
+  }, [pdf, number, turn, dpr]);
+  if (pdf === null) {
+    return (
+      <p className="print-busy" role="status" data-testid="print-preparing">
+        <Spinner /> {t('printPreview.loading')}
+      </p>
+    );
+  }
+  return (
+    <canvas
+      ref={ref}
+      className="print-canvas"
+      role="img"
+      aria-label={t('status.sheetOf', { number, count })}
+      data-page={number}
+    />
+  );
 }

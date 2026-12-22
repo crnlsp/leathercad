@@ -100,9 +100,7 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
     await on('2 × A4 portrait');
     await expect(paper).toHaveAttribute('data-sheets', '2');
     await paper.click();
-    await expect(window.getByTestId('paper-summary')).toHaveText(
-      '2 sheets · scale 100 %, locked · Strap taped',
-    );
+    await expect(window.getByTestId('paper-summary')).toHaveText('2 sheets · Strap taped');
     await expect(shownIn(window.getByTestId('paper'))).toHaveText('A4 · 2 sheets');
     await window.getByTestId('paper-landscape').hover();
     await expect(window.getByRole('tooltip', { name: '1 sheet of A4, landscape' })).toBeVisible();

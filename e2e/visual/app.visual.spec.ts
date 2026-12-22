@@ -542,6 +542,29 @@ test('the export dialog for a DXF (U.24)', async () => {
   }
 });
 
+test('Print with a printer found, on the taped piece’s sheet (U.29)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-u29-'));
+  const cups = fakeCups(ONE_PRINTER);
+  const { app, window } = await launch({
+    env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` },
+  });
+  try {
+    // The footer is dated: fix the day.
+    await window.clock.setFixedTime(new Date('2026-12-22T12:00:00.000Z'));
+    await openPrintTest(app, window, join(dir, 'out.pdf'));
+    await window.getByTestId('print').click();
+    const preview = window.getByTestId('print-preview');
+    await expect(preview.getByTestId('print-submit')).toBeEnabled();
+    await preview.getByTestId('print-sheet').nth(1).click();
+    await window.mouse.move(0, 0);
+    await expect(preview).toHaveScreenshot('print-dialog.png');
+  } finally {
+    await closeApp(app);
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(cups.bin, { recursive: true, force: true });
+  }
+});
+
 test('the calibration step, empty, for a printer (U.24g)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leathercad-r15-'));
   const cups = fakeCups(ONE_PRINTER);

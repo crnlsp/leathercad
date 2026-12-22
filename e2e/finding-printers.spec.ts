@@ -25,6 +25,9 @@ test('the Print dialog says it is looking for printers until they are found', as
     await window.getByTestId('print').click();
     const dialog = window.getByTestId('print-preview');
     await expect(dialog.getByTestId('print-finding-printers')).toHaveText('Looking for printers…');
+    // That it is looking, and no more: CUPS does not say how far it is.
+    await expect(dialog.getByTestId('print-finding-printers').getByTestId('spinner')).toBeVisible();
+    await expect(dialog.getByRole('progressbar')).toHaveCount(0);
     await expectChosen(dialog.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(dialog.getByTestId('print-finding-printers')).toHaveCount(0);
   } finally {
