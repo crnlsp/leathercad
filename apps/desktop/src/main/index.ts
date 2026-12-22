@@ -10,6 +10,7 @@ import sampleProject from '../../../../fixtures/projects/bifold-wallet.lcp?asset
 import cardHolderTemplate from '../../../../fixtures/projects/card-holder.lcp?asset';
 import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
+import longWalletTemplate from '../../../../fixtures/projects/long-wallet.lcp?asset';
 import windowIcon from '../../build/icon.png?asset';
 import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
 import { SOURCE_LOCALE, createI18n, resolveLocale, type I18n } from '../shared/i18n.js';
@@ -97,6 +98,7 @@ const recovery = new RecoveryStore(join(stateDirectory(), 'recovery'), {
 const templates = new Templates(
   {
     'bifold-wallet': sampleProject,
+    'long-wallet': longWalletTemplate,
     'card-holder': cardHolderTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,

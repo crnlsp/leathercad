@@ -13,6 +13,7 @@ import { choose, expectChosen } from './select.js';
 for (const [id, name] of [
   ['card-holder', 'Card holder'],
   ['bifold-wallet', 'Bifold wallet'],
+  ['long-wallet', 'Long wallet'],
   ['key-fob', 'Key fob'],
   ['coaster', 'Coaster'],
 ]) {

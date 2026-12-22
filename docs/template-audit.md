@@ -43,6 +43,131 @@ The previous mismatched pattern is preserved unchanged as
 [`card-holder-1.6.lcp`](../fixtures/regressions/card-holder-1.6.lcp), so 9.6's mismatch and endpoint
 regressions keep testing the original 0.61 mm side drift and 0.43 mm bottom drift.
 
+## Long wallet — 9.31
+
+The maintainer settled the construction on 2026-12-22, before it was drawn. **It has not been made in
+leather.** Everything below is geometry and arithmetic; whether it closes, holds and wears as meant
+is for a sewn sample.
+
+### What it is
+
+It opens like a book: closed 186 × 97.5 mm, open 186 × 195, folded once along its long side. Notes and
+cards go in from the fold side. Both halves are the same.
+
+| Piece | Cut, mm | Qty | Leather | Stitching |
+|---|---|---|---|---|
+| Outer, 5 mm corners | 186 × 195 | 1 | 1.4 mm | All round, 3 mm in, 192 holes |
+| Inside panel, the note pocket | 186 × 87.0614 | 2 | 0.8 mm | Sewn edge and both ends, 90 holes |
+| Front card pocket | 186 × 44.8255 | 2 | 0.8 mm | Sewn edge and both ends, 68 holes; divider, 10 |
+| Back card pocket | 186 × 44.8255 | 2 | 0.8 mm | Bottom, 46 holes; divider, 4 |
+
+The iron is 3.85 mm and the inset 3 mm, as in the other templates. The grain runs along the 186 mm side of
+every piece, so the openings lie along it. Published long-wallet patterns ask for
+[1.4–1.8 mm outside and 1.0–1.2 mm inside](https://www.rmleathersupply.com/products/ds-056-the-tide-wallet-digital-pattern);
+this takes the thin end outside and goes under it inside, for an edge 3.8 mm thick where all four
+layers meet.
+
+### The choices
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | Two separate inside panels | One panel across the fold | One would need the fold's allowance applied (9.1b) |
+| 2 | Eight cards, two rows a half | Twelve | A third row is two more pieces, and 0.8 mm more at the ends |
+| 3 | Deep enough for the tallest euro notes | About 91 mm closed | The first series' €100, €200 and €500 are 82 mm tall and still legal tender |
+| 4 | Stitched right round the outer | Stopped each side of the fold | One thread, and the outer stays a rectangle. The stitches at the fold hold only the outer, and take wear |
+| 5 | No closure | A strap and snap | A strap's length depends on what the wallet holds |
+| 6 | The maker's paper and orientation | Portrait, brought by the template | 9.32's rule, unchanged |
+| 7 | Room at the fold for about 20 notes | About 10 | See the sum below |
+
+### What it holds
+
+- **Notes:** a pocket in each half, 180 mm between its end stitching and 84.06 mm deep. The largest checked:
+  €500 [160 × 82 mm](https://www.oenb.at/en/the-euro/cash-management/banknotes.html), ¥10,000
+  [160 × 76](https://www.boj.or.jp/en/note_tfjgs/note/valid/issue.htm), $
+  [156 × 66](https://www.moneyfactory.com/faq/), 500 zł
+  [150 × 75](https://nbp.pl/en/coins-and-banknotes/banknotes-issued/500-zl) and £50
+  [146 × 77](https://en.wikipedia.org/wiki/Bank_of_England_%C2%A350_note). The €500 goes in whole
+  with 2.06 mm to spare in depth; SF-I6 holds it to that. These sizes, the thicknesses below and the
+  leather figures above were read on 2026-12-22 from search results quoting the pages, not from the
+  pages themselves, which could not be opened.
+- **Cards:** eight ID-1 cards, 85.60 × 53.98 mm. Each column has 90 mm from the end stitching to the divider,
+  4.4 mm more than a card. Each card shows 12.15 mm to pinch. The back row sits 15 mm higher, and
+  its cards end 15 mm under the panel's opening.
+
+### The fold, without an applied allowance
+
+No inside piece crosses the fold, so no layer nests in another there and 9.1a has nothing to read. What has
+to be right is the strip of bare outer between the two panels: 195 − 2 × 87.0614 = **20.88 mm**.
+Closed, it goes half a turn round everything inside, bending at the middle of its thickness:
+
+```
+strip needed = π · (contents + outer) / 2
+
+inside leather   2 halves × 3 layers × 0.8 mm           4.80 mm
+cards            2 halves × 2 overlapping × 0.76 mm     3.04 mm
+notes            20 × 0.12 mm                           2.40 mm
+contents                                               10.24 mm
+
+π · (10.24 + 1.4) / 2 = 18.28 mm, and there is 20.88
+```
+
+The 0.12 mm is the [OeNB's figure](https://www.oenb.at/en/the-euro/cash-management/banknotes.html) for every
+euro note; a dollar is [0.0043 in](https://www.moneyfactory.com/faq/), 0.11 mm. The 0.76 mm is ID-1's
+nominal thickness ([ISO/IEC 7810](https://www.iso.org/standard/70483.html)). The 2.6 mm to spare is for notes
+that are creased, not new. The sum takes the inside at its thickest all the way to the fold, though the
+pockets end 38 mm short of it, and leaves out glue, stitching, embossed cards and the leather's
+stiffness. **Closing on 20 notes and 8 cards is a calculation, not a leather test.**
+
+### Why 195 mm
+
+The maintainer was offered about 2 mm more than the 192 mm first proposed. A panel's holes pair with the
+outer's only if its ends are a whole number of the outer's end spacings long, so its height comes in steps:
+
+| Outer | End gaps, spacing | Panel, 21 gaps | Note pocket | Strip |
+|---|---|---|---|---|
+| 192 | 48 × 3.857 mm | 87.43 | 84.43 | 17.14, too short for 20 notes |
+| 193.5 | 48 × 3.888 | 88.09 | 85.09 | 17.33, too short |
+| 194 | 49 × 3.819 | 86.63 | 83.63, under the 84 asked | 20.74 |
+| **195** | **49 × 3.840** | **87.06** | **84.06** | **20.88** |
+
+The pocket is ten of the same gaps. Both heights are rounded **up** to the storage quantum, as the
+card holder's is, so the last outer hole is inside each seam.
+
+| Declared seam | Holes | Drift |
+|---|---|---|
+| Panel to outer: left end, edge, right end | 22 = 22 · 48 = 48 · 22 = 22 | under 0.01 mm |
+| Front pocket to outer: left end, edge, right end | 11 = 11 · 48 = 48 · 11 = 11 | under 0.01 mm |
+
+### Making it
+
+1. Skive the back pocket's bottom edge, 8 mm wide to 0.5 mm, so it leaves no ridge under the front one.
+2. Glue the back pocket to the panel with its bottom on the line printed there, 15 mm up, and sew the bottom.
+3. Glue the front pocket on, its edge to the panel's. Punch the dividers through every layer and sew them
+   as one line: the back pocket's four holes carry on from the front's ten at the same 3.75 mm.
+4. Glue each panel to a half of the outer, its open edge toward the fold. Punch the panel's ends through
+   the back pocket's too, and sew once right round.
+
+### Limits to know
+
+- **Nothing here is stitched across a concave join**, so 9.11 is not needed.
+- **The dividers are drawn, not derived.** Nothing derives a line from a piece's middle, so resizing
+  a pocket leaves its divider where it was. Every other stitch line follows its outline.
+- **The back pocket's ends carry no holes.** They are glued, then punched with the panel's. A seam
+  cannot be declared from partway along an edge, so nothing checks them.
+- **The back pocket's seam to the panel is not declared**, since the panel has no holes of its own there:
+  they are punched through. The divider's run from one pocket to the other is held by
+  `templates.test.ts`, not by a declared seam.
+
+### Paper
+
+Two sheets with nothing taped, on A4 portrait and on Letter either way. On A4 landscape the outer is
+taped from sheets: it is wider than that sheet's printable height either way round.
+
+### Still to do in leather
+
+Follow the [physical check](#physical-check-to-record), then: fit eight cards and 20 notes, close it, and record
+whether it lies shut, with each leather's measured thickness. Try a €100 or €200 of the first series if there is one.
+
 ## Card sizes and the taller pocket — research and test target
 
 The maker reviewed the first paper proposal and requested a slightly higher pocket. The previous

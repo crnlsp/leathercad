@@ -17,6 +17,11 @@ export const BUILT_IN_TEMPLATES: readonly {
     description: 'templates.bifoldWallet.description',
   },
   {
+    id: 'long-wallet',
+    name: 'templates.longWallet.name',
+    description: 'templates.longWallet.description',
+  },
+  {
     id: 'card-holder',
     name: 'templates.cardHolder.name',
     description: 'templates.cardHolder.description',

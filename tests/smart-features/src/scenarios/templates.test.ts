@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdsCard, resize } from '../harness/actions.js';
+import { holdsCard, holdsSize, resize } from '../harness/actions.js';
 import { checkMatrixClaims } from '../harness/coverage.js';
 import { Bench } from '../harness/bench.js';
 import type { Expected } from '../harness/expectDiagnostics.js';
@@ -13,7 +13,7 @@ import type { Expected } from '../harness/expectDiagnostics.js';
 
 checkMatrixClaims();
 
-const TEMPLATES = ['bifold-wallet', 'card-holder', 'key-fob', 'coaster'] as const;
+const TEMPLATES = ['bifold-wallet', 'long-wallet', 'card-holder', 'key-fob', 'coaster'] as const;
 const POCKET_STITCH = 'pocket-stitch';
 
 describe('I — the built-in templates', () => {
@@ -88,5 +88,12 @@ describe('I — the built-in templates', () => {
       .expect([narrow], 'with 4 mm of ease')
       .do(holdsCard(POCKET_STITCH, 2, true))
       .expect([], 'with 2 mm of ease');
+  });
+
+  it('SF-I6 · the long wallet’s note pocket takes a €500 note whole, 160 × 82 mm, with 2 mm of ease', () => {
+    // 180 mm between stitch lines; 84.0614 mm below the opening.
+    Bench.open('long-wallet')
+      .do(holdsSize('panel-stitch', { widthMm: 160, heightMm: 82 }, 2, true))
+      .expect([]);
   });
 });
