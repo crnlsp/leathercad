@@ -1,10 +1,24 @@
 import { EPS_ANGLE, EPS_POINT, approxEq } from '@leathercad/core';
-import { PathOps, Vec2Ops, polyline, uniformRadii, type Path } from '@leathercad/geometry';
+import {
+  PathOps,
+  Vec2Ops,
+  polyline,
+  uniformRadii,
+  type Path,
+  type Vec2,
+} from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { evaluate } from './evaluate.js';
-import { DEFAULT_SETTINGS, type CutContour, type Part, type Project } from './feature.js';
+import {
+  DEFAULT_SETTINGS,
+  type CutContour,
+  type Feature,
+  type FoldLine,
+  type Part,
+  type Project,
+} from './feature.js';
 import { grainMark } from './grain.js';
 import { distanceToEdge, isOnMaterial, materialOf } from './material.js';
 
@@ -34,7 +48,14 @@ const panel: CutContour = {
   },
 };
 
-function resolved(features: CutContour[], grainDeg?: number) {
+const fold = (path: Path): FoldLine => ({
+  ...base('fold-1', 'Fold'),
+  kind: 'fold-line',
+  direction: 'valley',
+  source: { kind: 'path', path },
+});
+
+function resolved(features: Feature[], grainDeg?: number) {
   const part: Part = {
     id: 'part-1',
     name: 'Panel',
@@ -131,6 +152,36 @@ describe('grainMark (9.22, E5)', () => {
     expect(grainMark(resolved([drawn(u), slot(-5, 'hole-1'), slot(75, 'hole-2')], 90))).toBeNull();
   });
 
+  it('stays at the centre when a fold crosses it square to the grain', () => {
+    const across = fold(PathOps.polyline([at(60, 0), at(60, 80)], false));
+    const mark = grainMark(resolved([panel, across], 0))!;
+    expect(approxEq(mark.point.x, 60) && approxEq(mark.point.y, 40)).toBe(true);
+  });
+
+  it('moves clear of a fold it would be drawn along, however the piece is turned (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 40, max: 400, noNaN: true }),
+        fc.double({ min: 40, max: 400, noNaN: true }),
+        fc.double({ min: 0, max: 180, maxExcluded: true, noNaN: true }),
+        (width, height, turnDeg) => {
+          const turn = (x: number, y: number) =>
+            Vec2Ops.rotate(at(x, y), (turnDeg * Math.PI) / 180);
+          const outline = polyline(
+            [turn(0, 0), turn(width, 0), turn(width, height), turn(0, height)],
+            true,
+          );
+          const down = PathOps.polyline([turn(0, height / 2), turn(width, height / 2)], false);
+          const part = resolved([drawn(outline), fold(down)], turnDeg);
+          const mark = grainMark(part)!;
+          expect(isOnMaterial(materialOf(part), mark.point)).toBe(true);
+          // The middle of one half: a quarter of the piece from its fold.
+          expect(approxEq(PathOps.distanceToPath(down, mark.point), height / 4, 1e-6)).toBe(true);
+        },
+      ),
+    );
+  });
+
   it('is on the leather, along the grain, for any star-shaped piece and any grain', () => {
     fc.assert(
       fc.property(
@@ -157,6 +208,10 @@ describe('grainMark (9.22, E5)', () => {
     );
   });
 });
+
+function at(x: number, y: number): Vec2 {
+  return { x, y };
+}
 
 function rectPath(): Path {
   return polyline(
