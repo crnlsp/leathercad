@@ -12,7 +12,8 @@ export function listenForContextMenuKeys(isMac: boolean): () => void {
     if (event.defaultPrevented || !keysOf('contextMenu').some((key) => matches(event, key, isMac)))
       return;
     const target = event.target instanceof Element ? event.target : document.activeElement;
-    if (target === null || target.closest('select') !== null) return;
+    // A select's button and its open list have no menu, and keep the key.
+    if (target === null || target.closest('[role="combobox"], [role="listbox"]') !== null) return;
     const box = target.getBoundingClientRect();
     event.preventDefault();
     pressed = event.code;

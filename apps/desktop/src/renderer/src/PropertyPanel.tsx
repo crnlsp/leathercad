@@ -50,6 +50,7 @@ import { FeatureEditor } from './featureEditors/index.js';
 import { FLIP_ICON, MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
+import { Select } from './Select.js';
 
 /**
  * Exact numeric editing for whatever is selected.
@@ -971,22 +972,18 @@ function FollowsField({
   const mirrored = isMirrored(feature);
 
   return (
-    <label className="field">
+    <div className="field">
       <span className="field-label">
         {mirrored ? t('properties.mirrors') : t('properties.follows')}
       </span>
-      <select
-        data-testid="follows"
+      <Select
+        testId="follows"
+        label={mirrored ? t('properties.mirrors') : t('properties.follows')}
         value={current}
-        onChange={(event) => store.dispatch(setSource(feature.id, event.target.value))}
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={options.map((option) => ({ value: option.id, label: option.label }))}
+        onChange={(source) => store.dispatch(setSource(feature.id, source))}
+      />
+    </div>
   );
 }
 
@@ -1103,22 +1100,18 @@ function AfterTheOutline({
       {tools.irons.length === 0 ? (
         <p className="panel-note">{t('settings.tools.noIrons')}</p>
       ) : (
-        <label className="field">
+        <div className="field">
           <span className="field-label">{t('properties.afterOutline.holes')}</span>
           <span className="field-input">
-            <select
-              data-testid="drawing-iron"
+            <Select
+              testId="drawing-iron"
+              label={t('properties.afterOutline.holes')}
               value={tools.defaultIronId ?? ''}
-              onChange={(event) => onTools({ defaultIronId: event.target.value })}
-            >
-              {tools.irons.map((iron) => (
-                <option key={iron.id} value={iron.id}>
-                  {iron.name}
-                </option>
-              ))}
-            </select>
+              options={tools.irons.map((iron) => ({ value: iron.id, label: iron.name }))}
+              onChange={(defaultIronId) => onTools({ defaultIronId })}
+            />
           </span>
-        </label>
+        </div>
       )}
     </section>
   );

@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { loadProject, readManifest } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
+import { choose } from './select.js';
 
 const cardHolder = resolve(import.meta.dirname, '../fixtures/projects/card-holder.lcp');
 
@@ -21,7 +22,7 @@ test('mark a seam every 6th pair from Properties, in one undo step, and save it 
     await expect(left.getByTestId('seam-marked')).toHaveCount(0);
 
     await left.getByTestId('seam-edit').click();
-    await panel.getByTestId('seam-marks').selectOption('every');
+    await choose(panel.getByTestId('seam-marks'), 'every');
     const step = panel.getByRole('textbox', { name: 'Mark every' });
     await expect(step).toHaveValue('5');
     await step.fill('6');

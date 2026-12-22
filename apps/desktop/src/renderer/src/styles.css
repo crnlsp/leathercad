@@ -64,11 +64,10 @@
   scrollbar-width: thin;
 }
 
-/* Form controls do not inherit the page's font by default: a native button or
-   select would quietly fall back to the system face. */
+/* Form controls do not inherit the page's font by default: a native button
+   would quietly fall back to the system face. */
 button,
 input,
-select,
 textarea {
   font: inherit;
 }
@@ -85,8 +84,7 @@ strong {
  * for the whole shell. The board and the sheet previews are canvases, and
  * read none of it.
  *
- * - `color-scheme`: a select's open list, a field's caret and the scrollbars
- *   are dark.
+ * - `color-scheme`: a field's caret and the scrollbars are dark.
  * - Scrollbars thin, a thumb on the track of whatever scrolls. Chromium keeps
  *   its small arrows, drawn in the thumb's colour: no standard property
  *   removes them. `scrollbar-color` is inherited and `scrollbar-width` is not, so
@@ -98,53 +96,6 @@ strong {
   color-scheme: dark;
   scrollbar-color: var(--scrollbar) transparent;
   accent-color: var(--tan);
-}
-
-/*
- * A select's open list (U.20). With `color-scheme` alone Chromium draws it
- * dark, but marks the option under the pointer or the keyboard in the
- * system's blue. `base-select` makes the list the page's own, in the menus'
- * colours: the shell's darkest, the option at hand a step lighter, and the
- * chosen one ticked in the accent.
- */
-select,
-::picker(select) {
-  appearance: base-select;
-}
-
-::picker(select) {
-  padding: var(--space-1) 0;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-sm);
-  background: var(--shell-900);
-  color: var(--text);
-  box-shadow: var(--elevation-raised);
-}
-
-option {
-  padding: var(--space-1) var(--space-2);
-}
-
-option:is(:hover, :focus-visible) {
-  background: var(--shell-600);
-  outline: none;
-}
-
-option::checkmark {
-  color: var(--tan);
-}
-
-select::picker-icon {
-  color: var(--text-dim);
-}
-
-/* Forced colours paint every background the window's: the option at hand
-   takes the system's highlight, as a native list's would. */
-@media (forced-colors: active) {
-  option:is(:hover, :focus-visible) {
-    background: Highlight;
-    color: HighlightText;
-  }
 }
 
 /*
@@ -1707,7 +1658,7 @@ body {
   right: 0;
 }
 
-.paper-popover .field select {
+.paper-popover .field .select {
   flex: 1;
 }
 
@@ -2603,25 +2554,110 @@ body {
   color: var(--text-dim);
 }
 
-/* A select holds words, not a measurement, and must shrink with the panel
-   rather than push past its edge. A setting's is the same control. */
-.field select,
-.setting select {
-  flex: 1;
+/* The one select (U.28): a button that reads as a field, its value and a
+   chevron. It holds words, not a measurement, and shrinks with what it is in
+   rather than push past its edge. */
+.select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 4px 4px;
+  padding: 4px 4px 4px 6px;
   border: 1px solid var(--shell-line);
   border-radius: var(--r-sm);
   background: var(--shell-900);
   color: var(--text);
   font: var(--t-label);
   font-weight: 400;
+  text-align: left;
+  cursor: pointer;
 }
 
-.field select:focus,
-.setting select:focus {
+/* A field's border is its focus, however it came: by the keys, a press, or the
+   app putting it there. */
+.select:focus,
+.select[aria-expanded='true'] {
   border-color: var(--tan);
   outline: none;
+}
+
+.select .icon {
+  flex: none;
+  color: var(--text-dim);
+}
+
+/* Every choice in one cell, the chosen one alone seen: as wide as the widest,
+   so the button does not move what is beside it as the choice changes. Where
+   there is not that room, the chosen words wrap. */
+.select-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.select-value > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Width only: a choice not made must not make the button taller. */
+.select-sizer {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The tool row's height is fixed: its choices are short and stay on one line. */
+.tool-options .select-value > span {
+  white-space: nowrap;
+}
+
+.field .select {
+  flex: 1;
+}
+
+/* The list is a menu's (8.7), fixed to the window so nothing that scrolls
+   clips it. */
+.menu.select-list {
+  position: fixed;
+  min-width: 0;
+}
+
+.menu-item.select-option {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Lit where the keys or the pointer are, however the focus got there. */
+.menu-item.select-option:focus {
+  background: var(--shell-600);
+  outline: none;
+}
+
+.menu-item.select-option[aria-disabled='true']:focus {
+  background: var(--shell-600);
+}
+
+.select-check {
+  display: inline-flex;
+  width: 12px;
+  color: var(--tan);
+}
+
+/* Forced colours paint every background the window's: the option at hand
+   takes the system's highlight, as a native list's would. */
+@media (forced-colors: active) {
+  .menu-item.select-option:is(:hover, :focus) {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .menu-item.select-option:is(:hover, :focus) .select-check {
+    color: HighlightText;
+  }
 }
 
 .field-input {
@@ -2737,15 +2773,11 @@ body {
    next; Arrange. Delete is alone in the footer, in view however far the
    groups scroll. */
 
-/* "A hole on each corner" needs 147 px of select; at 264 px a scrolling
-   panel's 16 px scrollbar left 140. The thin scrollbar (11 px, every
-   scrollbar's since U.20) and the chevron's own margin instead of padding
-   leave it 145 for 143. Parts the same (U.5): at 208 px a scrolling tree
-   left "Stitch holes" 58 px of its 65, and it wrapped where at 220 it had
-   not; with this and Parts' 12 px right padding it has 67. */
-
-.panel.properties .field select {
-  padding-right: 0;
+/* "A hole on each corner" needs all of a select's room at 264 px: a thin
+   scrollbar (11 px, every scrollbar's since U.20) and no more padding right
+   of the chevron leave it enough. */
+.panel.properties .field .select {
+  padding-right: 2px;
 }
 
 /* Where the selection is: "Outer · Cut ×1 › Stitch line › Stitch holes". */
@@ -3469,7 +3501,7 @@ body {
   font-weight: 400;
 }
 
-.setting select {
+.setting .select {
   flex: 0 1 240px;
   padding: 4px 6px;
 }
@@ -5000,8 +5032,7 @@ button.problem-row[aria-current='true'] {
 .drawer-handle,
 button.problem-row,
 .field input,
-.field select,
-.setting select {
+.select {
   transition:
     background-color var(--motion),
     border-color var(--motion),

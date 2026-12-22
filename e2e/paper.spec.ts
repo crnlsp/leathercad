@@ -9,6 +9,7 @@ import { closeApp } from './closeApp.js';
 import { launchApp } from './launchApp.js';
 import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces } from './counts.js';
+import { shownIn } from './select.js';
 
 /**
  * Slice 6.4a: choose the paper.
@@ -102,7 +103,7 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
     await expect(window.getByTestId('paper-summary')).toHaveText(
       '2 sheets · scale 100 %, locked · Strap taped',
     );
-    await expect(window.getByTestId('paper').locator('option:checked')).toHaveText('A4 · 2 sheets');
+    await expect(shownIn(window.getByTestId('paper'))).toHaveText('A4 · 2 sheets');
     await window.getByTestId('paper-landscape').hover();
     await expect(window.getByRole('tooltip', { name: '1 sheet of A4, landscape' })).toBeVisible();
     await window.keyboard.press('Escape');

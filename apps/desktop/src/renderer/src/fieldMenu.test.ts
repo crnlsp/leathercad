@@ -92,10 +92,9 @@ describe('what is a field (U.20)', () => {
     expect(isTextField(element('DIV', { isContentEditable: true }))).toBe(true);
   });
 
-  it('is not a box, a dot, a list or a button', () => {
+  it('is not a box, a dot or a button, which a select is', () => {
     expect(isTextField(element('INPUT', { type: 'checkbox' }))).toBe(false);
     expect(isTextField(element('INPUT', { type: 'radio' }))).toBe(false);
-    expect(isTextField(element('SELECT'))).toBe(false);
     expect(isTextField(element('BUTTON'))).toBe(false);
     expect(isTextField(element('DIV'))).toBe(false);
     expect(isTextField(null)).toBe(false);

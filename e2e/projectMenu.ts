@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { choose } from './select.js';
 
 /**
  * Chooses an item of the Project menu (8.7) — where *New project*, *Open…*
@@ -44,7 +45,7 @@ export async function choosePaper(
 ): Promise<void> {
   const popover = window.getByTestId('paper-popover');
   if ((await popover.count()) === 0) await window.getByTestId('paper-button').click();
-  await popover.getByTestId('paper').selectOption(paper);
+  await choose(popover.getByTestId('paper'), paper);
   await popover.getByTestId(`paper-${orientation}`).click();
   await window.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);

@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { withApp } from './launchApp.js';
 import { inkOn } from './printTest.js';
 import { expectPieces } from './counts.js';
+import { choose } from './select.js';
 
 /**
  * PERF-002: the PDF is written in a worker, so a long pattern does not freeze
@@ -145,7 +146,7 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
 
       await window.getByTestId('print').click();
       await expect.poll(async () => (await writers(window)).length).toBe(1);
-      await window.getByTestId('print-paper').selectOption('A3');
+      await choose(window.getByTestId('print-paper'), 'A3');
 
       const preview = window.getByTestId('print-preview');
       await expect(preview.getByTestId('print-summary')).toContainText('of A3');

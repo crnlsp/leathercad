@@ -19,6 +19,7 @@ import { oneErrorFile } from '../oneErrorFile.js';
 import { openPrintTest } from '../printTest.js';
 import { chooseSvg } from '../svgPatterns.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from '../counts.js';
+import { choose } from '../select.js';
 
 /**
  * What the app looks like, pixel for pixel. See docs/testing.md §5.2.
@@ -233,14 +234,14 @@ test('a hole set’s holes as each style of iron cuts them, close up (9.26)', as
         async () => {
           await length.fill('2.387');
           await length.press('Enter');
-          await panel.getByTestId('tooth-lean').selectOption('inverse');
+          await choose(panel.getByTestId('tooth-lean'), 'inverse');
         },
       ],
-      ['tooth-round.png', () => panel.getByTestId('tooth-shape').selectOption('round').then()],
+      ['tooth-round.png', () => choose(panel.getByTestId('tooth-shape'), 'round')],
     ];
-    for (const [name, choose] of scenes) {
+    for (const [name, set] of scenes) {
       await holeSet.click();
-      await choose();
+      await set();
       // Nothing selected, the pointer off the canvas: the drawing alone.
       // The panel fills the board, so Esc lets the selection go (U.5).
       await window.getByTestId('tool-select').click();
@@ -466,7 +467,7 @@ test('a rectangle’s corners numbered while a corner field has focus (Q48)', as
       await panel.getByLabel(label).press('Enter');
     }
     await window.getByTestId('selection-bar-step').click();
-    await panel.getByTestId('stitch-run').selectOption({ label: 'Open at the top' });
+    await choose(panel.getByTestId('stitch-run'), { label: 'Open at the top' });
     await pointerAway(window);
     await panel.getByLabel('From corner', { exact: true }).focus();
     await blankVersion(window);
@@ -574,8 +575,8 @@ test('the seam panel while two hole sets are sewn together (9.6b)', async () => 
     const sides = panel.getByTestId('seam-side');
     await expect(sides).toHaveCount(2);
     // The two sets chosen by name, as a maker who started from Sew together would.
-    await sides.nth(0).getByTestId('seam-holes').selectOption('pocket-holes');
-    await sides.nth(1).getByTestId('seam-holes').selectOption('outer-holes');
+    await choose(sides.nth(0).getByTestId('seam-holes'), 'pocket-holes');
+    await choose(sides.nth(1).getByTestId('seam-holes'), 'outer-holes');
     await expect(panel.getByTestId('seam-verdict')).toContainText('holes');
     await window.mouse.move(0, 0);
     await expect(panel).toHaveScreenshot('seam-panel.png');

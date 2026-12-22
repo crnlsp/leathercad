@@ -8,6 +8,7 @@ import { diagnose } from '../packages/domain/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp } from './launchApp.js';
 import { fromProjectMenu } from './projectMenu.js';
+import { choose, expectChosen } from './select.js';
 
 for (const [id, name] of [
   ['card-holder', 'Card holder'],
@@ -92,19 +93,19 @@ test('partial stitching controls explain a seam refusal, then edit in one undo s
     await window.getByTestId('feature-row-pocket-stitch').click();
     // The pocket is stitched from corner 3 round to corner 2 of a rectangle
     // square to the board, so it reads as the side it leaves open (Q48).
-    await expect(window.getByTestId('stitch-run')).toHaveValue('open-top');
-    await expect(window.getByLabel('From corner', { exact: true })).toHaveValue('2');
-    await expect(window.getByLabel('To corner', { exact: true })).toHaveValue('1');
-    await window.getByTestId('stitch-run').selectOption('whole');
-    await expect(window.getByTestId('stitch-run')).toHaveValue('open-top');
+    await expectChosen(window.getByTestId('stitch-run'), 'open-top');
+    await expectChosen(window.getByLabel('From corner', { exact: true }), '2');
+    await expectChosen(window.getByLabel('To corner', { exact: true }), '1');
+    await choose(window.getByTestId('stitch-run'), 'whole');
+    await expectChosen(window.getByTestId('stitch-run'), 'open-top');
     await expect(window.getByTestId('stitch-run-refusal')).toBeVisible();
     await window.getByTestId('feature-row-pocket-holes').click();
     for (let i = 0; i < 3; i++) await window.getByTestId('seam-unsew').first().click();
     await window.getByTestId('feature-row-pocket-stitch').click();
-    await window.getByTestId('stitch-run').selectOption('whole');
-    await expect(window.getByTestId('stitch-run')).toHaveValue('whole');
+    await choose(window.getByTestId('stitch-run'), 'whole');
+    await expectChosen(window.getByTestId('stitch-run'), 'whole');
     await window.getByTestId('undo').click();
-    await expect(window.getByTestId('stitch-run')).toHaveValue('open-top');
+    await expectChosen(window.getByTestId('stitch-run'), 'open-top');
     await expectNoViolations(window, 'partial stitching controls');
   } finally {
     await closeApp(app);

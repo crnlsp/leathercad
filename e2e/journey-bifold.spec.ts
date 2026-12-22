@@ -16,6 +16,7 @@ import {
 } from './journeys.js';
 import { expectNoViolations, openApp, openSample } from './launchApp.js';
 import { piecesInPdf } from './pdfPieces.js';
+import { choose } from './select.js';
 
 /**
  * R16: the bifold from its template, to its PDF. Its seams are the ones the
@@ -45,17 +46,14 @@ test('the bifold from its template: its seams, a card that fits, and the PDF mea
     await featureRow(window, 'Outer', 'Stitch holes').click({ modifiers: ['Shift'] });
     await seams.getByTestId('sew-together').click();
     const sides = seams.getByTestId('seam-side');
-    await sides
-      .nth(0)
-      .getByTestId('seam-holes')
-      .selectOption({ label: 'Card pocket › Stitch holes' });
-    await sides.nth(0).getByTestId('seam-where').selectOption('between');
-    await sides.nth(0).getByLabel('From', { exact: true }).selectOption('0');
-    await sides.nth(0).getByLabel('To', { exact: true }).selectOption('1');
-    await sides.nth(1).getByTestId('seam-holes').selectOption({ label: 'Outer › Stitch holes' });
-    await sides.nth(1).getByTestId('seam-where').selectOption('between');
-    await sides.nth(1).getByLabel('From', { exact: true }).selectOption('3');
-    await sides.nth(1).getByLabel('To', { exact: true }).selectOption('0');
+    await choose(sides.nth(0).getByTestId('seam-holes'), { label: 'Card pocket › Stitch holes' });
+    await choose(sides.nth(0).getByTestId('seam-where'), 'between');
+    await choose(sides.nth(0).getByLabel('From', { exact: true }), '0');
+    await choose(sides.nth(0).getByLabel('To', { exact: true }), '1');
+    await choose(sides.nth(1).getByTestId('seam-holes'), { label: 'Outer › Stitch holes' });
+    await choose(sides.nth(1).getByTestId('seam-where'), 'between');
+    await choose(sides.nth(1).getByLabel('From', { exact: true }), '3');
+    await choose(sides.nth(1).getByLabel('To', { exact: true }), '0');
     const verdict = seams.getByTestId('seam-verdict');
     await expect(verdict).toHaveText(/24 ≠ 51 holes/);
     await expect(verdict).toHaveAttribute('data-severity', 'error');
@@ -66,7 +64,7 @@ test('the bifold from its template: its seams, a card that fits, and the PDF mea
     // ── The pocket holds a payment card, with 3 mm of ease: 89 mm across ───
     await featureRow(window, 'Card pocket', 'Stitch line').click();
     await expect(fields.getByTestId('pocket-width')).toHaveText('89 mm');
-    await fields.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(fields.getByTestId('pocket-holds'), 'id-1');
     await enter(fields.getByRole('textbox', { name: 'Ease' }), '3');
     await expect(fields.getByTestId('pocket-across')).toHaveText(
       'Fits: 89 mm across for 85.6 mm and 3 mm ease.',

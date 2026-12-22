@@ -7,6 +7,7 @@ import { nextFrame } from './renderCount.js';
 import { resizeWindow } from './windowSize.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
+import { choose } from './select.js';
 
 test('Design and Sheets stop scheduling frames once the board is idle (PERF-014)', async () => {
   const { app, window } = await openApp({
@@ -101,7 +102,7 @@ test('Sheets row hover and language changes repaint without a board pointer or d
     await window.getByTestId('settings-tab-language').click();
     await nextFrame(window);
     const beforeLanguage = await counts.evaluate((c) => c.paints);
-    await window.getByTestId('setting-language').selectOption('en');
+    await choose(window.getByTestId('setting-language'), 'en');
     await expect.poll(() => counts.evaluate((c) => c.paints)).toBeGreaterThan(beforeLanguage);
   } finally {
     await closeApp(app);

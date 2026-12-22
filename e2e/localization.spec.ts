@@ -25,6 +25,7 @@ import { resizeWindow } from './windowSize.js';
 import { expectWorkRowFits } from './workRow.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
+import { choose, expectChosen, openSelect } from './select.js';
 
 const CATALOGUES = { en, pl, de, ru, fr, es };
 const ENGLISH_SYSTEM = { LANGUAGE: 'en_GB', LC_ALL: 'en_GB.UTF-8', LANG: 'en_GB.UTF-8' };
@@ -33,7 +34,7 @@ async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promi
   await openSettings(window);
   await window.getByTestId('settings-tab-language').click();
   const choice = window.getByTestId('setting-language');
-  await choice.selectOption(tag);
+  await choose(choice, tag);
   await expect(window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
   await expect(window.getByTestId('settings-dialog')).toContainText(
     CATALOGUES[tag].settings.language.name,
@@ -115,9 +116,9 @@ test('production switches all registered languages and returns to English in the
     }
     await openSettings(window);
     await window.getByTestId('settings-tab-language').click();
-    await expect(window.getByTestId('setting-language').locator('option')).toHaveCount(
-      Object.keys(CATALOGUES).length + 1,
-    );
+    const languages = await openSelect(window.getByTestId('setting-language'));
+    await expect(languages.getByRole('option')).toHaveCount(Object.keys(CATALOGUES).length + 1);
+    await window.keyboard.press('Escape');
     await expect(window.getByTestId('setting-language')).not.toContainText('expanded');
   } finally {
     await closeApp(app);
@@ -151,8 +152,8 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
         if (row.select) {
           const modes = window.getByTestId('draw-as-select');
           for (const mode of DRAW_MODES) {
-            await modes.selectOption(mode);
-            await expect(modes).toHaveValue(mode);
+            await choose(modes, mode);
+            await expectChosen(modes, mode);
           }
         } else {
           for (const mode of DRAW_MODES) {
@@ -284,8 +285,8 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await expect(second.window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
       await openSettings(second.window);
       await second.window.getByTestId('settings-tab-language').click();
-      await expect(second.window.getByTestId('setting-language')).toHaveValue(tag);
-      await second.window.getByTestId('setting-language').selectOption('system');
+      await expectChosen(second.window.getByTestId('setting-language'), tag);
+      await choose(second.window.getByTestId('setting-language'), 'system');
       if (process.platform === 'linux') {
         await expect(second.window.locator('html')).toHaveAttribute(
           'lang',
@@ -393,10 +394,11 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
           const order = DRAW_MODES.map((mode) => words.drawMode[mode]);
           const modes = window.getByTestId('draw-as-select');
           if ((await expectWorkRowFits(window, `${tag} design at 860 px`)).select) {
-            await expect(modes.locator('option')).toHaveText(order);
-            await modes.selectOption('marking');
-            await expect(modes).toHaveValue('marking');
-            await modes.selectOption('outline');
+            await expect((await openSelect(modes)).getByRole('option')).toHaveText(order);
+            await window.keyboard.press('Escape');
+            await choose(modes, 'marking');
+            await expectChosen(modes, 'marking');
+            await choose(modes, 'outline');
           } else {
             await expect(
               window.getByTestId('tool-options').locator('button[data-testid^="draw-as-"]'),

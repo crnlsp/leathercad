@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp, openSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { choose, expectChosen, shownIn } from './select.js';
 
 /**
  * 9.26: a hole set knows its iron's tooth. The maker says in My tools that an
@@ -36,7 +37,7 @@ test('a round iron’s holes are cut as circles of its prong in a laser SVG (9.2
     const pitch = row.getByLabel('Pitch of Round prong 3.85');
     await pitch.fill('3.85');
     await pitch.press('Enter');
-    await row.getByLabel('Teeth of Round prong 3.85').selectOption('round');
+    await choose(row.getByLabel('Teeth of Round prong 3.85'), 'round');
     await row.getByRole('radio').check();
     await window.getByTestId('settings-dialog-x').click();
 
@@ -45,20 +46,18 @@ test('a round iron’s holes are cut as circles of its prong in a laser SVG (9.2
     await window.getByTestId('feature-row-outer-stitch').click();
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
-    await expect(panel.getByTestId('iron-preset').locator('option:checked')).toHaveText(
-      'Round prong 3.85',
-    );
-    await expect(panel.getByTestId('tooth-shape')).toHaveValue('round');
+    await expect(shownIn(panel.getByTestId('iron-preset'))).toHaveText('Round prong 3.85');
+    await expectChosen(panel.getByTestId('tooth-shape'), 'round');
     await expect(panel.getByRole('textbox', { name: /^Diameter/ })).toHaveValue('1.2');
     await expectNoViolations(window, 'a hole set’s tooth in Properties');
     const holes = Number(await panel.getByTestId('hole-count').textContent());
     expect(holes).toBeGreaterThan(20);
 
     // A typed slit is one step, and undo gives the round tooth back.
-    await panel.getByTestId('tooth-shape').selectOption('slit');
-    await expect(panel.getByTestId('tooth-lean')).toHaveValue('standard');
+    await choose(panel.getByTestId('tooth-shape'), 'slit');
+    await expectChosen(panel.getByTestId('tooth-lean'), 'standard');
     await window.getByTestId('undo').click();
-    await expect(panel.getByTestId('tooth-shape')).toHaveValue('round');
+    await expectChosen(panel.getByTestId('tooth-shape'), 'round');
 
     // The laser cut, with its holes.
     await app.evaluate(({ dialog }, path) => {

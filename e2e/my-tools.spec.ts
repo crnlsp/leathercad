@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { openApp, openSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { openSelect, shownIn } from './select.js';
 
 /**
  * U.13, R-15: Settings › My tools. The maker's irons are what a hole set's
@@ -54,7 +55,7 @@ test('a maker’s own iron becomes the default a new hole set takes, and is kept
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
     const iron = panel.getByTestId('iron-preset');
-    await expect(iron.locator('option:checked')).toHaveText('Diamond 3.38');
+    await expect(shownIn(iron)).toHaveText('Diamond 3.38');
     await expect(panel.getByRole('textbox', { name: /^Pitch/ })).toHaveValue('3.38');
   } finally {
     await closeApp(first.app);
@@ -80,7 +81,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
     const iron = panel.getByTestId('iron-preset');
-    await expect(iron.locator('option:checked')).toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron)).toHaveText('KS Blade 3.85 mm');
 
     // Rename the default from its menu: the caret goes to its name.
     const pane = await myTools(window);
@@ -94,8 +95,10 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
 
     // The set was made with "KS Blade 3.85 mm", and still says so; the
     // renamed iron is offered beside it.
-    await expect(iron.locator('option:checked')).toHaveText('KS Blade 3.85 mm');
-    await expect(iron.locator('option', { hasText: 'Diamond 3.85' })).toHaveCount(1);
+    await expect(shownIn(iron)).toHaveText('KS Blade 3.85 mm');
+    const offered = await openSelect(iron);
+    await expect(offered.getByRole('option', { name: 'Diamond 3.85' })).toHaveCount(1);
+    await window.keyboard.press('Escape');
 
     // Deleting every iron leaves Custom, and a new set the project's pitch.
     const again = await myTools(window);
@@ -110,7 +113,7 @@ test('a hole set keeps its iron’s name after the iron is renamed or deleted (U
     await window.getByTestId('settings-dialog-x').click();
     await window.getByTestId('feature-row-outer-stitch').click();
     await panel.getByTestId('add-stitch-holes').click();
-    await expect(iron.locator('option:checked')).toHaveText('Custom');
+    await expect(shownIn(iron)).toHaveText('Custom');
     await expect(panel.getByRole('textbox', { name: /^Pitch/ })).toHaveValue('3.85');
   } finally {
     await closeApp(app);

@@ -21,6 +21,7 @@ import {
 import { expectNoViolations, openApp } from './launchApp.js';
 import { piecesInPdf } from './pdfPieces.js';
 import { openSettings } from './openSettings.js';
+import { choose, shownIn } from './select.js';
 
 /**
  * R16, the journey the Smart Features audit found hardest: a card pocket from
@@ -52,9 +53,7 @@ test('a card pocket from a blank rectangle: open at the top, the edge problem, o
     await shapePiece(window, { name: 'Card pocket', width: 92, height: 60 });
     await stitchAndPunch(window, 3, 'Open at the top');
     await featureRow(window, 'Card pocket', 'Stitch line').click();
-    await expect(fields.getByTestId('stitch-run').locator('option:checked')).toHaveText(
-      'Open at the top',
-    );
+    await expect(shownIn(fields.getByTestId('stitch-run'))).toHaveText('Open at the top');
     await expect(fields.getByTestId('pocket-width')).toHaveText('86 mm');
 
     // ── Opened, its end holes start as far in as the stitching: 3 mm (U2) ──
@@ -101,7 +100,7 @@ test('a card pocket from a blank rectangle: open at the top, the edge problem, o
 
     // ── Holds a payment card, with the 4 mm ease from My tools ─────────────
     await featureRow(window, 'Card pocket', 'Stitch line').click();
-    await fields.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(fields.getByTestId('pocket-holds'), 'id-1');
     await expect(fields.getByRole('textbox', { name: 'Ease' })).toHaveValue('4');
     await expect(verdict).toHaveText('1 warning');
     await expect(problems).toContainText('Pocket too narrow');
@@ -165,7 +164,7 @@ test('U2 · a pocket stitched, punched, then opened at the top has nothing to fi
     await expect(verdict).toHaveText('Nothing to fix.');
 
     await featureRow(window, 'Pocket', 'Stitch line').click();
-    await fields.getByTestId('stitch-run').selectOption({ label: 'Open at the top' });
+    await choose(fields.getByTestId('stitch-run'), { label: 'Open at the top' });
     await expect(verdict).toHaveText('Nothing to fix.');
 
     await featureRow(window, 'Pocket', 'Stitch holes').click();
