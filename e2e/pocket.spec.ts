@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resizeWindow } from './windowSize.js';
 import { closeApp } from './closeApp.js';
-import { expectNoViolations, openApp } from './launchApp.js';
+import { expectNoViolations, openApp, showParts } from './launchApp.js';
 import { openSettings } from './openSettings.js';
 import { choose, expectChosen } from './select.js';
 
@@ -21,7 +21,7 @@ for (const size of [
       await resizeWindow(app, window, size[0], size[1]);
       const select = async (id: string) => {
         const row = window.getByTestId('feature-row-' + id);
-        if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
+        await showParts(window);
         await row.click();
         const toggle = window.getByTestId('toggle-properties');
         if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
@@ -83,7 +83,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     });
   const holdACard = async (window: Page) => {
     const row = window.getByTestId('feature-row-pocket-stitch');
-    if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
+    await showParts(window);
     await row.click();
     const panel = window.getByTestId('property-panel');
     await choose(panel.getByTestId('pocket-holds'), 'id-1');

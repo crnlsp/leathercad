@@ -272,14 +272,34 @@ export async function placeAt(window: Page, name: 'Left' | 'Bottom', mm: number)
 }
 
 /**
+ * Parts on screen, docked or over the board. Asked of its chip and not of a
+ * row: one the project has not drawn yet is not a folded panel, and pressing
+ * the chip then folds Parts away.
+ */
+export async function showParts(window: Page): Promise<void> {
+  const chip = window.getByTestId('toggle-parts');
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+}
+
+/**
  * The page's accessibility violations, by WCAG 2.1 A and AA and axe's best
- * practice. Legacy mode runs axe inside the page: the default opens a scratch
+ * practice. Read once the page is at rest: a colour easing into another is,
+ * half way, neither, and its contrast is no one's. Legacy mode runs axe inside the page: the default opens a scratch
  * page to merge frame results, and Electron cannot create one — nor does it
  * need to, with a single frame.
  */
 export async function scanA11y(
   window: Page,
 ): Promise<Awaited<ReturnType<AxeBuilder['analyze']>>['violations']> {
+  await window.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        // A spinner never ends.
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page: window })
     .setLegacyMode(true)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
