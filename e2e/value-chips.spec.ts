@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { exportPdf } from './exportDialog.js';
 import { withSample, expectNoViolations } from './launchApp.js';
 import { resizeWindow } from './windowSize.js';
 import { expectPieces } from './counts.js';
@@ -352,7 +353,7 @@ test('the chips and their lines never print (U.14)', async () => {
         await app.evaluate((_, file) => {
           (globalThis as { pdfTarget?: string }).pdfTarget = file;
         }, path);
-        await window.getByTestId('export-pdf').click();
+        await exportPdf(window);
         await expect.poll(() => existsSync(path), { timeout: 10_000 }).toBe(true);
       };
 

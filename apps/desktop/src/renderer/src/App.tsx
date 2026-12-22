@@ -92,7 +92,7 @@ import { fileErrorText } from './fileErrorText.js';
 import {
   fileName,
   useProjectFile,
-  type DrawingFormat,
+  type ExportFormat,
   type ExportReport,
 } from './useProjectFile.js';
 import { ProjectBar, windowTitle } from './ProjectBar.js';
@@ -1254,21 +1254,11 @@ export function App({
   // when there was nothing to say, which is the common case.
   const [exportNotice, setExportNotice] = useState<ExportReport | null>(null);
 
-  const exportPdf = useCallback(async () => {
-    setExportNotice(await file.exportPdfFile());
-  }, [file]);
-
-  // The same for an SVG or a DXF, from the menu beside Export PDF (6.2, 6.5).
-  // They ask first (6.4), in a dialog: an intent, and the layers it chooses.
-  const [exporting, setExporting] = useState<DrawingFormat | null>(null);
+  // Every file is made through one dialog (U.30), opened on the format asked
+  // for: *Export PDF* and its key on PDF, the menu beside it on SVG or DXF.
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const exportPdf = useCallback(() => setExporting('pdf'), []);
   const exportRoles = useMemo(() => rolesNamed(preferences.exportRoles), [preferences.exportRoles]);
-  const exportDrawing = useCallback(
-    async (format: DrawingFormat) => {
-      setExporting(null);
-      setExportNotice(await file.exportDrawingFile(format, exportRoles));
-    },
-    [exportRoles, file],
-  );
 
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
@@ -1341,7 +1331,7 @@ export function App({
       saveAs: () => (tabs.active === null ? undefined : void file.save(tabs.active, true)),
       openProject: () => void openProject(),
       newProject: () => void newProject(),
-      exportPdf: () => void exportPdf(),
+      exportPdf,
       print: () => setPrinting(true),
       // The project tabs (8.12).
       nextTab: () => tabs.cycle(1),
@@ -1941,7 +1931,7 @@ export function App({
               counts={counts}
               settled={!store.inTransaction}
               onShowProblems={showProblems}
-              onExport={() => void exportPdf()}
+              onExport={exportPdf}
               onExportSvg={() => setExporting('svg')}
               onExportDxf={() => setExporting('dxf')}
               onPrint={() => setPrinting(true)}
@@ -2640,7 +2630,7 @@ export function App({
               // bytes saved, and the export's own notice follows.
               onSavePdf={(bytes) => {
                 setPrinting(false);
-                void file.exportPdfFile(bytes).then(setExportNotice);
+                void file.savePdfShown(bytes).then(setExportNotice);
               }}
               onClose={() => setPrinting(false)}
             />
@@ -2656,10 +2646,19 @@ export function App({
           >
             <ExportDialog
               project={storeState.document.project}
-              format={exporting}
+              store={store}
+              initialFormat={exporting}
               roles={exportRoles}
               onRoles={(roles) => changePreferences({ exportRoles: roles })}
-              onExport={() => void exportDrawing(exporting)}
+              onExport={(format, signal) =>
+                format === 'pdf'
+                  ? file.exportPdfFile(signal)
+                  : file.exportDrawingFile(format, exportRoles)
+              }
+              onWritten={(report) => {
+                setExporting(null);
+                setExportNotice(report);
+              }}
               onCancel={() => setExporting(null)}
             />
           </AreaBoundary>

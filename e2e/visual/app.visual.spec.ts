@@ -525,6 +525,22 @@ test('Problems open on a piece with one error (U.24e)', async () => {
   }
 });
 
+test('the export dialog as Export PDF opens it (U.30)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-u30-'));
+  const { app, window } = await launch();
+  try {
+    await openPrintTest(app, window, join(dir, 'out.pdf'));
+    await window.getByTestId('export-pdf').click();
+    const dialog = window.getByTestId('export-dialog');
+    await expect(window.getByTestId('export-go')).toBeFocused();
+    await window.mouse.move(0, 0);
+    await expect(dialog).toHaveScreenshot('export-dialog-pdf.png');
+  } finally {
+    await closeApp(app);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the export dialog for a DXF (U.24)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leathercad-r15-'));
   const { app, window } = await launch();
