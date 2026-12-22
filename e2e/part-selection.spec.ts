@@ -6,6 +6,7 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
+import { usedConfig } from './launchApp.js';
 
 /** Q29: a part picked by its heading is a selection everywhere, not nothing. */
 
@@ -16,7 +17,7 @@ test('a part picked by its heading is shown, counted and deleted as the part (Q2
   const app = await electron.launch({
     args: ['.'],
     cwd: DESKTOP_DIR,
-    env: { ...process.env, XDG_CONFIG_HOME: fresh(), XDG_STATE_HOME: fresh() },
+    env: { ...process.env, XDG_CONFIG_HOME: usedConfig(fresh()), XDG_STATE_HOME: fresh() },
   });
   try {
     const window = await app.firstWindow();
@@ -68,7 +69,7 @@ test('Delete in Properties says so when a locked stitch line behind the outline 
   const app = await electron.launch({
     args: ['.'],
     cwd: DESKTOP_DIR,
-    env: { ...process.env, XDG_CONFIG_HOME: fresh(), XDG_STATE_HOME: fresh() },
+    env: { ...process.env, XDG_CONFIG_HOME: usedConfig(fresh()), XDG_STATE_HOME: fresh() },
   });
   try {
     const window = await app.firstWindow();

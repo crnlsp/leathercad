@@ -1,8 +1,8 @@
-import { formatMm } from '@leathercad/core';
 import { turnedOver, type ResolvedPart } from '@leathercad/domain';
 import { stitchingOf, type Caption } from '@leathercad/render';
 
 import type { I18n } from '../../shared/i18n.js';
+import { pitch } from '../../shared/lengths.js';
 
 /**
  * What a piece is called on the board (R-01): "Card pocket ×2" over "52 holes
@@ -16,7 +16,7 @@ export function captionOf({ t, list }: I18n, part: ResolvedPart): Caption {
   const name = named === '' ? t('caption.unnamed') : named;
   const { quantity } = part.part;
   const stitching = stitchingOf(part).map(({ holes, pitchMm }) =>
-    t('caption.holes', { count: holes, pitch: formatMm(pitchMm) }),
+    t('caption.holes', { count: holes, pitch: pitch(pitchMm) }),
   );
   const turned = turnedOver(part.part);
   return {

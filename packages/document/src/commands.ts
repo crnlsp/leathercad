@@ -30,6 +30,7 @@ import type {
   PaperName,
   Problem,
   Project,
+  ProjectSettings,
   Run,
 } from '@leathercad/domain';
 import {
@@ -74,8 +75,19 @@ export function emptyProject(id: Ulid, name = 'Untitled'): Project {
   return { id, name, settings: DEFAULT_SETTINGS, parts: [] };
 }
 
-export function emptyDocument(id: Ulid, name?: string): Document {
-  return { project: emptyProject(id, name) };
+/**
+ * A new project's document. `paper` is what the maker starts projects on
+ * (9.32), copied in: from then on it is the project's own.
+ */
+export function emptyDocument(
+  id: Ulid,
+  name?: string,
+  paper?: Pick<ProjectSettings, 'paper' | 'orientation'>,
+): Document {
+  const project = emptyProject(id, name);
+  if (paper === undefined) return { project };
+  const { paper: size, orientation } = paper;
+  return { project: { ...project, settings: { ...project.settings, paper: size, orientation } } };
 }
 
 /** Adds a part, optionally with its features already in place. */

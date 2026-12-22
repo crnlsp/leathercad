@@ -77,6 +77,11 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+// Whether LeatherCAD has run here before (9.32): every start leaves a log, a
+// maker who never saved or changed a setting has no preferences.json. Asked
+// before this start writes its own.
+const ranBefore = existsSync(join(stateDirectory(), 'logs', 'main.log'));
+
 // The log and the crash handler, before anything else can fail.
 startDiagnostics();
 
@@ -364,6 +369,13 @@ async function openRecent(path: string): Promise<RecentOutcome> {
 }
 
 app.whenReady().then(() => {
+  // Before the window asks for them. An existing maker keeps millimetres and A4.
+  if (!ranBefore) {
+    preferences.seedFirstRun(app.getPreferredSystemLanguages()).catch((error: unknown) => {
+      log.error('first preferences not kept:', error);
+    });
+  }
+
   protocol.handle(
     'app',
     createAppProtocolHandler(join(__dirname, '../renderer'), (url) => net.fetch(url)),

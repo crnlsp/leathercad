@@ -28,6 +28,7 @@ export type {
   SaveDialogOptions,
   FileFilter,
   Iron,
+  LeatherAreaUnit,
   MenuAction,
   Preferences,
   PrintJob,

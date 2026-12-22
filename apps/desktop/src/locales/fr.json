@@ -772,7 +772,7 @@
     "tiled_one": "« {{name}} » mesure {{size}}, plus que {{paper}} {{orientation}} : impression sur {{count}} feuille, {{rows}} × {{columns}}.",
     "tiled_other": "« {{name}} » mesure {{size}}, plus que {{paper}} {{orientation}} : impression sur {{count}} feuilles, {{rows}} × {{columns}}.",
     "tiled_many": "« {{name}} » mesure {{size}}, plus que {{paper}} {{orientation}} : impression sur {{count}} de feuilles, {{rows}} × {{columns}}.",
-    "tiledAcross": "à l’échelle 1:1, avec un recouvrement de {{overlap}} mm. Coupez une feuille sur une ligne pointillée, posez-la sur la suivante et alignez les croix.",
+    "tiledAcross": "à l’échelle 1:1, avec un recouvrement de {{overlap}}. Coupez une feuille sur une ligne pointillée, posez-la sur la suivante et alignez les croix.",
     "tiledFits": "{{printed}} La pièce tient en entier sur {{paper}} {{orientation}}.",
     "tiledLead_one": "{{count}} pièce est imprimée sur plusieurs feuilles",
     "tiledLead_other": "Ces {{count}} pièces sont imprimées sur plusieurs feuilles",
@@ -1088,7 +1088,7 @@
     },
     "ROUNDING_DOES_NOT_FIT": {
       "title": "L’arrondi ne tient pas",
-      "description": "Un arrondi de {{radius}} mm ne tient pas à ce point de {{featureName}} : il faut un coin entre deux côtés droits, chacun assez long pour l’arrondi."
+      "description": "Un arrondi de {{radius}} ne tient pas à ce point de {{featureName}} : il faut un coin entre deux côtés droits, chacun assez long pour l’arrondi."
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "Aucun coin à rendre vif",
@@ -1168,8 +1168,8 @@
     },
     "OFFSET_COLLAPSED": {
       "title": "Décalage impossible",
-      "inward": "Un retrait de {{distance}} mm dépasse l’espace disponible dans ce bord.",
-      "outward": "Impossible de construire une marge de {{distance}} mm à l’extérieur de cette ligne de couture."
+      "inward": "Un retrait de {{distance}} dépasse l’espace disponible dans ce bord.",
+      "outward": "Impossible de construire une marge de {{distance}} à l’extérieur de cette ligne de couture."
     },
     "OFFSET_SPLIT": {
       "title": "Décalage fragmenté",
@@ -1438,7 +1438,7 @@
     "holes_one": "{{count}} trou",
     "holes_other": "{{count}} trous",
     "holes_many": "{{count}} de trous",
-    "spacing": "{{spacing}} mm, pas nominal {{pitch}}",
+    "spacing": "{{spacing}}, pas nominal {{pitch}}",
     "stretched": "augmenté de {{percent}} %",
     "stretchedUnder": "augmenté de moins de {{percent}} %",
     "squeezed": "réduit de {{percent}} %",
@@ -1479,7 +1479,7 @@
     },
     "coaster": {
       "name": "Dessous de verre",
-      "description": "Un carré de 100 mm aux coins arrondis, cousu sur tout le pourtour"
+      "description": "Un carré de {{side}} aux coins arrondis, cousu sur tout le pourtour"
     },
     "saveTitle": "Enregistrer comme modèle",
     "saveName": "Nom du modèle",
@@ -1526,7 +1526,7 @@
       "layout": "Disposition du patron",
       "changed": "Modifié"
     },
-    "overallSize": "{{width}} × {{height}} mm",
+    "overallSize": "{{width}} × {{height}}",
     "pin": "Épingler",
     "unpin": "Désépingler",
     "rename": "Renommer…",

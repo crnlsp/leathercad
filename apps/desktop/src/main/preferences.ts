@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, sep } from 'node:path';
 
 import { COORDINATE_LIMIT_MM, quantise } from '@leathercad/core';
-import { IRON_STYLES, LAYER_ROLES } from '@leathercad/domain';
+import { IRON_STYLES, LAYER_ROLES, ORIENTATIONS, PAPER_NAMES } from '@leathercad/domain';
 import {
   DEFAULT_PREFERENCES,
   type Iron,
@@ -160,6 +160,9 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     language: isLanguagePreference(record['language'])
       ? record['language']
       : DEFAULT_PREFERENCES.language,
+    // Absent before 9.32: millimetres, dm² and A4, as it was.
+    ...DEFAULT_UNITS,
+    ...readUnits(record),
     irons,
     defaultIronId: defaultAmong(irons, record['defaultIronId']),
     stitchMarginMm: readLength(record['stitchMarginMm']) ?? DEFAULT_PREFERENCES.stitchMarginMm,
@@ -178,6 +181,45 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     // Absent before 8.12: nothing to open again.
     session: readSession(record['session']),
   };
+}
+
+/** The units lengths and leather are shown in, and the paper a new project starts on (9.32). */
+type Units = Pick<
+  Preferences,
+  'lengthUnit' | 'leatherAreaUnit' | 'newProjectPaper' | 'newProjectOrientation'
+>;
+
+const DEFAULT_UNITS: Units = {
+  lengthUnit: DEFAULT_PREFERENCES.lengthUnit,
+  leatherAreaUnit: DEFAULT_PREFERENCES.leatherAreaUnit,
+  newProjectPaper: DEFAULT_PREFERENCES.newProjectPaper,
+  newProjectOrientation: DEFAULT_PREFERENCES.newProjectOrientation,
+};
+
+/** Those of them a record says, each only if it is one the app has. */
+function readUnits(record: Record<string, unknown>): Partial<Units> {
+  const length = (['mm', 'in'] as const).find((unit) => unit === record['lengthUnit']);
+  const area = (['dm2', 'ft2'] as const).find((unit) => unit === record['leatherAreaUnit']);
+  const paper = PAPER_NAMES.find((name) => name === record['newProjectPaper']);
+  const orientation = ORIENTATIONS.find((way) => way === record['newProjectOrientation']);
+  return {
+    ...(length === undefined ? {} : { lengthUnit: length }),
+    ...(area === undefined ? {} : { leatherAreaUnit: area }),
+    ...(paper === undefined ? {} : { newProjectPaper: paper }),
+    ...(orientation === undefined ? {} : { newProjectOrientation: orientation }),
+  };
+}
+
+/**
+ * What a first run starts with, by the system's own language, the first of
+ * `systemLanguages` (9.32, E7): inches, square feet and Letter where it is
+ * English as the US or Canada write it, and the defaults anywhere else.
+ */
+export function firstRunPreferences(systemLanguages: readonly string[]): Partial<Preferences> {
+  const first = systemLanguages[0]?.replace(/\..*$/, '').replaceAll('_', '-') ?? '';
+  return /^en-(US|CA)(-|$)/i.test(first)
+    ? { lengthUnit: 'in', leatherAreaUnit: 'ft2', newProjectPaper: 'Letter' }
+    : {};
 }
 
 const ULID = /^[0-9A-Z]{26}$/;
@@ -311,6 +353,7 @@ export function validChanges(changes: unknown): Partial<Preferences> {
   if (isLanguagePreference(record['language'])) out.language = record['language'];
   if (isTemplateSort(record['templateSort'])) out.templateSort = record['templateSort'];
   if (isTemplateShow(record['templateShow'])) out.templateShow = record['templateShow'];
+  Object.assign(out, readUnits(record));
   const irons = readIrons(record['irons']);
   if (irons !== undefined) out.irons = irons;
   if (typeof record['defaultIronId'] === 'string' || record['defaultIronId'] === null)
@@ -365,13 +408,16 @@ export function withRecent(list: readonly string[], path: string): string[] {
 export class PreferencesStore {
   private stored: StoredPreferences;
   private writing: Promise<void> = Promise.resolve();
+  /** No file was there to read. One that is there and cannot be read is not a first run. */
+  private missing = false;
 
   constructor(private readonly file: string) {
     let text: string | null = null;
     try {
       text = readFileSync(file, 'utf8');
-    } catch {
+    } catch (error) {
       // No file yet: a first launch.
+      this.missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
     }
     this.stored = parsePreferences(text);
   }
@@ -432,6 +478,18 @@ export class PreferencesStore {
       pinnedFiles: pinnedFiles.filter((entry) => entry !== path),
       recentFiles: withRecent(recentFiles, path),
     });
+  }
+
+  /**
+   * Starts a first run's preferences from the system's language (9.32), once:
+   * written at once, so no later start does it again, and never over a file
+   * that is there, whatever it says. The caller says whether LeatherCAD ran
+   * here before without leaving one.
+   */
+  seedFirstRun(systemLanguages: readonly string[]): Promise<void> {
+    if (!this.missing) return Promise.resolve();
+    this.missing = false;
+    return this.update(firstRunPreferences(systemLanguages));
   }
 
   update(changes: unknown): Promise<void> {

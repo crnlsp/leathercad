@@ -14,6 +14,7 @@ import {
 import type { Project } from '@leathercad/domain';
 
 import { beyondLimitRefusal, farthestMove } from './fieldText.js';
+import { written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { ARRANGE_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
@@ -214,7 +215,7 @@ export function PositionFields({
         </button>
         {tooFar && (
           <p id={farReasonId} className="reason" data-testid="move-by-reason">
-            {t('arrange.moveBeyondLimit', { limit: COORDINATE_LIMIT_MM })}
+            {t('arrange.moveBeyondLimit', { limit: written(COORDINATE_LIMIT_MM) })}
           </p>
         )}
       </fieldset>

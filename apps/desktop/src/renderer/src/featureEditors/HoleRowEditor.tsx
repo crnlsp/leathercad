@@ -1,6 +1,7 @@
 import { quantise } from '@leathercad/core';
 import { MIN_PITCH_MM, type Derivation, type StitchHoles } from '@leathercad/domain';
 
+import { TOOL_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
 import { useI18n } from '../i18n.js';
 import { SPACING_DECIMALS, formatSpacing } from '../spacing.js';
@@ -32,12 +33,14 @@ export function HoleRowEditor({
         // The hole set's floor, which evaluation refuses under too (5.6).
         min={MIN_PITCH_MM}
         precision={SPACING_DECIMALS}
+        suffix={TOOL_UNIT}
         onCommit={(pitchMm) => onChange({ ...op, pitchMm })}
       />
       <NumberField
         label={t('editor.diameter')}
         value={op.radiusMm * 2}
         min={0.01}
+        suffix={TOOL_UNIT}
         onCommit={(diameter) => onChange({ ...op, radiusMm: quantise(diameter / 2) })}
       />
       {holes !== undefined && (
@@ -49,7 +52,8 @@ export function HoleRowEditor({
           <div className="readout-cell">
             <span>{t('editor.spacing')}</span>
             <b data-testid="achieved-spacing">
-              {formatSpacing(holes.achievedPitchMm)} <span className="readout-unit">mm</span>
+              {formatSpacing(holes.achievedPitchMm)}{' '}
+              <span className="readout-unit">{TOOL_UNIT}</span>
             </b>
           </div>
         </div>

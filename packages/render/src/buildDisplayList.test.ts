@@ -825,6 +825,21 @@ describe('a dimension’s value on the board (R-01)', () => {
   });
 });
 
+describe('a dimension’s value in the unit the maker reads (9.32)', () => {
+  const read = (options: Parameters<typeof buildDisplayList>[1]) =>
+    texts(buildDisplayList(evaluate(dimensioned()), options)).map((item) => item.text);
+
+  it('names inches, so it is never taken for the bare millimetres that print', () => {
+    expect(read({ lengthUnit: 'in' })).toEqual(['1.18 in']);
+  });
+
+  it('is the number that prints, in millimetres', () => {
+    const resolved = evaluate(dimensioned());
+    expect(buildDisplayList(resolved, { lengthUnit: 'mm' })).toEqual(buildDisplayList(resolved));
+    expect(read({})).toEqual(['30.0']);
+  });
+});
+
 describe('a dimension drawn like drafting on the board (4.10b)', () => {
   const resolved = evaluate(dimensioned());
   /** The dimension's arrowheads, and the pieces of line at its height, y = 58. */

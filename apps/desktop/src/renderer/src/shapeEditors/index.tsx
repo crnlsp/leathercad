@@ -20,16 +20,19 @@ import { RectEditor } from './RectEditor.js';
  */
 export function ShapeEditor({
   shape,
+  punched,
   onChange,
 }: {
   shape: ParametricShape;
+  /** A hole a punch makes, not a line cut or drawn. */
+  punched?: boolean;
   onChange: (shape: ParametricShape) => void;
 }) {
   switch (shape.type) {
     case 'rect':
       return <RectEditor shape={shape} onChange={onChange} />;
     case 'circle':
-      return <CircleEditor shape={shape} onChange={onChange} />;
+      return <CircleEditor shape={shape} punched={punched} onChange={onChange} />;
     case 'arc':
       return <ArcEditor shape={shape} onChange={onChange} />;
     default:

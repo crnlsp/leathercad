@@ -2,6 +2,7 @@ import { quantise } from '@leathercad/core';
 import type { ParametricShape } from '@leathercad/domain';
 
 import { useI18n } from '../i18n.js';
+import { TOOL_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
 
 type Circle = Extract<ParametricShape, { type: 'circle' }>;
@@ -18,9 +19,12 @@ type Circle = Extract<ParametricShape, { type: 'circle' }>;
  */
 export function CircleEditor({
   shape,
+  punched = false,
   onChange,
 }: {
   shape: Circle;
+  /** A hole a punch makes, whose size is the punch's: in millimetres (9.32). */
+  punched?: boolean | undefined;
   onChange: (shape: Circle) => void;
 }) {
   const { t } = useI18n();
@@ -30,6 +34,7 @@ export function CircleEditor({
         label={t('editor.diameter')}
         value={shape.radius * 2}
         min={0.01}
+        suffix={punched ? TOOL_UNIT : undefined}
         onCommit={(diameter) => onChange({ ...shape, radius: quantise(diameter / 2) })}
       />
     </>

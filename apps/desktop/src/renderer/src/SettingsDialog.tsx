@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { THICKNESS_UNIT, TOOL_UNIT } from '../../shared/lengths.js';
 import {
   LANGUAGES,
   SYSTEM_LANGUAGE,
@@ -24,6 +25,7 @@ import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons
 import { MenuButton } from './Menu.js';
 import { focusAfter } from './menus.js';
 import { NumberField } from './NumberField.js';
+import { PaperFields } from './PaperFields.js';
 import { getPlatformHost } from './platformBridge.js';
 import {
   IS_MAC,
@@ -49,7 +51,7 @@ import { shortcutGroups } from './shortcuts.js';
 import { Spinner, useChecking } from './Spinner.js';
 import { HelpTip } from './Tooltip.js';
 import { useMinutesUntilAgain } from './updateWait.js';
-import { Select } from './Select.js';
+import { Select, type SelectOption } from './Select.js';
 
 export type SettingsSection =
   'general' | 'appearance' | 'tools' | 'language' | 'shortcuts' | 'updates';
@@ -185,6 +187,51 @@ function General({ recentCount, onClearRecent, preferences, onPreferences }: Pro
   const { t } = useI18n();
   return (
     <>
+      {/* What lengths and leather are shown in (9.32): display only, in no project. */}
+      <Choice
+        id="length-unit"
+        name={t('settings.units.length')}
+        note={t('settings.units.lengthNote')}
+        value={preferences.lengthUnit}
+        options={[
+          { value: 'mm', label: t('settings.units.mm') },
+          { value: 'in', label: t('settings.units.in') },
+        ]}
+        onChange={(lengthUnit) => onPreferences({ lengthUnit })}
+      />
+      <Choice
+        id="leather-area-unit"
+        name={t('settings.units.area')}
+        note={t('settings.units.areaNote')}
+        value={preferences.leatherAreaUnit}
+        options={[
+          { value: 'dm2', label: t('settings.units.dm2') },
+          { value: 'ft2', label: t('settings.units.ft2') },
+        ]}
+        onChange={(leatherAreaUnit) => onPreferences({ leatherAreaUnit })}
+      />
+      <div className="setting" role="group" aria-labelledby="setting-new-projects">
+        <div className="setting-text">
+          <span>
+            <span className="setting-name" id="setting-new-projects">
+              {t('settings.newProjects.name')}
+            </span>
+            <HelpTip text={t('settings.newProjects.note')} />
+          </span>
+        </div>
+        <div className="setting-paper">
+          <PaperFields
+            value={{
+              paper: preferences.newProjectPaper,
+              orientation: preferences.newProjectOrientation,
+            }}
+            onChange={({ paper, orientation }) =>
+              onPreferences({ newProjectPaper: paper, newProjectOrientation: orientation })
+            }
+            testPrefix="new-projects-"
+          />
+        </div>
+      </div>
       <Toggle
         id="keep-unsaved"
         name={t('settings.keepUnsaved.name')}
@@ -343,6 +390,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                     value={iron.pitchMm}
                     // The domain's floor, as the hole set's own Pitch field.
                     min={MIN_PITCH_MM}
+                    suffix={TOOL_UNIT}
                     step={0.05}
                     onCommit={(pitchMm) => change(iron.id, { pitchMm })}
                   />
@@ -434,6 +482,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
             // Leather has thickness: "none" is said by clearing, never by 0.
             min={0.1}
             step={0.1}
+            suffix={THICKNESS_UNIT}
             onCommit={(leatherThicknessMm) => onPreferences({ leatherThicknessMm })}
             onClear={() => onPreferences({ leatherThicknessMm: null })}
           />
@@ -682,6 +731,44 @@ function UpdateCard({ status }: { status: UpdateStatus | null }) {
           </span>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** One setting picked from a few: its name, what it changes, and the choices. */
+function Choice<T extends string>({
+  id,
+  name,
+  note,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  name: string;
+  note: string;
+  value: T;
+  options: readonly SelectOption<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="setting">
+      <div className="setting-text">
+        <span>
+          <label className="setting-name" htmlFor={`setting-${id}`}>
+            {name}
+          </label>
+          <HelpTip text={note} />
+        </span>
+      </div>
+      <Select
+        id={`setting-${id}`}
+        testId={`setting-${id}`}
+        label={name}
+        value={value}
+        options={options}
+        onChange={onChange}
+      />
     </div>
   );
 }

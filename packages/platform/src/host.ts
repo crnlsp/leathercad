@@ -1,4 +1,4 @@
-import type { ScaleCorrection } from '@leathercad/core';
+import type { LengthUnit, ScaleCorrection } from '@leathercad/core';
 
 /** A file-type filter shown in a native open/save dialog. */
 export interface FileFilter {
@@ -554,6 +554,20 @@ export interface Preferences {
    */
   readonly language: string;
   /**
+   * The unit the app shows lengths in, and reads a bare number as (9.32).
+   * Display only: a project and every calculation are in millimetres, so one
+   * opened by two makers shows each their own. Paper keeps millimetres.
+   */
+  readonly lengthUnit: LengthUnit;
+  /** The unit a job's leather is totalled in (9.32): what the maker buys it by. */
+  readonly leatherAreaUnit: LeatherAreaUnit;
+  /**
+   * The paper a new project starts on (9.32). Copied into the project when it
+   * is made, which then keeps its own: a change here changes no project.
+   */
+  readonly newProjectPaper: PaperChoice;
+  readonly newProjectOrientation: 'portrait' | 'landscape';
+  /**
    * The pricking irons the maker owns, in their order (U.13): what a hole
    * set's Iron menu offers. A hole set stores the pitch and the iron's name it
    * was made with, never a reference to this list, so a project opens the same
@@ -594,6 +608,12 @@ export interface Preferences {
    */
   readonly exportRoles: readonly string[] | null;
 }
+
+/** Square decimetres, or square feet as US suppliers sell by. */
+export type LeatherAreaUnit = 'dm2' | 'ft2';
+
+/** The domain's `PaperName`, restated here because the platform sits below the domain. */
+export type PaperChoice = 'A5' | 'A4' | 'A3' | 'Letter' | 'Legal';
 
 /**
  * A key, as the app's keymap binds it: by its place on the keyboard
@@ -651,6 +671,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   partsFolded: false,
   propertiesFolded: false,
   language: 'system',
+  // What every maker had before the choice (9.32), so that updating changes
+  // no one's units. A first run on a US or Canadian system starts on others:
+  // `firstRunPreferences`, in the main process.
+  lengthUnit: 'mm',
+  leatherAreaUnit: 'dm2',
+  newProjectPaper: 'A4',
+  newProjectOrientation: 'portrait',
   irons: STARTER_IRONS,
   defaultIronId: 'ks-3.85',
   stitchMarginMm: 3.5,

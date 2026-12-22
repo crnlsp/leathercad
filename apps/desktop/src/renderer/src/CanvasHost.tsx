@@ -678,7 +678,8 @@ export function CanvasHost({
         smartGuides: () => smartGuidesRef.current,
         alignmentWords: (label) =>
           tRef.current(label === 'centre' ? 'alignment.centre' : 'alignment.extentCentre'),
-        distanceWords: gapWords,
+        distanceWords: (mm) => gapWords(mm, i18nRef.current),
+        lengthUnit: () => i18nRef.current.units.length,
         moved: (readout) =>
           announced.set({
             words: announceMove(readout, i18nRef.current),
@@ -794,7 +795,8 @@ export function CanvasHost({
     // only adds to what is already there.
     // The whole viewport is the light drafting ground (UI Foundations §5.2).
     clearCanvas(context, view, GROUND.ground);
-    renderGrid(context, view);
+    const unit = i18nRef.current.units.length;
+    renderGrid(context, view, unit);
     renderDisplayList(
       context,
       guideDisplayList(document.project.guides ?? [], view, selection.guide),
@@ -842,7 +844,7 @@ export function CanvasHost({
     setDrawing((current) => (sameDraft(current, sizing) ? current : sizing));
     setUnderway(managerRef.current?.underway() ?? false);
     setArcPending(managerRef.current?.arcPending() ?? false);
-    renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current);
+    renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current, unit);
   }, [store, paintSheets, chipRoom, content, move]);
 
   useEffect(() => frames.start(paint), [frames, paint]);

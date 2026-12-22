@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { _electron as electron, expect, test, type Locator, type Page } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
-import { positionField } from '../launchApp.js';
+import { positionField, usedConfig } from '../launchApp.js';
 import { renameProject } from '../projectMenu.js';
 import { expectFeatures, expectPieces } from '../counts.js';
 
@@ -156,6 +156,8 @@ test('README media', async () => {
   const app = await electron.launch({
     args: ['.'],
     cwd: DESKTOP_DIR,
+    // Millimetres and A4, whatever the container's locale (9.32).
+    env: { ...process.env, XDG_CONFIG_HOME: usedConfig(join(work, 'config')) },
     recordVideo: { dir: work, size: SIZE },
   });
   // When the demo starts and stops, in milliseconds into the recording.

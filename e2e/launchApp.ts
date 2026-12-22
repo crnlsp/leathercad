@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -25,6 +25,24 @@ const running = new Map<ElectronApplication, string>();
 /** A new, empty directory for the app to use as its XDG state home. */
 export function freshStateHome(): string {
   return mkdtempSync(join(tmpdir(), 'leathercad-e2e-state-'));
+}
+
+/**
+ * Makes a configuration directory one LeatherCAD has run in, unless it is
+ * already. A first run takes its units and paper from the system's locale
+ * (9.32), and a runner's is often en-US, where the suite reads millimetres and
+ * prints on A4 — as every maker who was here before the choice still does.
+ */
+export function usedConfig(configHome: string): string {
+  const folder = join(configHome, 'leathercad');
+  mkdirSync(folder, { recursive: true });
+  try {
+    // `wx`: made only where there is none, in one step.
+    writeFileSync(join(folder, 'preferences.json'), '{ "version": 2 }\n', { flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+  }
+  return configHome;
 }
 
 /** Where the app keeps its crash-recovery copies (5.3b) in a state home. */
@@ -76,6 +94,8 @@ export async function launchApp(
      * screen expects: an *Untitled* to draw on.
      */
     readonly startScreen?: boolean;
+    /** Leave the configuration as it is, so that an empty one is a first run (`usedConfig`). */
+    readonly firstRun?: boolean;
   } = {},
 ): Promise<ElectronApplication> {
   const env = {
@@ -84,6 +104,7 @@ export async function launchApp(
     ...options.env,
     XDG_STATE_HOME: options.state ?? freshStateHome(),
   };
+  if (options.firstRun !== true) usedConfig(env.XDG_CONFIG_HOME);
   const args = options.args ?? [];
   // The development build, or the packaged one the release checks name (R17).
   const executable = e2eExecutable();

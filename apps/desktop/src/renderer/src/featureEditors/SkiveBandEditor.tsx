@@ -1,5 +1,6 @@
 import type { Derivation } from '@leathercad/domain';
 
+import { THICKNESS_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
 import { useI18n } from '../i18n.js';
 
@@ -25,6 +26,7 @@ export function SkiveBandEditor({ op, onChange }: { op: BandOp; onChange: (op: B
         label={t('editor.thicknessLeft')}
         value={op.thicknessLeftMm}
         min={0.1}
+        suffix={THICKNESS_UNIT}
         step={0.1}
         onCommit={(thicknessLeftMm) => onChange({ ...op, thicknessLeftMm })}
       />

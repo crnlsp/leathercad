@@ -173,3 +173,30 @@ describe('the card holder with its pockets cut as a mirrored pair (Q21)', () => 
     expect(pocket).toEqual({ name: 'Pocket', quantity: '×2', mirrored: '1 + 1 mirrored' });
   });
 });
+
+describe('the summary in the units a maker buys by (9.32)', () => {
+  const summary = summaryOf(template('card-holder'));
+  const american = createI18n('en', undefined, { length: 'in', area: 'ft2' });
+  const row = (i18n: typeof american, id: string) =>
+    productionRows(summary, i18n).find((each) => each.id === id);
+
+  it('totals leather in square feet, and in dm² when only lengths are in inches', () => {
+    const ft2 = summary.leatherMm2 / 304.8 ** 2;
+    const in2 = Math.round(ft2 * 144);
+    expect(row(american, 'leather')?.value).toBe(
+      `about ${String(in2)} in² (${String(Number(ft2.toFixed(2)))} ft²)`,
+    );
+    const leather = productionSheet(summary, american).figures.find((f) => f.id === 'leather');
+    expect(leather).toMatchObject({ value: String(Number(ft2.toFixed(2))), caption: 'ft²' });
+    const mixed = createI18n('en', undefined, { length: 'in', area: 'dm2' });
+    expect(row(mixed, 'leather')).toEqual(row(createI18n('en'), 'leather'));
+  });
+
+  it('measures thread in yards beside inches, and its rule in inches', () => {
+    const yards = Number((summary.threadMm / 914.4).toFixed(1));
+    expect(row(american, 'thread')?.value).toBe(`about ${String(yards)} yd`);
+    expect(row(american, 'thread')?.details[0]).toMatch(
+      /× [\d.]+ in of stitching, .* 3\.937 in\.$/,
+    );
+  });
+});

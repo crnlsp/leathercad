@@ -198,6 +198,23 @@ describe('rectangle tool', () => {
     expect(label?.kind === 'overlay-text' ? label.text : null).toBe('83.33 × 60 mm');
   });
 
+  it('reads inches when the maker does, and still makes millimetres (9.32)', () => {
+    const { ctx, store } = harness();
+    const inches: ToolContext = { ...ctx, lengthUnit: () => 'in' };
+    const tool = createRectangleTool(nextId);
+
+    tool.onPointerDown?.(inches, pointer({ x: 0, y: 0 }));
+    tool.onPointerMove?.(inches, pointer({ x: 95.25, y: 60 }));
+    const label = (tool.buildOverlay?.(inches).items ?? []).find(
+      (item) => item.kind === 'overlay-text',
+    );
+    expect(label?.kind === 'overlay-text' ? label.text : null).toBe('3.75 × 2.362 in');
+
+    tool.onPointerUp?.(inches, pointer({ x: 95.25, y: 60 }));
+    const made = store.getState().document.project.parts[0]?.features[0];
+    expect(made?.source).toMatchObject({ shape: { width: 95.25, height: 60 } });
+  });
+
   it('Escape abandons the drag and writes nothing', () => {
     const { ctx, store } = harness();
     const tool = createRectangleTool(nextId);

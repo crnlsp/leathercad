@@ -1,4 +1,3 @@
-import { formatEditable, formatMm, formatNumber } from '@leathercad/core';
 import {
   type DocumentStore,
   addHoleRow,
@@ -27,12 +26,15 @@ import type { FlipAxis, MirrorDirection } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import { PathOps } from '@leathercad/geometry';
 import { followRefusal, isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
+import { dimensionNumber } from '@leathercad/render';
 import { useId, type ReactNode } from 'react';
 
 import { PocketReading } from './PocketReading.js';
 import { PocketRequirementEditor } from './PocketRequirementEditor.js';
 import { outlineOf } from './pocketRequirement.js';
 import type { Translate } from '../../shared/i18n.js';
+import { THICKNESS_UNIT, reading, typed } from '../../shared/lengths.js';
+import { pieceArea } from './areaText.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, type MakerTools } from './irons.js';
@@ -101,7 +103,7 @@ export function PropertyPanel({
   /** Its fold (U.5), at the end of the header's first row. */
   toggle?: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, length } = useI18n();
   const keys = useKeysInSentences();
   const found = findSelected(project, selected);
   const parts = selected.size === 0 ? project.parts.filter((p) => selectedParts.has(p.id)) : [];
@@ -164,7 +166,7 @@ export function PropertyPanel({
             ).map(([name, label, value]) => (
               <div className="readout" key={name}>
                 <span>{label}</span>
-                <b data-testid={`drawing-${name}`}>{formatEditable(value, 2)} mm</b>
+                <b data-testid={`drawing-${name}`}>{length(typed(value))}</b>
               </div>
             ))}
           </section>
@@ -525,6 +527,7 @@ function PartFields({
         // Leather has thickness: none is said by clearing the field, not by 0.
         min={0.1}
         step={0.2}
+        suffix={THICKNESS_UNIT}
         onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
         onClear={() => store.dispatch(setPartThickness(part.id, null))}
       />
@@ -1019,7 +1022,7 @@ function Measured({
   feature: Feature;
   resolved: Extract<ResolvedFeature, { ok: true }>;
 }) {
-  const { t } = useI18n();
+  const { t, length: written, units } = useI18n();
   if (
     feature.kind === 'text-label' ||
     feature.kind === 'hardware-hole' ||
@@ -1042,7 +1045,9 @@ function Measured({
         <div className="readout key">
           <span>{t('properties.reads')}</span>
           <b data-testid="dimension-value">
-            {resolved.text === undefined ? '—' : `${resolved.text.layout.text} mm`}
+            {resolved.text === undefined
+              ? '—'
+              : `${dimensionNumber(resolved.text.layout.text, resolved.path, source, units.length)} ${units.length}`}
           </b>
         </div>
         <div className="readout">
@@ -1053,7 +1058,9 @@ function Measured({
     );
   }
 
-  const length = <b data-testid="measured-length">{formatMm(PathOps.length(resolved.path))}</b>;
+  const length = (
+    <b data-testid="measured-length">{written(reading(PathOps.length(resolved.path)))}</b>
+  );
   // A skive band's path is its inner edge: what it encloses is not the band.
   if (!resolved.path.closed || feature.kind === 'stitch-line' || resolved.edge !== undefined) {
     return (
@@ -1076,7 +1083,7 @@ function Measured({
       </div>
       <div className="readout">
         <span>{t('properties.area')}</span>
-        <b>{formatNumber(PathOps.area(resolved.path) / 100, 2)} cm²</b>
+        <b>{pieceArea(PathOps.area(resolved.path), units.length)}</b>
       </div>
     </section>
   );

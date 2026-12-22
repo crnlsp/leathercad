@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { usedConfig } from '../launchApp.js';
 import { packagedExecutable } from '../packagedApp.js';
 import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../printTest.js';
 import { expectPieces } from '../counts.js';
@@ -59,7 +60,7 @@ test.beforeAll(async () => {
     chromiumSandbox: INSTALLED !== undefined,
     env: {
       ...process.env,
-      XDG_CONFIG_HOME: join(profile, 'config'),
+      XDG_CONFIG_HOME: usedConfig(join(profile, 'config')),
       XDG_STATE_HOME: join(profile, 'state'),
       // A packaged app must ignore the development server override (R6).
       ELECTRON_RENDERER_URL: 'http://127.0.0.1:1/',
@@ -270,9 +271,17 @@ test('draws a panel and writes it to a PDF', async () => {
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
 
-    // Independent of our own reader: poppler says it is an A4 PDF.
+    // Independent of our own reader: poppler says it is the project's paper.
+    // Off Linux a packaged app keeps its own folder, so on a runner this is a
+    // first run, whose paper is the system locale's (9.32): Letter in the US.
+    const face = (await window.getByTestId('paper-button').textContent()) ?? '';
+    const size = face.includes('Letter')
+      ? /Page size:\s+612 x 792 pts \(letter\)/
+      : /Page size:\s+595\.276 x 841\.89 pts \(A4\)/;
     const info = execFileSync('pdfinfo', [pdf], { encoding: 'utf8' });
-    expect(info).toMatch(/Page size:\s+595\.276 x 841\.89 pts \(A4\)/);
+    expect(info).toMatch(size);
+    // Where the test's own settings are read, it is the A4 they say.
+    if (process.platform === 'linux') expect(face).toContain('A4');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

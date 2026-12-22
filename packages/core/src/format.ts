@@ -61,9 +61,54 @@ function signed(value: number, fixed: string): string {
   return value < 0 && !isZero ? `${MINUS}${fixed}` : fixed;
 }
 
-/** A length, with its unit: `−3.85 mm`. */
+/**
+ * A length in millimetres, with its unit: `−3.85 mm`. What is printed and
+ * exported says millimetres whatever a maker reads on screen; a reading on
+ * screen goes through `formatLength`.
+ */
 export function formatMm(value: number, precision = 2): string {
-  return `${formatNumber(value, precision)} mm`;
+  return formatLength(value, 'mm', precision);
+}
+
+/**
+ * The unit lengths are shown in (9.32). Display only: the model, the file and
+ * every calculation are millimetres. Always a parameter, never read here.
+ */
+export type LengthUnit = 'mm' | 'in';
+
+/** An inch, by definition (1959): exactly 25.4 mm. */
+export const MM_PER_INCH = 25.4;
+
+/**
+ * The decimals a length has in `unit` where it has `mmPrecision` in
+ * millimetres: one more in inches, whose thousandth (0.025 mm) is the nearest
+ * decade to the hundredth of a millimetre a reading shows.
+ */
+export function lengthPrecision(unit: LengthUnit, mmPrecision: number): number {
+  return unit === 'in' ? mmPrecision + 1 : mmPrecision;
+}
+
+/**
+ * `mm` as a number of `unit`, for showing and never for storing. Cleared of
+ * the division's noise, to twelve figures, so that 1/16 in — kept as 1.5875 mm
+ * — is the tie 0.0625 and rounds as one.
+ */
+export function lengthIn(mm: number, unit: LengthUnit): number {
+  return unit === 'in' ? Number((mm / MM_PER_INCH).toPrecision(12)) : mm;
+}
+
+/**
+ * A length as a reading shows it, with its unit: `95.25 mm`, `3.750 in`.
+ * `mmPrecision` is the decimals it has in millimetres.
+ */
+export function formatLength(mm: number, unit: LengthUnit, mmPrecision = 2): string {
+  const shown = formatNumber(lengthIn(mm, unit), lengthPrecision(unit, mmPrecision));
+  return `${shown} ${unit}`;
+}
+
+/** A length as an entry field shows it, trimmed and without its unit: `95.25`, `3.75`. */
+export function formatEditableLength(mm: number, unit: LengthUnit, mmPrecision = 2): string {
+  return formatEditable(lengthIn(mm, unit), lengthPrecision(unit, mmPrecision));
 }
 
 /** An angle in degrees, with its unit: `−90.0°`. */

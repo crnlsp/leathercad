@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { pitch } from '../../shared/lengths.js';
 import { PocketReading } from './PocketReading.js';
 import { seamStretchName } from './seams.js';
 import { SeamReading } from './SeamPanel.js';
@@ -240,7 +241,10 @@ export const SelectionBar = memo(function SelectionBar({
       facts.push(
         <span key="spacing" data-testid="selection-bar-spacing" data-glyph={glyph}>
           {emphasise(
-            t('selectionBar.spacing', { spacing, pitch: formatSpacing(op.pitchMm) }),
+            t('selectionBar.spacing', {
+              spacing: pitch(holes.achievedPitchMm),
+              pitch: formatSpacing(op.pitchMm),
+            }),
             spacing,
           )}{' '}
           <span className="selection-bar-glyph">

@@ -103,6 +103,7 @@ export function FeatureEditor({
         {own}
         <ShapeEditor
           shape={source.shape}
+          punched={feature.kind === 'hardware-hole'}
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
         <ConvertToPath store={store} feature={feature} shape={source.shape} />

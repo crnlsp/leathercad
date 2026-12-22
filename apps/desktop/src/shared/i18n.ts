@@ -8,6 +8,7 @@ import ru from '../locales/ru.json';
 import { formatEditable } from '@leathercad/core';
 
 import { flatten, type Catalogue } from './catalogue.js';
+import { METRIC, writeLength, type Length, type Units } from './lengths.js';
 export { flatten, type Catalogue } from './catalogue.js';
 
 /**
@@ -49,8 +50,11 @@ type WithoutPlural<K extends string> = K extends `${infer Base}_${Intl.LDMLPlura
 /** Every message, by its dotted path; a plural by its key without the form. */
 export type MessageKey = WithoutPlural<Leaf<typeof en>>;
 
-/** What a message fills its `{{placeholders}}` with. A number is written as the language writes it. */
-export type Params = Readonly<Record<string, string | number>>;
+/**
+ * What a message fills its `{{placeholders}}` with. A number is written as the
+ * language writes it, and a length in the unit the maker reads, which it names.
+ */
+export type Params = Readonly<Record<string, string | number | Length>>;
 
 export type Translate = (key: MessageKey, params?: Params) => string;
 
@@ -65,6 +69,10 @@ export interface I18n {
   readonly t: Translate;
   /** Items joined as this language joins them: `a, b and c`, or `a, b, c` for a unit list. */
   readonly list: (items: readonly string[], type?: Intl.ListFormatType) => string;
+  /** The units the maker reads (9.32). */
+  readonly units: Units;
+  /** A length outside a message, in the maker's unit. */
+  readonly length: (length: Length) => string;
 }
 
 /** A language the maker can choose. */
@@ -230,6 +238,7 @@ const FRACTION_DIGITS = 4;
 export function createI18n(
   locale: string,
   catalogues: Readonly<Record<string, Catalogue>> = CATALOGUES,
+  units: Units = METRIC,
 ): I18n {
   const own = catalogues[catalogueFor(locale, catalogues) ?? SOURCE_LOCALE] ?? {};
   const source = catalogues[SOURCE_LOCALE] ?? {};
@@ -238,6 +247,7 @@ export function createI18n(
   const categories = plurals.resolvedOptions().pluralCategories;
   const complete = new Map<string, boolean>();
   const numbers = new Intl.NumberFormat(locale);
+  const length = (value: Length): string => writeLength(value, units.length, locale);
 
   const t: Translate = (key, params = {}) => {
     const count = params['count'];
@@ -256,7 +266,8 @@ export function createI18n(
     return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => {
       const value = params[name];
       if (value === undefined) return whole;
-      if (typeof value !== 'number') return value;
+      if (typeof value === 'string') return value;
+      if (typeof value === 'object') return length(value);
       // A count is grouped as the language groups it. A fraction keeps the
       // house point and minus, like the readouts beside it (ADR 0018).
       return Number.isInteger(value)
@@ -268,6 +279,8 @@ export function createI18n(
   return {
     locale,
     t,
+    units,
+    length,
     list: (items, type = 'conjunction') => new Intl.ListFormat(locale, { type }).format(items),
   };
 }

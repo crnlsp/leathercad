@@ -72,6 +72,7 @@ export { clearCanvas, renderDisplayList, tracePath } from './canvas2d/backend.js
 export { labelPrecisionFor, majorStepFor, niceTickStepMm, ticksInRange } from './ticks.js';
 
 export type { RulerStyle } from './canvas2d/grid.js';
+export { dimensionNumber } from './dimensionNumber.js';
 export { DEFAULT_RULER_STYLE, renderGrid, renderRulers } from './canvas2d/grid.js';
 
 export type { BuildOptions, Caption } from './buildDisplayList.js';

@@ -128,6 +128,10 @@ production bundles. Production explicitly imports all registered catalogues.
   placeholders too, so `1.8 %` matches the `3.85 mm` beside it. Fields already accept
   a decimal comma. Writing a comma where the language does needs the fields, the readouts and the
   canvas to change together, and is not done here.
+- **A length in a message is given in millimetres and written in the maker's unit** (9.32):
+  `t(key, { width: reading(mm) })`, from `shared/lengths.ts`, where the translator writes the number
+  *and* names the unit. So no message says "mm" after a placeholder, in any language, unless it
+  quotes something printed; `lengths.test.ts` holds both.
 - A string with markup inside it is split around a `{{placeholder}}` the component fills — the
   sample link in Parts, the invitation in Settings — rather than carrying HTML in a translation.
 - English-only feature work stays independent of translation work. Missing translations show

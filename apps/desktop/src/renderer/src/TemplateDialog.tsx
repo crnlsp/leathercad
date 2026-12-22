@@ -3,6 +3,7 @@ import type { MigrationNote } from '@leathercad/persist';
 import type { TemplateEntry, TemplateShow, TemplateSort } from '@leathercad/platform';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { bare, typed, written } from '../../shared/lengths.js';
 import type { MessageKey } from '../../shared/i18n.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
@@ -154,7 +155,10 @@ export function TemplateDialog({
       .map((choice) => {
         const built = BUILT_IN_TEMPLATES.find((each) => `builtin:${each.id}` === choice.entry.id);
         const name = built === undefined ? choice.entry.name : t(built.name);
-        const note = built === undefined ? choice.entry.description : t(built.description);
+        const note =
+          built === undefined
+            ? choice.entry.description
+            : t(built.description, { side: typed(100) });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };
       });
@@ -889,8 +893,8 @@ function Detail({
               <dt>{t('templates.fact.layout')}</dt>
               <dd>
                 {t('templates.overallSize', {
-                  width: Math.round(overall.width),
-                  height: Math.round(overall.height),
+                  width: bare(written(Math.round(overall.width), 0)),
+                  height: written(Math.round(overall.height), 0),
                 })}
               </dd>
             </>

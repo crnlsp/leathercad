@@ -1,7 +1,7 @@
-import { formatMm } from '@leathercad/core';
 import type { FoldAllowance, FoldLine, FoldNesting, PartId, Project } from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
+import { reading } from '../../shared/lengths.js';
 import type { SelectOption } from './Select.js';
 
 /** The choice that says nothing of another piece. No piece's id: an id is never empty. */
@@ -48,7 +48,7 @@ export function allowanceText(allowance: FoldAllowance, { t, list }: I18n): stri
       return t('fold.reading', {
         outer: allowance.outer.name,
         inner: allowance.inner.name,
-        allowance: formatMm(allowance.allowanceMm),
+        allowance: reading(allowance.allowanceMm),
       });
     case 'not-said':
       return t('fold.invite');

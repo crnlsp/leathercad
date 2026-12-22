@@ -1,8 +1,8 @@
-import { formatEditable } from '@leathercad/core';
 import type { DrawMode, EditPointsOptions, HardwareOptions } from '@leathercad/editor';
 import { useId, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
+import { toolSize, typed } from '../../shared/lengths.js';
 import { DRAW_GROUPS } from './drawModes.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeyLabel } from './keyCaps.js';
@@ -70,7 +70,7 @@ export function ToolOptions({
   /** What row 3 has room for (`useWorkRowFit`). */
   fit: WorkRowFit;
 }) {
-  const { t } = useI18n();
+  const { t, length } = useI18n();
   const groupId = useId();
   // The radius R rounds a picked corner to (3.9d). Asked here rather than
   // after the key, so rounding stays one keystroke, like the punch size.
@@ -187,7 +187,7 @@ export function ToolOptions({
           value={String(hardware.diameterMm)}
           options={PUNCH_SIZES_MM.map((mm) => ({
             value: String(mm),
-            label: `${formatEditable(mm, 2)} mm`,
+            label: length(toolSize(typed(mm))),
           }))}
           onChange={(mm) => onHardware({ ...hardware, diameterMm: Number(mm) })}
         />

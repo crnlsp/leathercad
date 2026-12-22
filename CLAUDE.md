@@ -138,6 +138,10 @@ saved projects to its diagnostic-list matcher (`e2e/journeys.ts`).
   **Dash rhythms are true millimetres in both**, from one role table in `packages/render/src/theme/`,
   drawn on screen at their real size or solid, never stretched. Colours, type and metric tokens
   live there too; `styles.css` defines none of its own, and an audit test holds it to that.
+- **A length on screen goes through the translator**, which knows the maker's unit (9.32):
+  `t(key, { width: reading(mm) })` or `i18n.length(…)`, from `apps/desktop/src/shared/lengths.ts`.
+  Never write "mm" after a number there, or in a message, unless it quotes paper. Below the app the
+  unit is a parameter. `formatMm` is for what prints.
 - Every new dependency needs an ADR in `docs/adr/`.
 - **Every word on screen is in `apps/desktop/src/locales/en.json`**, reached through `t()` from
   `useI18n()` (renderer) or the main process's translator. Keys are typed. A plural is one key per

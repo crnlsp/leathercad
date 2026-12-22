@@ -274,9 +274,14 @@ See [domain-model.md](domain-model.md) §4.
 - **Open source.** Recommended licence: **Apache-2.0** (permissive plus an explicit patent grant).
   All dependencies must be permissively licensed — MIT, Apache-2.0, BSD, or BSL-1.0. No GPL
   dependencies, so that the licence choice stays open.
-- Units are **millimetres**: in the model, in the file and in every readout. Since 1.5 (U.15) a size
-  may be *typed* in centimetres or inches, or as a sum, and is stored in millimetres. An inch display
-  would be a formatting change confined to the UI, not a model change.
+- Units are **millimetres**: in the model, in the file and on paper. Since 1.5 (U.15) a size may be
+  *typed* in centimetres or inches, or as a sum, and is stored in millimetres. Since 1.8 (9.32) the
+  maker may *read* inches too, with leather in square feet: a preference, confined to the app's own
+  words, never in a project. A number typed without a unit is in the unit its field shows beside it.
+  Three things stay in millimetres whatever is chosen: a tool's sizes — an iron's pitch, the spacing
+  it achieves, its teeth, a punch's diameter — since tools are sold by the millimetre; leather's
+  thickness, which US suppliers give in ounces; and everything that prints or is exported, with the
+  words that quote it — the 100 × 5 mm box, the calibration lines, the Sheets view.
 
 ## 9. Where it is going
 
