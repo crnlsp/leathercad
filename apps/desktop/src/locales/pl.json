@@ -698,7 +698,7 @@
     "measure": "Po wydrukowaniu zmierz prostokąt 100 × 5 mm u dołu arkusza, aby sprawdzić, czy drukarka zachowała skalę.",
     "noPrinters": "Na tym komputerze nie skonfigurowano drukarek.",
     "noScaling": "Bez skalowania",
-    "noScalingDetail": "Arkusze trafiają do drukarki z wyłączonym skalowaniem.",
+    "noScalingDetail": "Arkusze trafiają do drukarki dokładnie tak, jak w podglądzie, z wyłączonym skalowaniem.",
     "noScalingCorrected": "100 %, następnie korekta",
     "noScalingCorrectedDetail": "Skalowanie drukarki jest wyłączone. Stosowana jest tylko korekta tej drukarki, aby uzyskać dokładne wymiary.",
     "paperMissing": "Drukarka {{printer}} nie ma papieru {{paper}}. Wybierz inny papier lub drukarkę.",

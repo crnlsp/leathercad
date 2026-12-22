@@ -7,7 +7,6 @@ import { pathToFileURL } from 'node:url';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
-import { ONE_PRINTER, fakeCups } from '../fakeCups.js';
 import { packagedExecutable } from '../packagedApp.js';
 import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../printTest.js';
 import { expectPieces } from '../counts.js';
@@ -44,15 +43,12 @@ const VERSION = (
 
 let app: ElectronApplication;
 let profile: string | undefined;
-/** A printer of the test's own: calibration, which pdf.js draws, needs one. Not on Windows. */
-let cups: ReturnType<typeof fakeCups> | undefined;
 
 test.beforeAll(async () => {
   expect(existsSync(EXECUTABLE), `no packaged app at ${EXECUTABLE} — run pnpm package:e2e`).toBe(
     true,
   );
   profile = mkdtempSync(join(tmpdir(), 'leathercad-packaged-profile-'));
-  if (process.platform !== 'win32') cups = fakeCups(ONE_PRINTER);
   app = await electron.launch({
     executablePath: EXECUTABLE,
     args: [],
@@ -63,7 +59,6 @@ test.beforeAll(async () => {
     chromiumSandbox: INSTALLED !== undefined,
     env: {
       ...process.env,
-      ...(cups === undefined ? {} : { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` }),
       XDG_CONFIG_HOME: join(profile, 'config'),
       XDG_STATE_HOME: join(profile, 'state'),
       // A packaged app must ignore the development server override (R6).
@@ -75,7 +70,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await closeApp(app);
   if (profile !== undefined) rmSync(profile, { recursive: true, force: true });
-  if (cups !== undefined) rmSync(cups.bin, { recursive: true, force: true });
 });
 
 test('starts, and reports the packaged version through the bridge', async () => {
@@ -298,11 +292,11 @@ test('exports the 7.7 print test at 1:1, measured on the page', async () => {
   }
 });
 
-test('Print writes the PDF and draws the calibration page in workers loaded from inside the archive (7.6, PERF-002)', async () => {
-  // Print writes the PDF in one Web Worker, and pdf.js draws the calibration
-  // page in another, both built from files in app.asar, under the shipped
-  // fuses. Nothing is sent: the test never presses Print, and the printer it
-  // calibrates is a stand-in. Windows has none, and so no calibration there.
+test('previews the print test: the PDF written and drawn by workers loaded from inside the archive (7.6, PERF-002)', async () => {
+  // The Print Preview writes the PDF in one Web Worker and draws it with
+  // pdf.js in another, both built from files in app.asar, under the shipped
+  // fuses. Nothing is sent: the test never presses Print, and on Windows
+  // there is nothing to send it to.
   const window = await app.firstWindow();
   // The export notice the test before left open.
   await window.keyboard.press('Escape');
@@ -311,28 +305,20 @@ test('Print writes the PDF and draws the calibration page in workers loaded from
   await window.getByTestId('print').click();
   const preview = window.getByTestId('print-preview');
   await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
-  const page = preview.getByTestId('print-page').locator('canvas');
-  await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(1000);
-  // The PDF writer has no fallback at all: written means the worker ran.
-  await expect(
-    preview.getByTestId(cups === undefined ? 'print-save-pdf' : 'print-submit'),
-  ).toBeEnabled();
+  // pdf.js can fall back to running on the page when a worker fails, and the
+  // PDF writer has no fallback at all. Assert real workers so a protocol/CSP
+  // regression cannot hide behind that path.
+  await expect
+    .poll(() =>
+      workers.some((url) => /^app:\/\/leathercad\/assets\/pdf\.worker\..*\.mjs$/.test(url)),
+    )
+    .toBe(true);
   expect(
     workers.filter((url) => /^app:\/\/leathercad\/assets\/pdfWorker-.*\.js$/.test(url)),
   ).toHaveLength(1);
-
-  if (cups !== undefined) {
-    await preview.getByTestId('print-calibrate').click();
-    await expect(preview.locator('.print-canvas')).toBeVisible();
-    await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(100);
-    // pdf.js can fall back to running on the page when a worker fails. Assert
-    // a real worker so a protocol/CSP regression cannot hide behind that path.
-    expect(
-      workers.some((url) => /^app:\/\/leathercad\/assets\/pdf\.worker\..*\.mjs$/.test(url)),
-    ).toBe(true);
-    await window.keyboard.press('Escape');
-    await expect(preview.getByTestId('calibration')).toHaveCount(0);
-  }
+  await expect
+    .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
+    .toBeGreaterThan(1000);
   await window.keyboard.press('Escape');
   await expect(preview).toHaveCount(0);
 });

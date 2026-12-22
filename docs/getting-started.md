@@ -251,7 +251,7 @@ back.
    **Design** (**Ctrl+1**) takes you back to the board, where you left it.
 3. **Print** (**Ctrl+P**), green when there is nothing to fix. Its Print Preview lists the problems first, if there
    are any — the same list as the drawer; choose one to go to it — and nothing stops you printing
-   with them. It lists the sheets and draws the one you pick as the Sheets view does, numbered *Sheet 1 of 3*. Choose the printer, the
+   with them. It shows the PDF it will send, sheet for sheet — numbered *Sheet 1 of 3* like the Sheets view. Choose the printer, the
    sheets and how many copies; the scale is fixed at 100 %. **Print 3 sheets** sends them to the
    printer with scaling turned off. You do not set anything in a print dialog.
 

@@ -9,10 +9,9 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { resizeBackingStore } from './canvasDensity.js';
 
 /**
- * Print's view of the calibration page (7.5): pdf.js drawing **the file
- * itself**, the bytes that then go to the printer. The page is no sheet of any
- * plan, so there is nothing else to draw it from; a project's sheets are drawn
- * as the Sheets view draws them (U.29, ADR 0019 as amended).
+ * The Print Preview's view of the PDF (7.6): pdf.js drawing **the file
+ * itself**, the bytes that then go to the printer, not a second drawing of the
+ * pattern. ADR 0019.
  *
  * Each document gets a worker of its own, from the bundled worker file — it
  * loads from app://leathercad under the app's content security policy in a
@@ -44,7 +43,8 @@ export function openPdf(data: Uint8Array, signal: AbortSignal): Promise<PDFDocum
 
 /**
  * Draws one page (from 1) into a canvas `widthPx` CSS pixels wide, sharp at
- * the screen's density. Resolves false if it was cancelled, which `signal` does when the canvas is about to
+ * the screen's density, its view turned `turn` degrees clockwise. Resolves
+ * false if it was cancelled, which `signal` does when the canvas is about to
  * show something else.
  */
 export async function drawPage(
@@ -54,12 +54,17 @@ export async function drawPage(
   widthPx: number,
   dpr: number,
   signal: AbortSignal,
+  turn = 0,
 ): Promise<boolean> {
   if (signal.aborted) return false;
   const page = await pdf.getPage(number);
   if (signal.aborted) return false;
-  const natural = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: (widthPx / natural.width) * dpr });
+  const rotation = (page.rotate + turn) % 360;
+  const natural = page.getViewport({ scale: 1, rotation });
+  const viewport = page.getViewport({
+    scale: (widthPx / natural.width) * dpr,
+    rotation,
+  });
   resizeBackingStore(canvas, Math.round(viewport.width), Math.round(viewport.height));
   canvas.style.aspectRatio = `${String(natural.width)} / ${String(natural.height)}`;
   const task = page.render({ canvas, viewport });

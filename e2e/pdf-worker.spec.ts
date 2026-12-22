@@ -156,33 +156,27 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
       expect(sheets).toBeGreaterThan(1);
       expect(sheets).toBeLessThan(33);
 
-      // The sheets listed and drawn are the A3 plan's, with ink on the first.
+      // The PDF drawn is the A3 plan's: its sheets, with ink on the first.
       await expect(preview.getByTestId('print-sheet')).toHaveCount(sheets);
       await expect
         .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
         .toBeGreaterThan(1000);
 
-      // Its file, once written, is the one Print would send. The drawing does
-      // not wait for it (U.29).
-      await expect.poll(async () => (await writers(window)).at(-1)?.replies).toBe(1);
       const all = await writers(window);
       expect(all[0], 'the writer for A4 was ended before it answered').toEqual({
         ended: true,
         replies: 0,
       });
+      expect(all.at(-1)?.replies, 'the writer for A3 answered once').toBe(1);
     },
     { args: [STRAP] },
   );
 });
 
-test('Print draws the one sheet looked at, however many there are, and starts no pdf.js (PERF-013, U.29)', async () => {
+test('Print draws the one sheet looked at, however many there are (PERF-013, U.29)', async () => {
   await withApp(
     async (window) => {
       await expectPieces(window, '1');
-      const pdfjs: string[] = [];
-      window.on('worker', (worker) => {
-        if (/pdf\.worker/.test(worker.url())) pdfjs.push(worker.url());
-      });
       await window.getByTestId('print').click();
       const preview = window.getByTestId('print-preview');
       const sheets = preview.getByTestId('print-sheet');
@@ -197,7 +191,6 @@ test('Print draws the one sheet looked at, however many there are, and starts no
       await expect(drawing).toHaveAccessibleName('Sheet 33 of 33');
       await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
       await expect(preview.locator('canvas')).toHaveCount(1);
-      expect(pdfjs).toEqual([]);
     },
     { args: [STRAP] },
   );
@@ -253,7 +246,7 @@ test('Print says so when its PDF cannot be written, and offers nothing to send (
       await expect(preview.getByTestId('print-pdf-failed')).toContainText(
         'The PDF couldn’t be written',
       );
-      await expect(preview.getByTestId('print-result')).toHaveText('');
+      await expect(preview.getByTestId('print-preparing')).toHaveCount(0);
       await expect(
         preview.getByTestId('print-submit').or(preview.getByTestId('print-save-pdf')),
       ).toBeDisabled();

@@ -30,7 +30,6 @@ import { ProblemRows } from './ProblemList.js';
 import { leaveOut } from './printSheets.js';
 import { describeCounts } from './problemsIndicator.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
-import { SheetDrawing } from './SheetDrawing.js';
 import { sheetContents } from './sheetContents.js';
 import { describeSheets, describeSheetContents } from './sheetWords.js';
 import { sheetPlanFor } from './sheets.js';
@@ -40,8 +39,14 @@ import { Select } from './Select.js';
 import { Spinner } from './Spinner.js';
 
 const MAX_COPIES = 99;
-/** How wide the calibration page is drawn, in CSS pixels. */
+/** How wide the page looked at is drawn, in CSS pixels. */
 const PAGE_PX = 520;
+
+/** The PDF, and pdf.js's reading of those bytes. */
+interface WrittenPdf {
+  readonly bytes: Uint8Array;
+  readonly doc: PDFDocumentProxy;
+}
 
 type Sending =
   | { readonly kind: 'idle' }
@@ -53,13 +58,13 @@ type Sending =
  * Print (7.6): LeatherCAD's own preview, then the printer — never a viewer's
  * print dialog, whose "fit to printable area" shrank a 100 mm line to 96 mm.
  *
- * **One plan.** The sheets are drawn as the Sheets view draws them, by the
- * same code (U.29), and the PDF is written once from the same sheet plan: its
- * bytes go to the printer, or to the file *Save PDF…* writes. Nothing here lays
- * out a sheet, and nothing scales one: the only choices are the ones that
- * cannot change the size of what prints — printer, paper, which way up, which
- * sheets, how many copies. The paper is the project's (`ProjectPaper`), so
- * changing it here is changing it everywhere, and the PDF is written again.
+ * **One PDF.** It is written once from the sheet plan the Sheets view draws,
+ * pdf.js draws *those bytes* here, and the same bytes go to the printer, or to
+ * the file *Save PDF…* writes. Nothing here lays out a sheet, and nothing
+ * scales one: the only choices are the ones that cannot change the size of
+ * what prints — printer, paper, which way up, which sheets, how many copies.
+ * The paper is the project's (`ProjectPaper`), so changing it here is changing
+ * it everywhere, and the PDF is written again.
  *
  * Where the app cannot print itself (Windows, the Flatpak, no CUPS) the same
  * preview saves the PDF instead, and says how it must be printed.
@@ -90,7 +95,6 @@ export function PrintPreview({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const dpr = useSyncExternalStore(observePixelRatio, pixelRatio);
   const ids = useId();
   const problems = describeCounts(countBySeverity(diagnostics), i18n);
   const plan = sheetPlanFor(project);
@@ -172,26 +176,27 @@ export function PrintPreview({
   }, [calibrating, paper, appVersion]);
   const calibration = calibrating && calibrationPage?.paper === paper ? calibrationPage : null;
 
-  // The PDF: written once per plan and correction, then printed or saved. One
-  // written for another — the paper just changed — is neither.
+  // The PDF: written once per plan and correction, previewed, then printed or
+  // saved. One written for another — the paper just changed — is not shown.
   const { x: correctX, y: correctY } = correction;
   const [written, setWritten] = useState<{
     readonly plan: typeof plan;
     readonly correction: ScaleCorrection;
-    readonly result: { readonly bytes: Uint8Array } | { readonly error: unknown };
+    readonly result: WrittenPdf | { readonly error: unknown };
   } | null>(null);
   const result =
     written?.plan === plan && written.correction.x === correctX && written.correction.y === correctY
       ? written.result
       : null;
-  const pdf = result !== null && 'bytes' in result ? result.bytes : null;
+  const pdf = result !== null && 'bytes' in result ? result : null;
   useEffect(() => {
-    // The file is written in a worker, which ends with the effect: a plan or a
-    // correction that changed, or a dialog that closed, does not wait for a
-    // file nobody will send (PERF-002).
+    // The file is written in a worker, then opened by pdf.js in another, and
+    // both end with the effect: a plan or a correction that changed, or a
+    // preview that closed, does not wait for a file nobody will look at
+    // (PERF-002), nor for pdf.js to read one (PERF-013).
     const ended = new AbortController();
     const applied = { x: correctX, y: correctY };
-    const settle = (made: { bytes: Uint8Array } | { error: unknown }): void => {
+    const settle = (made: WrittenPdf | { readonly error: unknown }): void => {
       if (!ended.signal.aborted) setWritten({ plan, correction: applied, result: made });
     };
     // The print form: every page upright, as printers take paper, and a
@@ -201,10 +206,9 @@ export function PrintPreview({
     writePdf(
       { plan, applicationVersion: appVersion, upright: true, correction: applied },
       ended.signal,
-    ).then(
-      (bytes) => settle({ bytes }),
-      (error: unknown) => settle({ error }),
-    );
+    )
+      .then(async (bytes) => ({ bytes, doc: await openPdf(bytes, ended.signal) }))
+      .then(settle, (error: unknown) => settle({ error }));
     return () => ended.abort();
   }, [plan, appVersion, correctX, correctY]);
 
@@ -289,7 +293,7 @@ export function PrintPreview({
                 testId: 'print-submit',
                 disabled: !canPrint,
                 onClick: () => {
-                  if (pdf !== null && printer !== undefined) void print(pdf, printer.name);
+                  if (pdf !== null && printer !== undefined) void print(pdf.bytes, printer.name);
                 },
               }
             : {
@@ -297,29 +301,20 @@ export function PrintPreview({
                 testId: 'print-save-pdf',
                 disabled: pdf === null,
                 onClick: () => {
-                  if (pdf !== null) onSavePdf(pdf);
+                  if (pdf !== null) onSavePdf(pdf.bytes);
                 },
               }
       }
       secondary={
         <p className="print-sent" role="status" data-testid="print-result">
-          {sending.kind === 'sending' ? (
+          {sending.kind === 'sending' && (
             <>
               <Spinner /> {t('printPreview.sending')}
             </>
-          ) : (
-            // How long is not known, so nothing says how far it has come.
-            result === null && (
-              <>
-                <Spinner /> {t('printPreview.loading')}
-              </>
-            )
           )}
-          {result !== null &&
-            sending.kind === 'sent' &&
+          {sending.kind === 'sent' &&
             t('printPreview.sent', { printer: sending.printer, job: sending.job })}
-          {result !== null &&
-            sending.kind === 'failed' &&
+          {sending.kind === 'failed' &&
             t('printPreview.failed', { printer: sending.printer, reason: sending.reason })}
         </p>
       }
@@ -360,17 +355,28 @@ export function PrintPreview({
           </ol>
         )}
 
-        <div className={calibrating ? 'print-page' : 'print-page sheet'} data-testid="print-page">
-          {!calibrating ? (
-            <SheetDrawing plan={plan} number={current} />
-          ) : calibration !== null && 'doc' in calibration ? (
-            <PageCanvas pdf={calibration.doc} widthPx={PAGE_PX} dpr={dpr} />
-          ) : (
-            <p className="dialog-note">
-              {calibration === null
-                ? t('printPreview.loading')
-                : fileErrorText(calibration.error, t)}
+        <div className="print-page" data-testid="print-page">
+          {calibrating ? (
+            calibration !== null && 'error' in calibration ? (
+              <p className="dialog-note">{fileErrorText(calibration.error, t)}</p>
+            ) : (
+              <PrintPage pdf={calibration?.doc ?? null} number={1} count={1} />
+            )
+          ) : result !== null && 'error' in result ? (
+            <p className="print-status" role="alert" data-testid="print-pdf-failed">
+              <SeverityGlyph severity="error" />
+              <span>{fileErrorText(result.error, t)}</span>
             </p>
+          ) : (
+            <PrintPage
+              pdf={pdf?.doc ?? null}
+              number={current}
+              count={total}
+              // A landscape sheet lies turned a quarter counter-clockwise on its
+              // upright page. Only the view turns it back, so it reads as the
+              // Sheets view shows it: what is drawn is still the bytes sent.
+              turn={plan.setup.orientation === 'landscape' ? 90 : 0}
+            />
           )}
         </div>
 
@@ -495,12 +501,6 @@ export function PrintPreview({
               </span>
             </div>
 
-            {result !== null && 'error' in result && (
-              <p className="print-status" role="alert" data-testid="print-pdf-failed">
-                <SeverityGlyph severity="error" />
-                <span>{fileErrorText(result.error, t)}</span>
-              </p>
-            )}
             {direct ? (
               <p className="print-status ok" data-testid="print-no-scaling">
                 <Icon of="check" size={14} />
@@ -540,23 +540,47 @@ export function PrintPreview({
   );
 }
 
-/** The calibration page, drawn by pdf.js from the bytes the step sends. */
-function PageCanvas({
+/**
+ * The page looked at, and the only drawing of a sheet Print has (U.29): one
+ * page of the PDF itself, drawn by pdf.js from the bytes that are sent (ADR
+ * 0019), its view turned `turn` degrees clockwise. Until the PDF is written it
+ * says so, and no more: nothing knows how far it has come.
+ */
+function PrintPage({
   pdf,
-  widthPx,
-  dpr,
+  number,
+  count,
+  turn = 0,
 }: {
-  pdf: PDFDocumentProxy;
-  widthPx: number;
-  dpr: number;
+  pdf: PDFDocumentProxy | null;
+  number: number;
+  count: number;
+  turn?: number;
 }) {
+  const { t } = useI18n();
+  const dpr = useSyncExternalStore(observePixelRatio, pixelRatio);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
-    if (canvas === null) return;
+    if (canvas === null || pdf === null) return;
     const abort = new AbortController();
-    drawPage(pdf, 1, canvas, widthPx, dpr, abort.signal).catch(() => undefined);
+    drawPage(pdf, number, canvas, PAGE_PX, dpr, abort.signal, turn).catch(() => undefined);
     return () => abort.abort();
-  }, [pdf, widthPx, dpr]);
-  return <canvas ref={ref} className="print-canvas" data-page={1} />;
+  }, [pdf, number, turn, dpr]);
+  if (pdf === null) {
+    return (
+      <p className="print-busy" role="status" data-testid="print-preparing">
+        <Spinner /> {t('printPreview.loading')}
+      </p>
+    );
+  }
+  return (
+    <canvas
+      ref={ref}
+      className="print-canvas"
+      role="img"
+      aria-label={t('status.sheetOf', { number, count })}
+      data-page={number}
+    />
+  );
 }

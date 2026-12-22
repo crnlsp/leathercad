@@ -587,9 +587,8 @@ them in the E2E suite: no render of App, and one component render a move, the re
 `node tools/perf-pdf.mjs <label> --preview` opens the Print Preview on the 5.8 m strap three
 times, and reports the main thread's busy time, the renderer's CPU time and how many canvases it
 holds; then twenty previews closed or changed mid-way, with the workers left running and the post-GC
-heap (PERF-013). `e2e/pdf-worker.spec.ts` holds the count — one canvas for 33 sheets, and no pdf.js —
-`paintSheets.test.ts` that the one sheet is the Sheets view's own, and `pdfPages.test.ts` that
-pdf.js, which draws the calibration page, stops loading at once when the preview no longer wants it.
+heap (PERF-013). `e2e/pdf-worker.spec.ts` holds the count — one canvas for 33 sheets — and
+`pdfPages.test.ts` that pdf.js stops loading at once when the preview no longer wants the file.
 
 The packaged app has two of its own, both after `pnpm package:e2e` and, on Linux, under
 `pnpm hidden-screen` (PERF-018). `node tools/perf-startup.mjs` launches it five times on a fresh

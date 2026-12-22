@@ -1303,27 +1303,13 @@ every sheet pdf.js draws is drawn as before; only *when* a thumbnail is drawn ch
 **Platform limit:** measured and run on Linux only. CI's Windows and macOS unit jobs run the
 `pdfPages.test.ts` guard; the E2E guard runs on Linux per pull request and nightly elsewhere.
 
-**Superseded in part (2026-12-22, U.29):** the list has no thumbnails, and the sheet looked at is the
-Sheets view's drawing, built for that sheet alone (`sheetAlone`), not pdf.js's. `openPdf` and its
-guard stay for the calibration page; `limitConcurrency` is gone with the list it served. The guard
-is now one canvas, and no pdf.js, for 33 sheets (`e2e/pdf-worker.spec.ts`).
-
-`node tools/perf-pdf.mjs <label> --preview`, production builds of develop `9fcc4c6` and of U.29, on a
-shared 4-core Linux container under Xvfb. Develop: two runs, six opens. U.29: one run, three opens,
-the first one cold. Range of every open.
-
-| 5.8 m strap, 33 A4 sheets, Print | Before | After |
-|---|---|---|
-| Click to the sheet looked at drawn | 1,296–1,614 ms | 86–176 ms |
-| Main thread busy, 3 s from the click | 150–268 ms | 121–193 ms |
-| Renderer CPU, workers included, 3 s from the click | 2,180–2,760 ms | 1,910–2,200 ms |
-| Long tasks | none | 52 ms on the first open, none after |
-| Largest frame gap | 17–33 ms | 50 ms on the first open, 17 ms after |
-| Post-GC heap at 0/10/20 opens closed or re-papered | 13.2–13.3 → 13.8–13.9 → 14.0–14.1 MiB | 13.7 → 14.5 → 14.7 MiB |
-
-The first open's long task is the cost to weigh: planning every paper, which the paper control says
-the sheets of, and the first drawing. Built from the Sheets view's kept pages instead, all 33, that
-task was 251 ms and the heap 32 MiB, so only the one page is built.
+**Since U.29 (2026-12-22)** the list says each sheet in words and draws none, so `limitConcurrency`
+is gone with the thumbnails it bounded, and the E2E guard is now one canvas for 33 sheets. The
+loading task's cancellation and its guard are as they were. `node tools/perf-pdf.mjs <label>
+--preview` on the strap, develop `9fcc4c6` (six opens) and U.29 (three), on a shared 4-core Linux
+container under Xvfb: click to the sheet drawn 1,296–1,614 and 1,412–1,531 ms; renderer CPU over 3 s
+2,180–2,760 and 2,170–2,300 ms; post-GC heap after 20 opens 14.0–14.1 and 14.1 MiB. No gain beyond
+the noise; the task is not slower.
 
 ### PERF-014
 

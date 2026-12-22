@@ -680,7 +680,7 @@
     "measure": "Après impression, mesurez le rectangle de 100 × 5 mm en bas d’une feuille pour vérifier que l’imprimante a respecté l’échelle.",
     "noPrinters": "Aucune imprimante n’est configurée sur cet ordinateur.",
     "noScaling": "Sans mise à l’échelle",
-    "noScalingDetail": "Les feuilles sont envoyées sans mise à l’échelle par l’imprimante.",
+    "noScalingDetail": "Les feuilles sont envoyées exactement comme affichées, sans mise à l’échelle par l’imprimante.",
     "noScalingCorrected": "100 %, puis correction",
     "noScalingCorrectedDetail": "La mise à l’échelle de l’imprimante est désactivée. Seule sa correction spécifique est appliquée pour obtenir des dimensions exactes.",
     "paperMissing": "{{printer}} ne dispose pas de papier {{paper}}. Choisissez un autre papier ou une autre imprimante.",

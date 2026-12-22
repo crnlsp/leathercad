@@ -7,7 +7,7 @@ import {
   type DocumentStore,
 } from '@leathercad/document';
 import { evaluate, sameProblem, type Seam, type Problem } from '@leathercad/domain';
-import { layoutSheets, pieceAt, tapeJoins } from '@leathercad/export';
+import { layoutSheets, pieceAt, sheetsLayers, tapeJoins } from '@leathercad/export';
 import { RectOps, type Rect, type Vec2 } from '@leathercad/geometry';
 import { FONT_FAMILY } from '@leathercad/typography';
 import {
@@ -41,6 +41,7 @@ import {
   DEFAULT_RULER_STYLE,
   GROUND,
   MOTION_TIMING,
+  SHEET,
   clearCanvas,
   renderDisplayList,
   cornerNumbers,
@@ -62,7 +63,6 @@ import type { RightClicked } from './contextMenu.js';
 import { designContent } from './designContent.js';
 import { CanvasFrames } from './canvasFrames.js';
 import { observePixelRatio, pixelRatio, resizeBackingStore } from './canvasDensity.js';
-import { paintSheetPages } from './paintSheets.js';
 import { sheetPlanFor, sheetsPagesFor } from './sheets.js';
 import { featureKey, partKey } from './partsTree.js';
 import { IS_MAC } from './keyCaps.js';
@@ -753,13 +753,22 @@ export function CanvasHost({
       // selected or under the pointer only puts a halo under a piece (PERF-003).
       const pages = sheetsPagesFor(document.project, i18nRef.current);
 
+      const view = viewport.toView();
+      clearCanvas(context, view, SHEET.ground);
       // Only the pages the camera can see any of (PERF-003): a long taped piece
       // is dozens of sheets, and the one on screen is a few.
       const emphasis = {
         selected: selectedParts(document.project, selection),
         hovered: hoveredPartRef.current ?? hoveredPartPropRef.current,
       };
-      paintSheetPages(context, pages, viewport.toView(), emphasis);
+      for (const layer of sheetsLayers(pages, view, emphasis)) {
+        renderDisplayList(
+          context,
+          layer.list,
+          view,
+          layer.clipMm === null ? {} : { clipMm: layer.clipMm },
+        );
+      }
     },
     [store],
   );

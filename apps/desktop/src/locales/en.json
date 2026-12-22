@@ -768,7 +768,7 @@
     "measure": "After printing, measure the 100 × 5 mm box at the foot of a sheet to check the scale.",
     "noPrinters": "No printers are set up on this computer.",
     "noScaling": "No scaling",
-    "noScalingDetail": "The sheets go to the printer with scaling off.",
+    "noScalingDetail": "The sheets go to the printer exactly as shown, with scaling off.",
     "noScalingCorrected": "100 %, then corrected",
     "noScalingCorrectedDetail": "Printer scaling is off, and only this printer’s correction is applied, so the sheets measure true.",
     "paperMissing": "{{printer}} has no {{paper}} paper. Choose another paper or printer.",

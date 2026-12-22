@@ -18,7 +18,7 @@
  * time (Chromium's TaskDuration), its process's CPU time, workers included, and how many canvases
  * the dialog holds: one, the sheet looked at, since U.29. Last, twenty previews closed or
  * re-papered at every moment from the click on, and the workers still running after them — the
- * PDF writer's, and pdf.js's, which only calibration starts — with the post-GC heap.
+ * PDF writer's and pdf.js's — with the post-GC heap.
  */
 /* global PerformanceObserver, document, performance, requestAnimationFrame */
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -138,7 +138,7 @@ for (let i = 0; i < 3; i++) {
   await measure(
     'preview',
     () => window.getByTestId('print').click(),
-    // Drawn: the canvas is sized, which a bare one is not (300 × 150).
+    // Drawn: pdf.js has sized the canvas, which a bare one is not (300 × 150).
     () =>
       window.waitForFunction(
         () => (document.querySelector('[data-testid="print-page"] canvas')?.width ?? 300) !== 300,

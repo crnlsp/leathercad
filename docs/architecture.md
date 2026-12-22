@@ -345,7 +345,7 @@ interface PlatformHost {
 Implemented once, in `apps/desktop` over Electron IPC.
 Everything above `editor` depends on the interface, never on Electron.
 
-`printPdf` takes the bytes the Print Preview had written, not a path, so nothing is written to disk to
+`printPdf` takes the bytes the Print Preview drew, not a path, so nothing is written to disk to
 print. The main process checks the job as untrusted: the printer must be one CUPS lists, and the
 numbers must be ones a person could have chosen. It then runs `lp` through `execFile`, never a
 shell ([ADR 0019](adr/0019-print-from-the-app.md), [printing.md](printing.md) §13).

@@ -35,7 +35,7 @@ silently shrink output by 3–6 % to accommodate the printer's unprintable margi
 is the most likely way this project fails.
 
 **The application generates print-ready PDFs itself, as vector content, with exact coordinates.** It
-then shows its sheets in its own Print dialog and hands that file's bytes to the system print queue
+then shows that file in its own Print Preview and hands the same bytes to the system print queue
 with scaling explicitly disabled (§13). Where it cannot, it saves the file for the user to print
 from a viewer at "Actual size".
 
@@ -568,8 +568,8 @@ calibrated:
    directory, beside `preferences.json` (file-format §6). A reading equal to the drawn length
    stores nothing.
 4. From then on the Print Preview writes the PDF for that printer with the correction (§6.1): one
-   scale on each page's content stream, on the paper's axes, about its middle. The preview
-   draws the sheets uncorrected, as Sheets does, and says the correction in words (U.29). Print waits for the chosen printer's correction to
+   scale on each page's content stream, on the paper's axes, about its middle. The preview shows
+   those bytes, as it shows every PDF it sends. Print waits for the chosen printer's correction to
    be known, so a calibrated printer is never sent an uncorrected job.
 
 `x` is across the paper and `y` along it, as it goes through the printer. A landscape sheet lies
@@ -849,19 +849,12 @@ the same scene, so a DXF of a preset holds the layers an SVG of it does.
 **Print → LeatherCAD's Print Preview → the printer.** The decision and what was measured are in
 [ADR 0019](adr/0019-print-from-the-app.md).
 
-**One PDF.** *Print* (the window's primary action, Ctrl+P) writes the PDF once from the same
+**One PDF.** *Print* (the window's primary action, Ctrl+P) writes the PDF from the same
 `SheetPlan` as *Export PDF*, in the print form: every page upright, a landscape sheet turned a
-quarter on it (§6.1). `lp` receives those bytes on its standard input.
-
-**The Sheets drawing (U.29).** The preview draws one sheet at a time as the Sheets view draws it,
-with the same code (`paintSheets.ts`): the same plan, the same `sheetInk`, a landscape sheet the
-right way up. It is the plan that is shown, not the file; the end-to-end tests measure the bytes
-`lp` receives. A printer's correction (§8.2) is in the file and not in the drawing, and the preview
-says so in words. Beside it every sheet is listed in words, with what is on it, so a job of many
-sheets costs one drawing. pdf.js draws only the calibration page, which is no sheet of any plan
-(ADR 0019, amended 2026-12-22).
-
-The preview lists the design's problems first — the Problems drawer's list, in its order —
+quarter on it (§6.1). The preview draws **that file** with pdf.js, so the sheets shown are the bytes
+sent, not a second drawing. Only its view of a landscape page is turned back, a quarter clockwise,
+so the sheet reads as the Sheets view shows it. `lp` then receives those bytes on its standard
+input. The preview lists the design's problems first — the Problems drawer's list, in its order —
 and prints with them all the same (R-06). Its choices are only those that cannot change the size
 of what prints:
 
@@ -869,7 +862,7 @@ of what prints:
 |---|---|
 | Printer | One `lpstat -e` lists; the system default first |
 | Paper, orientation | The project's own page setup, in the one control the paper field and Sheets have too (`ProjectPaper`, U.29): `setPageSetup`, one undo step, and the PDF is written again |
-| Which sheets | Ticked in the sheet list; sent as `-P`, so CUPS leaves the rest out of the same file |
+| Which sheets | Ticked in the sheet list, which says what is on each; sent as `-P`, so CUPS leaves the rest out of the same file |
 | Copies | 1–99, `-n` |
 | Calibration (7.5) | The chosen printer's correction, *Calibrate this printer…* and *Remove correction* (§8.2): measured on paper, never typed as a percentage |
 
@@ -917,8 +910,8 @@ and only the landscape page reads the right way up in a viewer. `e2e/print-previ
 the print test on A4 landscape and measures what `lp` received, and what `pdftopdf` makes of it.
 
 **Where the app does not print, it saves.** The same preview's last step is *Save PDF…*, with the
-reminder to print at *Actual size (100 %), never Fit or Shrink*. It saves the bytes
-*Print* would send, the print form, so a viewer shows a landscape sheet sideways on its upright page — as it will come out
+reminder to print at *Actual size (100 %), never Fit or Shrink*. It saves the bytes shown, the
+print form, so a viewer shows a landscape sheet sideways on its upright page — as it will come out
 of the printer:
 
 - **Windows** — no CUPS; no transport chosen yet (SumatraPDF is the candidate, ADR 0019).

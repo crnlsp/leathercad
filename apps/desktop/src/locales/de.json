@@ -662,7 +662,7 @@
     "measure": "Nach dem Drucken das Rechteck von 100 × 5 mm am unteren Bogenrand nachmessen. So prüfen Sie, ob der Drucker den Maßstab eingehalten hat.",
     "noPrinters": "Auf diesem Computer sind keine Drucker eingerichtet.",
     "noScaling": "Keine Skalierung",
-    "noScalingDetail": "Die Bögen werden mit ausgeschalteter Skalierung an den Drucker gesendet.",
+    "noScalingDetail": "Die Bögen werden genau wie hier gezeigt mit ausgeschalteter Skalierung an den Drucker gesendet.",
     "noScalingCorrected": "100 %, dann korrigiert",
     "noScalingCorrectedDetail": "Die Skalierung des Druckers bleibt ausgeschaltet. Nur die Korrektur dieses Druckers wird angewendet, damit die Maße stimmen.",
     "paperMissing": "{{printer}} hat kein Papier im Format {{paper}}. Anderes Papier oder einen anderen Drucker wählen.",

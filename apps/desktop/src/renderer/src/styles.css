@@ -3289,27 +3289,7 @@ body {
   height: auto;
 }
 
-/* A project's sheet: the drawing fills the pane and keeps its own margin. */
-.print-page.sheet {
-  align-items: stretch;
-  padding: 0;
-}
-
-.sheet-drawing {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-/* Out of the flow, so the canvas never holds its box at the size it drew. */
-.sheet-drawing > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* The calibration page: as large as fits, never cropped. */
+/* The sheet looked at: as large as fits, either way up, never cropped. */
 .print-page .print-canvas {
   width: auto;
   max-width: 100%;

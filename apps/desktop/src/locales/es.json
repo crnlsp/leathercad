@@ -680,7 +680,7 @@
     "measure": "Después de imprimir, mide el recuadro de 100 × 5 mm al pie de una hoja: así compruebas que la impresora ha respetado la escala.",
     "noPrinters": "No hay impresoras configuradas en este equipo.",
     "noScaling": "Sin cambio de escala",
-    "noScalingDetail": "Las hojas se envían a la impresora sin cambios de escala.",
+    "noScalingDetail": "Las hojas se envían a la impresora tal como se muestran, sin cambios de escala.",
     "noScalingCorrected": "100 %, con corrección",
     "noScalingCorrectedDetail": "Las hojas se envían sin el cambio de escala de la impresora, aplicando solo su corrección para que las medidas sean exactas.",
     "paperMissing": "{{printer}} no tiene papel {{paper}}. Elige otro papel o impresora.",
