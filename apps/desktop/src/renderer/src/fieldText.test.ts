@@ -3,7 +3,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
-import { beyondLimitRefusal, farthestMove, fieldErrorText, readField } from './fieldText.js';
+import {
+  beyondLimitRefusal,
+  farthestMove,
+  fieldErrorText,
+  fieldUnit,
+  readField,
+} from './fieldText.js';
 
 const english = createI18n('en').t;
 const huge = '1' + '0'.repeat(305);
@@ -98,5 +104,31 @@ describe('farthestMove', () => {
         'That takes the selection past what a project holds, 100,000 mm either way. Enter uses 99850.',
       use: 99_850,
     });
+  });
+});
+
+describe('a field in inches (9.32)', () => {
+  it('reads a bare number in the unit it shows beside it', () => {
+    expect(readField('4', 'in')).toEqual({ ok: true, value: 101.6 });
+    expect(readField('4mm', 'in')).toEqual({ ok: true, value: 4 });
+    expect(readField('4', 'mm')).toEqual({ ok: true, value: 4 });
+    expect(readField('4', null)).toEqual({ ok: true, value: 4 });
+  });
+
+  it('is the maker’s unit, unless the field names its own', () => {
+    expect(fieldUnit(undefined, 'in')).toBe('in');
+    expect(fieldUnit(undefined, 'mm')).toBe('mm');
+    // A pitch, and what is measured off a printed page.
+    expect(fieldUnit('mm', 'in')).toBe('mm');
+    // Not lengths.
+    for (const suffix of ['°', '', 'pairs']) expect(fieldUnit(suffix, 'in')).toBeNull();
+  });
+
+  it('names the limit and what fits in inches', () => {
+    const { t } = createI18n('en', undefined, { length: 'in', area: 'ft2' });
+    expect(fieldErrorText({ kind: 'beyondLimit' }, true, t)).toBe(
+      'More than a project holds: up to 3,937.008 in either way',
+    );
+    expect(beyondLimitRefusal(25.4, { t, enter: 'Enter' }).reason).toContain('Enter uses 1.');
   });
 });

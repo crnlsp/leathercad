@@ -14,7 +14,7 @@ import { boardMap } from '../boardMap.js';
 import { closeApp } from '../closeApp.js';
 import { fromProjectMenu } from '../projectMenu.js';
 import { ONE_PRINTER, fakeCups } from '../fakeCups.js';
-import { drawAPanel, freshStateHome } from '../launchApp.js';
+import { drawAPanel, freshStateHome, usedConfig } from '../launchApp.js';
 import { oneErrorFile } from '../oneErrorFile.js';
 import { openPrintTest } from '../printTest.js';
 import { chooseSvg } from '../svgPatterns.js';
@@ -64,7 +64,7 @@ async function launch(
     env: {
       ...process.env,
       ...options.env,
-      XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-visual-')),
+      XDG_CONFIG_HOME: usedConfig(mkdtempSync(join(tmpdir(), 'leathercad-visual-'))),
       XDG_STATE_HOME: freshStateHome(),
     },
   });

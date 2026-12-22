@@ -199,13 +199,36 @@ export function App({
   const [move] = useState(() => new PointerValue<MoveReadout | null>(null));
   const [toolId, setToolId] = useState<string>('rectangle');
 
+  // How the maker likes the frame, kept in preferences.json (8.2) — not
+  // localStorage, which a second window blocks on for seconds because both
+  // share one profile. Read before the first render (main.tsx).
+  const [preferences, setPreferences] = useState<Preferences>(initialPreferences);
+  const changePreferences = useCallback((asked: Partial<Preferences>) => {
+    // The maker's keys are heard, and every cap shows them, from this press on
+    // (U.12) — read as the main process reads them, so both hear the same keys.
+    const keyBindings =
+      asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
+    const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
+    if (keyBindings !== undefined) applyBindings(keyBindings);
+    setPreferences((previous) => ({ ...previous, ...changes }));
+    // A preference that could not be kept still applies to this session.
+    void getPlatformHost()
+      .setPreferences(changes)
+      .catch(() => undefined);
+  }, []);
+
   // The open projects (8.12): one tab each, and the one the window shows.
   // Every document, its history and its file are a tab's; the window holds
   // the list, and the chrome below shows the active tab.
   const nextId = useMemo(() => createIdFactory(systemIdSource), []);
   // Without a name: shown as *Untitled* in the interface's words, and named
   // after its file when first saved (8.12).
-  const blank = useCallback(() => emptyDocument(nextId(), ''), [nextId]);
+  // On the paper the maker starts projects on (9.32).
+  const { newProjectPaper: paper, newProjectOrientation: orientation } = preferences;
+  const blank = useCallback(
+    () => emptyDocument(nextId(), '', { paper, orientation }),
+    [nextId, paper, orientation],
+  );
   const tabFor = useCallback(
     (opened: Document, untitled = 0): ProjectTab =>
       newTab(
@@ -224,7 +247,7 @@ export function App({
   // the chrome below is not shown. Its hooks still run, in their order, over
   // an empty project of their own that is never shown, saved or written to
   // recovery; the window's keys leave it alone.
-  const idle = useMemo(() => tabFor(blank()), [tabFor, blank]);
+  const idle = useMemo(() => tabFor(emptyDocument(nextId(), '')), [tabFor, nextId]);
   const tab = active ?? idle;
   const store = tab.store;
   // The start screen asks about no project, so nothing would let the last
@@ -316,24 +339,6 @@ export function App({
 
   // The frame's own state (UI Foundations §7.1–7.2). None of it is the
   // document's, and none of it is persisted with it.
-  //
-  // How the maker likes the frame, kept in preferences.json (8.2) — not
-  // localStorage, which a second window blocks on for seconds because both
-  // share one profile. Read before the first render (main.tsx).
-  const [preferences, setPreferences] = useState<Preferences>(initialPreferences);
-  const changePreferences = useCallback((asked: Partial<Preferences>) => {
-    // The maker's keys are heard, and every cap shows them, from this press on
-    // (U.12) — read as the main process reads them, so both hear the same keys.
-    const keyBindings =
-      asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
-    const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
-    if (keyBindings !== undefined) applyBindings(keyBindings);
-    setPreferences((previous) => ({ ...previous, ...changes }));
-    // A preference that could not be kept still applies to this session.
-    void getPlatformHost()
-      .setPreferences(changes)
-      .catch(() => undefined);
-  }, []);
 
   // The maker's irons and starting values (U.13, Settings › My tools): what
   // the panel's Iron menu lists and what the app makes new things with.

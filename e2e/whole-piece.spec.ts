@@ -6,7 +6,7 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
-import { positionField, readPosition, withApp } from './launchApp.js';
+import { positionField, readPosition, usedConfig, withApp } from './launchApp.js';
 
 /**
  * Q30: a piece moved by its outline, dragged or typed, takes its rivet with it.
@@ -21,7 +21,7 @@ test('dragging or retyping a piece’s outline moves its rivet with it (Q30)', a
     args: ['.'],
     cwd: DESKTOP_DIR,
     // Its own state too, so no other run's crash-recovery copy is offered here.
-    env: { ...process.env, XDG_CONFIG_HOME: fresh(), XDG_STATE_HOME: fresh() },
+    env: { ...process.env, XDG_CONFIG_HOME: usedConfig(fresh()), XDG_STATE_HOME: fresh() },
   });
   try {
     const window = await app.firstWindow();

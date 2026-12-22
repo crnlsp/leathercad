@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { usedConfig } from '../launchApp.js';
 import { packagedExecutable } from '../packagedApp.js';
 import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../printTest.js';
 import { expectPieces } from '../counts.js';
@@ -59,7 +60,7 @@ test.beforeAll(async () => {
     chromiumSandbox: INSTALLED !== undefined,
     env: {
       ...process.env,
-      XDG_CONFIG_HOME: join(profile, 'config'),
+      XDG_CONFIG_HOME: usedConfig(join(profile, 'config')),
       XDG_STATE_HOME: join(profile, 'state'),
       // A packaged app must ignore the development server override (R6).
       ELECTRON_RENDERER_URL: 'http://127.0.0.1:1/',
