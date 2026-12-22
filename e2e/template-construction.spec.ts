@@ -25,6 +25,10 @@ for (const [id, name] of [
     try {
       await fromProjectMenu(window, 'new-template');
       await window.getByTestId('template-builtin:' + id).dblclick();
+      // The picker closes under the pointer, which is left on a row of the parts
+      // tree: its tooltip, half a second later, is text the row's name lacks,
+      // and the scan below read it or not by how fast the machine was.
+      await window.mouse.move(0, 0);
       await expect(window.getByTestId('project-name')).toHaveText(name);
       await expect(window.getByTestId('project-name').locator('..')).not.toHaveAttribute(
         'title',
