@@ -45,6 +45,20 @@ export function readField(text: string, unit: LengthUnit | null): Result<number,
   return Math.abs(value) > COORDINATE_LIMIT_MM ? err({ kind: 'beyondLimit' }) : ok(value);
 }
 
+/**
+ * What was typed over a size that opened as `opened`, in the unit it shows
+ * (9.32): null for a blank, or for the text it opened with, which is no edit —
+ * read back, it would put the size back rounded to what is shown. `opened` is
+ * null where even that text counts as typed.
+ */
+export function typedOver(
+  text: string,
+  opened: string | null,
+  unit: LengthUnit,
+): Result<number, LengthError> | null {
+  return text.trim() === '' || text === opened ? null : readField(text, unit);
+}
+
 /** Why a field's text was not taken, in the interface's words (ADR 0018). */
 export function fieldErrorText(error: LengthError, isLength: boolean, t: Translate): string {
   switch (error.kind) {

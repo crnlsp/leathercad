@@ -1,4 +1,4 @@
-import { approxEq, formatEditableLength, parseLength, quantise } from '@leathercad/core';
+import { approxEq, formatEditableLength, quantise } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
 import type { SizeDraft, SizeField } from '@leathercad/editor';
 import {
@@ -24,7 +24,7 @@ import {
 } from 'react';
 
 import { intoMenu } from './fieldMenu.js';
-import { fieldErrorText } from './fieldText.js';
+import { fieldErrorText, typedOver } from './fieldText.js';
 import { useI18n } from './i18n.js';
 import { useKeysInSentences } from './keyCaps.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
@@ -385,14 +385,13 @@ function Chip({
       updateDraft(null);
       return true;
     };
-    if (pending.trim() === '') return close();
-    // Opened and left as it was: the size is not put back rounded to what is
-    // shown. A shape being drawn takes it, as the pointer's size it settles.
-    if (drawn === null && pending === openedText.current) return close();
+    // A shape being drawn takes even the size it opened with, as the pointer's
+    // size it settles.
+    const parsed = typedOver(pending, drawn === null ? openedText.current : null, unit);
+    if (parsed === null) return close();
 
     // Said once; a second Tab leaves without it, and leaving the chip drops it.
     const said = note !== null;
-    const parsed = parseLength(pending, unit);
     if (!parsed.ok) {
       if (leaving === 'blur' || (leaving === 'tab' && said)) return close();
       onNote({ chip, reason: fieldErrorText(parsed.error, true, t), use: null });
