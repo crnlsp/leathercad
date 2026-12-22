@@ -1,4 +1,9 @@
-import { COORDINATE_LIMIT_MM, isErr, quantise } from '@leathercad/core';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { COORDINATE_LIMIT_MM, isErr, quantise, unwrap } from '@leathercad/core';
+import { setShape } from '@leathercad/document';
+import { loadProject, saveProject } from '@leathercad/persist';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -122,6 +127,27 @@ describe('a field in inches (9.32)', () => {
     expect(fieldUnit('mm', 'in')).toBe('mm');
     // Not lengths.
     for (const suffix of ['°', '', 'pairs']) expect(fieldUnit(suffix, 'in')).toBeNull();
+  });
+
+  it('leaves nothing in the file: the same size typed in either unit saves the same bytes', () => {
+    const fixture = resolve(
+      import.meta.dirname,
+      '../../../../../fixtures/projects/card-holder.lcp',
+    );
+    const { project } = loadProject(new Uint8Array(readFileSync(fixture)));
+    const outline = project.parts[0]?.features[0];
+    if (outline?.source.kind !== 'shape' || outline.source.shape.type !== 'rect') {
+      throw new Error('the card holder starts with a rectangle');
+    }
+    const { shape } = outline.source;
+    const saved = (text: string, unit: 'mm' | 'in'): Uint8Array => {
+      const width = quantise(unwrap(readField(text, unit)));
+      const document = setShape(outline.id, { ...shape, width }).apply({ project });
+      return saveProject(document.project, { now: () => new Date(0), applicationVersion: '0.0.0' });
+    };
+    const inches = saved('3.75', 'in');
+    expect(inches).toEqual(saved('95.25', 'mm'));
+    expect(unwrap(readField('3.75', 'in'))).toBe(95.25);
   });
 
   it('names the limit and what fits in inches', () => {

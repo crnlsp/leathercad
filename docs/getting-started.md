@@ -94,10 +94,16 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    **Esc** goes back to Select — or, halfway through a rectangle, cancels it first.
 2. In **Properties** on the right, type **96** for *Width* and **60** for *Height*. Every number is
    in millimetres, and every number is exact: what you type is what prints. A size can also be
-   typed as a sum or in another unit, and is shown in millimetres: `95-2*3.5`, `3.75in`, `3/4"`,
-   `9,5 cm`. A sum gives every number its unit, or none, so `10cm + 5mm` and not `10cm + 5`; and
-   3½ inches is `3.5in` or `(3+1/2)in`, since `3-1/2"` is a sum. What a field cannot read stays
+   typed as a sum or in another unit, and is shown in millimetres (or in inches, below):
+   `95-2*3.5`, `3.75in`, `3/4"`, `9,5 cm`. A sum gives every number its unit, or none, so
+   `10cm + 5mm` and not `10cm + 5`; and 3½ inches is `3.5in` or `(3+1/2)in`, since `3-1/2"` is a sum. What a field cannot read stays
    in it after Enter, with the reason beneath; Escape puts the size back.
+
+   To work in inches, choose them in *Settings → General → Show lengths in*; *Leather area in* sets
+   what the summary totals leather by. A number typed without a unit is then in inches, as the field
+   says beside it, and `96mm` still works. An iron's pitch stays in millimetres, as irons are sold,
+   and so does everything printed: the project itself is always in millimetres. On a computer set to
+   US or Canadian English, a first start begins in inches, square feet and on Letter paper.
 
    Or type them on the drawing: while the outline is selected, its width, height and corner
    radius sit beside it — and, once it has a stitch line, the stitch margin just inside the edge.

@@ -66,6 +66,39 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
   });
 });
 
+test('sizes typed on the board and while drawing are read in inches, and say so (9.32)', async () => {
+  await withApp(async (window) => {
+    await readInches(window);
+    await window.getByTestId('tool-rectangle').click();
+    const box = (await window.getByTestId('editor-canvas').boundingBox())!;
+    const corner = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.6 };
+    await window.mouse.move(corner.x, corner.y);
+    await window.mouse.click(corner.x, corner.y);
+    await window.mouse.move(corner.x + 120, corner.y - 80);
+    await window.keyboard.type('4');
+    const chip = window.getByTestId('value-chip-width');
+    await expect(chip.locator('.value-chip-unit')).toHaveText('in');
+    await window.keyboard.press('Tab');
+    await window.keyboard.type('3');
+    await expect(window.getByTestId('drawing-width')).toHaveText('4 in');
+    await window.keyboard.press('Enter');
+
+    // Made, the chips are the outline's, and still name the unit at rest.
+    const width = window.getByTestId('property-panel').getByLabel('Width');
+    await expect(width).toHaveValue('4');
+    await expect(chip.locator('.value-chip-unit')).toHaveText('in');
+    await chip.locator('input').click();
+    await chip.locator('input').fill('3.5');
+    await chip.locator('input').press('Enter');
+    await expect(width).toHaveValue('3.5');
+    // Millimetres all along.
+    await openSettings(window);
+    await choose(window.getByTestId('setting-length-unit'), 'mm');
+    await window.keyboard.press('Escape');
+    await expect(width).toHaveValue('88.9');
+  });
+});
+
 test('looking at a size in inches, and leaving it, changes nothing (9.32)', async () => {
   await withSample(async (window) => {
     await readInches(window);

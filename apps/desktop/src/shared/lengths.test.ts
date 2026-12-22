@@ -1,8 +1,11 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
 import { COORDINATE_LIMIT_MM, parseLength } from '@leathercad/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createI18n } from './i18n.js';
+import { CATALOGUES, createI18n } from './i18n.js';
 import { METRIC, bare, pitch, reading, shortOf, typed, writeLength, written } from './lengths.js';
 
 const inches = createI18n('en', undefined, { length: 'in', area: 'ft2' });
@@ -50,5 +53,34 @@ describe('a length in a message (9.32)', () => {
   it('is millimetres and dm² until a maker says otherwise', () => {
     expect(metric.units).toEqual(METRIC);
     expect(METRIC).toEqual({ length: 'mm', area: 'dm2' });
+  });
+});
+
+describe('no length is written past the maker’s unit', () => {
+  /** Words about something printed, which stays in millimetres and is compared with them. */
+  const PRINTED = /^(sheets\.physical|calibration\.(horizontal|vertical|printStep))$/;
+
+  it('no message names a unit after a placeholder, which would say “3.75 mm” of inches', () => {
+    for (const [tag, messages] of Object.entries(CATALOGUES)) {
+      const named = Object.entries(messages).filter(([, text]) =>
+        /\}\}\s*(mm|мм)(?!\p{L})/u.test(text),
+      );
+      expect(
+        named.map(([key]) => key).filter((key) => !PRINTED.test(key)),
+        tag,
+      ).toEqual([]);
+    }
+  });
+
+  it('no component writes “mm” itself, or formats millimetres past the translator', () => {
+    const root = resolve(import.meta.dirname, '../renderer/src');
+    // Paper's own words: the sizes of sheets, and of what is taped across them.
+    const paper = ['PaperButton.tsx', 'sheetWords.ts'];
+    const wrote = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file) && !paper.includes(file))
+      .filter((file) =>
+        /formatMm\(|\} mm\b|>\s*mm\s*</.test(readFileSync(join(root, file), 'utf8')),
+      );
+    expect(wrote).toEqual([]);
   });
 });
