@@ -212,6 +212,11 @@ body {
   --rail-w: var(--rail-w-collapsed);
 }
 
+/* The Sheets view has no rail: no tool acts on paper (U.33). */
+.workspace.no-rail {
+  --rail-w: 0px;
+}
+
 /* Below 1280 px Parts gives up 16 px: at 1024 the board keeps 720. */
 .workspace.narrow {
   --parts-w: var(--parts-width-narrow);
@@ -4327,9 +4332,10 @@ button.problem-row[aria-current='true'] {
   font: var(--t-body);
 }
 
-.rail-note {
-  margin: var(--space-3) 0 0;
-  padding: 0 var(--space-2);
+/* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
+.design-note {
+  margin: 0;
+  padding-left: var(--space-4);
   color: var(--text-dim);
   font: var(--t-label);
 }

@@ -120,7 +120,7 @@ import {
 } from './projectTabs.js';
 import { TabContextMenu, TabStrip } from './TabStrip.js';
 import { printStatusFor, releaseDerived, sheetPlanFor } from './sheets.js';
-import { SheetsSummary } from './ViewSwitch.js';
+import { DesignNote, SheetsSummary } from './ViewSwitch.js';
 import { PartsList } from './PartsList.js';
 import { PointerValue, usePointerValue } from './pointerValue.js';
 import { historyText } from './historyText.js';
@@ -1957,7 +1957,7 @@ export function App({
               role="region"
               aria-label={t('work.region')}
             >
-              <WorkHead toolId={activeTool} names={layout.railNames} />
+              {view === 'design' && <WorkHead toolId={activeTool} names={layout.railNames} />}
               {view === 'design' ? (
                 <ToolOptions
                   toolId={toolId}
@@ -1972,7 +1972,10 @@ export function App({
               ) : (
                 /* The plan in words, for a screen reader: the sheet count, what is taped and
                   what is left off now sit in Parts and Properties. */
-                <SheetsSummary project={storeState.document.project} />
+                <>
+                  <DesignNote />
+                  <SheetsSummary project={storeState.document.project} />
+                </>
               )}
               <OptionHints hints={ALL_KEYS} testId="all-keys" shown={workFit.allKeys} />
             </div>
@@ -1981,6 +1984,7 @@ export function App({
               className={[
                 'workspace',
                 layout.railNames ? '' : 'rail-collapsed',
+                view === 'sheets' ? 'no-rail' : '',
                 room === 'wide' ? '' : 'narrow',
                 `parts-${layout.parts}`,
                 `properties-${layout.properties}`,
@@ -1993,15 +1997,17 @@ export function App({
               // a test waits for it after resizing before it presses anything.
               data-room={room}
             >
-              <ToolPalette
-                activeId={toolId}
-                onSelect={chooseTool}
-                collapsed={!layout.railNames}
-                onToggleCollapsed={focus ? undefined : toggleRail}
-                view={view}
-              />
+              {view === 'design' && (
+                <ToolPalette
+                  activeId={toolId}
+                  onSelect={chooseTool}
+                  collapsed={!layout.railNames}
+                  onToggleCollapsed={focus ? undefined : toggleRail}
+                />
+              )}
               {layout.parts === 'strip' && (
                 <PartsStrip
+                  view={view}
                   project={storeState.document.project}
                   selected={storeState.selection.features}
                   selectedParts={storeState.selection.parts}
@@ -2009,6 +2015,7 @@ export function App({
                   toggle={
                     <PanelToggle
                       panel="parts"
+                      view={view}
                       shown={open === 'parts'}
                       onToggle={(press) => togglePanel('parts', press, true)}
                     />
@@ -2030,6 +2037,7 @@ export function App({
                       toggle={
                         <PanelToggle
                           panel="parts"
+                          view={view}
                           shown
                           onToggle={(press) => togglePanel('parts', press, true)}
                         />
@@ -2059,6 +2067,7 @@ export function App({
                       toggle={
                         <PanelToggle
                           panel="parts"
+                          view={view}
                           shown
                           onToggle={(press) => togglePanel('parts', press, true)}
                         />
@@ -2240,7 +2249,7 @@ export function App({
                 <PanelChip
                   testId="toggle-parts"
                   icon={CHIP_ICON.parts}
-                  label={t('status.parts')}
+                  label={t(view === 'sheets' ? 'view.sheets' : 'status.parts')}
                   command="toggleParts"
                   pressed={layout.parts === 'docked' || open === 'parts'}
                   hiding={layout.parts !== 'docked' && open !== 'parts'}

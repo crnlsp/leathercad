@@ -37,9 +37,22 @@ export function pressOf(event: MouseEvent<HTMLElement>): Press {
   return 'pointer';
 }
 
-const TOGGLE: Readonly<
-  Record<Panel, { command: CommandId; show: MessageKey; hide: MessageKey; icon: IconName }>
-> = {
+interface Toggle {
+  command: CommandId;
+  show: MessageKey;
+  hide: MessageKey;
+  icon: IconName;
+}
+
+/** The left panel on the Sheets view (U.33): the same toggle and key, its own name. */
+const SHEETS_TOGGLE: Readonly<Toggle> = {
+  command: 'toggleParts',
+  show: 'panels.showSheets',
+  hide: 'panels.hideSheets',
+  icon: 'panel-left',
+};
+
+const TOGGLE: Readonly<Record<Panel, Toggle>> = {
   parts: {
     command: 'toggleParts',
     show: 'panels.showParts',
@@ -60,16 +73,20 @@ const TOGGLE: Readonly<
  */
 export function PanelToggle({
   panel,
+  view = 'design',
   shown,
   onToggle,
 }: {
   panel: Panel;
+  /** On the Sheets view the left panel is Sheets, not Parts (U.33). */
+  view?: 'design' | 'sheets';
   /** Whether the panel is open: in its column, or over the board. */
   shown: boolean;
   onToggle: (press: Press) => void;
 }) {
   const { t } = useI18n();
-  const { command, show, hide, icon } = TOGGLE[panel];
+  const { command, show, hide, icon } =
+    panel === 'parts' && view === 'sheets' ? SHEETS_TOGGLE : TOGGLE[panel];
   const label = t(shown ? hide : show);
   return (
     <Tooltip text={label} keys={command}>
@@ -131,12 +148,14 @@ export function PieceThumbnail({ project, part }: { project: Project; part: Part
  * piece; its tooltip names it as the board's caption does.
  */
 export function PartsStrip({
+  view,
   project,
   selectedParts,
   selected,
   onSelectPart,
   toggle,
 }: {
+  view: 'design' | 'sheets';
   project: Project;
   selectedParts: ReadonlySet<string>;
   selected: ReadonlySet<string>;
@@ -148,7 +167,9 @@ export function PartsStrip({
     <aside
       className="panel-strip parts"
       data-testid="parts-strip"
-      aria-label={t('panels.partsFoldedCount', { count: project.parts.length })}
+      aria-label={t(view === 'sheets' ? 'panels.sheetsFoldedCount' : 'panels.partsFoldedCount', {
+        count: project.parts.length,
+      })}
     >
       {toggle}
       {project.parts.map((part) => {

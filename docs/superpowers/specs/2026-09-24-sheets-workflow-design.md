@@ -20,6 +20,9 @@ builds on [paper and orientation](2026-09-24-paper-and-orientation-design.md) (6
 > the rail, Draw as grouped Cut · Stitch · Mark, "? all keys"). The tool's hint is the status bar's,
 > and the rows give way in a fixed order on a narrow window. See
 > [the main screen](2026-11-23-main-screen-design.md).
+>
+> **Since U.33 (2026-12-22):** the Sheets view has no tool rail, the left panel is called *Sheets*
+> there and the right one is headed *Paper*. Design and Sheets are still two views of one pattern.
 
 ---
 

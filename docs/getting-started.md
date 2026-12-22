@@ -250,7 +250,7 @@ back.
    tooltip of **Portrait** and **Landscape** what the other way up would take, and the line under
    them what is taped across sheets, so you can pick the one that uses the fewest sheets.
    In Design, a piece that will not print has a mark on its row in **Parts**, whose tooltip says
-   why (it is hidden, or it has a problem); on the Sheets view, **Parts** says which sheet each
+   why (it is hidden, or it has a problem); on the Sheets view, the **Sheets** panel says which sheet each
    piece prints on.
 2. Choose the **Sheets** tab (**Ctrl+2**), or *See the sheets* under the paper,
    to see the pieces on the paper exactly as the PDF will put them. A part bigger than a sheet is printed across
