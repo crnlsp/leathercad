@@ -232,6 +232,42 @@ test('closing the export dialog mid-write ends the writer, and no file is left (
   }
 });
 
+test('“Writing the file” is said only once a place has been chosen (U.30)', async () => {
+  await withApp(
+    async (window, app) => {
+      await expectPieces(window, '1');
+      // The save dialog stays open until the test answers it.
+      await app.evaluate(({ dialog }) => {
+        dialog.showSaveDialog = () =>
+          new Promise((resolve) => {
+            (globalThis as { choosePlace?: () => void }).choosePlace = () =>
+              resolve({ canceled: false, filePath: '/nowhere/never.pdf' });
+          });
+      });
+      // A writer that never answers, so the writing lasts as long as it is looked at.
+      await window.evaluate(() => {
+        window.Worker = class {
+          postMessage(): void {}
+          terminate(): void {}
+        } as unknown as typeof Worker;
+      });
+
+      await exportPdf(window);
+      await expect.poll(() => app.evaluate(() => 'choosePlace' in globalThis)).toBe(true);
+      // Still being chosen: the choices are still, and nothing is being written.
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await expect(window.getByTestId('export-status')).toHaveText('');
+
+      await app.evaluate(() => (globalThis as { choosePlace?: () => void }).choosePlace?.());
+      await expect(window.getByTestId('export-status')).toHaveText('Writing the file…');
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await window.keyboard.press('Escape');
+      await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+    },
+    { args: [STRAP] },
+  );
+});
+
 test('a writer that cannot start is reported, and no file is left behind', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-pdf-worker-'));
   const pdf = join(dir, 'never.pdf');
@@ -257,6 +293,16 @@ test('a writer that cannot start is reported, and no file is left behind', async
         const error = window.getByTestId('export-failure');
         await expect(error).toContainText('The PDF couldn’t be written');
         await expect(error).toContainText('Nothing was saved.');
+        // In the error's colour, not the dialog's grey.
+        const [shown, wanted] = await error.evaluate((element) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--error)';
+          element.append(probe);
+          const colours = [getComputedStyle(element).color, getComputedStyle(probe).color];
+          probe.remove();
+          return colours;
+        });
+        expect(shown).toBe(wanted);
         expect(existsSync(pdf)).toBe(false);
         expect(readdirSync(dir)).toEqual([]);
         await expect(window.getByTestId('export-go')).toBeEnabled();

@@ -148,8 +148,11 @@ export function useProjectFile(
    * so *Save* asks where, and the file it once came from is never written.
    */
   adoptRecovered: (project: Project, notes: readonly MigrationNote[]) => ProjectTab;
-  /** Writes a PDF, and opens it. `signal` ends the writing, and no file is made. */
-  exportPdfFile: (signal: AbortSignal) => Promise<ExportOutcome>;
+  /**
+   * Writes a PDF, and opens it. `onWriting` is told once a place has been
+   * chosen; `signal` ends the writing, and no file is made.
+   */
+  exportPdfFile: (signal: AbortSignal, onWriting: () => void) => Promise<ExportOutcome>;
   /**
    * The Print Preview's *Save PDF…*: the bytes it showed, saved as they are.
    * A failure is said in the tab; what to check is returned, as after an export.
@@ -159,6 +162,7 @@ export function useProjectFile(
   exportDrawingFile: (
     format: DrawingFormat,
     roles: readonly ExportRole[],
+    onWriting: () => void,
   ) => Promise<ExportOutcome>;
   /**
    * Reads a tab's file again, as it was last saved (8.12), in the same tab:
@@ -315,7 +319,11 @@ export function useProjectFile(
    * writing new ones.
    */
   const writePdfFile = useCallback(
-    async (signal: AbortSignal, shown?: Uint8Array): Promise<ExportOutcome> => {
+    async (
+      signal: AbortSignal,
+      onWriting?: () => void,
+      shown?: Uint8Array,
+    ): Promise<ExportOutcome> => {
       const tab = tabs.active;
       if (tab === null) return CANCELLED;
       try {
@@ -328,6 +336,7 @@ export function useProjectFile(
           untitled: t('app.untitled'),
         });
         if (target === null || signal.aborted) return CANCELLED;
+        onWriting?.();
 
         // The plan the maker has been looking at — the sheet count, Parts and
         // the Sheets view all read this same object — so the file is exactly
@@ -353,12 +362,15 @@ export function useProjectFile(
     [appVersion, host, t, tabs, wrote],
   );
 
-  const exportPdfFile = useCallback((signal: AbortSignal) => writePdfFile(signal), [writePdfFile]);
+  const exportPdfFile = useCallback(
+    (signal: AbortSignal, onWriting: () => void) => writePdfFile(signal, onWriting),
+    [writePdfFile],
+  );
 
   const savePdfShown = useCallback(
     async (shown: Uint8Array): Promise<ExportReport | null> => {
       const tab = tabs.active;
-      const outcome = await writePdfFile(new AbortController().signal, shown);
+      const outcome = await writePdfFile(new AbortController().signal, undefined, shown);
       if (outcome.kind === 'failed') fail(tab, outcome.error);
       return outcome.kind === 'written' ? outcome.report : null;
     },
@@ -377,7 +389,11 @@ export function useProjectFile(
    * the maker is told is what to check, as after a PDF.
    */
   const exportDrawingFile = useCallback(
-    async (format: DrawingFormat, roles: readonly ExportRole[]): Promise<ExportOutcome> => {
+    async (
+      format: DrawingFormat,
+      roles: readonly ExportRole[],
+      onWriting: () => void,
+    ): Promise<ExportOutcome> => {
       const tab = tabs.active;
       if (tab === null) return CANCELLED;
       try {
@@ -389,6 +405,7 @@ export function useProjectFile(
           untitled: t('app.untitled'),
         });
         if (target === null) return CANCELLED;
+        onWriting();
 
         const scene = drawingSceneFor(project, roles);
         const { text } = format === 'svg' ? exportSvg(scene) : exportDxf(scene);

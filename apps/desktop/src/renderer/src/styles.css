@@ -3748,7 +3748,8 @@ body {
   gap: 6px;
   align-items: center;
 }
-.export-failure {
+/* As specific as the dialog's grey paragraphs, or it is one of them. */
+.export-dialog .export-failure {
   color: var(--error);
 }
 

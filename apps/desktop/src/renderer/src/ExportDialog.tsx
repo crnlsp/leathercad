@@ -55,7 +55,12 @@ export function ExportDialog({
   initialFormat: ExportFormat;
   roles: readonly ExportRole[];
   onRoles: (roles: readonly ExportRole[]) => void;
-  onExport: (format: ExportFormat, signal: AbortSignal) => Promise<ExportOutcome>;
+  /** Asks where, then writes; `onWriting` once there is a place to write to. */
+  onExport: (
+    format: ExportFormat,
+    signal: AbortSignal,
+    onWriting: () => void,
+  ) => Promise<ExportOutcome>;
   onWritten: (report: ExportReport | null) => void;
   onCancel: () => void;
 }) {
@@ -75,7 +80,10 @@ export function ExportDialog({
   const intent = intentOf(roles);
 
   const running = useRef<AbortController | null>(null);
+  // Busy from *Export…* to the answer, the save dialog included; writing only
+  // once a place has been chosen, which is when there is something to say.
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [failure, setFailure] = useState<{ readonly error: unknown } | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
@@ -86,10 +94,11 @@ export function ExportDialog({
     running.current = run;
     setBusy(true);
     setFailure(null);
-    const outcome = await onExport(format, run.signal);
+    const outcome = await onExport(format, run.signal, () => setWriting(true));
     if (run.signal.aborted) return;
     running.current = null;
     setBusy(false);
+    setWriting(false);
     if (outcome.kind === 'written') onWritten(outcome.report);
     else if (outcome.kind === 'failed') setFailure({ error: outcome.error });
   };
@@ -111,7 +120,7 @@ export function ExportDialog({
       }}
       secondary={
         <p className="export-status" role="status" data-testid="export-status">
-          {busy && (
+          {writing && (
             <>
               <Spinner /> {t('exportDialog.writing')}
             </>
@@ -119,7 +128,7 @@ export function ExportDialog({
         </p>
       }
     >
-      {/* Still while a file is written: it is of what was chosen when it began. */}
+      {/* Still until the export ends: the file is of what was chosen when it began. */}
       <fieldset className="export-fields" disabled={busy}>
         <div className="field">
           <span className="field-label">{t('exportDialog.format')}</span>

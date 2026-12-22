@@ -2650,10 +2650,10 @@ export function App({
               initialFormat={exporting}
               roles={exportRoles}
               onRoles={(roles) => changePreferences({ exportRoles: roles })}
-              onExport={(format, signal) =>
+              onExport={(format, signal, onWriting) =>
                 format === 'pdf'
-                  ? file.exportPdfFile(signal)
-                  : file.exportDrawingFile(format, exportRoles)
+                  ? file.exportPdfFile(signal, onWriting)
+                  : file.exportDrawingFile(format, exportRoles, onWriting)
               }
               onWritten={(report) => {
                 setExporting(null);
