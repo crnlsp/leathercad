@@ -179,12 +179,12 @@ test('the board focused with a piece nudged has no accessibility violations (3.1
   });
 });
 
-test('Settings lists the nudges and Select all, by the keys they have (3.14)', async () => {
+test('the shortcut sheet lists the nudges and Select all, by the keys they have (3.14)', async () => {
   await withApp(async (window) => {
     await window.keyboard.press('?');
     const list = window.getByRole('dialog');
-    await expect(list.getByText('Move the selection 10 mm left')).toBeVisible();
-    await expect(list.getByText('Move the selection 0.1 mm up')).toBeVisible();
-    await expect(list.getByText('Select every piece on the board')).toBeVisible();
+    await expect(list.getByText('Move 10 mm left')).toBeVisible();
+    await expect(list.getByText('Move 0.1 mm up')).toBeVisible();
+    await expect(list.getByText('Select every piece')).toBeVisible();
   });
 });

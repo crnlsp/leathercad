@@ -98,6 +98,13 @@ for (const [width, height] of [
       });
 
       await window.getByTestId('help-menu').click();
+      await window.getByTestId('help-shortcuts').click();
+      await expectFrame(window, 'Keyboard shortcuts', 'asks', {
+        dialog: 'shortcut-sheet',
+        focus: 'shortcut-filter',
+      });
+
+      await window.getByTestId('help-menu').click();
       await window.getByTestId('help-about').click();
       await expectFrame(window, 'About', 'tells', { dialog: 'about-dialog', focus: 'about-close' });
       await window.getByTestId('help-menu').click();

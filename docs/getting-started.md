@@ -352,8 +352,9 @@ not cut through both: move them apart, or *Export anyway*.
   **Shift+F8** go through the problems; **F6** reaches the selection bar; **Delete** deletes;
   **Shift+F10** opens the menu of what is selected; **Ctrl+PageDown** and **Ctrl+PageUp** change
   tab, with **Shift** they move it, **Ctrl+W** closes one and **Ctrl+Shift+T** opens it again.
-  *Settings → Keyboard shortcuts*
-  (**Ctrl+/** or **?**) lists every key. **F11** is full screen. On macOS, **Ctrl** is **⌘**. A key
+  *Help → Keyboard shortcuts*
+  (**Ctrl+/** or **?**) is a sheet of every key, narrowed as you type a name or a key; its
+  *Change…* opens *Settings → Keyboard shortcuts* at that one. **F11** is full screen. On macOS, **Ctrl** is **⌘**. A key
   works by where it is on the keyboard — **Shift+1** is the key with 1 on it, whatever it types
   there — and every list and tooltip shows it as your keyboard prints it; a tool's letter stays its
   letter, and zoom its **+** and **−**, wherever your layout puts them.
