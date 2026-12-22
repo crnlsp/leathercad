@@ -55,7 +55,8 @@ test('Help and F1 open the guide, Report a problem an issue, About the source', 
       ['template', 'bug_report.yml'],
       ['version', `v${facts.version}`],
       ['os', `${system} ${facts.arch}`],
-      ['language', 'en'],
+      // The window's, its region with it: `en-US` on a machine set to US English.
+      ['language', await window.evaluate(() => document.documentElement.lang)],
     ]);
 
     await window.getByTestId('help-menu').click();

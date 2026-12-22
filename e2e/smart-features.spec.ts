@@ -7,7 +7,7 @@ import { emptyDocument, rectanglePart, rectShape } from '../packages/document/sr
 import { PathOps } from '../packages/geometry/src/index.js';
 import { saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
-import { expectNoViolations, openApp } from './launchApp.js';
+import { expectNoViolations, openApp, showParts } from './launchApp.js';
 import { expectPieces } from './counts.js';
 import { choose, expectChosen, shownIn } from './select.js';
 
@@ -333,7 +333,7 @@ test('SF-UI4 · Holds says which edge it measured to, says no ease, and stays wh
     const panel = window.getByTestId('property-panel');
     const select = async (id: string) => {
       const row = window.getByTestId('feature-row-' + id);
-      if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
+      await showParts(window);
       await row.click();
     };
     const note = 'Checks the stitching only';
