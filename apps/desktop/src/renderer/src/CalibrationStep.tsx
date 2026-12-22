@@ -3,6 +3,7 @@ import { PAPER_SIZES, type PaperName } from '@leathercad/domain';
 import { calibrationLengths } from '@leathercad/export';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { PAPER_UNIT } from '../../shared/lengths.js';
 import { describeFactor } from './calibration.js';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
@@ -139,7 +140,7 @@ export function CalibrationStep({
         value={measured.x}
         min={0}
         // As the page beside it is labelled, whatever lengths are shown in (9.32).
-        suffix="mm"
+        suffix={PAPER_UNIT}
         onCommit={(x) => setMeasured((m) => ({ ...m, x }))}
         onClear={() => setMeasured((m) => ({ ...m, x: null }))}
       />
@@ -147,6 +148,7 @@ export function CalibrationStep({
         label={t('calibration.vertical', { length: drawnMm.y })}
         value={measured.y}
         min={0}
+        suffix={PAPER_UNIT}
         onCommit={(y) => setMeasured((m) => ({ ...m, y }))}
         onClear={() => setMeasured((m) => ({ ...m, y: null }))}
       />

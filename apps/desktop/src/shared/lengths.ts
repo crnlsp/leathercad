@@ -88,6 +88,15 @@ export const THICKNESS_UNIT: LengthUnit = 'mm';
 /** How thick leather is: `1.20 mm`. */
 export const thickness = (mm: number): Length => ({ ...reading(mm), always: THICKNESS_UNIT });
 
+/**
+ * The unit of what quotes a printed sheet — its margins, how far two overlap
+ * — which is measured against the paper, and that says millimetres.
+ */
+export const PAPER_UNIT: LengthUnit = 'mm';
+
+/** A length on a sheet, as the sheet says it: `10 mm`. */
+export const onPaper = (length: Length): Length => ({ ...length, always: PAPER_UNIT });
+
 /** `length` in the maker's `unit`, as `locale` writes it. */
 export function writeLength(length: Length, unit: LengthUnit, locale: string): string {
   const { mm, as, places, under } = length;

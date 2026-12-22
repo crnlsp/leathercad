@@ -1,5 +1,5 @@
 import { TILE_OVERLAP_MM } from '@leathercad/export';
-import { written } from '../../shared/lengths.js';
+import { onPaper, written } from '../../shared/lengths.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { exportCounts } from './problemsIndicator.js';
@@ -87,7 +87,7 @@ export function ExportFindings({
         <section className="dialog-group" data-testid="export-tiled">
           <p>
             <b>{t('exportNotice.tiledLead', { count: tiled.length })}</b>{' '}
-            {t('exportNotice.tiledAcross', { overlap: written(TILE_OVERLAP_MM) })}
+            {t('exportNotice.tiledAcross', { overlap: onPaper(written(TILE_OVERLAP_MM)) })}
           </p>
           <ul>
             {tiled.map((entry) => (

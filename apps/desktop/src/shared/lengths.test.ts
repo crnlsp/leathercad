@@ -11,6 +11,7 @@ import {
   bare,
   pitch,
   reading,
+  onPaper,
   shortOf,
   thickness,
   toolSize,
@@ -44,6 +45,7 @@ describe('a length in a message (9.32)', () => {
     expect(inches.length(pitch(3.85))).toBe('3.85 mm');
     expect(inches.length(toolSize(typed(4)))).toBe('4 mm');
     expect(inches.length(thickness(1.2))).toBe('1.20 mm');
+    expect(inches.length(onPaper(written(10)))).toBe('10 mm');
   });
 
   it('never rounds a shortfall up to the figure it misses, in either unit', () => {
