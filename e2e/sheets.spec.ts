@@ -12,7 +12,7 @@ import { expectNoViolations, launchApp } from './launchApp.js';
 import { PRINT_TEST } from './printTest.js';
 import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces, expectSelected } from './counts.js';
-import { choose } from './select.js';
+import { choose, shownIn } from './select.js';
 
 /**
  * The sheet workflow (7.4a–7.4d): the maker's question, answered before
@@ -249,7 +249,7 @@ test('the Sheets view has its own rail, hint and Properties, and the paper is ed
     // Properties: the paper and what it comes to, then the reminder.
     const props = window.getByTestId('sheets-properties');
     await expect(props.getByTestId('sheets-count')).toContainText('3');
-    await expect(props.getByTestId('sheets-scale')).toContainText('100 % · locked');
+    await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
     await expect(props.getByTestId('sheets-measure')).toHaveText(
       'After printing, measure the 100 × 5 mm box at the foot of a sheet.',
     );
@@ -277,6 +277,54 @@ test('the Sheets view has its own rail, hint and Properties, and the paper is ed
     await window.getByTestId('export-pdf').click();
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect.poll(() => pageCount(pdf)).toBe(1);
+  });
+});
+
+test('the paper is one: changed in the popover, on Sheets or in Print, it changes in all, as one undo step (U.29)', async () => {
+  await withPrintTest(async ({ window }) => {
+    const button = window.getByTestId('paper-button');
+    const undo = window.getByTestId('undo');
+    const props = window.getByTestId('sheets-properties');
+    const preview = window.getByTestId('print-preview');
+    /** What each of the three says, and the one wording of the scale beside it. */
+    const expectEverywhere = async (option: string): Promise<void> => {
+      await button.click();
+      await expect(shownIn(window.getByTestId('paper'))).toHaveText(option);
+      await expect(window.getByTestId('scale')).toHaveText('Scale100 % · locked');
+      await window.keyboard.press('Escape');
+      await expect(shownIn(props.getByTestId('sheets-paper'))).toHaveText(option);
+      await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
+      await window.getByTestId('print').click();
+      await expect(shownIn(preview.getByTestId('print-paper'))).toHaveText(option);
+      await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
+      await window.keyboard.press('Escape');
+      await expect(preview).toHaveCount(0);
+    };
+    await window.getByTestId('view-sheets').click();
+    await expect(undo).toBeDisabled();
+    await expectEverywhere('A4 · 3 sheets');
+
+    // In Print, the control keeps the focus the maker put there, and so its keys.
+    await window.getByTestId('print').click();
+    await choose(preview.getByTestId('print-paper'), 'A3');
+    await expect(preview.getByTestId('print-paper')).toBeFocused();
+    await window.keyboard.press('Escape');
+    await expectEverywhere('A3 · 1 sheet');
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await expectEverywhere('A4 · 3 sheets');
+
+    // In the popover, and on Sheets: the same edit.
+    await button.click();
+    await choose(window.getByTestId('paper'), 'A3');
+    await window.keyboard.press('Escape');
+    await expectEverywhere('A3 · 1 sheet');
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await choose(props.getByTestId('sheets-paper'), 'A3');
+    await expectEverywhere('A3 · 1 sheet');
+    await undo.click();
+    await expect(undo).toBeDisabled();
   });
 });
 

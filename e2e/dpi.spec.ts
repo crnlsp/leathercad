@@ -103,7 +103,7 @@ test('DPI-only changes resize both board cameras without moving millimetres or z
   }
 });
 
-test('DPI-only changes redraw the PDF preview and visible thumbnails at the new density', async () => {
+test('DPI-only changes redraw Print’s sheet at the new density', async () => {
   const { app, window } = await openApp({
     args: [
       '--disable-renderer-backgrounding',
@@ -118,19 +118,17 @@ test('DPI-only changes redraw the PDF preview and visible thumbnails at the new 
     await window.getByTestId('print').click();
     const page = window.getByTestId('print-page').locator('canvas');
     await expect(page).toBeVisible();
-    const thumb = window.getByTestId('print-thumb').first().locator('canvas');
+    const width = (await page.boundingBox())!.width;
     for (const dpr of [2, 1, 1.25, 2, 1]) {
       await emulateDensity(dpr);
-      await expect.poll(() => page.evaluate((c) => c.width)).toBe(Math.round(520 * dpr));
-      await expect.poll(() => thumb.evaluate((c) => c.width)).toBe(Math.round(96 * dpr));
+      await expect.poll(() => page.evaluate((c) => c.width)).toBe(Math.round(width * dpr));
       await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(1000);
-      await expect.poll(() => thumb.evaluate(inkOn)).toBeGreaterThan(0);
     }
     await window
       .getByTestId('print-preview')
       .getByRole('button', { name: 'Cancel', exact: true })
       .click();
-    // Unmounting the preview must leave no density listener that touches a gone PDF.
+    // Unmounting the preview must leave no density listener that touches a gone canvas.
     await emulateDensity(2);
   } finally {
     await closeApp(app);

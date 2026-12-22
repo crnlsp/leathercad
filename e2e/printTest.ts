@@ -141,7 +141,7 @@ export async function openPrintTest(
 }
 
 /**
- * How many dark pixels a canvas holds: whether pdf.js drew a sheet into it.
+ * How many dark pixels a canvas holds: whether a sheet was drawn into it.
  * Run in the page, through `locator.evaluate`.
  */
 export function inkOn(canvas: HTMLCanvasElement): number {

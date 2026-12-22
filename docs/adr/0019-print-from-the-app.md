@@ -181,3 +181,27 @@ page back a quarter, so the sheet reads as the Sheets view shows it. `e2e/print-
 prints the print test on A4 landscape through the preview: `lp` receives one upright, unrotated A4
 page with the portrait job's options, and it measures true, turned back, before and after
 `pdftopdf`. A landscape sheet has not yet been measured on paper.
+
+## Amended 2026-12-22: the preview is the Sheets drawing (U.29)
+
+The preview draws a project's sheets as the Sheets view does, with the same code, not from the PDF
+with pdf.js. That is the alternative rejected above, taken up by the 1.8 plan (F1, F8): Print's own
+rendering, with its thumbnails, was a second Sheets view that looked unlike the first.
+
+**What is given up.** The preview no longer shows the file sent. A fault in the PDF writer, or a
+printer's correction, does not show on screen. The page LeatherCAD promises is held by what does not
+depend on a maker noticing:
+
+- The drawing and the writer read one `SheetPlan` and one description of a sheet, `sheetInk`.
+- `e2e/print-preview.spec.ts` measures the bytes `lp` receives, portrait and landscape.
+- The 100 × 5 mm gauge is on every sheet, and the preview asks for it to be measured.
+
+**What is unchanged.** One PDF is written per plan and correction, and those bytes go to `lp` or to
+*Save PDF…*. The transport, the job's options and the print form are as decided above.
+
+**What is gained.** One look for a sheet in the app, and the sheet at once: on the 5.8 m strap, 33
+sheets of A4, about 0.1 s from the click where the file had to be written and read first, about 1.4 s
+(PERF-013's record).
+
+**pdf.js stays** for the calibration page (7.5): it is no sheet of any plan, so its bytes are the
+only thing to draw it from.

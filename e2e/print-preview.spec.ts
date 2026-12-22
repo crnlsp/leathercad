@@ -19,7 +19,7 @@ import { expectChosen } from './select.js';
  * was sent. Nothing reaches a real printer.
  *
  * What `lp` keeps is then measured like an exported PDF, so the test proves
- * the bytes the preview showed are the bytes sent, true to size. Where CUPS's
+ * what was sent is true to size, whatever the drawing on screen shows (U.29). Where CUPS's
  * own `pdftopdf` is installed it is run on them with the job's options too —
  * the filter that shrank a 100 mm gauge to 96 mm when nothing said not to.
  */
@@ -82,6 +82,24 @@ function pdftopdf(dir: string, job: string, options: string): string {
   return out;
 }
 
+/** The width over the height of the white paper a canvas shows. Run in the page. */
+function paperShape(canvas: HTMLCanvasElement): number {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+  let [left, right, top, bottom] = [width, 0, height, 0];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4;
+      if (data[at] !== 255 || data[at + 1] !== 255 || data[at + 2] !== 255) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return (right - left + 1) / (bottom - top + 1);
+}
+
 /** Each page as poppler reads it: its size in points, and its /Rotate. */
 function pagesOf(pdf: string): string[] {
   const info = execFileSync('pdfinfo', ['-f', '1', '-l', '999', pdf], { encoding: 'utf8' });
@@ -90,7 +108,7 @@ function pagesOf(pdf: string): string[] {
   return sizes.map((size, i) => `${size} pt, rotated ${turns[i] ?? '?'}`);
 }
 
-test('Print previews the PDF, then sends those bytes to lp with scaling off', async () => {
+test('Print shows the sheets, then sends their PDF to lp with scaling off', async () => {
   const cups = fakeCups(ONE_PRINTER);
   const app = await launchApp({ env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` } });
   try {
@@ -104,21 +122,22 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     const preview = window.getByTestId('print-preview');
     await expect(preview).toBeVisible();
 
-    // The PDF itself, drawn by pdf.js: three sheets, and the first one large.
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(3);
-    await expect
-      .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
-      .toBeGreaterThan(1000);
+    // Three sheets, said in words, and the first one drawn large (U.29).
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
+    await expect(preview.getByTestId('print-sheet').nth(1)).toHaveText('Sheet 2 Strap');
+    const drawing = preview.getByTestId('print-page').getByRole('img');
+    await expect(drawing).toHaveAccessibleName('Sheet 1 of 3');
+    await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
 
     await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
-    await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
     await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     await expect(preview.getByTestId('export-tiled')).toContainText('Strap');
-    // Nothing that could scale is on offer: printer, paper, which way up and
-    // copies are every control there is, beside a checkbox for each sheet.
+    // Nothing that could scale is on offer: printer, paper and copies are
+    // every field there is, beside which way up and a checkbox for each sheet.
     await expect(preview.locator('.print-options').locator('[role="combobox"], input')).toHaveCount(
-      5,
+      3,
     );
 
     const submit = preview.getByTestId('print-submit');
@@ -132,7 +151,9 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     await expect(submit).toHaveText('Print 2 sheets × 2');
 
     // From the keys (X19): Print is disabled while the job goes, and the
-    // focus moves to Close rather than falling out of the dialog.
+    // focus moves to Close rather than falling out of the dialog. It waits for
+    // the PDF, which the drawing does not (U.29).
+    await expect(submit).toBeEnabled();
     await submit.focus();
     await window.keyboard.press('Enter');
     await expect(preview.getByTestId('print-result')).toHaveText(
@@ -167,7 +188,7 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
       'print-color-mode=monochrome',
     ]);
 
-    // What lp was sent is the whole PDF the preview drew, true to size. The
+    // What lp was sent is the whole PDF, true to size. The
     // sheets left out are CUPS's to leave out (-P), not a different file.
     expectAccurate(measurePrintTest(cups.job));
     // And Escape still closes it.
@@ -199,16 +220,15 @@ test('a landscape sheet goes to lp upright, turned a quarter on its paper, at 1:
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await preview.getByTestId('print-landscape').check();
+    await preview.getByTestId('print-paper-landscape').click();
     await expect(preview.getByTestId('print-summary')).toHaveText('1 sheet of A4, landscape');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(1);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(1);
 
-    // Shown as the Sheets view shows it, landscape and the right way up: the
-    // view turns the page, and what pdf.js draws is still the bytes sent.
+    // Shown as the Sheets view shows it, landscape and the right way up; only
+    // the bytes sent have it turned on upright paper.
     const page = preview.getByTestId('print-page').locator('canvas');
-    await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(1000);
-    const shape = await page.evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
-    expect(shape).toBeCloseTo(297 / 210, 1);
+    await expect.poll(() => page.evaluate(paperShape)).toBeCloseTo(297 / 210, 1);
+    expect(await page.evaluate(inkOn)).toBeGreaterThan(1000);
 
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 1 sheet');
@@ -328,7 +348,7 @@ test('a piece taped into a grid prints its map first, and the map is left out wi
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(7);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(7);
     const include = preview.getByTestId('print-include');
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 7 sheets');

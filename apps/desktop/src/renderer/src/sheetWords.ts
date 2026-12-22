@@ -9,6 +9,7 @@ import {
 } from '@leathercad/export';
 
 import type { I18n, Translate } from '../../shared/i18n.js';
+import type { SheetContents } from './sheetContents.js';
 
 /**
  * The sheet plan in the interface's words (7.4a–7.4d, ADR 0018): what the
@@ -67,6 +68,17 @@ export function describeTapedAcross(name: string, sheets: readonly number[], i18
   return isContiguous(sheets)
     ? i18n.t('tapedAcross.range', { name, first: sheets[0]!, last: sheets[sheets.length - 1]! })
     : i18n.t('tapedAcross.list', { name, numbers: i18n.list(sheets.map(String), 'unit') });
+}
+
+/** What is on one sheet: `Pocket, Outer panel`, `Assembly map of Strap`, `No pieces`. */
+export function describeSheetContents(sheet: SheetContents, i18n: I18n): string {
+  if (sheet.assemblyOf !== null) return i18n.t('sheetsView.assembly', { name: sheet.assemblyOf });
+  return sheet.pieces.length === 0
+    ? i18n.t('sheetsView.noPieces')
+    : i18n.list(
+        sheet.pieces.map((piece) => piece.name),
+        'unit',
+      );
 }
 
 /**

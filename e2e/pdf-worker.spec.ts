@@ -156,56 +156,48 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
       expect(sheets).toBeGreaterThan(1);
       expect(sheets).toBeLessThan(33);
 
-      // The PDF drawn is the A3 plan's: its sheets, with ink on the first.
-      await expect(preview.getByTestId('print-thumb')).toHaveCount(sheets);
+      // The sheets listed and drawn are the A3 plan's, with ink on the first.
+      await expect(preview.getByTestId('print-sheet')).toHaveCount(sheets);
       await expect
         .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
         .toBeGreaterThan(1000);
 
+      // Its file, once written, is the one Print would send. The drawing does
+      // not wait for it (U.29).
+      await expect.poll(async () => (await writers(window)).at(-1)?.replies).toBe(1);
       const all = await writers(window);
       expect(all[0], 'the writer for A4 was ended before it answered').toEqual({
         ended: true,
         replies: 0,
       });
-      expect(all.at(-1)?.replies, 'the writer for A3 answered once').toBe(1);
     },
     { args: [STRAP] },
   );
 });
 
-/** How many sheets in the Print Preview's list pdf.js has drawn: a canvas it sized, not a bare 300 × 150. */
-const thumbnailsDrawn = (window: Page) =>
-  window
-    .getByTestId('print-thumb')
-    .evaluateAll(
-      (thumbs) =>
-        thumbs.filter((thumb) => (thumb.querySelector('canvas')?.width ?? 300) !== 300).length,
-    );
-
-test('the sheet list draws only the sheets near its view, and the rest when scrolled to (PERF-013)', async () => {
+test('Print draws the one sheet looked at, however many there are, and starts no pdf.js (PERF-013, U.29)', async () => {
   await withApp(
     async (window) => {
       await expectPieces(window, '1');
+      const pdfjs: string[] = [];
+      window.on('worker', (worker) => {
+        if (/pdf\.worker/.test(worker.url())) pdfjs.push(worker.url());
+      });
       await window.getByTestId('print').click();
       const preview = window.getByTestId('print-preview');
-      await expect(preview.getByTestId('print-thumb')).toHaveCount(33);
-      await expect
-        .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
-        .toBeGreaterThan(1000);
-      await expect.poll(() => thumbnailsDrawn(window)).toBeGreaterThan(0);
+      const sheets = preview.getByTestId('print-sheet');
+      await expect(sheets).toHaveCount(33);
+      const drawing = preview.getByTestId('print-page').getByRole('img');
+      await expect(drawing).toHaveAccessibleName('Sheet 1 of 33');
+      await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
 
-      // Proving something did not happen: the list drew all 33 within about
-      // a second of the page (tools/perf-pdf.mjs), so wait that long.
-      await window.waitForTimeout(1500);
-      const drawn = await thumbnailsDrawn(window);
-      // A handful fit in the list's view and its margin; it drew all 33.
-      expect(drawn, `${String(drawn)} of 33 sheets drawn`).toBeLessThanOrEqual(16);
-
-      const last = preview.getByTestId('print-thumb').last();
-      await last.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => last.locator('canvas').evaluate((canvas) => canvas.width))
-        .not.toBe(300);
+      // The last is reached from the list, and drawn in the same canvas.
+      await sheets.last().click();
+      await expect(sheets.last()).toHaveAttribute('aria-pressed', 'true');
+      await expect(drawing).toHaveAccessibleName('Sheet 33 of 33');
+      await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
+      await expect(preview.locator('canvas')).toHaveCount(1);
+      expect(pdfjs).toEqual([]);
     },
     { args: [STRAP] },
   );
@@ -243,4 +235,29 @@ test('a writer that cannot start is reported, and no file is left behind', async
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Print says so when its PDF cannot be written, and offers nothing to send (U.29)', async () => {
+  await withApp(
+    async (window) => {
+      await expectPieces(window, '1');
+      await window.evaluate(() => {
+        window.Worker = class {
+          constructor() {
+            throw new Error('blocked');
+          }
+        } as unknown as typeof Worker;
+      });
+      await window.getByTestId('print').click();
+      const preview = window.getByTestId('print-preview');
+      await expect(preview.getByTestId('print-pdf-failed')).toContainText(
+        'The PDF couldn’t be written',
+      );
+      await expect(preview.getByTestId('print-result')).toHaveText('');
+      await expect(
+        preview.getByTestId('print-submit').or(preview.getByTestId('print-save-pdf')),
+      ).toBeDisabled();
+    },
+    { args: [STRAP] },
+  );
 });

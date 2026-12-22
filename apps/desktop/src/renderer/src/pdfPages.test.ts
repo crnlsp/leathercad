@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { limitConcurrency, openPdf } from './pdfPages.js';
+import { openPdf } from './pdfPages.js';
 
 /**
  * pdf.js is the boundary faked here: a loading task whose file is read when
@@ -78,43 +78,5 @@ describe('openPdf (PERF-013)', () => {
     expect(pdfjs.tasks[0]?.destroyed).toBe(0);
     ended.abort();
     expect(pdfjs.tasks[0]?.destroyed).toBe(1);
-  });
-});
-
-describe('limitConcurrency (PERF-013)', () => {
-  it('runs every task, never more than the limit at once, the waiting in order', async () => {
-    const run = limitConcurrency(3);
-    let running = 0;
-    let most = 0;
-    const order: number[] = [];
-    const releases: Array<() => void> = [];
-    const all = Array.from({ length: 33 }, (_, i) =>
-      run(async () => {
-        running += 1;
-        most = Math.max(most, running);
-        order.push(i);
-        await new Promise<void>((resolve) => releases.push(resolve));
-        running -= 1;
-        return i;
-      }),
-    );
-    // Each settled task lets the next in; release them as they start.
-    for (let released = 0; released < 33; released++) {
-      await vi.waitFor(() => expect(releases.length).toBeGreaterThan(released));
-      releases[released]?.();
-    }
-    expect(await Promise.all(all)).toEqual(order);
-    expect(order).toEqual(Array.from({ length: 33 }, (_, i) => i));
-    expect(most).toBe(3);
-  });
-
-  it('frees the slot of a task that failed', async () => {
-    const run = limitConcurrency(1);
-    await expect(run(() => Promise.reject(new Error('cancelled')))).rejects.toThrow('cancelled');
-    await expect(run(() => Promise.resolve('next'))).resolves.toBe('next');
-  });
-
-  it('refuses a limit below one, naming it', () => {
-    expect(() => limitConcurrency(0)).toThrow(/not 0/);
   });
 });

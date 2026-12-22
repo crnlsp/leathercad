@@ -125,7 +125,7 @@ ones (`gh issue list --label known-issue`).
 ### 2. An empty project
 
 1. *Print*: the preview shows one sheet, carrying only the verification strip: the gauge and its
-   words. It reads *100 % — locked* and *No scaling*.
+   words. It reads *100 % · locked* and *No scaling*.
 2. *Print 1 sheet*. The gauge measures **100.0 × 5.0**.
 
 ### 3. The print test

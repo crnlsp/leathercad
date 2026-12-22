@@ -7,8 +7,8 @@ import type { I18n } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { ToolIcon } from './icons/ToolIcon.js';
-import { PaperFields } from './PaperButton.js';
 import { PieceThumbnail, pieceName } from './PanelFold.js';
+import { ProjectPaper } from './PaperFields.js';
 import {
   describePrintStatus,
   describeSheetNumbers,
@@ -223,8 +223,8 @@ export function SheetsParts({
 
 /**
  * The paper, then where the picked piece prints, then the reminder to measure
- * (R-08). Paper and orientation are the paper button's own fields, so a
- * change here is the same one undo step.
+ * (R-08). The paper is the paper button's own control (U.29), so a change here
+ * is the same one undo step.
  */
 export function SheetsProperties({
   store,
@@ -257,12 +257,9 @@ export function SheetsProperties({
 
       <section className="panel-group" data-testid="sheets-paper-group">
         <div className="panel-heading">{t('sheets.paper')}</div>
-        <PaperFields project={project} store={store} testPrefix="sheets-" />
+        <ProjectPaper project={project} store={store} testPrefix="sheets-" />
         <Fact label={t('properties.job.sheets')} testId="sheets-count">
           {plan.sheets.length}
-        </Fact>
-        <Fact label={t('sheetsView.scale')} testId="sheets-scale">
-          {t('sheetsView.scaleLocked')}
         </Fact>
       </section>
 
