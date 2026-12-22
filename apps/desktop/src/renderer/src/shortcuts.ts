@@ -64,8 +64,8 @@ export function shortcutGroups(keymap: readonly Command[] = currentKeymap()): Sh
 /**
  * Whether a key is going into something the maker is typing in (8.7): a
  * field, a text area, a select — whose letters are its type-ahead, and which
- * Delete must not reach past — or anything editable. The window's shortcuts leave those keys alone, so a `?` typed in
- * a name is a question mark.
+ * Delete must not reach past — or anything editable. The window's shortcuts
+ * leave those keys alone, so a `?` typed in a name is a question mark.
  */
 export function isTyping(target: EventTarget | null): boolean {
   if (target === null || !('tagName' in target)) return false;

@@ -119,6 +119,8 @@ test('Sew together from one hole set starts its second side on another piece (QA
     await window.getByTestId('sew-together').click();
     const panel = window.getByTestId('seam-panel');
     const sides = panel.getByTestId('seam-side');
+    // The keyboard starts on the draft's first field.
+    await expect(sides.nth(0).getByTestId('seam-holes')).toBeFocused();
     await expectChosen(sides.nth(0).getByTestId('seam-holes'), 'pocket-holes');
     await expectChosen(sides.nth(1).getByTestId('seam-holes'), 'outer-holes');
     // Its stretch is still the maker's: the outer's left side, up from its bottom corner.

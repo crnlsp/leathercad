@@ -13,7 +13,7 @@ export function wrapTab(index: number, count: number, back: boolean): number | n
   return index === count - 1 ? 0 : null;
 }
 
-const STOPS = 'a[href], button, input, select, textarea, [tabindex]';
+const STOPS = 'a[href], button, input, textarea, [tabindex]';
 
 /** A dialog's tab stops, in order: enabled, shown, and not taken out of Tab's way. */
 export function stopsIn(dialog: Element): HTMLElement[] {

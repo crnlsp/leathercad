@@ -69,7 +69,9 @@ export function SeamPanel({
   const panel = useRef<HTMLElement>(null);
   const draftId = draft?.seam.id;
   useEffect(() => {
-    if (draftId !== undefined) panel.current?.querySelector<HTMLSelectElement>('select')?.focus();
+    if (draftId !== undefined) {
+      panel.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+    }
   }, [draftId]);
   const sets = holeSets(project);
   const seams = (project.seams ?? []).filter(

@@ -2574,7 +2574,9 @@ body {
   cursor: pointer;
 }
 
-.select:focus-visible,
+/* A field's border is its focus, however it came: by the keys, a press, or the
+   app putting it there. */
+.select:focus,
 .select[aria-expanded='true'] {
   border-color: var(--tan);
   outline: none;
