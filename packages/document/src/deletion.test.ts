@@ -19,6 +19,7 @@ import {
   shapePart,
   translateFeatures,
 } from './commands.js';
+import { addSeam } from './seams.js';
 import { DocumentStore } from './store.js';
 
 const HOLES = {
@@ -116,6 +117,47 @@ describe('what stays when the maker keeps what can be kept', () => {
         );
       }
     }
+  });
+});
+
+describe('what a delete says of a seam', () => {
+  /** Two panels with a stitch line and holes each, sewn together along both. */
+  const sewn = () => {
+    const store = storeWithChain();
+    store.dispatch(
+      addPart(shapePart('part-2', 'cut-2', 'Pocket', rectShape({ x: 200, y: 0 }, 105, 75, 8))),
+    );
+    store.dispatch(addStitchLine('part-2', 'stitch-2', 'cut-2', 3.5));
+    store.dispatch(addStitchHoles('part-2', 'holes-2', 'stitch-2', HOLES));
+    const all = { kind: 'between', fromAnchor: 0, toAnchor: 1 } as const;
+    store.dispatch(
+      addSeam({
+        id: 'seam-1',
+        a: { holeSetId: 'holes-1', stretch: all },
+        b: { holeSetId: 'holes-2', stretch: all },
+      }),
+    );
+    return store;
+  };
+
+  it('is what the command then does, for either choice, whatever is deleted', () => {
+    const said = new Set<boolean>();
+    for (const id of ['cut-1', 'stitch-1', 'holes-1', 'cut-2', 'stitch-2', 'holes-2']) {
+      const plan = planDelete(sewn().getState().document.project, [id]);
+      expect(plan.seams, id).toHaveLength(1);
+      const [seam] = plan.seams;
+      said.add(seam!.staysIfKept);
+
+      for (const resolution of ['freeze-dependents', 'delete-dependents'] as const) {
+        const store = sewn();
+        store.dispatch(deleteFeatures([id], resolution));
+        const left = (store.getState().document.project.seams ?? []).map((each) => each.id);
+        const stays = resolution === 'freeze-dependents' && seam!.staysIfKept;
+        expect(left, `${id}, ${resolution}`).toEqual(stays ? ['seam-1'] : []);
+      }
+    }
+    // Both kinds were seen: kept through a kept stitch line, and lost with its holes.
+    expect(said).toEqual(new Set([true, false]));
   });
 });
 

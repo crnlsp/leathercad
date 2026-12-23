@@ -171,3 +171,62 @@ test('the chosen page is told from the focused one, not by colour alone (U.31)',
     }
   });
 });
+
+test('a page starts at its top, wherever the one before it was scrolled to', async () => {
+  await withSample(async (window) => {
+    await openSettings(window);
+    await window.getByTestId('settings-tab-shortcuts').click();
+    await window
+      .getByTestId('settings-pane-shortcuts')
+      .evaluate((pane) => pane.scrollTo(0, pane.scrollHeight));
+    await window.getByTestId('settings-tab-tools').click();
+    const pane = window.getByTestId('settings-pane-tools');
+    await expect(pane).toBeVisible();
+    expect(await pane.evaluate((each) => each.scrollTop)).toBe(0);
+  });
+});
+
+test('Tab after Enter in a field goes to the next one, and Shift+Tab to the one before', async () => {
+  await withSample(async (window) => {
+    await openSettings(window);
+    await window.getByTestId('settings-tab-tools').click();
+    const field = (id: string) => window.getByTestId(id).locator('input');
+    await field('setting-margin').fill('4');
+    await field('setting-margin').press('Enter');
+    await window.keyboard.press('Tab');
+    // The (?) beside the next name, then its field.
+    await expect(
+      window
+        .locator('.setting', { has: window.getByTestId('setting-thickness') })
+        .getByRole('button'),
+    ).toBeFocused();
+    await window.keyboard.press('Tab');
+    await expect(field('setting-thickness')).toBeFocused();
+    await window.keyboard.type('1.2');
+    await window.keyboard.press('Enter');
+    await window.keyboard.press('Shift+Tab');
+    await window.keyboard.press('Shift+Tab');
+    await expect(field('setting-margin')).toBeFocused();
+  });
+});
+
+test('Tab goes on from an iron that was deleted, whose place the next one takes', async () => {
+  await withSample(async (window) => {
+    await openSettings(window);
+    await window.getByTestId('settings-tab-tools').click();
+    const menus = window.locator('[data-testid^="iron-menu-"]');
+    const count = await menus.count();
+    const next = await menus.nth(3).getAttribute('data-testid');
+    await menus.nth(2).focus();
+    await window.keyboard.press('Enter');
+    await window.locator('[data-testid^="delete-iron-"]').click();
+    await expect(menus).toHaveCount(count - 1);
+    await expect(window.getByTestId(next!)).toBeFocused();
+    // The last of them leaves it on the one before.
+    await menus.last().focus();
+    await window.keyboard.press('Enter');
+    await window.locator('[data-testid^="delete-iron-"]').click();
+    await expect(menus).toHaveCount(count - 2);
+    await expect(menus.last()).toBeFocused();
+  });
+});

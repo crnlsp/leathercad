@@ -1,6 +1,7 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -8,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -247,6 +248,43 @@ test('the open tabs come back at the next start, the one in front in front', asy
   } finally {
     await closeApp(again);
   }
+});
+
+test('a tab whose file is gone at the next start is told, by its path', async () => {
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const path = join(folder, 'Wallet.lcp');
+  const tab = (at: string) => ({ path: at, kept: null, view: 'design', camera: null });
+  mkdirSync(join(config, 'leathercad'), { recursive: true });
+  copyFileSync(resolve(import.meta.dirname, '../fixtures/projects/key-fob.lcp'), path);
+  const start = async (paths: readonly string[], run: (window: Page) => Promise<void>) => {
+    writeFileSync(
+      join(config, 'leathercad', 'preferences.json'),
+      JSON.stringify({ version: 2, session: { tabs: paths.map(tab), active: 0 } }),
+    );
+    const app = await launchApp({ env: { XDG_CONFIG_HOME: config }, startScreen: true });
+    try {
+      await run(await app.firstWindow());
+    } finally {
+      await closeApp(app);
+    }
+  };
+  const [belt, bag] = [join(folder, 'Belt.lcp'), join(folder, 'Bag.lcp')];
+
+  await start([belt, path], async (window) => {
+    const told = window.getByTestId('recent-gone');
+    await expect(told).toContainText(belt);
+    await expect(told).toContainText('its tab wasn’t opened');
+    await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveText(['Key fob']);
+    await window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
+  });
+  await start([belt, bag], async (window) => {
+    const told = window.getByTestId('recent-gone');
+    await expect(told).toContainText('2 projects are no longer there');
+    await expect(told).toContainText(belt);
+    await expect(told).toContainText(bag);
+  });
 });
 
 test('the app starts on its start screen, and a project opened again bounces its tab', async () => {

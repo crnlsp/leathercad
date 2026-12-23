@@ -218,7 +218,7 @@ export interface PlatformHost {
    * path on its own list: it grants it and hands it back through
    * `onOpenFile`, so unsaved work is asked about as for *Open* — `opening`.
    * One that is `gone` is taken off the list, for the app to tell the maker
-   * why in its own dialog (U.20). A path not on the list is `unlisted`, and
+   * why in its own dialog (U.20), wherever it was chosen. A path not on the list is `unlisted`, and
    * nothing happens.
    */
   openRecent(path: string): Promise<RecentOutcome>;
@@ -464,6 +464,8 @@ export interface OpenSessionTab {
 export interface OpenSession {
   readonly tabs: readonly OpenSessionTab[];
   readonly active: number | null;
+  /** The projects whose files are gone and had no work kept: told, not opened. */
+  readonly gone: readonly string[];
 }
 
 /** The tabs kept for the next start (8.12), as the renderer names them. */

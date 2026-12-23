@@ -2101,6 +2101,8 @@ export interface DeletePlan {
     readonly seamId: string;
     readonly aPartName?: string;
     readonly bPartName?: string;
+    /** Still sewn if the maker keeps what can be kept: both its hole sets stay. */
+    readonly staysIfKept: boolean;
   }[];
 }
 
@@ -2117,7 +2119,13 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
   const requestedSet = new Set(requested);
 
   const dependentIds = dependentsOf(project, requested);
-  const seams = seamsDependingOn(project, [...requested, ...dependentIds]).map((seam) => {
+  const touched = seamsDependingOn(project, [...requested, ...dependentIds]);
+  /** The seams, once what goes though the maker keeps what they can is known. */
+  const seamsWith = (gone: ReadonlySet<FeatureId>): DeletePlan['seams'] => {
+    const lost = new Set(seamsDependingOn(project, gone));
+    return touched.map((seam) => ({ ...named(seam), staysIfKept: !lost.has(seam) }));
+  };
+  const named = (seam: (typeof touched)[number]) => {
     const a = entries.find((e) => e.feature.id === seam.a.holeSetId)?.part.name;
     const b = entries.find((e) => e.feature.id === seam.b.holeSetId)?.part.name;
     return {
@@ -2125,8 +2133,10 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
       ...(a === undefined ? {} : { aPartName: a }),
       ...(b === undefined ? {} : { bPartName: b }),
     };
-  });
-  if (dependentIds.length === 0) return { requested, dependents: [], seams };
+  };
+  if (dependentIds.length === 0) {
+    return { requested, dependents: [], seams: seamsWith(requestedSet) };
+  }
 
   const resolved = new Map(
     evaluate(project)
@@ -2160,7 +2170,7 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
 
   const { gone } = keepDependents(project, requested, planned, resolved);
   const dependents = planned.map((d) => ({ ...d, staysIfKept: !gone.has(d.featureId) }));
-  return { requested, dependents, seams };
+  return { requested, dependents, seams: seamsWith(gone) };
 }
 
 /**

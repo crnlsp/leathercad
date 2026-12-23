@@ -72,7 +72,7 @@ test('a loaded seam is listed before deleting its holes, removed on consent and 
     await window.getByTestId('delete-feature').click();
     const dialog = window.getByTestId('delete-dialog');
     await expect(dialog).toContainText('Seams');
-    await expect(dialog).toContainText('Panel · Panel');
+    await expect(dialog).toContainText('Panel · Panel will be deleted');
     await expectNoViolations(window, 'delete a seam with its holes');
     const png = await app.evaluate(async ({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0];

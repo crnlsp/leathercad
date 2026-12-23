@@ -346,24 +346,28 @@ function buildMenu(): void {
  * a dialog in an earlier session, as for the recent list — and the unsaved
  * work kept for any, read back. A second ask, from a reloaded page, gets none:
  * what it shows now is the session. Kept copies the last session no longer
- * names are let go.
+ * names are let go. A tab with neither is named, for the renderer to tell.
  */
 let sessionTaken = false;
 async function takeSession(): Promise<OpenSession> {
-  if (sessionTaken) return { tabs: [], active: null };
+  if (sessionTaken) return { tabs: [], active: null, gone: [] };
   sessionTaken = true;
   const { tabs, active } = preferences.session;
   const handed: OpenSessionTab[] = [];
+  const gone: string[] = [];
   let front: number | null = null;
   for (const [index, tab] of tabs.entries()) {
     const path = tab.path !== null && existsSync(tab.path) ? grants.grant(tab.path) : null;
     const data = tab.kept === null ? null : await kept.read(tab.kept);
-    if (path === null && data === null) continue;
+    if (path === null && data === null) {
+      if (tab.path !== null) gone.push(tab.path);
+      continue;
+    }
     if (index === active) front = handed.length;
     handed.push({ path, data, view: tab.view, camera: tab.camera });
   }
   await kept.keepOnly(new Set(tabs.flatMap((tab) => (tab.kept === null ? [] : [tab.kept]))));
-  return { tabs: handed, active: front };
+  return { tabs: handed, active: front, gone };
 }
 
 async function openRecent(path: string): Promise<RecentOutcome> {

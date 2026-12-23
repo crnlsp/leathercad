@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { loadProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp, openSample, withApp, withSample } from './launchApp.js';
+import { fromProjectMenu } from './projectMenu.js';
 import { openSettings } from './openSettings.js';
 import { choose, expectChosen } from './select.js';
 
@@ -255,4 +256,16 @@ test('updating changes no one’s units: a maker from before the choice keeps mm
     },
     { env: locale('en_US') },
   );
+});
+
+test('a template’s drawing in the picker is dimensioned in inches too (9.32)', async () => {
+  await withApp(async (window) => {
+    await readInches(window);
+    await fromProjectMenu(window, 'new-template');
+    await window.getByTestId('template-builtin:belt').click();
+    const drawing = window.getByTestId('template-detail').locator('.template-preview img');
+    const drawn = async () => decodeURIComponent((await drawing.getAttribute('src'))!);
+    await expect.poll(drawn).toContain('>37.40 in<');
+    expect(await drawn()).not.toContain('950.0');
+  });
 });
