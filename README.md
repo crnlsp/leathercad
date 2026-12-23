@@ -111,8 +111,8 @@ A line drawn as 100 mm measures 100 mm on paper. These four rules keep that true
 
 - **Millimetres throughout.** Pixels exist only on screen, never in your pattern.
 - **Never scaled to fit.** A part too big for the sheet gets more sheets, not a smaller drawing.
-- **Measured on every change.** CI exports a test print on Linux, Windows and macOS, and an
-  independent renderer measures the PDF.
+- **Measured on every change.** CI exports a test print on Linux, and every night on Windows and
+  macOS, and an independent renderer measures the PDF.
 - **Measured on paper.** Before each release, someone prints it and measures it with a steel rule
   ([log](docs/print-verification-log.md)).
 

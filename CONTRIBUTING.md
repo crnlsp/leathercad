@@ -220,7 +220,7 @@ on your own machine. The rest, and what each one wants:
 | A golden fixture (`packages/geometry/__golden__/`) | The stitch lines or holes the engine makes have moved. If that is meant, `pnpm test golden -u`, read every changed file, and say in the commit message what moved and why ([`docs/testing.md`](docs/testing.md) §11). If it is not, the diff shows the bug |
 | A property test | `CI=1` reproduces CI's cases exactly. Commit the shrunk counterexample as a named regression test ([`docs/testing.md`](docs/testing.md) §3.3) |
 | *Tests and coverage*, green locally | Usually poppler: CI runs the print checks that skip without it |
-| *Unit tests on windows-latest* or *macos-latest* | Usually a path or a line ending. Make the test pass on every platform; never skip it on one |
+| *Unit tests on windows-latest* or *macos-latest* | Most pull requests run on Linux only: these run for a change to packaging, dependencies or workflows, for one into `main`, and every night on `develop`, where a failure is an issue labelled `nightly-…`. Usually a path or a line ending. Make the test pass on every platform; never skip it on one. A job `cancelled` as *not acquired by Runner* tested nothing: GitHub had no machine, so run it again |
 | *Pixel diffs* | Look at the run's `visual-diffs` artifact. If the change is meant, `pnpm build`, then `pnpm test:visual --update-snapshots`, and look at every image before committing it |
 | *Known vulnerabilities* | It runs on a pull request that changes the lockfile or what shapes it, and every night on `develop`, where a failure is an issue labelled `nightly-vulnerabilities`. osv-scanner names the advisory. Raise the version in `pnpm-workspace.yaml`'s `overrides`, with the advisory and why, and remove the entry when the dependency catches up. Only when no fixed release exists inside the range the dependent asks for, ignore the advisory in `osv-scanner.toml` for at most 14 days, with its reason and an issue that removes it |
 | *Ready to merge* | It is red because a job it waits for failed or was cancelled, and its log lists each one's result. Fix that job; a cancelled run needs only *Re-run all jobs* |
@@ -256,7 +256,7 @@ whose version has already shipped, since every item in it is done by then: the r
    branch, keeping the entry that ends in the pull request's number (1.6.0's `21360c9`).
 3. Merging it tags the release, as a draft. The release workflow then smoke-tests and builds the
    AppImage, the Flatpak, the `.deb`, the Windows installer and the macOS dmg — through
-   `installers.yml`, as every pull request does — attests the provenance of each that built,
+   `installers.yml`, as the nightly run does — attests the provenance of each that built,
    attaches them with an SBOM, and publishes the release. Releases are immutable: once published,
    one takes no file, so publishing comes last. A platform that fails does not hold the others
    back, except Linux (*If a release goes wrong*).
