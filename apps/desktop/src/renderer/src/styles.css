@@ -3417,11 +3417,13 @@ body {
 }
 
 /* Settings (8.7): a sidebar of sections and the pane they show. One height
-   whatever the section, so the box never moves under the pointer (U.31): that
-   of My tools, the tallest page that is not a list, up to the window
-   (`.dialog`'s max height). Keyboard shortcuts scrolls inside it. */
+   whatever the section, so the box never moves under the pointer (U.31), up to
+   the window (`.dialog`'s max height). The pages of fixed content set it; My
+   tools and Keyboard shortcuts hold lists and scroll inside. My tools asks for
+   a little more than General: its default irons and *Add iron* whole, and the
+   next group cut, so that it is plain there is more below. */
 .settings-dialog {
-  height: 712px;
+  height: 450px;
 }
 
 .settings-body {
@@ -3564,6 +3566,8 @@ body {
   font: var(--t-label);
   font-weight: 400;
   text-align: left;
+  /* One line in every language, so the table is one height in each (U.31). */
+  white-space: nowrap;
 }
 
 .irons td {

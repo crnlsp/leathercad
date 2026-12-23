@@ -1,4 +1,4 @@
-import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { withSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
@@ -6,12 +6,14 @@ import { choose, openSelect } from './select.js';
 import { resizeWindow } from './windowSize.js';
 
 /**
- * U.31: Settings is one box whatever the page, tall enough for the tallest one
- * that is not a list, and the chosen page is told from the focused one by more
- * than colour.
+ * U.31: Settings is one box whatever the page, sized to the pages whose content
+ * is fixed; the two with a list, My tools and Keyboard shortcuts, scroll inside
+ * it. The chosen page is told from the focused one by more than colour.
  */
 
 const SECTIONS = ['general', 'appearance', 'tools', 'language', 'shortcuts', 'updates'] as const;
+/** The pages with a list, longer than the box. */
+const LISTS: readonly string[] = ['tools', 'shortcuts'];
 
 async function chooseLanguage(window: Page, tag: string): Promise<void> {
   await openSettings(window);
@@ -50,18 +52,28 @@ async function measure(window: Page) {
     pages.push({
       id,
       height: (await dialog.boundingBox())?.height,
-      ...(await pane.evaluate((element) => ({
-        scrolls: element.scrollHeight > element.clientHeight,
-        sideways: element.scrollWidth > element.clientWidth,
-      }))),
+      ...(await pane.evaluate((element) => {
+        const edge = element.getBoundingClientRect().bottom;
+        // My tools' second group, *For new pieces*: cut by the pane's edge,
+        // so it is plain that there is more below.
+        const next = element.querySelectorAll('.settings-subhead')[1]?.getBoundingClientRect();
+        return {
+          scrolls: element.scrollHeight > element.clientHeight,
+          sideways: element.scrollWidth > element.clientWidth,
+          cut: next !== undefined && next.top + 4 < edge && edge < next.bottom - 4,
+        };
+      })),
     });
+    if (id === 'tools') await expect(window.getByTestId('add-iron')).toBeInViewport({ ratio: 1 });
   }
+  // Every section is in the sidebar without scrolling it.
+  expect(
+    await window
+      .locator('.settings-sections')
+      .evaluate((element) => element.scrollHeight <= element.clientHeight),
+  ).toBe(true);
   await window.getByTestId('settings-dialog-x').click();
   return pages;
-}
-
-async function atSize(app: ElectronApplication, window: Page, width: number, height: number) {
-  await resizeWindow(app, window, width, height);
 }
 
 test('Settings is one height on every page, in every offered language (U.31)', async () => {
@@ -71,26 +83,48 @@ test('Settings is one height on every page, in every offered language (U.31)', a
       const tags = await offeredLanguages(window);
       expect(tags.length).toBeGreaterThan(1);
       for (const tag of tags) {
-        await atSize(app, window, 1440, 900);
+        await resizeWindow(app, window, 1440, 900);
         await chooseLanguage(window, tag);
-        const wide = await measure(window);
-        expect(new Set(wide.map((page) => page.height)).size, `${tag}: one height`).toBe(1);
-        expect(wide[0]!.height, `${tag}: smaller than the window's room`).toBeLessThan(900 - 64);
-        for (const page of wide) {
-          // Keyboard shortcuts is a list, longer than any window: it scrolls inside.
-          expect(page.scrolls, `${tag} ${page.id}: scrolls`).toBe(page.id === 'shortcuts');
-          expect(page.sideways, `${tag} ${page.id}: sideways`).toBe(false);
+        const heights = new Set<number | undefined>();
+        // A large window, and the smallest the app allows: the same box in both.
+        for (const [width, height] of [
+          [1440, 900],
+          [860, 600],
+        ] as const) {
+          await resizeWindow(app, window, width, height);
+          for (const page of await measure(window)) {
+            const where = `${tag} ${page.id} at ${String(width)} × ${String(height)}`;
+            heights.add(page.height);
+            expect(page.scrolls, `${where}: scrolls`).toBe(LISTS.includes(page.id));
+            expect(page.sideways, `${where}: sideways`).toBe(false);
+            if (page.id === 'tools') expect(page.cut, `${where}: more below is seen`).toBe(true);
+          }
         }
-
-        // The smallest window: the room there is, and the pane scrolls.
-        await atSize(app, window, 860, 600);
-        for (const page of await measure(window)) {
-          expect(page.height, `${tag} ${page.id} at 860 × 600`).toBe(600 - 64);
-          expect(page.sideways, `${tag} ${page.id} at 860 × 600: sideways`).toBe(false);
-        }
+        expect([...heights], `${tag}: one height`).toEqual([450]);
       }
     },
     { size: [1440, 900] },
+  );
+});
+
+test('an iron added is scrolled into view, its name ready to type (U.31)', async () => {
+  await withSample(
+    async (window) => {
+      await openSettings(window);
+      await window.getByTestId('settings-tab-tools').click();
+      const names = window
+        .getByTestId('settings-pane-tools')
+        .locator('[data-testid^="iron-name-"]');
+      // Twice: the second row lands below the pane's edge.
+      for (let added = 0; added < 2; added++) {
+        const before = await names.count();
+        await window.getByTestId('add-iron').click();
+        await expect(names).toHaveCount(before + 1);
+        await expect(names.last()).toBeFocused();
+        await expect(names.last()).toBeInViewport({ ratio: 1 });
+      }
+    },
+    { size: [860, 600] },
   );
 });
 
