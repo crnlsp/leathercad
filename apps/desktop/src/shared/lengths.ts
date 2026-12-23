@@ -66,9 +66,10 @@ export const shortOf = (mm: number, neededMm: number): Length => ({
 
 /**
  * The unit of a tool's sizes, whatever lengths are shown in: an iron's pitch
- * and the spacing it achieves, its teeth, and a punch's diameter. They are
- * made, sold and stamped in millimetres, and 3.85 mm is a tool's name where
- * 0.152 in is no one's (the maintainer, 2026-12-22).
+ * and the spacing it achieves, its teeth, a punch's diameter, and the width a
+ * watch's lugs or a strap's buckle are sold as. They are made, sold and stamped
+ * in millimetres, and 3.85 mm is a tool's name where 0.152 in is no one's (the
+ * maintainer, 2026-12-22).
  */
 export const TOOL_UNIT: LengthUnit = 'mm';
 

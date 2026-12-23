@@ -3,7 +3,7 @@ import type { MigrationNote } from '@leathercad/persist';
 import type { TemplateEntry, TemplateShow, TemplateSort } from '@leathercad/platform';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { bare, typed, written } from '../../shared/lengths.js';
+import { bare, toolSize, typed, written } from '../../shared/lengths.js';
 import type { MessageKey } from '../../shared/i18n.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
@@ -158,7 +158,11 @@ export function TemplateDialog({
         const note =
           built === undefined
             ? choice.entry.description
-            : t(built.description, { side: typed(100), lug: typed(20), buckle: typed(16) });
+            : t(built.description, {
+                side: typed(100),
+                lug: toolSize(typed(20)),
+                buckle: toolSize(typed(16)),
+              });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };
       });

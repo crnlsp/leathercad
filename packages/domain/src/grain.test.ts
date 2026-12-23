@@ -254,6 +254,48 @@ describe('grainMark (9.22, E5)', () => {
     );
   });
 
+  it('moves out of a hole it stood well inside, on a narrow piece or a large one (9.31)', () => {
+    for (const [width, height, radius] of [
+      [100, 12, 4.5],
+      [300, 200, 20],
+    ] as const) {
+      const outline = polyline([at(0, 0), at(width, 0), at(width, height), at(0, height)], true);
+      const hole = at(width / 2, height / 2);
+      const mark = grainMark(resolved([drawn(outline), rivet(hole, radius, 0)], 0))!;
+      const reach = Math.min(mark.roomMm, 20);
+      expect(Vec2Ops.dist(mark.point, hole), `${width} × ${height}`).toBeGreaterThan(
+        radius + reach,
+      );
+    }
+  });
+
+  it('clears a hole of any size wherever a stretch beside it holds the arrow (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 40, max: 400, noNaN: true }),
+        fc.double({ min: 8, max: 200, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.double({ min: 0.05, max: 0.95, noNaN: true }),
+        (width, height, along, size) => {
+          const radius = Math.min((size * height) / 2, width / 4);
+          const hole = at(radius + along * (width - 2 * radius), height / 2);
+          const outline = polyline(
+            [at(0, 0), at(width, 0), at(width, height), at(0, height)],
+            true,
+          );
+          const part = resolved([drawn(outline), rivet(hole, radius, 0)], 0);
+          const mark = grainMark(part)!;
+          expect(isOnMaterial(materialOf(part), mark.point)).toBe(true);
+
+          const reach = Math.min(height / 2, 20);
+          const longest = Math.max(hole.x, width - hole.x) - radius - 2;
+          fc.pre(longest / 2 > reach);
+          expect(Vec2Ops.dist(mark.point, hole)).toBeGreaterThan(radius + reach);
+        },
+      ),
+    );
+  });
+
   it('keeps to one side of a fold along the grain while it clears a hole there', () => {
     const down = fold(PathOps.polyline([at(0, 40), at(120, 40)], false));
     const beside = grainMark(resolved([panel, down], 0))!;

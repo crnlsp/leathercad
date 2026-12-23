@@ -108,4 +108,61 @@ describe('the grain arrow (9.22)', () => {
     const items = buildDisplayList(evaluate(strap())).items;
     expect(items.some((item) => item.kind === 'path' && item.role === 'mark')).toBe(false);
   });
+
+  // Domain decides where the arrow goes and cannot read how long the theme
+  // draws it: a longer arrow, or wider heads, fails here.
+  it('is drawn clear of a hole punched on its line, heads included (9.31)', () => {
+    fc.assert(
+      fc.property(
+        // Along the grain from the hole's rim to the arrow's middle, and off its line.
+        fc.double({ min: -20, max: 40, noNaN: true }),
+        fc.double({ min: 0.5, max: 20, noNaN: true }),
+        fc.double({ min: 0, max: 4, noNaN: true }),
+        fc.boolean(),
+        (gap, radius, past, onLine) => {
+          const centre = { x: 200 + radius + gap, y: 100 + (onLine ? 0 : radius + past) };
+          const part = {
+            ...strap(0).parts[0]!,
+            features: [
+              {
+                id: 'cut',
+                kind: 'cut-contour' as const,
+                role: 'outer' as const,
+                name: 'Outline',
+                visible: true,
+                locked: false,
+                source: {
+                  kind: 'shape' as const,
+                  shape: {
+                    type: 'rect' as const,
+                    origin: { x: 0, y: 0 },
+                    width: 400,
+                    height: 200,
+                    radii: uniformRadii(0),
+                    rotation: 0,
+                  },
+                },
+              },
+              {
+                id: 'rivet',
+                kind: 'hardware-hole' as const,
+                hardwareType: 'rivet' as const,
+                name: 'Rivet',
+                visible: true,
+                locked: false,
+                source: {
+                  kind: 'shape' as const,
+                  shape: { type: 'circle' as const, centre, radius },
+                },
+              },
+            ],
+          };
+          const mark = grainMark(evaluate({ ...strap(), parts: [part] }).parts[0]!)!;
+          for (const stroke of grainArrow(mark))
+            expect(PathOps.distanceToPath(stroke, centre)).toBeGreaterThan(radius);
+        },
+      ),
+      { numRuns: 1000 },
+    );
+  });
 });

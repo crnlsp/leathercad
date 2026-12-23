@@ -83,7 +83,10 @@ function foldsAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly 
   );
 }
 
-/** Half the longest arrow drawn, which is shorter still where it has less room than this. */
+/**
+ * Half the longest arrow the theme draws (`GRAIN_ARROW.lengthMm`), which this
+ * package cannot read. `render`'s `grainArrow.test.ts` holds the two together.
+ */
 const LONGEST_REACH_MM = 20;
 
 /** Kept between a punched hole's rim and the arrow, whose heads are wider than its line. */
@@ -105,20 +108,32 @@ function clearOfPunches(
   const punches = punchesAlong(part, point, direction);
   const isClear = (at: Vec2): boolean => {
     const reachMm = Math.min(distanceToEdge(material, at), LONGEST_REACH_MM);
-    return punches.every((punch) => PathOps.distanceToPath(punch, at) > reachMm);
+    return punches.every(({ centre, clearMm }) => Vec2Ops.dist(centre, at) > clearMm + reachMm);
   };
   if (isClear(point)) return point;
-  const moved = widestSpanMiddle(material, point, direction, punches);
+  const moved = widestSpanMiddle(
+    material,
+    point,
+    direction,
+    punches.map(({ centre, clearMm }) => circle(centre, clearMm)),
+    (at) => punches.every(({ centre, clearMm }) => Vec2Ops.dist(centre, at) >= clearMm),
+  );
   return moved !== null && isClear(moved) ? moved : point;
 }
 
+/** A hole the arrow must miss: its centre, and how far from it is clear of its rim. */
+interface PunchToClear {
+  readonly centre: Vec2;
+  readonly clearMm: Mm;
+}
+
 /**
- * The holes punched on the arrow's own line, each grown by the room it is
- * given: a strap's adjustment holes, down its middle as its grain is, where an
- * arrow would print over the first of them. Hardware holes and rows only;
- * stitching runs near an edge, which the arrow's room already keeps it from.
+ * The holes punched on the arrow's own line: a strap's adjustment holes, down
+ * its middle as its grain is, where an arrow would print over the first of
+ * them. Hardware holes and rows only; stitching runs near an edge, which the
+ * arrow's room already keeps it from.
  */
-function punchesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly Path[] {
+function punchesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly PunchToClear[] {
   const across = Vec2Ops.perp(direction);
   return part.features
     .flatMap((entry) => {
@@ -132,16 +147,16 @@ function punchesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonl
         ? [{ centre: only.centre, radiusMm: only.radius }]
         : [];
     })
-    .map(({ centre, radiusMm }) => ({ centre, grownMm: radiusMm + CLEAR_OF_PUNCH_MM }))
+    .map(({ centre, radiusMm }) => ({ centre, clearMm: radiusMm + CLEAR_OF_PUNCH_MM }))
     .filter(
-      ({ centre, grownMm }) => Math.abs(Vec2Ops.dot(Vec2Ops.sub(centre, point), across)) < grownMm,
-    )
-    .map(({ centre, grownMm }) => circle(centre, grownMm));
+      ({ centre, clearMm }) => Math.abs(Vec2Ops.dot(Vec2Ops.sub(centre, point), across)) < clearMm,
+    );
 }
 
 /**
  * The middle of the widest stretch of leather through a point, one way across
- * the piece, between its edges and the folds given. The first of two alike.
+ * the piece, between its edges and the lines given, where `usable`. The first
+ * of two alike.
  *
  * ponytail: one straight cut, not a pole of inaccessibility. Through the
  * centre of area it lands on the leather whenever leather crosses there, which
@@ -153,14 +168,15 @@ function widestSpanMiddle(
   material: Material,
   through: Vec2,
   way: Vec2,
-  folds: readonly Path[],
+  lines: readonly Path[],
+  usable: (middle: Vec2) => boolean = () => true,
 ): Vec2 | null {
   const box = PathOps.bbox(material.outer!)!;
   // Past the outline on both sides, wherever on the piece the point is.
   const reach = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) + 1;
   const along = (mm: Mm): Vec2 => Vec2Ops.add(through, Vec2Ops.scale(way, mm));
   const across = polyline([along(-reach), along(reach)], false);
-  const crossings = [material.outer!, ...material.holes, ...folds]
+  const crossings = [material.outer!, ...material.holes, ...lines]
     .flatMap((line) =>
       intersectPaths(across, line).map((hit) => Vec2Ops.dot(Vec2Ops.sub(hit.point, through), way)),
     )
@@ -171,7 +187,7 @@ function widestSpanMiddle(
   for (let i = 0; i + 1 < crossings.length; i++) {
     const width = crossings[i + 1]! - crossings[i]!;
     const middle = along((crossings[i]! + crossings[i + 1]!) / 2);
-    if (width > widest + EPS_LENGTH && isOnMaterial(material, middle)) {
+    if (width > widest + EPS_LENGTH && isOnMaterial(material, middle) && usable(middle)) {
       widest = width;
       best = middle;
     }
