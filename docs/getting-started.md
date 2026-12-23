@@ -81,8 +81,9 @@ The versions:
 - **Not supported:** Linux on ARM, Windows 7, 8 and 8.1, and any 32-bit system. They may run;
   nothing is tested or promised there.
 
-If something breaks on your system, [open a bug report](https://github.com/crnlsp/leathercad/issues/new?template=bug_report.yml)
-and say the system. Confirmed bugs that do not hold a release are labelled `known-issue`, and the
+If something breaks on your system, choose *Report a problem* (at the window's bottom right), or
+[open a bug report](https://github.com/crnlsp/leathercad/issues/new?template=bug_report.yml) and say
+the system. Confirmed bugs that do not hold a release are labelled `known-issue`, and the
 open ones are listed in each release's notes.
 
 ## 2. Draw a part
@@ -311,12 +312,16 @@ not cut through both: move them apart, or *Export anyway*.
   *Save*, *Save as…*, *Rename…*, your recent projects and *Settings…*), then Undo and Redo, then the
   project tabs. The second is the view and the output: the **Design | Sheets** tabs, then the
   paper, **Export PDF** (with **▾** for SVG and DXF) and **Print** (with the problems). The third
-  holds the active tool's options. **?** Help is at the status bar's right.
+  holds the active tool's options. *Report a problem* and **?** Help are at the status bar's right.
 - **Help:** *Getting started* (**F1**) opens this guide in your browser, as it was for the version
-  you run. *Report a problem…* opens a new issue on GitHub with the version, operating system,
-  processor type and interface language filled in, and nothing else; nothing is sent until you
-  submit it there. Attach the log (*About LeatherCAD › Show log folder*) and, if you can, the
-  project that shows the problem.
+  you run. *Report a problem…* opens the same dialog as the corner's button.
+- **Report a problem:** say what happened, or give an idea. The dialog shows what goes with it (the
+  version, system and language) and, for a problem, what you can attach: a picture of the window,
+  taken as you pressed the button, this project, and the app's log. *Continue on GitHub* saves what
+  you ticked as one `.zip`, shows it in its folder and opens the filled-in issue page: drag the
+  `.zip` onto it. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
+  GitHub are public and need a GitHub account; without one, or offline, *Copy report* puts the text
+  on the clipboard.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow
   keys move what is selected 1 mm, **Shift** with an arrow 10 mm, and **Alt** with an arrow (**⌥**
   on macOS) 0.1 mm. One press is one Undo step, and so is a key held down. **Ctrl+A** selects every

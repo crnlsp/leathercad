@@ -20,6 +20,36 @@ export interface SaveDialogOptions {
   filters?: FileFilter[];
 }
 
+/** What the maker says in a report, and which files go with it (U.36). */
+export interface ProblemReport {
+  readonly kind: 'problem' | 'idea';
+  /** *What happened?*, or what an idea is for. */
+  readonly what: string;
+  /** *How to make it happen*, or what would help. */
+  readonly steps: string;
+  /** The window's picture, as `captureWindow` gave it. None with an idea. */
+  readonly picture: Uint8Array | null;
+  /** The project as a `.lcp`. None with an idea. */
+  readonly project: Uint8Array | null;
+  /** Whether the app's log goes too. */
+  readonly log: boolean;
+}
+
+/** Facts that help and name nobody; null where one is not what it should be. */
+export interface ReportFacts {
+  readonly version: string | null;
+  readonly system: string | null;
+  readonly language: string | null;
+}
+
+/** What came of *Continue on GitHub* (U.36). */
+export type ReportOutcome =
+  /** `shortened`: the address could not hold every word, so all of them were copied. */
+  | { readonly kind: 'opened'; readonly saved: boolean; readonly shortened: boolean }
+  | { readonly kind: 'browser-failed'; readonly saved: boolean; readonly shortened: boolean }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'zip-failed'; readonly reason: string };
+
 /**
  * Everything the application is allowed to ask of the operating system.
  *
@@ -208,11 +238,24 @@ export interface PlatformHost {
   openGettingStarted(): Promise<void>;
 
   /**
-   * Opens a new issue in the system browser, with the version, system and
-   * interface language filled in and nothing else (9.33). Nothing is sent
-   * until the maker submits it there. Rejects as `openGettingStarted` does.
+   * A picture of the window as it is drawn now, as PNG, for a report (U.36):
+   * null where none can be taken. Kept by no one but the caller.
    */
-  reportProblem(): Promise<void>;
+  captureWindow(): Promise<Uint8Array | null>;
+
+  /** What goes with a report besides the maker's words and files (U.36). */
+  getReportFacts(): Promise<ReportFacts>;
+
+  /** The report as text, onto the clipboard (U.36). Rejects where it cannot be written. */
+  copyReport(report: ProblemReport): Promise<void>;
+
+  /**
+   * *Continue on GitHub* (U.36): saves the ticked files as one `.zip` the maker
+   * places, shows it in its folder, and opens the filled-in new issue in the
+   * system browser. Nothing is sent: the maker attaches and submits it there.
+   * Failures are outcomes, so the dialog can keep the maker's words.
+   */
+  sendReport(report: ProblemReport): Promise<ReportOutcome>;
 
   /**
    * The licences of what the app ships (8.6b), as the text the build wrote,

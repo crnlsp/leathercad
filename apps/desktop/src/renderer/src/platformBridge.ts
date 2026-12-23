@@ -12,6 +12,9 @@ import type {
   Preferences,
   PrintJob,
   PrinterList,
+  ProblemReport,
+  ReportFacts,
+  ReportOutcome,
   RecentFile,
   RecentOutcome,
   RecoveredCopy,
@@ -58,7 +61,10 @@ interface PreloadBridge {
   removeRecent(path: string): Promise<void>;
   showLogFolder(): Promise<void>;
   openGettingStarted(): Promise<void>;
-  reportProblem(): Promise<void>;
+  captureWindow(): Promise<Uint8Array | null>;
+  getReportFacts(): Promise<ReportFacts>;
+  copyReport(report: ProblemReport): Promise<void>;
+  sendReport(report: ProblemReport): Promise<ReportOutcome>;
   readNotices(): Promise<string | null>;
   onOpenFile(listener: (path: string) => void): () => void;
   takeLaunchFile(): Promise<string | null>;

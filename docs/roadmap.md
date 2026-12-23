@@ -134,6 +134,7 @@ In this order: the frame and the select first, which the rest are built from.
 - ✅ **U.33 Sheets in its own frame** — no tool rail with nothing in it, a panel called *Sheets*, one heading for the paper.
 - ✅ **U.34 A start screen that leads with your work** — recent projects with their pieces drawn lead; templates follow; its two actions look alike.
 - ✅ **U.35 Small edges** — the template picker's icons labelled, its tab bar and nested scroll mended; Delete's wording in a maker's words; selected text in the theme's colour; the project menu grouped.
+- ✅ **U.36 Report a problem from the corner** — a button beside **?** opens one dialog: what happened, what goes with it, shown in full, the files to attach, and *Continue on GitHub* or *Copy report*.
 
 ### Qualification — QA by agents, before the release
 

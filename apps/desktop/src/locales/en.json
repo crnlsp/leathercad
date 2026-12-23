@@ -2160,5 +2160,37 @@
       "characters": "This drawing is too large to import: its pieces and their names come to more than {{limit}} characters.",
       "pages": "This drawing is too large to import: printed at 1:1 it would take more than {{limit}} sheets."
     }
+  },
+  "report": {
+    "title": "Report a problem",
+    "kind": "What is this about?",
+    "wrong": "Something is wrong",
+    "idea": "I have an idea",
+    "what": "What happened?",
+    "steps": "How to make it happen (optional)",
+    "ideaWhat": "What are you trying to make?",
+    "ideaSteps": "What would help? (optional)",
+    "public": "Reports on GitHub are public and need a GitHub account.",
+    "goesWith": "What goes with it",
+    "version": "Version",
+    "system": "System",
+    "language": "Language",
+    "files": "Files to attach",
+    "picture": "A picture of the window",
+    "pictureAlt": "The picture of the window, as it would be shared",
+    "project": "This project",
+    "log": "The app’s log",
+    "logNote": "Your home folder and user name are taken out. It may still name files you opened.",
+    "continue": "Continue on GitHub",
+    "copy": "Copy report",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "saved": "Your files are saved as one .zip, shown in its folder. Drag it onto the issue page.",
+    "shortened": "Your words were too long for the address, so the page holds only their start. The whole text is on your clipboard: paste it there.",
+    "cancelled": "The .zip was not saved, so nothing was opened.",
+    "zipFailed": "The .zip could not be saved, so nothing was opened: {{reason}}",
+    "browserFailed": "No browser could be opened. Use Copy report to keep your words.",
+    "saveTitle": "Save the files for your report",
+    "zipType": "Zip archive"
   }
 }

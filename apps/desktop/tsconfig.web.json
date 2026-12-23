@@ -19,6 +19,8 @@
     "src/shared/paper.ts",
     // The main process's refusals, by code, which the renderer words (U.24h).
     "src/shared/refusals.ts",
+    // What a problem report may hold (U.36), checked by the main process.
+    "src/shared/report.ts",
     "src/locales/*.json"
   ],
   "references": [

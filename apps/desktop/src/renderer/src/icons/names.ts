@@ -8,6 +8,7 @@ export const ICON_NAMES = [
   'view-sheets',
   'settings',
   'help',
+  'report',
   'text',
   'ruler',
   'spinner',

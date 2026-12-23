@@ -105,6 +105,12 @@ for (const [width, height] of [
         focus: 'shortcut-filter',
       });
 
+      await window.getByTestId('report-open').click();
+      await expectFrame(window, 'Report a problem', 'asks', {
+        dialog: 'report-dialog',
+        focus: 'report-what',
+      });
+
       await window.getByTestId('help-menu').click();
       await window.getByTestId('help-about').click();
       await expectFrame(window, 'About', 'tells', { dialog: 'about-dialog', focus: 'about-close' });
