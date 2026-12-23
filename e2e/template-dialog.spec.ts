@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -150,6 +150,29 @@ test('a template’s description is edited beside its drawing, at the smallest w
     { size: [860, 600] },
   );
 });
+
+for (const unit of ['mm', 'in'] as const) {
+  test(`the belt’s two steps to another size are read without scrolling at 860 × 600, in ${unit} (9.31)`, async () => {
+    const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+    mkdirSync(join(config, 'leathercad'));
+    writeFileSync(
+      join(config, 'leathercad', 'preferences.json'),
+      JSON.stringify({ version: 2, lengthUnit: unit }),
+    );
+    await withApp(
+      async (window) => {
+        await fromProjectMenu(window, 'new-template');
+        const dialog = window.getByTestId('template-dialog');
+        await dialog.getByTestId('template-builtin:belt').click();
+        const note = dialog.locator('.template-detail-body .template-note').first();
+        await expect(note).toContainText(unit === 'mm' ? '950 mm' : '37.402 in');
+        await expect(note).toContainText('Hole line and Middle hole');
+        await expect(note).toBeInViewport({ ratio: 1 });
+      },
+      { size: [860, 600], env: { XDG_CONFIG_HOME: config } },
+    );
+  });
+}
 
 test('details too long for the smallest window scroll by keyboard, keeping the choice', async () => {
   await withApp(

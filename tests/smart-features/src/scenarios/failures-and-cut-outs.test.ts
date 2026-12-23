@@ -1,5 +1,6 @@
 import {
   addCutOut,
+  addFoldLine,
   addHoleRow,
   addMarkingLine,
   rectShape,
@@ -245,5 +246,34 @@ describe('J — a strap and a belt', () => {
       )
       .do(setDerivation('buckle-holes', { ...row, pitchMm: 25 }))
       .expect([], 'at 25 mm again');
+  });
+
+  it('SF-J8 · one fold right across a buckle’s slot says nothing; carried past the strap’s edge it is warned of', () => {
+    // A strap 38 mm wide, folded at y 75 through a 5 × 25 mm slot in its middle.
+    new Bench()
+      .do(
+        drawRectangle('strap', { x: 0, y: 0, width: 38, height: 300, name: 'Strap' }),
+        addCutOut('strap', 'slot', { kind: 'shape', shape: rectShape(at(16.5, 62.5), 5, 25, 2.5) }),
+        addFoldLine('strap', 'fold', {
+          kind: 'path',
+          path: PathOps.polyline([at(0, 75), at(38, 75)], false),
+        }),
+      )
+      .expect([], 'across the slot, edge to edge')
+      .do(translateFeatures(['fold'], at(2, 0)))
+      .expect(
+        [
+          {
+            code: 'OUTSIDE_PART',
+            severity: 'warning',
+            on: 'fold',
+            facts: { what: 'line' },
+            location: 'path',
+          },
+        ],
+        '2 mm past the edge',
+      )
+      .undo()
+      .expect([], 'after undo');
   });
 });

@@ -102,9 +102,9 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
   },
   OUTSIDE_PART: {
     positive: ['SF-E3', 'SF-K4', 'SF-K5', 'SF-A11'],
-    negative: ['SF-A2', 'SF-K1', 'SF-K6', 'SF-K8'],
+    negative: ['SF-A2', 'SF-J8', 'SF-K1', 'SF-K6', 'SF-K8'],
     notApplicable: { exempt: UNIVERSAL },
-    transition: ['SF-A11', 'SF-K4'],
+    transition: ['SF-A11', 'SF-J8', 'SF-K4'],
   },
   CUT_OUT_OUTSIDE_PART: {
     positive: ['SF-A10'],
