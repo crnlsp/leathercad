@@ -1,9 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { loadProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectNoViolations, openApp, openSample, withApp, withSample } from './launchApp.js';
 import { openSettings } from './openSettings.js';
@@ -167,6 +168,55 @@ test('looking at a size in inches, and leaving it, changes nothing (9.32)', asyn
     await window.keyboard.press('Escape');
     await expect(width).toHaveValue('200');
   });
+});
+
+test('a size edited back to what it showed is left as it was, in either unit (9.32)', async () => {
+  const saved = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-touched-')), 'Bifold.lcp');
+  copyFileSync(resolve('fixtures/projects/bifold-wallet.lcp'), saved);
+  const { app, window } = await openApp({ args: [saved] });
+  try {
+    const undo = window.getByTestId('undo');
+    const field = (name: string) => window.getByTestId('property-panel').getByLabel(name).first();
+    // A keystroke and its correction, then each way out of the field.
+    const touch = async (name: string, leave: string) => {
+      await field(name).click();
+      await window.keyboard.press('End');
+      await window.keyboard.type('5');
+      await window.keyboard.press('Backspace');
+      await window.keyboard.press(leave);
+      await field(name).blur();
+    };
+    await window.getByTestId('feature-row-outer-outline').click();
+    await readInches(window);
+    // 7.874 in is 199.9996 mm, and 3.74 in is 94.996.
+    await expect(field('Width')).toHaveValue('7.874');
+    for (const leave of ['Tab', 'Enter']) {
+      await touch('Width', leave);
+      await touch('Height', leave);
+      await expect(undo).toBeDisabled();
+    }
+    // The arrows step 1 mm from the 200 that is stored, not from the text.
+    await touch('Width', 'ArrowDown');
+    await window.keyboard.press('ControlOrMeta+S');
+    await expect(window.getByTestId('announce-save')).toHaveText('Saved');
+    const [outline] = loadProject(readFileSync(saved)).project.parts[0]!.features;
+    expect(outline!.source).toMatchObject({ shape: { width: 199, height: 95 } });
+    await undo.click();
+    await expect(undo).toBeDisabled();
+
+    await openSettings(window);
+    await choose(window.getByTestId('setting-length-unit'), 'mm');
+    await window.keyboard.press('Escape');
+    // 1/8 in is 3.175 mm, which shows as 3.18.
+    await field('Width').fill('1/8in + 100mm');
+    await window.keyboard.press('Enter');
+    await expect(field('Width')).toHaveValue('103.18');
+    await touch('Width', 'Tab');
+    await window.getByTestId('undo').click();
+    await expect(undo).toBeDisabled();
+  } finally {
+    await closeApp(app);
+  }
 });
 
 /** Where a first run keeps what it took from the system. */
