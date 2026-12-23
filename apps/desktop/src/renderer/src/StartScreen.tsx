@@ -1,5 +1,5 @@
 import type { RecentFile } from '@leathercad/platform';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
@@ -10,6 +10,7 @@ import type { TemplateChoice } from './TemplateDialog.js';
 import { CARD_H, CARD_W } from './recentDrawing.js';
 import { templatePreview } from './templatePreview.js';
 import { Tooltip } from './Tooltip.js';
+import { useCut } from './useCut.js';
 import { useRecentDrawings } from './useRecentDrawings.js';
 
 /** A list not read yet: one object, so the drawing is not begun again each render. */
@@ -79,6 +80,24 @@ export function StartScreen({
   const drawings = useRecentDrawings(recent ?? NONE, readRecent);
   const history = recent !== null && recent.length > 0;
 
+  // A card opened or removed, by its place: when it goes, the focus it held
+  // goes to the one that takes its place, on the same control, and to the
+  // first button once none is left. Only one that did go, and left nothing focused.
+  const leaving = useRef<{ path: string; index: number; control: 'recent' | 'remove' } | null>(
+    null,
+  );
+  useEffect(() => {
+    const from = leaving.current;
+    if (from === null || recent === null || recent.some(({ path }) => path === from.path)) return;
+    leaving.current = null;
+    if (document.activeElement !== document.body) return;
+    const id =
+      recent.length === 0
+        ? 'start-template'
+        : `start-${from.control}-${String(Math.min(from.index, recent.length - 1))}`;
+    document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus();
+  }, [recent]);
+
   /** The page's first line: its heading, and the ways in that are not a card. */
   const leading = (id: string, title: string) => (
     <>
@@ -93,7 +112,9 @@ export function StartScreen({
           onClick={onNewFromTemplate}
         >
           <Icon of="from-template" />
-          {t('start.fromTemplate')}
+          {templates.length === 0
+            ? t('start.fromTemplate')
+            : t('start.allTemplates', { count: templates.length })}
         </button>
         <button
           type="button"
@@ -156,44 +177,22 @@ export function StartScreen({
   const recentCards = (files: readonly RecentFile[]) => (
     <ul className="start-cards" data-testid="start-recent-cards">
       {files.map((file, index) => {
-        const { name, folder } = recentParts(file.shown);
-        const drawing = drawings.get(file.path);
+        const { name } = recentParts(file.shown);
         return (
           <li
             key={file.path}
             className={file.pinned ? 'start-recent-row pinned' : 'start-recent-row'}
           >
-            <button
-              type="button"
-              className="start-card"
-              data-testid={`start-recent-${String(index)}`}
-              onClick={() => onOpenRecent(file.path)}
-            >
-              <span className="start-card-picture" aria-hidden="true">
-                {typeof drawing === 'string' ? (
-                  <img src={drawing} alt="" width={CARD_W} height={CARD_H} />
-                ) : (
-                  // Null: it cannot be drawn. Undefined: not drawn yet.
-                  drawing === null && <Icon of="open" size={32} />
-                )}
-              </span>
-              <span className="start-recent-name">
-                {file.pinned && <Icon of="pin" size={12} />}
-                {name}
-              </span>
-              {/* Cut at its start: the end tells two of a name apart. */}
-              <span className="start-recent-folder">
-                <bdi>{folder}</bdi>
-              </span>
-              {file.modified !== null && (
-                <time
-                  className="start-recent-date"
-                  dateTime={new Date(file.modified).toISOString()}
-                >
-                  {dates.format(file.modified)}
-                </time>
-              )}
-            </button>
+            <RecentCard
+              file={file}
+              testId={`start-recent-${String(index)}`}
+              drawing={drawings.get(file.path)}
+              dates={dates}
+              onOpen={() => {
+                leaving.current = { path: file.path, index, control: 'recent' };
+                onOpenRecent(file.path);
+              }}
+            />
             <span className="start-recent-actions">
               <Tooltip text={t(file.pinned ? 'start.unpinTooltip' : 'start.pinTooltip')}>
                 <button
@@ -213,7 +212,10 @@ export function StartScreen({
                   className="tool quiet icon-only"
                   data-testid={`start-remove-${String(index)}`}
                   aria-label={t('start.remove', { name })}
-                  onClick={() => onRemove(file.path)}
+                  onClick={() => {
+                    leaving.current = { path: file.path, index, control: 'remove' };
+                    onRemove(file.path);
+                  }}
                 >
                   <Icon of="close" size={14} />
                 </button>
@@ -258,5 +260,59 @@ export function StartScreen({
         </div>
       )}
     </main>
+  );
+}
+
+/**
+ * A recent project's card: its picture, name, folder and date. A name or a
+ * folder too long for it is cut, and then the whole path is its tooltip.
+ */
+function RecentCard({
+  file,
+  testId,
+  drawing,
+  dates,
+  onOpen,
+}: {
+  file: RecentFile;
+  testId: string;
+  /** Null where it cannot be drawn, undefined until it has been. */
+  drawing: string | null | undefined;
+  dates: Intl.DateTimeFormat;
+  onOpen: () => void;
+}) {
+  const { name, folder } = recentParts(file.shown);
+  const [cut, watch] = useCut();
+  return (
+    <Tooltip text={cut ? file.shown : null}>
+      <button
+        ref={watch}
+        type="button"
+        className="start-card"
+        data-testid={testId}
+        onClick={onOpen}
+      >
+        <span className="start-card-picture" aria-hidden="true">
+          {typeof drawing === 'string' ? (
+            <img src={drawing} alt="" width={CARD_W} height={CARD_H} />
+          ) : (
+            drawing === null && <Icon of="open" size={32} />
+          )}
+        </span>
+        <span className="start-recent-name" data-cuts>
+          {file.pinned && <Icon of="pin" size={12} />}
+          {name}
+        </span>
+        {/* Cut at its start: the end tells two of a name apart. */}
+        <span className="start-recent-folder" data-cuts>
+          <bdi>{folder}</bdi>
+        </span>
+        {file.modified !== null && (
+          <time className="start-recent-date" dateTime={new Date(file.modified).toISOString()}>
+            {dates.format(file.modified)}
+          </time>
+        )}
+      </button>
+    </Tooltip>
   );
 }

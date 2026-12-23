@@ -893,6 +893,8 @@ body {
   gap: var(--space-3);
 }
 
+/* The ring is the scrolling box's: around the list, which is longer, the box
+   cut all but one edge of it. */
 .template-listbox:focus-visible {
   outline: none;
 }
@@ -1485,6 +1487,12 @@ body {
 
 .start-recent-row .start-card {
   gap: var(--space-1);
+}
+
+/* A cut name's tooltip stands around the card, which still fills its cell. */
+.start-recent-row > .tooltip-anchor {
+  display: block;
+  height: 100%;
 }
 
 /* Pin and remove: over the picture's corner, quiet until the card is pointed at or reached. */

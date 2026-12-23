@@ -875,9 +875,11 @@ export function App({
    */
   const templateActions = useMemo((): TemplateActions => {
     const host = getPlatformHost();
-    // Read again, but only into a picker still open: a removal can land after it closed.
+    // Read again, into the start screen's cards, which the picker opens over,
+    // and into a picker still open: a removal can land after it closed.
     const refresh = async (): Promise<void> => {
       const fresh = await listTemplates();
+      setStartChoices(fresh);
       setTemplateList((list) => (list === null ? null : fresh));
     };
     return {

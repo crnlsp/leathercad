@@ -63,6 +63,8 @@
   "start": {
     "title": "New project",
     "fromTemplate": "All templates…",
+    "allTemplates_one": "{{count}} template…",
+    "allTemplates_other": "All {{count}} templates…",
     "open": "Open existing project",
     "lede": "Start a new pattern, open one from disk, or pick up where you left off.",
     "pin": "Pin {{name}}",

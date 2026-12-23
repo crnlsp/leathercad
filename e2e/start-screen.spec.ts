@@ -200,9 +200,16 @@ test('recent projects lead, drawn, and drawing one only reads it (U.34)', async 
     expect(recoveryCopies(state)).toEqual([]);
     expect(readdirSync(folder)).toHaveLength(3);
 
-    // A missing one, opened, does what it did: it leaves the list.
+    // A missing one, opened, is told as the Project menu tells it, and leaves the list.
     await card(1).click();
+    const told = window.getByTestId('recent-gone');
+    await expect(told).toContainText('That project is no longer there');
+    await expect(told).toContainText(gone);
+    await window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
     await expect(window.getByTestId('start-screen')).not.toContainText('Moved away');
+    // The card that took its place has the focus, not the page.
+    await expect(card(1)).toBeFocused();
     await card(0).click();
     await expectPieces(window, '3');
   } finally {
@@ -229,6 +236,110 @@ test('a full list of recent projects, all drawn (U.34)', async () => {
     // And with a card under the pointer, whose ground is lighter.
     await window.getByTestId('start-recent-7').hover();
     await expectNoViolations(window, 'the start screen with a card pointed at');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+/** The start screen with `files` listed. */
+async function withListed(
+  files: readonly string[],
+  run: (window: Page) => Promise<void>,
+): Promise<void> {
+  const app = await launchApp({
+    startScreen: true,
+    env: { XDG_CONFIG_HOME: withRecents(files) },
+  });
+  try {
+    const window = await app.firstWindow();
+    await expect(window.getByTestId('start-recent-0')).toBeVisible();
+    await run(window);
+  } finally {
+    await closeApp(app);
+  }
+}
+
+test('a missing project told from the Project menu leaves the start screen too', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-work-'));
+  await withListed([join(folder, 'Moved away.lcp')], async (window) => {
+    await window.getByTestId('project-menu').click();
+    await window.getByTestId('recent-0').click();
+    await window.getByTestId('recent-gone-close').click();
+    await expect(window.getByTestId('start-screen')).not.toContainText('Moved away');
+  });
+});
+
+test('a template pinned in the picker leads the start screen as soon as it closes', async () => {
+  await onStartScreen(async (window) => {
+    await window.getByTestId('start-template').click();
+    await window.getByTestId('template-builtin:coaster').click();
+    await window.getByTestId('template-pin').click();
+    await expect(window.getByTestId('template-pin')).toHaveAttribute('aria-pressed', 'true');
+    await window.keyboard.press('Escape');
+    await expect(window.getByTestId('start-new-cards').locator('button').nth(1)).toHaveAttribute(
+      'data-testid',
+      'start-card-builtin:coaster',
+    );
+  });
+});
+
+test('the start screen says how many templates there are', async () => {
+  await onStartScreen(async (window) => {
+    const all = window.getByTestId('start-template');
+    await expect(all).toHaveText(/^All \d+ templates…$/);
+    const said = Number(/\d+/.exec(await all.innerText())![0]);
+    await all.click();
+    await expect(window.locator('[data-template]')).toHaveCount(said);
+  });
+});
+
+test('projects removed by the keys, one after another, keep the focus on the list', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-work-'));
+  const files = ['One', 'Two', 'Three'].map((name) => join(folder, `${name}.lcp`));
+  for (const file of files) copyFileSync(fixture('card-holder.lcp'), file);
+  await withListed(files, async (window) => {
+    await window.getByTestId('start-remove-1').focus();
+    await window.keyboard.press('Enter');
+    await expect(window.getByTestId('start-recent-2')).toHaveCount(0);
+    await expect(window.getByTestId('start-remove-1')).toBeFocused();
+    await window.keyboard.press('Enter');
+    await expect(window.getByTestId('start-recent-1')).toHaveCount(0);
+    await expect(window.getByTestId('start-remove-0')).toBeFocused();
+    await window.keyboard.press('Enter');
+    await expect(window.getByTestId('start-recent-cards')).toHaveCount(0);
+    await expect(window.getByTestId('start-template')).toBeFocused();
+  });
+});
+
+test('a name or folder cut on its card is whole in a tooltip, and one that fits has none', async () => {
+  // A maker's own folder, so that its path is short on the card: `~`.
+  const home = mkdtempSync(join(tmpdir(), 'lc-'));
+  const long = `${'Saddle bag flap with gusset '.repeat(3).trim()} version 12.lcp`;
+  for (const name of [long, 'Fob.lcp']) copyFileSync(fixture('key-fob.lcp'), join(home, name));
+  const app = await launchApp({
+    startScreen: true,
+    env: {
+      XDG_CONFIG_HOME: withRecents([join(home, long), join(home, 'Fob.lcp')]),
+      HOME: home,
+    },
+  });
+  try {
+    const window = await app.firstWindow();
+    const tips = window.getByTestId('start-recent-cards').getByTestId('tooltip');
+    await window.getByTestId('start-recent-0').hover();
+    await expect(tips.filter({ visible: true })).toContainText('version 12.lcp');
+    await expectNoViolations(window, 'a recent project’s whole name shown');
+    // Only Linux takes its home folder from HOME; elsewhere the path is cut too.
+    test.skip(process.platform !== 'linux', 'the home folder is not the test’s to choose');
+    const short = window.getByTestId('start-recent-1');
+    await expect(short.locator('.start-recent-folder')).toHaveText('~');
+    await expect(
+      window
+        .getByTestId('start-recent-cards')
+        .locator('li')
+        .nth(1)
+        .locator('.tooltip-anchor', { has: short }),
+    ).toHaveCount(0);
   } finally {
     await closeApp(app);
   }
