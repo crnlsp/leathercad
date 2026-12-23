@@ -16,8 +16,10 @@ checkMatrixClaims();
 const TEMPLATES = [
   'bifold-wallet',
   'long-wallet',
+  'passport-cover',
   'card-holder',
   'watch-strap',
+  'belt',
   'key-fob',
   'coaster',
 ] as const;
@@ -102,5 +104,26 @@ describe('I — the built-in templates', () => {
     Bench.open('long-wallet')
       .do(holdsSize('panel-stitch', { widthMm: 160, heightMm: 82 }, 2, true))
       .expect([]);
+  });
+
+  it('SF-I7 · the passport cover’s sleeve takes a passport’s cover, 125 × 88 mm, with 4 mm of ease, standing proud', () => {
+    // 130 mm between stitch lines; 57.5089 mm below the opening. The rest of
+    // the cover lies between the two sleeves, so held fully it is too shallow.
+    const passport = { widthMm: 125, heightMm: 88 };
+    Bench.open('passport-cover')
+      .do(holdsSize('sleeve-stitch', passport, 4))
+      .expect([], 'standing proud')
+      .do(holdsSize('sleeve-stitch', passport, 4, true))
+      .expect(
+        [
+          {
+            code: 'POCKET_TOO_SHALLOW',
+            severity: 'warning',
+            on: 'sleeve-stitch',
+            facts: { depthMm: 57.5089, neededMm: 88 },
+          },
+        ],
+        'held fully',
+      );
   });
 });

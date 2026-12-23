@@ -22,6 +22,11 @@ export const BUILT_IN_TEMPLATES: readonly {
     description: 'templates.longWallet.description',
   },
   {
+    id: 'passport-cover',
+    name: 'templates.passportCover.name',
+    description: 'templates.passportCover.description',
+  },
+  {
     id: 'card-holder',
     name: 'templates.cardHolder.name',
     description: 'templates.cardHolder.description',
@@ -30,6 +35,11 @@ export const BUILT_IN_TEMPLATES: readonly {
     id: 'watch-strap',
     name: 'templates.watchStrap.name',
     description: 'templates.watchStrap.description',
+  },
+  {
+    id: 'belt',
+    name: 'templates.belt.name',
+    description: 'templates.belt.description',
   },
   {
     id: 'key-fob',

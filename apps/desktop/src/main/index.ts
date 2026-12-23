@@ -7,10 +7,12 @@ import { BrowserWindow, Menu, app, net, protocol, session, shell } from 'electro
 import log from 'electron-log/main';
 
 import sampleProject from '../../../../fixtures/projects/bifold-wallet.lcp?asset';
+import beltTemplate from '../../../../fixtures/projects/belt.lcp?asset';
 import cardHolderTemplate from '../../../../fixtures/projects/card-holder.lcp?asset';
 import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
 import longWalletTemplate from '../../../../fixtures/projects/long-wallet.lcp?asset';
+import passportCoverTemplate from '../../../../fixtures/projects/passport-cover.lcp?asset';
 import watchStrapTemplate from '../../../../fixtures/projects/watch-strap.lcp?asset';
 import windowIcon from '../../build/icon.png?asset';
 import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
@@ -100,8 +102,10 @@ const templates = new Templates(
   {
     'bifold-wallet': sampleProject,
     'long-wallet': longWalletTemplate,
+    'passport-cover': passportCoverTemplate,
     'card-holder': cardHolderTemplate,
     'watch-strap': watchStrapTemplate,
+    belt: beltTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,
   },
