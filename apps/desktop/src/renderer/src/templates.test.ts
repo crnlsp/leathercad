@@ -391,9 +391,10 @@ export function belt(): Project {
     ),
     renameFeature('strap-size', 'Belt size'),
     addTextLabel('strap', 'strap-size-words', at(0, 0), 'Belt size: fold to middle hole'),
+    // Between the dimension and the strap, below every paper's lowest join.
     // Turned where it is made, and by what the file keeps, so it loads as built.
     transformFeatures(['strap-size-words'], MatOps.fromRotation(quantise(Math.PI / 2))),
-    translateFeatures(['strap-size-words'], at(10, turnBack + 75)),
+    translateFeatures(['strap-size-words'], at(-12, turnBack + 7)),
 
     // Its two ends meet between the strap's layers, and are sewn to each other.
     addPart(

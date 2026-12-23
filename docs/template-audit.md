@@ -312,10 +312,22 @@ in no cutting export.
 The strap is one strip of taped sheets: they overlap by 10 mm, and join on a dashed line where the crosses
 meet. From size 80 to 115 it takes 5 to 7 sheets in portrait.
 
-**Printing only the ends.** In Print, untick the sheets between the strap's first and last: sheets 3, 4 and 5 on
-A4 portrait. Sheet 2 has the tip, sheet 6 the buckle's end. Mark both on the leather with the belt's size
-between the fold and the middle hole, measured with a steel rule. That suits any size without
-changing the drawing. On some papers a hole or two falls on the next sheet; they are 25 mm apart.
+**Printing only the ends.** In Print, untick the strap's middle sheets. Mark the two ends on the leather
+with the belt's size between the fold and the middle hole, measured with a steel rule. That suits any
+size without changing the drawing. At size 95, sheet 1 is the keeper and the last sheet the buckle's end:
+
+| Paper | Keep for the tip | Untick |
+|---|---|---|
+| A4 portrait | Sheet 2, all five holes | 3–5 |
+| A4 landscape | Sheet 2, the middle hole and the two nearer the tip | 3–7 |
+| Letter portrait | Sheet 2, all five holes | 3–5 |
+| Letter landscape | Sheets 2 and 3: the middle hole is on sheet 3 | 4–7 |
+
+Where a hole is on a sheet left out, it is 25 mm on from the last.
+
+**On A4 portrait the fifth hole, the one nearest the buckle, falls at the join of sheets 2 and 3.** It is in
+the overlap, so both sheets print it whole and in the same place: punch from either, once they are taped.
+
 The ends are not a template of their own: each would need an outline closed across the middle of
 the belt, which would print and cut as an edge.
 
