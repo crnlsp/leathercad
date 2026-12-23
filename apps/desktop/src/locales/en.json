@@ -632,11 +632,13 @@
       "freezable": "will be deleted, unless you keep it as it is",
       "holes": "will be deleted: holes need their line",
       "indirect": "will be deleted, unless you keep what it follows",
-      "seam": "Removed if either hole set is deleted; kept if both survive.",
+      "seamGone": "will be deleted: a seam needs the holes on both sides",
+      "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows"
     },
     "seams": "Seams",
     "seam": "{{a}} · {{b}}",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Missing piece"
   },
   "failure": {
