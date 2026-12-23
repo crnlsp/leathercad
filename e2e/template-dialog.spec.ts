@@ -151,6 +151,34 @@ test('a template’s description is edited beside its drawing, at the smallest w
   );
 });
 
+test('details too long for the smallest window scroll by keyboard, keeping the choice', async () => {
+  await withApp(
+    async (window) => {
+      await saveTemplate(window);
+      const dialog = window.getByTestId('template-dialog');
+      await dialog.getByTestId('template-edit-details').click();
+      await dialog.getByTestId('template-description').fill('A long description. '.repeat(60));
+      await dialog.getByTestId('template-words-save').click();
+      await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+
+      const details = dialog.locator('.template-detail-body');
+      const scrolled = () => details.evaluate((element) => element.scrollTop);
+      await details.focus();
+      for (const key of ['ArrowDown', 'End']) {
+        await details.press(key);
+        await expect.poll(scrolled).toBeGreaterThan(0);
+      }
+      await details.press('Home');
+      await expect.poll(scrolled).toBe(0);
+      await expect(dialog.getByTestId('template-mine:My panel')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    },
+    { size: [860, 600] },
+  );
+});
+
 test('Save as template says so in the status bar, and offers the project as Untitled (QA10, U12)', async () => {
   await withApp(async (window) => {
     await drawAPanel(window, { parts: '1' });
