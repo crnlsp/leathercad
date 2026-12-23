@@ -207,8 +207,51 @@ test('words too long for the address are all on the clipboard', async () => {
     await window.getByTestId('report-continue').click();
 
     await expect(window.getByTestId('report-said')).toContainText('too long for the address');
-    expect((await machine(app)).opened[0]!.length).toBeLessThanOrEqual(8000);
+    // Windows opens no longer address than 2,081 characters.
+    const limit = process.platform === 'win32' ? 2000 : 8000;
+    expect((await machine(app)).opened[0]!.length).toBeLessThanOrEqual(limit);
     expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toContain(long);
+  });
+});
+
+test('the words stay until the issue page has opened', async () => {
+  await withApp(async (window, app) => {
+    await standIn(app, null);
+    const open = () => window.getByTestId('report-open').click();
+    const what = window.getByTestId('report-what');
+    await open();
+    await window.getByTestId('report-idea').check();
+    await what.fill('A belt');
+    await window.getByTestId('report-steps').fill('Slots');
+    // A press beside the dialog closes it, as it does every dialog.
+    await window.mouse.click(5, 5);
+    await expect(window.getByTestId('report-dialog')).toHaveCount(0);
+
+    await open();
+    await expect(window.getByTestId('report-idea')).toBeChecked();
+    await expect(what).toHaveValue('A belt');
+    await expect(window.getByTestId('report-steps')).toHaveValue('Slots');
+    await window.getByTestId('report-continue').click();
+    await expect(window.getByTestId('report-dialog')).toHaveCount(0);
+
+    await open();
+    await expect(window.getByTestId('report-problem')).toBeChecked();
+    await expect(what).toHaveValue('');
+  });
+});
+
+test('a picture that never comes does not hold the dialog back', async () => {
+  await withApp(async (window, app) => {
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.webContents.capturePage = () => new Promise(() => {});
+    });
+    for (let time = 0; time < 2; time++) {
+      await window.getByTestId('report-open').click();
+      await expect(window.getByTestId('report-dialog')).toBeVisible();
+      await expect(window.getByTestId('report-thumbnail')).toHaveCount(0);
+      await expect(window.getByTestId('report-attach-picture')).toHaveCount(0);
+      await window.keyboard.press('Escape');
+    }
   });
 });
 
@@ -220,6 +263,10 @@ test('an idea goes to the idea form, with no files', async () => {
     await expect(window.getByTestId('report-facts')).toHaveCount(0);
     await expect(window.getByTestId('report-attach-picture')).toHaveCount(0);
     await window.getByTestId('report-what').fill('A belt');
+    // With nothing beside them, the fields take the dialog's width.
+    const body = await window.getByTestId('report-dialog').locator('.dialog-body').boundingBox();
+    const field = await window.getByTestId('report-what').boundingBox();
+    expect(field!.width).toBeGreaterThan(body!.width * 0.9);
     await window.getByTestId('report-continue').click();
 
     await expect(window.getByTestId('report-dialog')).toHaveCount(0);

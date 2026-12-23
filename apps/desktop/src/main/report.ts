@@ -7,6 +7,8 @@ import { redactLog } from './redact.js';
 /** What *Continue on GitHub* does to the machine, so a test can stand in for it. */
 export interface ReportDeps {
   readonly facts: ReportFacts;
+  /** The longest address this system opens. */
+  readonly urlLimit: number;
   readonly who: { readonly home: string; readonly userName: string };
   /** Where the maker wants the zip; null when they cancel. */
   readonly chooseZip: () => Promise<string | null>;
@@ -23,7 +25,7 @@ export interface ReportDeps {
  * never a file of the maker's.
  */
 export async function sendReport(report: ProblemReport, deps: ReportDeps): Promise<ReportOutcome> {
-  const { url, shortened } = issueUrl(report, deps.facts);
+  const { url, shortened } = issueUrl(report, deps.facts, deps.urlLimit);
   const whole = reportText(report, deps.facts);
   const saved = report.picture !== null || report.project !== null || report.log;
   if (saved) {

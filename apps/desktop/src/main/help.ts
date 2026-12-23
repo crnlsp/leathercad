@@ -52,8 +52,13 @@ export function reportFacts(running: {
   };
 }
 
-/** GitHub refuses an address of about 8 KB (414). */
-export const ISSUE_URL_LIMIT = 8000;
+/**
+ * The longest address a report may be: GitHub refuses one of about 8 KB (414),
+ * and on Windows `shell.openExternal` opens none past 2,081 characters.
+ */
+export function issueUrlLimit(platform: string): number {
+  return platform === 'win32' ? 2000 : 8000;
+}
 
 /**
  * A new issue with the maker's words in the form's own fields: the bug
@@ -66,6 +71,7 @@ export const ISSUE_URL_LIMIT = 8000;
 export function issueUrl(
   report: ProblemReport,
   facts: ReportFacts,
+  limit: number,
 ): { readonly url: string; readonly shortened: boolean } {
   const bug = report.kind === 'problem';
   const build = (what: string, steps: string): string => {
@@ -81,7 +87,7 @@ export function issueUrl(
   };
 
   const whole = build(report.what, report.steps);
-  if (whole.length <= ISSUE_URL_LIMIT) return { url: whole, shortened: false };
+  if (whole.length <= limit) return { url: whole, shortened: false };
 
   const segmenter = new Intl.Segmenter();
   const letters = (text: string): string[] =>
@@ -98,7 +104,7 @@ export function issueUrl(
   let over = what.length + steps.length;
   while (over - fits > 1) {
     const middle = Math.floor((fits + over) / 2);
-    if (keeping(middle).length <= ISSUE_URL_LIMIT) fits = middle;
+    if (keeping(middle).length <= limit) fits = middle;
     else over = middle;
   }
   return { url: keeping(fits), shortened: true };

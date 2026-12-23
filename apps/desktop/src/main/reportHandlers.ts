@@ -9,8 +9,9 @@ import type { I18n } from '../shared/i18n.js';
 import { IPC } from '../shared/ipc.js';
 import { readReport } from '../shared/report.js';
 import { writeFileAtomic } from './atomicWrite.js';
+import { bounded } from './bounded.js';
 import { stateDirectory } from './diagnostics.js';
-import { reportFacts, reportText } from './help.js';
+import { issueUrlLimit, reportFacts, reportText } from './help.js';
 import { OneAtATime } from './oneAtATime.js';
 import { openInBrowser } from './openInBrowser.js';
 import { sendReport } from './report.js';
@@ -32,11 +33,15 @@ export function registerReportHandlers(
       language: words().locale,
     });
 
+  // Waited for only so long: a report matters most when drawing is what is
+  // broken, and then the dialog opens without a picture.
+  const pictured = bounded(1, 2000);
   ipcMain.handle(IPC.captureWindow, async () => {
     const window = getWindow();
     if (window === null) return null;
-    const png = (await window.webContents.capturePage()).toPNG();
-    return png.length === 0 ? null : new Uint8Array(png);
+    const image = await pictured(() => window.webContents.capturePage());
+    const png = image?.toPNG();
+    return png === undefined || png.length === 0 ? null : new Uint8Array(png);
   });
 
   ipcMain.handle(IPC.getReportFacts, () => facts());
@@ -68,6 +73,7 @@ export function registerReportHandlers(
     return oneReport.run<ReportOutcome>({ kind: 'cancelled' }, () =>
       sendReport(report, {
         facts: facts(),
+        urlLimit: issueUrlLimit(process.platform),
         who: { home: app.getPath('home'), userName: userName() },
         chooseZip,
         writeZip: writeFileAtomic,

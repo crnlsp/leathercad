@@ -26,6 +26,7 @@ function machine(changes: Partial<ReportDeps> = {}) {
   const copied: string[] = [];
   const deps: ReportDeps = {
     facts,
+    urlLimit: 8000,
     who: { home: '/home/marta', userName: 'marta' },
     chooseZip: async () => '/home/marta/report.zip',
     writeZip: async (path, bytes) => {
@@ -105,6 +106,15 @@ describe('sending a report (U.36)', () => {
       saved: true,
       shortened: false,
     });
+  });
+
+  it('cuts to the address the system can open', async () => {
+    const urls: string[] = [];
+    const { deps } = machine({ urlLimit: 2000, openPage: async (url) => void urls.push(url) });
+    expect(await sendReport(report({ what: 'a'.repeat(3000) }), deps)).toMatchObject({
+      shortened: true,
+    });
+    expect(urls[0]!.length).toBeLessThanOrEqual(2000);
   });
 
   it('copies the whole text when the address cannot hold it', async () => {

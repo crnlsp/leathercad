@@ -16,6 +16,15 @@ export interface WindowPicture {
   readonly url: string;
 }
 
+/** What the maker has typed, kept while the app runs (U.36). */
+export interface ReportDraft {
+  readonly kind: ProblemReport['kind'];
+  readonly what: string;
+  readonly steps: string;
+}
+
+export const NO_DRAFT: ReportDraft = { kind: 'problem', what: '', steps: '' };
+
 /**
  * *Report a problem* (U.36): the maker's words, what goes with them, shown,
  * and *Continue on GitHub*. The app sends nothing (ADR 0015): the ticked files
@@ -25,19 +34,25 @@ export interface WindowPicture {
 export function ReportDialog({
   picture,
   project,
+  draft,
+  onDraft,
   onClose,
 }: {
   /** Taken as *Report a problem* was chosen; null where none could be. */
   picture: WindowPicture | null;
   /** The project on the board, to be written; null on the start screen. */
   project: (() => LcpJob) | null;
+  /** What was typed before the dialog last closed. */
+  draft: ReportDraft;
+  /** The words as they are now; `NO_DRAFT` once the issue page has opened. */
+  onDraft: (draft: ReportDraft) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const ids = useId();
-  const [kind, setKind] = useState<ProblemReport['kind']>('problem');
-  const [what, setWhat] = useState('');
-  const [steps, setSteps] = useState('');
+  const [kind, setKind] = useState(draft.kind);
+  const [what, setWhat] = useState(draft.what);
+  const [steps, setSteps] = useState(draft.steps);
   const [attach, setAttach] = useState({ picture: true, project: false, log: false });
   const [facts, setFacts] = useState<ReportFacts | null>(null);
   const [sending, setSending] = useState(false);
@@ -53,6 +68,7 @@ export function ReportDialog({
       .then(setFacts)
       .catch(() => undefined);
   }, []);
+  useEffect(() => onDraft({ kind, what, steps }), [kind, what, steps, onDraft]);
   useEffect(() => {
     // In braces: Chromium returns a promise, which React would call as a cleanup.
     void saidRef.current?.scrollIntoView({ block: 'nearest' });
@@ -89,6 +105,7 @@ export function ReportDialog({
       outcome = { kind: 'zip-failed', reason: fileErrorText(error, t) };
     }
     setSending(false);
+    if (outcome.kind === 'opened') onDraft(NO_DRAFT);
     const next = outcomeWords(outcome);
     if (next === null) onClose();
     else setSaid(next);
@@ -160,7 +177,7 @@ export function ReportDialog({
         </>
       }
     >
-      <div className="report-columns">
+      <div className={bug ? 'report-columns' : undefined}>
         <div className="report-column">
           <fieldset className="report-kind">
             <legend className="visually-hidden">{t('report.kind')}</legend>
