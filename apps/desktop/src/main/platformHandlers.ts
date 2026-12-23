@@ -23,6 +23,7 @@ import { readListed } from './readListed.js';
 import { PrinterCorrections } from './printerCorrections.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
 import { renameProjectFile } from './renameFile.js';
+import { showSaveDialog } from './savePath.js';
 import { isProjectPath, readSession, shownPath, type PreferencesStore } from './preferences.js';
 import type { RecoveryStore } from './recovery.js';
 import type { UpdateChecker } from './updates.js';
@@ -184,12 +185,8 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.exportTemplate, (_event, id: unknown, options: Electron.SaveDialogOptions) =>
     oneDialog.run(false, async () => {
       if (typeof id !== 'string') return false;
-      const window = getWindow();
-      const result = window
-        ? await dialog.showSaveDialog(window, options)
-        : await dialog.showSaveDialog(options);
-      if (result.canceled || result.filePath === undefined || result.filePath === '') return false;
-      const target = /\.lcp$/i.test(result.filePath) ? result.filePath : `${result.filePath}.lcp`;
+      const target = await showSaveDialog(getWindow(), options);
+      if (target === null) return false;
       await templates.exportTo(id, target);
       return true;
     }),
@@ -208,17 +205,8 @@ export function registerPlatformHandlers(
   );
 
   async function saveDialog(options: Electron.SaveDialogOptions): Promise<string | null> {
-    const window = getWindow();
-    const result = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    const chosen = result.canceled ? null : (result.filePath ?? null);
-    return chosen === null
-      ? null
-      : grants.grant(
-          chosen,
-          (options.filters ?? []).flatMap((filter) => filter.extensions),
-        );
+    const chosen = await showSaveDialog(getWindow(), options);
+    return chosen === null ? null : grants.grant(chosen);
   }
 
   ipcMain.handle(IPC.openInExternalViewer, async (_event, path: unknown) => {
