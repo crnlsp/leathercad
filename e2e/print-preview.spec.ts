@@ -1,14 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { launchApp } from './launchApp.js';
 import { expectAccurate, inkOn, measurePrintTest, openPrintTest } from './printTest.js';
-import { expectChosen } from './select.js';
+import { choose, expectChosen } from './select.js';
 
 /**
  * 7.6: Print → LeatherCAD's Print Preview → the printer.
@@ -381,4 +382,57 @@ test('what Print says keeps up with what is chosen', async () => {
   } finally {
     await closeApp(app);
   }
+});
+
+test('Print starts on the printer last printed to, while there is one', async () => {
+  const two = `case "$1" in
+  -e) echo LeatherCAD_Test; echo Workshop ;;
+  -d) echo 'system default destination: LeatherCAD_Test' ;;
+esac`;
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-printer-'));
+  const start = (lpstat: string) => {
+    const { bin, job } = fakeCups(lpstat);
+    const PATH = `${bin}:${process.env['PATH'] ?? ''}`;
+    return launchApp({ env: { PATH, XDG_CONFIG_HOME: config } }).then((app) => ({ app, job }));
+  };
+  const inPrint = async (
+    lpstat: string,
+    run: (preview: Locator, reopen: () => Promise<void>) => Promise<void>,
+  ): Promise<void> => {
+    const { app, job } = await start(lpstat);
+    try {
+      const window = await app.firstWindow();
+      await openPrintTest(app, window, job);
+      const open = () => window.getByTestId('print').click();
+      await open();
+      await run(window.getByTestId('print-preview'), async () => {
+        await window.keyboard.press('Escape');
+        await open();
+      });
+    } finally {
+      await closeApp(app);
+    }
+  };
+
+  await inPrint(two, async (preview, reopen) => {
+    const printer = preview.getByTestId('print-printer');
+    // Looked at and not printed to, it is not the last one used.
+    await choose(printer, 'Workshop');
+    await reopen();
+    await expectChosen(printer, 'LeatherCAD_Test');
+    await choose(printer, 'Workshop');
+    await preview.getByTestId('print-submit').click();
+    await expect(preview.getByTestId('print-result')).toContainText('Sent to Workshop');
+    await reopen();
+    await expectChosen(printer, 'Workshop');
+  });
+  await inPrint(two, async (preview) => {
+    await expectChosen(preview.getByTestId('print-printer'), 'Workshop');
+  });
+  // Gone from the system: the default, and no word of the other.
+  await inPrint(ONE_PRINTER, async (preview) => {
+    await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
+    await expect(preview).not.toContainText('Workshop');
+  });
+  rmSync(config, { recursive: true, force: true });
 });

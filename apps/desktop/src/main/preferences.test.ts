@@ -681,3 +681,20 @@ describe('units and the paper of new projects (9.32)', () => {
     ).toMatchObject(metric);
   });
 });
+
+describe('the printer last used', () => {
+  it('is none until a job is sent, and a damaged one is none', () => {
+    expect(DEFAULT_PREFERENCES.lastPrinter).toBeNull();
+    expect(parsePreferences(JSON.stringify({ selectionBar: false })).lastPrinter).toBeNull();
+    for (const lastPrinter of [7, '', {}, 'x'.repeat(256)]) {
+      expect(parsePreferences(JSON.stringify({ lastPrinter })).lastPrinter).toBeNull();
+      expect(validChanges({ lastPrinter })).toEqual({});
+    }
+  });
+
+  it('is kept over a restart', async () => {
+    const store = new PreferencesStore(file);
+    await store.update({ lastPrinter: 'Workshop' });
+    expect(new PreferencesStore(file).preferences.lastPrinter).toBe('Workshop');
+  });
+});

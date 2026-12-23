@@ -664,6 +664,12 @@ export interface Preferences {
    * choice is stored once, as the roles it comes to.
    */
   readonly exportRoles: readonly string[] | null;
+  /**
+   * The printer a job was last sent to, by the name the system gives it; `null`
+   * until one is. This computer's, so never in a project. Print starts on it
+   * while the system still lists it, and on the system's default otherwise.
+   */
+  readonly lastPrinter: string | null;
 }
 
 /** Square decimetres, or square feet as US suppliers sell by. */
@@ -742,6 +748,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pocketEaseMm: null,
   keyBindings: {},
   exportRoles: null,
+  lastPrinter: null,
 };
 
 /** What macOS's native menu can ask the renderer to do (8.7). */

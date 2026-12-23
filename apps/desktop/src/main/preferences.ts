@@ -173,6 +173,8 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     keyBindings: readBindings(record['keyBindings'], IS_MAC),
     // Absent before 6.4: every layer.
     exportRoles: readExportRoles(record['exportRoles']) ?? null,
+    // Absent before 1.8: the system's default printer.
+    lastPrinter: readPrinter(record['lastPrinter']) ?? null,
     recentFiles: [...new Set(recent)]
       .filter((path) => !pinned.includes(path))
       .slice(0, RECENT_LIMIT),
@@ -376,7 +378,15 @@ export function validChanges(changes: unknown): Partial<Preferences> {
     const roles = readExportRoles(record['exportRoles']);
     if (roles !== undefined) out.exportRoles = roles;
   }
+  const printer = readPrinter(record['lastPrinter']);
+  if (printer !== undefined) out.lastPrinter = printer;
   return out;
+}
+
+/** A printer's name, or null for none yet; undefined for what is neither. */
+function readPrinter(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return typeof value === 'string' && value !== '' && value.length <= 255 ? value : undefined;
 }
 
 /** A path the recent list may hold: an absolute path to a project file. */

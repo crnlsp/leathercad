@@ -81,6 +81,8 @@ export function PrintPreview({
   appVersion,
   diagnostics,
   onGoTo,
+  lastPrinter,
+  onPrinted,
   onSavePdf,
   onClose,
 }: {
@@ -90,6 +92,10 @@ export function PrintPreview({
   /** The one list (X7), as the Problems drawer shows it. */
   diagnostics: readonly Diagnostic[];
   onGoTo: (diagnostic: Diagnostic) => void;
+  /** The printer a job was last sent to, on this computer; null when none was. */
+  lastPrinter: string | null;
+  /** A job was sent to `printer`. */
+  onPrinted: (printer: string) => void;
   /** Where printing is not possible here: save these bytes, and close. */
   onSavePdf: (bytes: Uint8Array) => void;
   onClose: () => void;
@@ -104,17 +110,23 @@ export function PrintPreview({
 
   const [printers, setPrinters] = useState<PrinterList | null>(null);
   const [printerName, setPrinterName] = useState('');
+  // As Print opened: a job sent from here changes where the next one starts.
+  const [remembered] = useState(lastPrinter);
   useEffect(() => {
     getPlatformHost()
       .listPrinters()
       .then(
         (list) => {
           setPrinters(list);
-          if (list.available) setPrinterName(list.defaultPrinter ?? list.printers[0]?.name ?? '');
+          if (!list.available) return;
+          // The last one used, while the system still has it: a printer
+          // removed or renamed gives way to the default without a word.
+          const last = list.printers.find((p) => p.name === remembered)?.name;
+          setPrinterName(last ?? list.defaultPrinter ?? list.printers[0]?.name ?? '');
         },
         () => setPrinters({ available: false, reason: 'no-cups' }),
       );
-  }, []);
+  }, [remembered]);
   const direct = printers?.available === true && printers.printers.length > 0;
   const printer = direct ? printers.printers.find((p) => p.name === printerName) : undefined;
 
@@ -261,6 +273,7 @@ export function PrintPreview({
         title: project.name.trim() || t('app.untitled'),
       });
       setSending({ kind: 'sent', printer: to, job });
+      onPrinted(to);
     } catch (error) {
       setSending({ kind: 'failed', printer: to, reason: refusalOf(error) });
     }
