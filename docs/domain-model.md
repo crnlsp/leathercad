@@ -721,7 +721,8 @@ that names it fails with `ANCHOR_MISSING`.
   outline's centre of area (`PathOps.centreOfArea`), or, when that is off the leather — a U, or a
   cut-out over the middle — at the middle of the widest stretch of leather at that height. Where a
   fold runs along the arrow there, each would hide the other, so it sits in the middle of the wider
-  side of the fold instead. Where a hardware hole or a row's hole is punched on it, it slides along
+  side of the fold instead. Where a hardware hole or a row's hole is punched on it, or stitching that
+  does not follow an edge crosses it (a pocket's divider), it slides along
   the grain to the middle of the longest stretch clear of them, and stays where it was
   if none is (9.31). It is drawn in the marking role and never cut. A gesture that turns, flips or stretches the whole piece
   turns its grain the way it turns the outline, and the sheet plan's quarter turn turns the arrow's

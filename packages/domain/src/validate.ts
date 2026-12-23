@@ -554,7 +554,15 @@ function offMaterial(
     // A line may run *to* the edge: a fold drawn right across the piece ends
     // on the outline, and that is on the leather, not off it (Q2) — which
     // `isOnMaterial` answers for every rule, within one storage quantum (D29).
-    const off = pointsAlong(entry.path).some((point) => !isOnMaterial(material, point));
+    //
+    // A fold may also run *across* a cut-out (9.31): a buckle's strap turns
+    // back through its tongue's slot, and the leather either side folds on the
+    // one line. Its ends still have to be on the leather.
+    const across = feature.kind === 'fold-line' ? { ...material, holes: [] } : material;
+    const ends = [PathOps.start(entry.path), PathOps.end(entry.path)];
+    const off =
+      pointsAlong(entry.path).some((point) => !isOnMaterial(across, point)) ||
+      ends.some((end) => end !== null && !isOnMaterial(material, end));
     if (off) found.push({ problem: problem('OUTSIDE_PART', { ...about, what: 'line' }) });
   }
 

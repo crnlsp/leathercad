@@ -19,6 +19,8 @@ import {
   type HardwareHole,
   type Part,
   type Project,
+  type StitchHoleSet,
+  type StitchLine,
 } from './feature.js';
 import { grainMark } from './grain.js';
 import { distanceToEdge, isOnMaterial, materialOf } from './material.js';
@@ -317,6 +319,94 @@ describe('grainMark (9.22, E5)', () => {
     }
   });
 
+  it('moves clear of stitching across the middle, as a pocket’s divider is (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 100, max: 240 }),
+        fc.integer({ min: 30, max: 100 }),
+        fc.integer({ min: 20, max: 80 }).map((n) => n / 10),
+        fc.integer({ min: 0, max: 100 }).map((n) => n / 100),
+        (width, height, bottom, phase) => {
+          const outline = drawn(
+            polyline([at(0, 0), at(width, 0), at(width, height), at(0, height)], true),
+          );
+          const x = width / 2;
+          const divider = PathOps.polyline([at(x, bottom + phase), at(x, height - 3)], false);
+          const part = resolved([outline, ...stitched(divider)], 0);
+          const mark = grainMark(part)!;
+          const holes = part.features.flatMap((e) => (e.ok ? (e.holes?.holes ?? []) : []));
+          const reach = Math.min(0.6 * mark.roomMm, 20);
+          const arrow = PathOps.polyline(
+            [at(mark.point.x - reach, mark.point.y), at(mark.point.x + reach, mark.point.y)],
+            false,
+          );
+          for (const hole of holes)
+            expect(PathOps.distanceToPath(arrow, hole.point)).toBeGreaterThan(0.5);
+          expect(approxEq(mark.point.y, height / 2, 1e-6)).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('never moves for stitching that only follows the edges, on any piece (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 12, max: 300 }),
+        fc.integer({ min: 12, max: 300 }),
+        fc.integer({ min: 15, max: 50 }).map((n) => n / 10),
+        fc.integer({ min: 0, max: 179 }),
+        fc.boolean(),
+        (width, height, inset, grainDeg, mirrored) => {
+          const outline = drawn(
+            polyline([at(0, 0), at(width, 0), at(width, height), at(0, height)], true),
+          );
+          const [line, holes] = stitched(rectPath());
+          const along: Feature = {
+            ...line,
+            source: {
+              kind: 'derived',
+              sourceId: outline.id,
+              op: { type: 'offset', distanceMm: inset, side: 'inward', run: { kind: 'whole' } },
+            },
+          };
+          const copy: Feature = {
+            ...holes,
+            id: 'holes-2',
+            source: {
+              kind: 'derived',
+              sourceId: holes.id,
+              op: {
+                type: 'mirror',
+                axis: { kind: 'line', origin: at(width / 2, 0), angleRad: Math.PI / 2 },
+                glideMm: 0,
+              },
+            },
+          };
+          const plain = grainMark(resolved([outline], grainDeg));
+          const sewn = resolved([outline, along, holes, ...(mirrored ? [copy] : [])], grainDeg);
+          expect(sewn.features.every((entry) => entry.ok)).toBe(true);
+          expect(grainMark(sewn)).toEqual(plain);
+        },
+      ),
+    );
+  });
+
+  it('never moves for a stitch line its outline was grown from', () => {
+    // *Stitch line + allowance*: the stitching is drawn and the edge follows it.
+    const [line, holes] = stitched(polyline([at(0, 0), at(12, 0), at(12, 60), at(0, 60)], true));
+    const grown: CutContour = {
+      ...panel,
+      source: {
+        kind: 'derived',
+        sourceId: line.id,
+        op: { type: 'offset', distanceMm: 1.5, side: 'outward', run: { kind: 'whole' } },
+      },
+    };
+    expect(grainMark(resolved([line, grown, holes], 0))).toEqual(
+      grainMark(resolved([line, grown], 0)),
+    );
+  });
+
   it('is on the leather, along the grain, for any star-shaped piece and any grain', () => {
     fc.assert(
       fc.property(
@@ -354,6 +444,22 @@ const rivet = (centre: Vec2, radius: number, i: number): HardwareHole => ({
   hardwareType: 'rivet',
   source: { kind: 'shape', shape: { type: 'circle', centre, radius } },
 });
+
+/** A drawn stitch line and its holes. */
+function stitched(path: Path): [StitchLine, StitchHoleSet] {
+  return [
+    { ...base('stitch', 'Stitch line'), kind: 'stitch-line', source: { kind: 'path', path } },
+    {
+      ...base('holes', 'Stitch holes'),
+      kind: 'stitch-hole-set',
+      source: {
+        kind: 'derived',
+        sourceId: 'stitch',
+        op: { type: 'stitch-holes', pitchMm: 3.85, mode: 'fit-whole', corners: 'hole-at-corner' },
+      },
+    },
+  ];
+}
 
 function holeRow(path: Path, pitchMm: number, radiusMm: number): Feature[] {
   return [

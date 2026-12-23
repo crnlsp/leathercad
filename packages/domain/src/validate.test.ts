@@ -653,6 +653,87 @@ describe('the rules about a part and its material', () => {
     });
   });
 
+  describe('a fold across a cut-out', () => {
+    const line = (kind: 'fold-line' | 'marking-line', from: Vec2, to: Vec2): Feature => {
+      const source = { kind: 'path' as const, path: PathOps.polyline([from, to], false) };
+      return kind === 'fold-line'
+        ? { ...base('line-1', 'Fold'), kind, direction: 'valley', source }
+        : { ...base('line-1', 'Line'), kind, purpose: 'other', source };
+    };
+    const slot = (x: number, y: number, width: number, height: number, i = 0): Feature => ({
+      ...base(`slot-${String(i)}`, 'Slot'),
+      kind: 'cut-contour',
+      role: 'inner',
+      source: {
+        kind: 'shape',
+        shape: {
+          type: 'rect',
+          origin: { x, y },
+          width,
+          height,
+          radii: uniformRadii(0),
+          rotation: 0,
+        },
+      },
+    });
+    const said = (...features: Feature[]) =>
+      codes(evaluate(project([panel(200, 80, 0), ...features]))).filter(
+        (code) => code === 'OUTSIDE_PART',
+      );
+    /** Slots anywhere well inside the 200 × 80 panel, as many as six. */
+    const slots = fc
+      .array(
+        fc.record({
+          x: fc.integer({ min: 10, max: 160 }),
+          y: fc.integer({ min: 5, max: 50 }),
+          width: fc.integer({ min: 2, max: 30 }),
+          height: fc.integer({ min: 2, max: 25 }),
+        }),
+        { maxLength: 6 },
+      )
+      .map((list) => list.map((s, i) => slot(s.x, s.y, s.width, s.height, i)));
+
+    it('says nothing of a fold with both ends on the leather, whatever cut-outs it crosses', () => {
+      fc.assert(
+        fc.property(
+          slots,
+          fc.integer({ min: 0, max: 9 }),
+          fc.integer({ min: 191, max: 200 }),
+          fc.integer({ min: 0, max: 80 }),
+          fc.integer({ min: 0, max: 80 }),
+          (cut, x0, x1, y0, y1) => {
+            expect(said(...cut, line('fold-line', { x: x0, y: y0 }, { x: x1, y: y1 }))).toEqual([]);
+          },
+        ),
+      );
+    });
+
+    it('still says a fold runs past the outline, however many cut-outs there are', () => {
+      fc.assert(
+        fc.property(
+          slots,
+          fc.integer({ min: 0, max: 200 }),
+          fc.integer({ min: 0, max: 80 }),
+          fc.double({ min: 0.01, max: 50, noNaN: true }),
+          (cut, x, y, past) => {
+            const fold = line('fold-line', { x, y }, { x: 200 + past, y });
+            expect(said(...cut, fold)).toEqual(['OUTSIDE_PART']);
+          },
+        ),
+      );
+    });
+
+    it('still says a fold ends in a cut-out', () => {
+      const fold = line('fold-line', { x: 0, y: 40 }, { x: 100, y: 40 });
+      expect(said(slot(95, 30, 10, 20), fold)).toEqual(['OUTSIDE_PART']);
+    });
+
+    it('still says any other line crosses a cut-out, where it marks nothing', () => {
+      const marking = line('marking-line', { x: 0, y: 40 }, { x: 200, y: 40 });
+      expect(said(slot(80, 30, 40, 20), marking)).toEqual(['OUTSIDE_PART']);
+    });
+  });
+
   describe('CUT_OUT_OUTSIDE_PART', () => {
     it('reports a cut-out that misses the part', () => {
       const [diagnostic] = validate(evaluate(project([panel(), slot({ x: 300, y: 40 })])));

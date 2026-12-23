@@ -171,6 +171,7 @@ export function TemplateDialog({
                 buckle: toolSize(typed(16)),
                 beltSize: typed(950),
                 beltWidth: typed(38),
+                beltTip: typed(150),
               });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };

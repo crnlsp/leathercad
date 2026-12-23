@@ -692,8 +692,8 @@ export function belt(): Project {
     setPartGrain('strap', 90),
     setPartThickness('strap', BELT.strapThickness),
 
-    // The buckle's end. The fold is drawn either side of the slot: a line
-    // across it would be off the leather there.
+    // The buckle's end. The fold is drawn either side of the slot, where there
+    // is leather to fold.
     addFoldLine(
       'strap',
       'strap-fold',
@@ -758,6 +758,16 @@ export function belt(): Project {
       40,
     ),
     renameFeature('strap-size', 'Belt size'),
+    // From the hole's mark to the end, so a new length whose holes were not
+    // moved with it reads something other than 150.
+    addMeasurement(
+      'strap-tip',
+      'vertical',
+      { kind: 'anchor', featureId: 'strap-size-to', anchor: 0 },
+      { kind: 'extent', featureId: 'strap-outline', x: 'min', y: 'max' },
+      40,
+    ),
+    renameFeature('strap-tip', 'Middle hole to tip'),
     addTextLabel('strap', 'strap-size-words', at(0, 0), 'Belt size: fold to middle hole'),
     // Between the dimension and the strap, below every paper's lowest join.
     // Turned where it is made, and by what the file keeps, so it loads as built.
@@ -1173,10 +1183,9 @@ describe('the belt, checked as leatherwork (9.31)', () => {
       .sort((a, b) => a - b);
   const foldAt = boxOf(belt(), 'strap-fold').minY;
   /** What the printed dimension spans, from the one mark to the other. */
-  const sizeRead = (project: Project) => {
-    const box = boxOf(project, 'strap-size');
-    return box.maxY - box.minY;
-  };
+  const sizeRead = (project: Project) => textOf(project, 'strap-size');
+  /** What a dimension prints. */
+  const textOf = (project: Project, id: string) => Number(entryOf(project, id).text?.layout.text);
 
   /** The two steps of docs/template-audit.md: a new length, then the hole line and its mark. */
   const resized = (project: Project, by: number): Project => {
@@ -1202,10 +1211,23 @@ describe('the belt, checked as leatherwork (9.31)', () => {
         const project = resized(belt(), by);
         expect(diagnose(project)).toEqual([]);
         expect(sizeRead(project)).toBeCloseTo(950 + by, 6);
+        expect(textOf(project, 'strap-tip')).toBe(150);
         expect(holesUp(project)[2]! - foldAt).toBeCloseTo(950 + by, 6);
       }),
       { numRuns: 40 },
     );
+  });
+
+  it('reads another length from the middle hole to the tip when only the strap was changed', () => {
+    const outline = belt().parts[0]!.features.find((each) => each.id === 'strap-outline')!;
+    if (outline.source.kind !== 'shape' || outline.source.shape.type !== 'rect')
+      throw new Error('the strap is a rectangle');
+    const { shape } = outline.source;
+    const longer = setShape(outline.id, { ...shape, height: shape.height + 50 });
+    const { project } = longer.apply({ project: belt() });
+    expect(diagnose(project)).toEqual([]);
+    expect(sizeRead(project)).toBe(950);
+    expect(textOf(project, 'strap-tip')).toBe(200);
   });
 
   it('pairs each screw hole with its partner across the fold', () => {

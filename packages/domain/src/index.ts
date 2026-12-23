@@ -137,7 +137,7 @@ export type { CornerSite } from './anchors.js';
 export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './anchors.js';
 
 export type { Material } from './material.js';
-export { distanceToEdge, isOnMaterial, materialOf } from './material.js';
+export { distanceToEdge, isOnMaterial, materialOf, openingsOf } from './material.js';
 
 export type { EndOffsets } from './openRunOffsets.js';
 export { endOffsetsClearOfTheEdge } from './openRunOffsets.js';

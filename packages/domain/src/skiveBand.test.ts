@@ -1,6 +1,7 @@
 import { EPS_POINT } from '@leathercad/core';
 import {
   PathOps,
+  circle,
   cubic,
   line as lineSegment,
   uniformRadii,
@@ -417,5 +418,42 @@ describe('skiveHatch', () => {
     const ticks = skiveHatch(edge, inner, 3);
     expect(ticks.map((tick) => startOf(tick).x)).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
     for (const tick of ticks) expect(endOf(tick).y).toBeCloseTo(0, 12);
+  });
+
+  it('leaves out what is cut away or punched: no tick runs through an opening, and none is lost (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            x: fc.integer({ min: -20, max: 320 }).map((n) => n / 10),
+            y: fc.integer({ min: -10, max: 60 }).map((n) => n / 10),
+            r: fc.integer({ min: 1, max: 25 }).map((n) => n / 10),
+          }),
+          { maxLength: 5 },
+        ),
+        (rounds) => {
+          const openings = rounds.map(({ x, y, r }) => circle({ x, y }, r));
+          const whole = skiveHatch(edge, inner, 3);
+          const clipped = skiveHatch(edge, inner, 3, openings);
+          const inOpening = (p: Vec2, by = 0) =>
+            rounds.some(({ x, y, r }) => Math.hypot(p.x - x, p.y - y) < r - by);
+          for (const tick of clipped)
+            for (const p of samples(tick)) expect(inOpening(p, 1e-6)).toBe(false);
+          // Every point of a whole tick on the leather is still drawn.
+          for (const p of whole.flatMap((tick) => samples(tick, 20))) {
+            if (inOpening(p, -1e-6)) continue;
+            expect(
+              Math.min(...clipped.map((tick) => PathOps.distanceToPath(tick, p))),
+            ).toBeLessThan(1e-6);
+          }
+        },
+      ),
+    );
+  });
+
+  it('is unchanged by an opening the band does not reach', () => {
+    expect(skiveHatch(edge, inner, 3, [circle({ x: 15, y: 20 }, 4)])).toEqual(
+      skiveHatch(edge, inner, 3),
+    );
   });
 });
