@@ -1,5 +1,6 @@
 import { drawnBounds } from '@leathercad/document';
 import { evaluate, type Project } from '@leathercad/domain';
+import type { LengthUnit } from '@leathercad/core';
 import { RectOps, type Rect } from '@leathercad/geometry';
 import {
   GROUND,
@@ -77,25 +78,28 @@ const shapeOnly = (item: DisplayItem): boolean =>
 
 /**
  * A template drawn (8.14): its pieces as the board draws them, on the board's
- * ground, framed whole in `width` × `height` CSS pixels — `full`, all of it;
- * `shape`, only what makes its outline, for a list row. Built by the board's
- * own pipeline — the display list and the SVG backend, which own the screen's
- * flip — so a thumbnail is the drawing, not a picture of it. A long upright
- * one lies on its side (`pictureOf`). Null for a project that
- * draws nothing. An image's `src`: a `data:` URL, which the CSP allows.
+ * ground, framed whole in `width` × `height` CSS pixels — all of it, its
+ * dimensions in the maker's unit (9.32), or its `shape`, only what makes its
+ * outline, for a list row. Built by the board's own pipeline — the display list
+ * and the SVG backend, which own the screen's flip — so a thumbnail is the
+ * drawing, not a picture of it. A long upright one lies on its side
+ * (`pictureOf`). Null for a project that draws nothing. An image's `src`: a
+ * `data:` URL, which the CSP allows.
  */
 export function templatePreview(
   project: Project,
   width: number,
   height: number,
-  detail: 'shape' | 'full',
+  detail: 'shape' | { readonly dimensionsIn: LengthUnit },
 ): string | null {
   const resolved = evaluate(project);
   const bounds = drawnBounds(resolved);
   if (bounds === null) return null;
   const { view, lying, widthPx, heightPx } = pictureOf(bounds, width, height);
-  const drawn = buildDisplayList(resolved, { view });
-  const list = detail === 'shape' ? { items: drawn.items.filter(shapeOnly) } : drawn;
+  const list =
+    detail === 'shape'
+      ? { items: buildDisplayList(resolved, { view }).items.filter(shapeOnly) }
+      : buildDisplayList(resolved, { view, lengthUnit: detail.dimensionsIn });
   const drawing = renderToSvgString(list, view, { background: GROUND.ground });
   const svg = lying
     ? `<svg xmlns="http://www.w3.org/2000/svg" width="${String(widthPx)}" height="${String(heightPx)}" ` +

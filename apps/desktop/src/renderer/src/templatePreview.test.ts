@@ -78,6 +78,18 @@ describe('a template’s picture', () => {
     );
   });
 
+  it('writes its dimensions in the unit the maker reads', () => {
+    const bytes = readFileSync(
+      resolve(import.meta.dirname, '../../../../../fixtures/projects/belt.lcp'),
+    );
+    const { project } = loadProject(new Uint8Array(bytes));
+    const drawn = (dimensionsIn: 'mm' | 'in') =>
+      decodeURIComponent(templatePreview(project, 360, 200, { dimensionsIn })!);
+    expect(drawn('mm')).toContain('>950.0<');
+    expect(drawn('in')).toContain('>37.40 in<');
+    expect(drawn('in')).not.toContain('950.0');
+  });
+
   it('draws the belt lying down and the wallet as the board has it', () => {
     const svg = (name: string): string => {
       const bytes = readFileSync(

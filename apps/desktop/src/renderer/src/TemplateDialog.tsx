@@ -665,12 +665,15 @@ function Detail({
   pieces?:
     { readonly kept: readonly string[]; readonly toggle: (partId: string) => void } | undefined;
 }) {
-  const { t } = useI18n();
+  const { t, units } = useI18n();
   const mine = row.entry.kind === 'mine';
   const id = row.entry.id;
   const preview = useMemo(
-    () => (row.project === null ? null : templatePreview(row.project, 360, 200, 'full')),
-    [row.project],
+    () =>
+      row.project === null
+        ? null
+        : templatePreview(row.project, 360, 200, { dimensionsIn: units.length }),
+    [row.project, units.length],
   );
   const overall = row.project === null ? null : overallOf(row.project);
   // One date for the maker's own: when it last changed, or was saved if it never has.
