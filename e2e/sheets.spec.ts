@@ -7,6 +7,7 @@ import { expect, test, type ElectronApplication, type Locator, type Page } from 
 
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
+import { exportPdf } from './exportDialog.js';
 import { caption } from './keyCaption.js';
 import { expectNoViolations, launchApp } from './launchApp.js';
 import { PRINT_TEST } from './printTest.js';
@@ -186,7 +187,7 @@ test('the board shows where a taped piece joins, and the joins never reach paper
     // ink: the board's magenta join is screen furniture and prints as grey.
     await window.getByTestId('undo').click();
     await expect.poll(() => furniturePixels(canvas)).toBeGreaterThan(40);
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('export-notice')).toBeVisible();
     expect(pageCount(pdf)).toBe(3);
@@ -274,7 +275,7 @@ test('the Sheets view has its own rail, hint and Properties, and the paper is ed
     await expect(window.getByTestId('paper-button')).toHaveAccessibleName(
       'Paper: 1 × A4 landscape',
     );
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect.poll(() => pageCount(pdf)).toBe(1);
   });
@@ -513,7 +514,7 @@ test('the maker’s journey: design, paper, sheets, and a PDF that is what was s
     await expect(window.getByTestId('sheets-taped')).toContainText('Sheets 2–3');
 
     // 6. Export: the PDF is the plan that was shown — three A4 portrait sheets.
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('export-notice')).toBeVisible();
     expect(pageCount(pdf)).toBe(3);
@@ -601,7 +602,7 @@ test('what does not print is said, in Parts, in the sheets and in the PDF (7.4d)
     await expect(window.getByTestId('sheets-summary')).toHaveText(
       "1 sheet of A4, portrait. Strap isn't printed.",
     );
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect.poll(() => pageCount(pdf)).toBe(1);
   });
@@ -618,7 +619,7 @@ test('an empty project is one scale-check sheet, on screen and in the PDF (7.4d)
     await expect(window.getByTestId('sheets-summary')).toHaveText(
       '1 sheet of A4, portrait, scale check only.',
     );
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect.poll(() => pageCount(pdf)).toBe(1);
   });

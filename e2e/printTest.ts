@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
+import { exportPdf } from './exportDialog.js';
 import { fromProjectMenu } from './projectMenu.js';
 import { expectPieces } from './counts.js';
 
@@ -109,7 +110,7 @@ export async function exportPrintTest(
 ): Promise<void> {
   await openPrintTest(app, window, pdf);
 
-  await window.getByTestId('export-pdf').click();
+  await exportPdf(window);
   await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
   await expect(window.getByTestId('file-error')).toHaveCount(0);
   // The strap is too long for the sheet, and the maker is told it is tiled.

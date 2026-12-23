@@ -60,6 +60,18 @@ export type ExportFormat = 'pdf' | 'svg' | 'dxf';
 export type DrawingFormat = Exclude<ExportFormat, 'pdf'>;
 
 /**
+ * How an export ended, for the dialog that asked for it (U.30): a file written,
+ * with what the maker should check (null when nothing); a save the maker
+ * cancelled; or one that failed, with why.
+ */
+export type ExportOutcome =
+  | { readonly kind: 'written'; readonly report: ExportReport | null }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed'; readonly error: unknown };
+
+const CANCELLED: ExportOutcome = { kind: 'cancelled' };
+
+/**
  * What the maker should know about a project's paper before using it, or null
  * when there is nothing to say. Export reports it once the file is written;
  * the Print Preview shows it before printing (7.6). A part too large for the
@@ -137,16 +149,21 @@ export function useProjectFile(
    */
   adoptRecovered: (project: Project, notes: readonly MigrationNote[]) => ProjectTab;
   /**
-   * Exports, then says what the maker should check. Null when they cancelled
-   * or it failed — and null too when there is nothing to say, so a clean
-   * export stays silent.
+   * Writes a PDF, and opens it. `onWriting` is told once a place has been
+   * chosen; `signal` ends the writing, and no file is made.
    */
-  exportPdfFile: (shown?: Uint8Array) => Promise<ExportReport | null>;
+  exportPdfFile: (signal: AbortSignal, onWriting: () => void) => Promise<ExportOutcome>;
+  /**
+   * The Print Preview's *Save PDF…*: the bytes it showed, saved as they are.
+   * A failure is said in the tab; what to check is returned, as after an export.
+   */
+  savePdfShown: (shown: Uint8Array) => Promise<ExportReport | null>;
   /** The same, for a drawing as an SVG or a DXF (6.2, 6.5): written, not opened. */
   exportDrawingFile: (
     format: DrawingFormat,
     roles: readonly ExportRole[],
-  ) => Promise<ExportReport | null>;
+    onWriting: () => void,
+  ) => Promise<ExportOutcome>;
   /**
    * Reads a tab's file again, as it was last saved (8.12), in the same tab:
    * its history starts again there. The caller asks about unsaved work first.
@@ -295,18 +312,20 @@ export function useProjectFile(
     if (target !== null) await openPath(target);
   }, [fail, host, openPath, t, tabs]);
 
-  /** The export being written, which the next one ends. */
-  const generating = useRef<AbortController | null>(null);
-
   /**
-   * Writes a print-ready PDF and opens it in the system viewer: *Export PDF*,
-   * and the Print Preview's *Save PDF…* where LeatherCAD cannot print itself
-   * (7.6), which hands over the bytes it showed rather than writing new ones.
+   * Writes a print-ready PDF and opens it in the system viewer: the export
+   * dialog's PDF, and the Print Preview's *Save PDF…* where LeatherCAD cannot
+   * print itself (7.6), which hands over the bytes it showed rather than
+   * writing new ones.
    */
-  const exportPdfFile = useCallback(
-    async (shown?: Uint8Array): Promise<ExportReport | null> => {
+  const writePdfFile = useCallback(
+    async (
+      signal: AbortSignal,
+      onWriting?: () => void,
+      shown?: Uint8Array,
+    ): Promise<ExportOutcome> => {
       const tab = tabs.active;
-      if (tab === null) return null;
+      if (tab === null) return CANCELLED;
       try {
         const platform = host();
         const project = tab.store.getState().document.project;
@@ -316,28 +335,17 @@ export function useProjectFile(
           filter: t('file.pdf'),
           untitled: t('app.untitled'),
         });
-        if (target === null) return null;
+        if (target === null || signal.aborted) return CANCELLED;
+        onWriting?.();
 
         // The plan the maker has been looking at — the sheet count, Parts and
         // the Sheets view all read this same object — so the file is exactly
         // the print they were shown (7.4a).
         const plan = sheetPlanFor(project);
-        let bytes = shown;
-        if (bytes === undefined) {
-          // Written in a worker (PERF-002). Asking for another export ends this
-          // one, and its file is neither written nor reported.
-          generating.current?.abort();
-          const run = new AbortController();
-          generating.current = run;
-          try {
-            bytes = await writePdf({ plan, applicationVersion: appVersion }, run.signal);
-          } catch (error) {
-            if (run.signal.aborted) return null;
-            throw error;
-          } finally {
-            if (generating.current === run) generating.current = null;
-          }
-        }
+        // Written in a worker (PERF-002). Closing the dialog ends it, and its
+        // file is neither written nor reported.
+        const bytes = shown ?? (await writePdf({ plan, applicationVersion: appVersion }, signal));
+        if (signal.aborted) return CANCELLED;
 
         await platform.writeFile(target, bytes);
         exported(tabs, tab);
@@ -346,13 +354,27 @@ export function useProjectFile(
         await platform.openInExternalViewer(target);
 
         // Reported *after* the file is written: export warns, and never blocks (§5).
-        return exportReportFor(project);
+        return { kind: 'written', report: exportReportFor(project) };
       } catch (error) {
-        fail(tab, error);
-        return null;
+        return signal.aborted ? CANCELLED : { kind: 'failed', error };
       }
     },
-    [appVersion, fail, host, t, tabs, wrote],
+    [appVersion, host, t, tabs, wrote],
+  );
+
+  const exportPdfFile = useCallback(
+    (signal: AbortSignal, onWriting: () => void) => writePdfFile(signal, onWriting),
+    [writePdfFile],
+  );
+
+  const savePdfShown = useCallback(
+    async (shown: Uint8Array): Promise<ExportReport | null> => {
+      const tab = tabs.active;
+      const outcome = await writePdfFile(new AbortController().signal, undefined, shown);
+      if (outcome.kind === 'failed') fail(tab, outcome.error);
+      return outcome.kind === 'written' ? outcome.report : null;
+    },
+    [fail, tabs, writePdfFile],
   );
 
   /**
@@ -367,9 +389,13 @@ export function useProjectFile(
    * the maker is told is what to check, as after a PDF.
    */
   const exportDrawingFile = useCallback(
-    async (format: DrawingFormat, roles: readonly ExportRole[]): Promise<ExportReport | null> => {
+    async (
+      format: DrawingFormat,
+      roles: readonly ExportRole[],
+      onWriting: () => void,
+    ): Promise<ExportOutcome> => {
       const tab = tabs.active;
-      if (tab === null) return null;
+      if (tab === null) return CANCELLED;
       try {
         const platform = host();
         const project = tab.store.getState().document.project;
@@ -378,20 +404,20 @@ export function useProjectFile(
           filter: t(format === 'svg' ? 'file.svg' : 'file.dxf'),
           untitled: t('app.untitled'),
         });
-        if (target === null) return null;
+        if (target === null) return CANCELLED;
+        onWriting();
 
         const scene = drawingSceneFor(project, roles);
         const { text } = format === 'svg' ? exportSvg(scene) : exportDxf(scene);
         await platform.writeFile(target, new TextEncoder().encode(text));
         exported(tabs, tab);
         wrote('export', target);
-        return exportReportFor(project, format);
+        return { kind: 'written', report: exportReportFor(project, format) };
       } catch (error) {
-        fail(tab, error);
-        return null;
+        return { kind: 'failed', error };
       }
     },
-    [fail, host, t, tabs, wrote],
+    [host, t, tabs, wrote],
   );
 
   const newProject = useCallback(() => {
@@ -539,6 +565,7 @@ export function useProjectFile(
     newWith,
     adoptRecovered,
     exportPdfFile,
+    savePdfShown,
     exportDrawingFile,
   };
 }

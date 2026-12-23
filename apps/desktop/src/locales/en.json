@@ -834,6 +834,9 @@
     "vertical": "Vertical line, drawn {{length}} mm"
   },
   "exportDialog": {
+    "format": "Format",
+    "pdfIntro": "Every sheet of your paper at 1:1. Print the file at Actual size (100\u00a0%). The paper is the project’s: changing it here changes it everywhere.",
+    "writing": "Writing the file…",
     "custom": "Your own mix of layers",
     "export": "Export…",
     "exportAnyway": "Export anyway…",

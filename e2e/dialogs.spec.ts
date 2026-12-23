@@ -132,6 +132,12 @@ for (const [width, height] of [
         focus: 'template-name',
       });
 
+      await window.getByTestId('export-pdf').click();
+      await expectFrame(window, 'Export PDF', 'acts', {
+        dialog: 'export-dialog',
+        focus: 'export-go',
+      });
+
       await window.getByTestId('export-more').click();
       await window.getByTestId('export-svg').click();
       await expectFrame(window, 'Export SVG', 'acts', {

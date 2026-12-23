@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { exportPdf } from '../exportDialog.js';
 import { usedConfig } from '../launchApp.js';
 import { packagedExecutable } from '../packagedApp.js';
 import { expectAccurate, exportPrintTest, inkOn, measurePrintTest } from '../printTest.js';
@@ -267,7 +268,7 @@ test('draws a panel and writes it to a PDF', async () => {
     await window.mouse.up();
     await expectPieces(window, '1');
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
 

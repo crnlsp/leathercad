@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { loadProject } from '../packages/persist/src/index.js';
 import { diagnose } from '../packages/domain/src/index.js';
 import { closeApp } from './closeApp.js';
+import { exportPdf } from './exportDialog.js';
 import { expectNoViolations, openApp } from './launchApp.js';
 import { fromProjectMenu } from './projectMenu.js';
 import { choose, expectChosen } from './select.js';
@@ -72,7 +73,7 @@ for (const [id, name] of [
           return '';
         };
       }, pdf);
-      await window.getByTestId('export-pdf').click();
+      await exportPdf(window);
       await expect.poll(() => existsSync(pdf)).toBe(true);
       await expect
         .poll(() =>

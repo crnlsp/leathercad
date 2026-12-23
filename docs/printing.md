@@ -230,7 +230,8 @@ Stored in mm; converted to points only in the PDF writer.
 Plus user-defined custom sizes, which matter for roll printers and A4+ formats.
 
 **What 1.0 offers** (slice 6.4a): A5, A4, A3, Letter and Legal, portrait or landscape, chosen in the
-header beside *Export PDF* and stored in the project (`ProjectSettings.paper`, `.orientation`). A2,
+header beside *Export PDF* and stored in the project (`ProjectSettings.paper`, `.orientation`). The
+header's paper button, Sheets, Print and the export dialog all edit that one setting (U.29, U.30). A2,
 Tabloid and custom sizes are later.
 
 ### 5.2 Tile grid
@@ -398,7 +399,7 @@ a second on the 33-sheet strap with no frame painted and no click answered. The 
 and served from `app://leathercad` under the page's CSP unchanged: `script-src 'self'` covers
 `worker-src`), sends it the sheet plan, the options and the moment to date the file with, and gets
 the bytes back transferred, not copied. Cancelling is `terminate()`: closing the Print Preview,
-changing the paper or the printer's correction, or asking for another *Export PDF* ends the worker
+changing the paper or the printer's correction, or closing the export dialog ends the worker
 mid-write, and a file for a plan nobody wants is never shown or written. Writing to disk is still
 the main process's `writeFileAtomic`, after the bytes exist, so a failed or cancelled export leaves
 no file.
@@ -722,8 +723,15 @@ measures the file: the panel 100.0 mm, its 25 holes 3.875 mm apart, the strap 27
 dimension under the panel. Rendered by librsvg at 254 dpi (2026-10-07), the print test came out
 2750 × 817 px: 275 × 81.6 mm, the right way up, its arcs bulging the right way.
 
-**The export dialog** (6.4). *Export SVG…* and *Export DXF…* open a dialog before the save
-dialog: the three intents as radio buttons, each with a line saying what it holds; the layers — the
+**One export dialog** (U.30). Every file is made through it: *Export PDF* and Ctrl+E open it on
+PDF, the menu beside the button on SVG or DXF. The format can be changed there; the Print Preview's
+*Save PDF…* is not an export of a choice, and saves the bytes it shows without it. Switching the
+format keeps the layers and the paper chosen. *Export…* has the focus, so the common export is one Enter. On PDF it holds the
+project's paper (the control of §5.1) and no layers: paper gets every role. It stays open until a
+file is written; a cancelled save changes nothing, a failed one is said in it, and while a PDF is
+being written its choices are disabled and closing it ends the writer (§6.2a).
+
+**What it asks of an SVG or a DXF** (6.4): the three intents as radio buttons, each with a line saying what it holds; the layers — the
 domain's roles, `construction` aside, which no feature has — as checkboxes, ticked as the intent
 says and adjustable from there (*Laser cut*, then *Stitch holes* is the "plus stitch holes if
 lasered" of the domain model, and says under it that each is cut as its iron's tooth, and that a

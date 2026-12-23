@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
+import { exportPdf } from './exportDialog.js';
 import {
   INK,
   PX_PER_MM,
@@ -180,7 +181,7 @@ export async function exportPrintTestAssembly(
   );
   await fromProjectMenu(window, 'open');
   await expectPieces(window, '2');
-  await window.getByTestId('export-pdf').click();
+  await exportPdf(window);
   await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
   await expect(window.getByTestId('file-error')).toHaveCount(0);
 }
