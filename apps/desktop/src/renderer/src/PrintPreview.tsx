@@ -21,6 +21,7 @@ import { ExportFindings } from './ExportNotice.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
+import { NotPrinted } from './NotPrinted.js';
 import { NumberField } from './NumberField.js';
 import { ProjectPaper } from './PaperFields.js';
 import { drawPage, openPdf } from './pdfPages.js';
@@ -500,6 +501,8 @@ export function PrintPreview({
                 {describeSheets(plan, t)}
               </span>
             </div>
+
+            <NotPrinted project={project} on="paper" />
 
             {direct ? (
               <p className="print-status ok" data-testid="print-no-scaling">
