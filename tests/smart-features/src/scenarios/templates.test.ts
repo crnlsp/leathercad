@@ -18,6 +18,7 @@ const TEMPLATES = [
   'long-wallet',
   'passport-cover',
   'card-holder',
+  'belt',
   'key-fob',
   'coaster',
 ] as const;

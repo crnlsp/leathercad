@@ -355,6 +355,121 @@ the current corner-to-corner partial offset cannot. Deriving it needs an explici
 feature, not a hidden change of shape. No seams are declared: the lining has no hole set of its
 own and the template is punched as a stack. The lining slot's fold mirror is unchanged.
 
+## Belt — 9.31
+
+The maintainer settled the construction on 2026-12-23, before it was drawn. **It has not been made in
+leather.** Everything below is geometry and arithmetic.
+
+### What it is
+
+One layer of leather, turned back round a buckle and held there by two screws, with a loose keeper.
+Its tip is round.
+
+| Piece | Cut, mm | Qty | Leather | Holes |
+|---|---|---|---|---|
+| Strap | 38 × 1175 | 1 | 3.5 mm, skived to 1.8 at the buckle | Five 4 mm, 25 mm apart; four 5 mm for the screws; a 25 × 5 mm slot for the tongue |
+| Keeper | 15 × 104 | 1 | 2 mm | Three stitch holes in each end |
+
+The grain runs along both. Not drawn: the buckle, 40 mm inside with one prong; two screw posts of
+5 mm, about 6 mm (1/4 in) long; a lining.
+
+**Size 95** is 950 mm from the fold, where the leather turns round the buckle's bar, to the middle hole.
+The other holes make it 900 to 1000 mm. The buckle's own depth is not counted: it differs by buckle. The
+strap's 1175 mm is 75 turned back + 950 + 150 from the middle hole to the tip.
+
+### The choices
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | Drawn upright, on the maker's paper and orientation | Lying, or landscape brought by the template | Two sheets fewer on portrait, and 9.32's rule unchanged |
+| 2 | Two screws at the buckle | Sewn | The buckle can be changed |
+| 3 | 38 mm wide, size 95 | Another width or size | For a 40 mm buckle |
+| 4 | No stitching round the edge | A line 3 mm in, 620 holes | On one layer it is decoration |
+| 5 | A round tip | A pointed one | It is part of the rectangle, so a new length is one typed number |
+
+### The buckle's end
+
+- The slot is centred on the fold. The screw holes are 22 and 54 mm from the fold, and each one's partner
+  is its mirror across it, so the pairs meet whatever the bar's thickness.
+- The turn round the bar takes π · (5 + 1.8) / 2 = 10.7 mm of leather, for a 5 mm bar and the skived
+  thickness. There are 44 mm between the first pair of holes.
+- The keeper sits between the screws: 32 mm apart less an 11 mm head leaves 21 mm for its 15.
+- The skive runs from the cut end to 15 mm past the fold. The two layers there are 1.8 + 3.5 = 5.3 mm.
+- The keeper goes round the strap and the tip, bending at the middle of its thickness:
+  2 · (38 + 2 + 2) + 2 · (2 · 3.5 + 1 + 2) = 104 mm, with 2 mm of ease across and 1 mm deep. Its ends meet
+  behind the strap, under the turned-back end. **Wrap it round the real belt and trim it before sewing.**
+
+The template's one declared seam sews the keeper's two ends to each other: 3 = 3 holes, drift under 0.01 mm.
+
+### Another size
+
+Two steps:
+
+1. Click the strap's **Outline** in Parts and type its new **Height**: 1225 for a size 100.
+2. Click **Hole line**, then Shift-click **Middle hole**. In *Move by*, type the same difference in **Up**,
+   50, and press **Move**. For a smaller size, type it with a minus.
+
+**If the second step is forgotten, the app may say nothing**: at 50 mm shorter or 100 mm longer it reports no
+problem, because every hole is still on the leather. The dimension beside the strap is the check. It is
+read from the drawing, from the fold to the middle hole, and prints: 950.0 as shipped. No derivation
+places holes from a piece's end, so they cannot follow its length.
+
+The dimension is held by two small marks beside the fold and the middle hole, because an end of a plain line
+cannot hold one. They print as faint dashed arrowheads, in the marking role: never cut, never punched, and
+in no cutting export.
+
+### Paper
+
+| | A4 portrait | A4 landscape | Letter portrait | Letter landscape |
+|---|---|---|---|---|
+| Sheets, the keeper's included | 6 | 8 | 6 | 8 |
+| Lying on the board, not chosen | 8 | 6 | 8 | 6 |
+
+The strap is one strip of taped sheets: they overlap by 10 mm, and join on a dashed line where the crosses
+meet. From size 80 to 115 it takes 5 to 7 sheets in portrait.
+
+**Printing only the ends.** In Print, untick the strap's middle sheets. Mark the two ends on the leather
+with the belt's size between the fold and the middle hole, measured with a steel rule. That suits any
+size without changing the drawing. At size 95, sheet 1 is the keeper and the last sheet the buckle's end:
+
+| Paper | Keep for the tip | Untick |
+|---|---|---|
+| A4 portrait | Sheet 2, all five holes | 3–5 |
+| A4 landscape | Sheet 2, the middle hole and the two nearer the tip | 3–7 |
+| Letter portrait | Sheet 2, all five holes | 3–5 |
+| Letter landscape | Sheets 2 and 3: the middle hole is on sheet 3 | 4–7 |
+
+Where a hole is on a sheet left out, it is 25 mm on from the last.
+
+**On A4 portrait the fifth hole, the one nearest the buckle, falls at the join of sheets 2 and 3.** It is in
+the overlap, so both sheets print it whole and in the same place: punch from either, once they are taped.
+
+The ends are not a template of their own: each would need an outline closed across the middle of
+the belt, which would print and cut as an edge.
+
+### Where the figures come from
+
+Read on 2026-12-23 from search results quoting the pages, not from the pages, which could not be opened.
+
+| Figure | Source |
+|---|---|
+| Size counted to the middle hole | [size.ly](https://www.size.ly/measure/belt), [Tanner Bates](https://www.tannerbates.co.uk/blogs/knowledge-base/your-perfect-leather-belt-fit-a-simple-guide-to-measuring-belt-size) |
+| Five holes 1 in apart, the middle one 6 in from the tip | [Art of Manliness](https://www.artofmanliness.com/skills/how-to/how-to-make-a-leather-belt/) |
+| 2 to 3 in turned back | [The Leather Guy](https://theleatherguy.org/blogs/how-to/make-your-own-leather-belt) |
+| The keeper between two screws | [Grit](https://www.grit.com/community/crafts/craft-leather-belt-zm0z1809zcoo/), [Weaver](https://weaverleathersupply.com/pages/how-to-attach-a-belt-buckle-to-a-leather-belt) |
+| 8 to 9 oz, about 3.5 mm, for a standard belt | [Weaver](https://www.weaverleathersupply.com/blogs/leathercrafting/leather-weights) |
+| A 1 in slot punch | [Tandy](https://tandyleather.com/products/craftool-oblong-punches) |
+| 5 mm posts, 11 mm heads | [Buckleguy](https://www.buckleguy.com/chicago-screws) |
+
+**Our own, with no source found:** the slot's 5 mm width, the 1.8 mm skive and how far it runs, the 5 mm bar, the
+keeper's 15 mm width, and its length, which is the sum above.
+
+### Still to do in leather
+
+Follow the [physical check](#physical-check-to-record), then: fit a buckle, and record whether its tongue
+moves freely in the slot, whether the screw holes meet, whether the keeper takes the tip, and each piece's
+measured thickness.
+
 ## Key fob — fold-linked rivet holes
 
 The 140 × 26 mm strap, fold at x = 70 mm and 4 mm rivet holes at x = 14 and x = 126 mm keep their

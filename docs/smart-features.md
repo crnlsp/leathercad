@@ -32,7 +32,7 @@ Verified against the code, not the documents. Where they differ, it says so.
 | **Fixes** | A drifting seam's drawn stitching shortened or lengthened; a derived stitch line's inset raised to clear the edge. Previewed, one undo step, refused when stale | `packages/document/src/fixes.ts` | Pointing at, then choosing, the fix in Properties |
 | **Surfaces** | One list (`diagnose`, X7) read by the Problems drawer, Properties' problem section, the parts tree's badges, the board's markers, the Print button's count and F8 navigation. While a hole is moved, its clearance beside the pointer is `validate.ts`'s own `edgeClearance`, so it warns exactly when the drop is listed (3.17) | `diagnose.ts`, `validate.ts` (`edgeClearance`), the renderer | — |
 | **Accepting a warning** | Built (9.16): an acceptance stores the problem's key and what it was found from — DR8's requirement and ease, DR7's irons and stretches, otherwise the stored sources it was found from (never a measured fact) — and the warning is listed as accepted, not counted, while both match (SF-H9–H12) | `packages/domain/src/accepted.ts`, `packages/document/src/accepted.ts` | *Accept* / *Un-accept* on a warning in Properties |
-| **Templates** | Six ship. The card holder and the passport cover declare three seams each and the long wallet six, all pairing. **None states what a pocket holds** (SF-I2), so DR8 is off on all of them | `fixtures/projects/*.lcp` | — |
+| **Templates** | Seven ship. The card holder and the passport cover declare three seams each, the long wallet six and the belt one, all pairing. **None states what a pocket holds** (SF-I2), so DR8 is off on all of them | `fixtures/projects/*.lcp` | — |
 
 **Where the documents and the code disagree:**
 

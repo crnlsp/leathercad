@@ -158,7 +158,11 @@ export function TemplateDialog({
         const note =
           built === undefined
             ? choice.entry.description
-            : t(built.description, { side: typed(100) });
+            : t(built.description, {
+                side: typed(100),
+                beltSize: typed(950),
+                beltWidth: typed(38),
+              });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };
       });
