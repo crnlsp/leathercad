@@ -1516,6 +1516,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Right to left puts the ellipsis at the path's start; its own text stays left to right. */
+.start-recent-folder {
+  direction: rtl;
+  text-align: left;
+}
+
 /* The hovered card is lighter, and dim words on it fall short of the contrast. */
 .start-card:hover .start-recent-date,
 .start-card:hover .start-recent-folder {

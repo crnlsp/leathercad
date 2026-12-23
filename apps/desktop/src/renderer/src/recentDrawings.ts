@@ -18,9 +18,11 @@ export interface DrawingWork {
 }
 
 /**
- * Draws the recent projects one after another, in the list's order, so the one
- * at the top is seen first and only one file is held at a time. A file is read
- * again only once it has been saved since.
+ * Draws the recent projects one after another, so only one file is held at a
+ * time: those with a date first, in the list's order, then the others. A file
+ * with no date is gone or on a drive that does not answer, and waiting for it
+ * must not hold up the rest. A file is read again only once it has been saved
+ * since.
  */
 export async function drawRecents(
   files: readonly RecentFile[],
@@ -30,7 +32,9 @@ export async function drawRecents(
   const listed = new Set(files.map((file) => file.path));
   for (const path of cache.keys()) if (!listed.has(path)) cache.delete(path);
 
-  for (const { path, modified } of files) {
+  const dated = (file: RecentFile): number => (file.modified === null ? 1 : 0);
+  // `sort` is stable, so each half keeps the list's order.
+  for (const { path, modified } of [...files].sort((a, b) => dated(a) - dated(b))) {
     if (cancelled()) return;
     const kept = cache.get(path);
     if (kept !== undefined && kept.modified === modified) {

@@ -181,7 +181,10 @@ export function StartScreen({
                 {file.pinned && <Icon of="pin" size={12} />}
                 {name}
               </span>
-              <span className="start-recent-folder">{folder}</span>
+              {/* Cut at its start: the end tells two of a name apart. */}
+              <span className="start-recent-folder">
+                <bdi>{folder}</bdi>
+              </span>
               {file.modified !== null && (
                 <time
                   className="start-recent-date"

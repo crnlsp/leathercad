@@ -76,6 +76,8 @@ test('the renderer cannot read, write or open a file nobody chose', async () => 
     writeFileSync(named, 'not a project');
     await window.evaluate((path) => window.platform!.openRecent(path), named);
     expect(await attempt('read', named)).toBe('refused');
+    // Nor is one that is not on the list read to be drawn (U.34), readable or not.
+    expect(await window.evaluate((path) => window.platform!.readRecent(path), named)).toBeNull();
   } finally {
     await closeApp(app);
     rmSync(dir, { recursive: true, force: true });

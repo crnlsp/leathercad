@@ -5,6 +5,10 @@
  * cancelled, and holds one of the threads every file operation shares, so a
  * stuck one keeps its slot until it ends, and the slots are fewer than the
  * threads. What has given up waiting is never started. Never rejects.
+ *
+ * The limit of it: with `limit` calls stuck, nothing else is answered until the
+ * system gives one up, healthy files included. For a date and a picture that is
+ * the better loss: the alternative holds the threads the maker's saves need.
  */
 export function bounded(limit: number, ms: number) {
   let running = 0;

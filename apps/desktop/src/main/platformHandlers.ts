@@ -19,7 +19,7 @@ import { OneAtATime } from './oneAtATime.js';
 import type { KeptCopies } from './keptCopies.js';
 import type { Templates } from './templates.js';
 import type { ProjectWatch } from './projectWatch.js';
-import { readWithin } from './readWithin.js';
+import { readListed } from './readListed.js';
 import { PrinterCorrections } from './printerCorrections.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
 import { renameProjectFile } from './renameFile.js';
@@ -407,11 +407,9 @@ export function registerPlatformHandlers(
   // A listed project's bytes, to draw it on the start screen (U.34). Read and
   // nothing else: no grant, no write, no place in the list. Anything that
   // cannot be had is null — a card without a drawing, never an error.
-  ipcMain.handle(IPC.readRecent, (_event, path: unknown) => {
-    if (typeof path !== 'string' || !preferences.lists(path)) return null;
-    // No larger than a project may be.
-    return onDisk(() => readWithin(path, RESOURCE_LIMITS.archiveBytes));
-  });
+  ipcMain.handle(IPC.readRecent, (_event, path: unknown) =>
+    onDisk(() => readListed(path, (each) => preferences.lists(each), RESOURCE_LIMITS.archiveBytes)),
+  );
   ipcMain.handle(IPC.openRecent, (_event, path: unknown) =>
     typeof path === 'string' ? openRecent(path) : 'unlisted',
   );

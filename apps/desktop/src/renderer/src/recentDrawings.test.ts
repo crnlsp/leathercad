@@ -68,6 +68,12 @@ describe('drawRecents', () => {
     ]);
   });
 
+  it('draws those with a date first, so a dead drive holds up none of them', async () => {
+    const { draw, asked } = world(bytesOf);
+    await draw([file('dead', null), file('a'), file('gone', null), file('bb')]);
+    expect(asked).toEqual(['a', 'bb', 'dead', 'gone']);
+  });
+
   it('gives no drawing for one that cannot be read, and goes on to the next', async () => {
     const { draw, got } = world((path) =>
       path === 'gone'

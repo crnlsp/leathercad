@@ -125,7 +125,7 @@ function withRecents(paths: readonly string[], pinned: readonly string[] = []): 
 const fixture = (name: string) => resolve(import.meta.dirname, '../fixtures/projects', name);
 
 test('recent projects lead, drawn, and drawing one only reads it (U.34)', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-work-'));
+  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-work-with-a-long-folder-name-'));
   const wallet = join(folder, 'Wallet.lcp');
   const damaged = join(folder, 'Damaged.lcp');
   const longName = join(folder, `${'Very long name of a saddle bag flap '.repeat(5).trim()}.lcp`);
@@ -176,6 +176,20 @@ test('recent projects lead, drawn, and drawing one only reads it (U.34)', async 
     ]);
     expect(order.indexOf('start-recent-3')).toBeLessThan(order.indexOf('start-new'));
     await expectNoViolations(window, 'the start screen with recent projects');
+
+    // A long path is cut at its start, so its own folder is still seen, and is whole when read.
+    const where = card(0).locator('.start-recent-folder');
+    await expect(where).toHaveText(folder);
+    const seen = await where.evaluate((each) => {
+      const range = document.createRange();
+      const text = each.querySelector('bdi')!.firstChild!;
+      range.setStart(text, text.textContent!.length - 1);
+      range.setEnd(text, text.textContent!.length);
+      const last = range.getBoundingClientRect();
+      const box = each.getBoundingClientRect();
+      return { cut: each.scrollWidth > each.clientWidth, end: last.right <= box.right + 1 };
+    });
+    expect(seen).toEqual({ cut: true, end: true });
 
     // Read and no more: the same bytes, the same date, no recovery copy.
     expect(readFileSync(wallet)).toEqual(before);
