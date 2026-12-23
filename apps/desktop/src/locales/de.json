@@ -455,7 +455,8 @@
       "system": "Systemsprache ({{language}})",
       "unavailable": "Ihre Systemsprache {{language}} ist noch nicht verfügbar. LeatherCAD verwendet {{fallback}}.",
       "option": "{{own}} — {{here}}",
-      "preview": "{{language}} (Vorschau, noch nicht unterstützt)"
+      "preview": "{{language}} (Vorschau)",
+      "unregistered": "{{language}} (noch nicht unterstützt)"
     },
     "shortcuts": {
       "intro": "Zum Ändern eines Tastenkürzels Ändern wählen und die neuen Tasten drücken. {{escape}}, {{tab}} und {{enter}} behalten ihre Funktion. Feste Tasten gehören zum Textfeld oder System.",

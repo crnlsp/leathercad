@@ -459,7 +459,8 @@
       "system": "Suivre le système ({{language}})",
       "unavailable": "La langue du système, {{language}}, n’est pas encore disponible. LeatherCAD utilise donc {{fallback}}.",
       "option": "{{own}} — {{here}}",
-      "preview": "{{language}} (aperçu, pas encore pris en charge)"
+      "preview": "{{language}} (aperçu)",
+      "unregistered": "{{language}} (pas encore pris en charge)"
     },
     "shortcuts": {
       "intro": "Pour modifier un raccourci, choisissez Modifier et appuyez sur les nouvelles touches. {{escape}}, {{tab}} et {{enter}} gardent leur rôle, et une touche fixe appartient à un champ de texte ou au système.",

@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-09-30
 **Amended:** 2026-11-04 — U.26: production languages and non-blocking coverage
+**Amended:** 2026-12-23 — Q51, E9: an unfinished language is offered as a preview
 
 ## Context
 
@@ -30,9 +31,18 @@ no entry is a translation in progress: it can be contributed, merged and kept up
 own, and becomes a language only when a maintainer has reviewed it and adds it — so terminology
 and language registration are the project's call, not a file's. Registration does
 not depend on completeness: missing translations never remove a registered language. A development build
-(`pnpm dev`) also lists every file not in the registry, marked *preview, not yet supported*, so a
+(`pnpm dev`) also lists every file not in the registry, marked *not yet supported*, so a
 translator can try theirs in the app; a production build leaves them out entirely — it neither lists
 nor bundles them.
+
+**A supported language below 95 % of messages is offered as a *preview*** (E9). Settings ›
+Language labels it so, in its own words, says what that means beside the link to help translate, and
+says so when *Follow system* lands on one. Nothing else changes: it can still be chosen, is still
+followed from the system and still falls back to English. The label is computed from the catalogue
+by `isPreview` (`shared/i18n.ts`), with the count `pnpm locales:report` prints, so a language gains
+or loses it with no list to keep. It is computed when the Language page opens, not at start. A
+*preview* is a registered language that is unfinished; a file not in the registry is
+*unregistered*.
 
 **The format is i18next's JSON v4**, the one translation tools already read: nested keys,
 `{{name}}` placeholders, and a plural as one key per CLDR form (`_one`, `_few`, `_many`, `_other`).
@@ -98,7 +108,7 @@ Missing entire messages are tested as valid. The registry must still name real, 
 plural family once and lists required plural forms, missing message keys and structural errors. English copies are
 reported as untranslated, even for shared words, keycaps, acronyms and placeholder-only labels;
 whitespace-only changes, including nonbreaking spaces, do not count as translations.
-These conservative figures are not a release gate. `pnpm locales:report --review pl` produces a
+These conservative figures are not a release gate; they decide only the *preview* label, above. `pnpm locales:report --review pl` produces a
 side-by-side Markdown table for review. See [the translation guide](../localization.md).
 
 **Development overflow preview.** In addition to unregistered files, `pnpm dev` offers
