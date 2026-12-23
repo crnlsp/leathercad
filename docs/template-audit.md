@@ -355,6 +355,134 @@ the current corner-to-corner partial offset cannot. Deriving it needs an explici
 feature, not a hidden change of shape. No seams are declared: the lining has no hole set of its
 own and the template is punched as a stack. The lining slot's fold mirror is unchanged.
 
+## Watch strap — 9.31
+
+The maintainer settled the construction on 2026-12-23, before it was drawn. **It has not been made in
+leather.** Everything below is geometry and arithmetic; whether it bends, holds and wears as meant is
+for a sewn sample.
+
+### What it is
+
+A flat, lined strap in two halves, for a watch 20 mm between its lugs and a 16 mm buckle. The top leather
+turns round the spring bar at the watch, and round the buckle's bar; the lining covers the turned ends.
+Lengths are 120 mm (hole side) and 75 mm (buckle side), each from its turned end.
+
+| Piece | Cut, mm | Qty | Leather | Stitching |
+|---|---|---|---|---|
+| Hole side, top, round tip | 135 × 20→16 | 1 | 1.2 mm | Out, round the tip and back, 77 holes |
+| Hole side, lining | 115 × 20→16 | 1 | 1.0 mm | The same 77 |
+| Buckle side, top | 105 × 20→16 | 1 | 1.2 mm | Each long edge, 21 holes |
+| Buckle side, lining | 65 × 20→16 | 1 | 1.0 mm | The same 21 and 21 |
+| Keeper | 55 × 6 | 2 | 1.0 mm | 2 holes at each end, one over the other |
+
+The iron is 3.0 mm and the inset 2.5 mm. The grain runs along every piece. Left out: padding, the notch
+quick-release bars need, a row of stitches across the strap behind the bar, and other sizes. The
+buckle and the spring bars are bought.
+
+### The choices
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | 20/16 mm, 120/75 mm long | Another size | One common size. A tapered outline is drawn, so another width means redrawing it |
+| 2 | Lined | One layer, about 2 mm | The lining hides the turned ends. One layer is two pieces fewer, and its ends rub the wrist |
+| 3 | A 3.0 mm iron | 3.85 mm, as the other templates | Finer, for a 16 mm strap. A maker with only a 3.85 mm iron changes it |
+| 4 | A round tip | A blunt point | A half circle a 16 mm punch cuts |
+| 5 | Two keepers | The fixed one alone | On the largest wrist 32 mm of strap passes the buckle, and two hold it flat |
+
+### Where the figures come from
+
+**Read elsewhere, all on 2026-12-23 and all from search results quoting the pages, which could not be
+opened:**
+
+- wrists of 165–185 mm for a [115–120/75 mm strap](https://garminwatch.blog/watch-strap-length-guide/),
+  though brands differ;
+- 5 to 8 mm between adjustment holes, and holes 1.5 to 2 mm across;
+- spring bars 1.5 and 1.8 mm thick;
+- 2.5–3 mm for a finished strap, and
+  [1.2 mm tops on 1.0 mm linings](https://www.leatherpatternhouse.com/watch-strap-pattern);
+- [about 3.0 mm](https://www.namokimods.com/blogs/namokitimes/behind-the-scenes-handcrafting-a-cordovan-leather-watch-strap)
+  between stitches in one maker's build.
+
+**Our own sums or judgment, with no source found:** the tongue's slot (10 × 3 mm), the 15 mm turned
+end, the first stitch 7 mm from it, the 55 mm keeper, the 10 mm skive to 0.6 mm, and the wrist range
+below.
+
+### What it fits
+
+- **Wrist:** about 160 to 197 mm with a 40 mm watch. The buckle side, the watch and the strap up to the hole
+  used go round the wrist, less 2π × 1 mm because the wrist is inside the strap's thickness:
+  75 + 40 + (52 to 88) − 6.3.
+- **Holes:** seven, 2 mm across, 6 mm apart, the first 32 mm from the tip. The taper ends at 50 mm from
+  the watch and the holes start at 52, so all of the strap that goes through the buckle is 16 mm wide.
+- **Thickness:** 2.2 mm, and 2.8 mm at a turned end skived to 0.6 mm.
+
+### The turned ends
+
+The leather goes half a turn round the bar, bending at the middle of its thickness:
+
+```
+half a turn, 1.8 mm bar    π · (1.8 + 1.2) / 2 = 4.71 mm
+half a turn, 1.5 mm bar    π · (1.5 + 1.2) / 2 = 4.24 mm
+left to glue flat          15 − 4.71 / 2       = 12.6 mm
+```
+
+The [pattern site](https://www.leatherpatternhouse.com/watch-strap-pattern) says 4.3 mm for the 1.5 mm
+bar, and that its figures are not confirmed in leather. The fold line is the middle of that half turn, so
+the finished end comes about 0.3 mm short of it. No layer nests in another at a fold, so 9.1a has
+nothing to read and 9.1b is not needed. The skive starts 5 mm past the fold, where the lining starts
+too, so the leather on the bar is whole.
+
+### The keepers
+
+```
+the loop    2 · (16 + 1) + 2 · (4 layers, 4.4 + 0.5) + π · 1.0 = 46.9 mm
+the strip   47 + 8 to overlap                                  = 55 mm
+```
+
+That is the sliding one, with 1 mm across and 0.5 mm up for the strap to move. The fixed one goes round one
+layer less, so it needs about 2 mm less: trim its overlap to fit.
+
+### Seams
+
+| Declared seam | Holes | Drift |
+|---|---|---|
+| Hole side, lining to top | 77 = 77 | under 0.01 mm |
+| Buckle side, each edge, lining to top | 21 = 21 · 21 = 21 | under 0.01 mm |
+| A keeper's two ends | 2 = 2 | under 0.01 mm |
+
+A lining is 5 mm shorter than its top at each turned end, and its first hole is 2 mm in where the
+top's is 7 mm in, so the holes lie one over the other. Every stitch line follows its outline. The holes run evenly
+past the two places the taper bends the edge by about 2°: neither is a corner.
+
+### Making it
+
+1. Skive the three turned ends, and the keepers' ends: one on its face and the other on its back.
+2. Cut the slot. Turn each end round its bar, the buckle and its tongue in place, and glue it down.
+3. Glue and stitch the sliding keeper closed. Put the fixed one round the buckle side's top on the lines
+   printed there, with its join on the back and room for the hole side to pass, and glue the join.
+4. Glue on the linings, 5 mm short of each turned end, over the fixed keeper's join, and trim flush.
+5. Punch and sew each half through every layer. Then punch the adjustment holes through both.
+
+### Limits to know
+
+- **The buckle fold is drawn as two lines**, one each side of the slot. One line right across is reported as
+  leaving the leather, where it crosses the slot.
+- **The turned ends and the fixed keeper's back carry no holes of their own.** They are glued, then punched with the
+  rest.
+- **The outlines are drawn, not typed.** Stretching a piece's width scales the buckle end with the watch
+  end.
+- **The spring bars go in as the ends are glued.** To change one later, it has to slide out sideways.
+
+### Paper
+
+One sheet with nothing taped, on A4 and on Letter, either way round.
+
+### Still to do in leather
+
+Follow the [physical check](#physical-check-to-record), then: fit it to a 20 mm watch and a 16 mm buckle, check that
+the bars go in, the tongue swings and reaches every hole, and both keepers take the strap. Record
+each leather's measured thickness, the bars' diameter, and the wrists the first and last holes fit.
+
 ## Belt — 9.31
 
 The maintainer settled the construction on 2026-12-23, before it was drawn. **It has not been made in

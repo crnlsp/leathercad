@@ -169,6 +169,7 @@ describe('duplicating any set of pieces (8.8b)', () => {
     'long-wallet',
     'passport-cover',
     'card-holder',
+    'watch-strap',
     'belt',
     'key-fob',
     'coaster',
