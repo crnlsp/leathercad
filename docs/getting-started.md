@@ -319,7 +319,7 @@ not cut through both: move them apart, or *Export anyway*.
   version, system and language) and, for a problem, what you can attach: a picture of the window,
   taken as you pressed the button, this project, and the app's log. *Continue on GitHub* saves what
   you ticked as one `.zip`, shows it in its folder and opens the filled-in issue page: drag the
-  `.zip` onto it. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
+  `.zip` into its *What happened* box. Press the picture to see it large first. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
   GitHub are public and need a GitHub account; without one, or offline, *Copy report* puts the text
   on the clipboard.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow

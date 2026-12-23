@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
-import { IS_MAC, KeyCap, useKeyLabel, useKeymap, useShownKeys } from './keyCaps.js';
-import type { CommandId } from './keymap.js';
+import { IS_MAC, KeyCap, useKeyLabel, useKeymap, useLayout, useShownKeys } from './keyCaps.js';
+import { keyNames, type CommandId } from './keymap.js';
 import { isChangeable } from './rebind.js';
 import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
@@ -25,14 +25,28 @@ export function ShortcutSheet({
   const keymap = useKeymap();
   const shown = useShownKeys();
   const label = useKeyLabel();
+  const layout = useLayout();
   const filter = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState('');
 
-  // What the row shows: its name, and its keys as this keyboard has them.
+  const canChange = ({ id }: Shortcut): boolean => id !== undefined && isChangeable(id, IS_MAC);
+  // What the row shows: its name, its keys as this keyboard has them, and
+  // whether it has none or keeps them.
   const reads = (shortcut: Shortcut): string =>
-    [t(shortcut.does), ...shown(shortcut).map(label)].join(' ');
+    [
+      t(shortcut.does),
+      ...(shortcut.keys.length === 0
+        ? [t('settings.shortcuts.unassigned')]
+        : shown(shortcut).map(label)),
+      ...(canChange(shortcut) ? [] : [t('settings.shortcuts.fixed')]),
+    ].join(' ');
   const areas = narrowedTo(sheetAreas(shortcutGroups(keymap)), (shortcut) =>
-    matchesFilter(reads(shortcut), typed, locale),
+    matchesFilter(
+      reads(shortcut),
+      typed,
+      locale,
+      shown(shortcut).map((binding) => keyNames(binding, IS_MAC, layout, t)),
+    ),
   );
 
   const none = areas.length === 0 ? t('shortcutSheet.none', { query: typed }) : '';
@@ -104,7 +118,7 @@ export function ShortcutSheet({
                               ))}
                         </span>
                         <span className="shortcut-actions">
-                          {id !== undefined && isChangeable(id, IS_MAC) ? (
+                          {id !== undefined && canChange(shortcut) ? (
                             <button
                               type="button"
                               className="tool quiet"

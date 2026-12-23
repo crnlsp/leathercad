@@ -3289,15 +3289,41 @@ body {
 }
 
 .report-thumbnail {
+  max-height: 160px;
+}
+
+.report-columns[hidden] {
+  display: none;
+}
+
+/* The thumbnail, pressed to see it large, and the large one, pressed to go back. */
+.report-picture {
   display: block;
   max-width: 100%;
-  max-height: 160px;
-  margin-bottom: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0;
   border: 1px solid var(--shell-line);
+  background: none;
+  cursor: zoom-in;
+}
+
+.report-picture img {
+  display: block;
+  max-width: 100%;
+}
+
+.report-picture.large {
+  margin: 0;
+  cursor: zoom-out;
 }
 
 .dialog .report-failed {
   color: var(--error);
+}
+
+/* What is left to do, once the page is open: not a footnote. */
+.dialog .report-done {
+  color: var(--text);
 }
 
 /* The third-party notices, from About (U.20): long, and written for an
@@ -5535,6 +5561,10 @@ button.problem-row,
   border-left: 2px solid var(--error);
   color: var(--text);
   font: var(--t-body);
+}
+
+.failure-notice p {
+  margin: 0 0 var(--space-2);
 }
 
 .canvas-column > .failure-notice {

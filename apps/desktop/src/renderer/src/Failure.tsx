@@ -1,8 +1,9 @@
-import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useContext, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 
 import type { I18n } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
-import { MessageDialog } from './MessageDialog.js';
+import { Dialog } from './Dialog.js';
+import { ReportContext } from './reportContext.js';
 
 /**
  * A part of the window that may fail to draw without taking the rest with it
@@ -85,21 +86,42 @@ function AreaNotice({
   onClose: (() => void) | undefined;
 }) {
   const { t } = useI18n();
+  const openReport = useContext(ReportContext);
+  const testId = `failure-${testArea}`;
+  const report = openReport !== null && (
+    <button
+      type="button"
+      className="tool"
+      data-testid={`${testId}-report`}
+      onClick={() => {
+        // A dialog's notice would stand over the report.
+        onClose?.();
+        openReport();
+      }}
+    >
+      {t('menu.reportProblem')}
+    </button>
+  );
   if (area === 'dialog') {
+    const close = onClose ?? (() => undefined);
     return (
-      <MessageDialog
+      <Dialog
         title={t('failure.dialogTitle')}
-        testId={`failure-${testArea}`}
-        onClose={onClose ?? (() => undefined)}
+        kind="tells"
+        testId={testId}
+        onClose={close}
+        cancel={{ label: t('actions.close'), testId: `${testId}-close` }}
+        secondary={report === false ? undefined : report}
       >
         <p>{t('failure.dialog')}</p>
-      </MessageDialog>
+      </Dialog>
     );
   }
   return (
-    <p className="failure-notice" role="alert" data-testid={`failure-${testArea}`}>
-      {t(area === 'board' ? 'failure.board' : 'failure.panel')}
-    </p>
+    <div className="failure-notice" data-testid={testId}>
+      <p role="alert">{t(area === 'board' ? 'failure.board' : 'failure.panel')}</p>
+      {report}
+    </div>
   );
 }
 
