@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { wrapLines } from './wrapLines.js';
+import { captionLines, wrapLines } from './wrapLines.js';
 
 /** A monospaced measure: one unit a character, spaces included. */
 const mono = (text: string): number => text.length;
@@ -55,5 +55,39 @@ describe('wrapLines', () => {
       'Pocket, turned',
       '90°',
     ]);
+  });
+});
+
+describe('captionLines', () => {
+  const wrap = { widthMm: 210, heightMm: 74, lineHeightPx: 16, short: '12' };
+  const text = 'Sheet 12 of 67 · 3 pieces';
+  const at = (perMm: number) => captionLines(text, wrap, perMm, (line) => line.length * 7);
+
+  it('says the whole while there is room, then the number, then nothing', () => {
+    expect(at(1)).toEqual([text]);
+    expect(at(0.5)).toEqual(['Sheet 12 of 67', '· 3 pieces']);
+    // Three lines of it would be taller than the room.
+    expect(at(0.25)).toEqual(['12']);
+    expect(at(0.1)).toEqual([]);
+  });
+
+  it('says nothing for want of a short form', () => {
+    const { short: _, ...without } = wrap;
+    expect(captionLines(text, without, 0.25, (line) => line.length * 7)).toEqual([]);
+  });
+
+  it('never draws outside its room, at any zoom', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.string({ minLength: 1, maxLength: 12 }), { minLength: 1, maxLength: 8 }),
+        fc.double({ min: 0.01, max: 20, noNaN: true }),
+        (words, perMm) => {
+          const measure = (line: string) => line.length * 7;
+          const lines = captionLines(words.join(' '), wrap, perMm, measure);
+          for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(210 * perMm);
+          expect(lines.length * 16).toBeLessThanOrEqual(74 * perMm);
+        },
+      ),
+    );
   });
 });

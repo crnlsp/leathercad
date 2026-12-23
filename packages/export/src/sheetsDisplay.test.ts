@@ -233,6 +233,14 @@ describe('the Sheets view (7.4c)', () => {
     expect(labels.some((item) => item.text.endsWith('turned'))).toBe(false);
   });
 
+  it('numbers each sheet where its label has no room, zoomed out', () => {
+    const shorts = sheetsView(plan, layout, { now: NOW })
+      .flatMap((layer) => layer.list.items)
+      .flatMap((item) => (item.kind === 'overlay-text' ? [item.wrap?.short] : []))
+      .filter((short) => short !== undefined);
+    expect(shorts).toEqual(plan.sheets.map((_, i) => String(i + 1)));
+  });
+
   it('names the pieces turned to save a sheet below it, on screen only (U.9)', () => {
     // The print test's panel and pocket: on A5 landscape the pocket shares the
     // panel's sheet only turned a quarter (7.8).
@@ -265,6 +273,8 @@ describe('the Sheets view (7.4c)', () => {
     expect(item!.colour).toBe(GROUND.label);
     // Wrapped inside its own sheet, so at Fit it never runs under the next (X36).
     expect(item!.kind === 'overlay-text' && item!.wrap?.widthMm).toBe(frame.widthMm);
+    // Zoomed out past reading, it goes: only the sheet's own label has a short form.
+    expect(item!.kind === 'overlay-text' && item!.wrap?.short).toBeUndefined();
     // Without the app's words, a package words nothing.
     expect(caption()).toEqual([]);
   });
