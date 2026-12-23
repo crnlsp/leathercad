@@ -98,7 +98,8 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    typed as a sum or in another unit, and is shown in millimetres (or in inches, below):
    `95-2*3.5`, `3.75in`, `3/4"`, `9,5 cm`. A sum gives every number its unit, or none, so
    `10cm + 5mm` and not `10cm + 5`; and 3½ inches is `3.5in` or `(3+1/2)in`, since `3-1/2"` is a sum. What a field cannot read stays
-   in it after Enter, with the reason beneath; Escape puts the size back.
+   in it after Enter, with the reason beneath; Escape puts the size back. A fold, slot or hole in the
+   middle of a piece stays in the middle when you type a new size.
 
    To work in inches, choose them in *Settings → General → Show lengths in*; *Leather area in* sets
    what the summary totals leather by. A number typed without a unit is then in inches, as the field

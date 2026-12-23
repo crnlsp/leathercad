@@ -23,6 +23,7 @@ import type { Iron } from '@leathercad/platform';
 import type { JSX } from 'react';
 
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
+import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { ReasonedButton } from '../ReasonedButton.js';
@@ -104,6 +105,18 @@ export function FeatureEditor({
         <ShapeEditor
           shape={source.shape}
           punched={feature.kind === 'hardware-hole'}
+          refuseSize={(side, size) =>
+            source.shape.type === 'rect'
+              ? lockedRefusal(
+                  store.getState().document.project,
+                  feature.id,
+                  source.shape,
+                  side,
+                  size,
+                  t,
+                )
+              : null
+          }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
         <ConvertToPath store={store} feature={feature} shape={source.shape} />

@@ -32,6 +32,7 @@ import {
   CHIP_MIN,
   chipCommand,
   chipRefusal,
+  lockedRefusal,
   chipSubject,
   chipsOf,
   drawnSubject,
@@ -399,7 +400,18 @@ function Chip({
     }
 
     let typed = quantise(Math.max(CHIP_MIN[chip], parsed.value));
-    const refusal = chipRefusal(target, chip, typed, words);
+    const refusal =
+      chipRefusal(target, chip, typed, words) ??
+      (drawn === null && (chip === 'width' || chip === 'height')
+        ? lockedRefusal(
+            store.getState().document.project,
+            target.outlineId,
+            target.shape,
+            chip,
+            typed,
+            t,
+          )
+        : null);
     if (refusal !== null) {
       if (leaving === 'blur' || (leaving === 'tab' && said)) return close();
       // Enter again takes what the note offers.
