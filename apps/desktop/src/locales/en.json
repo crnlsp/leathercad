@@ -549,7 +549,10 @@
       "system": "Follow system ({{language}})",
       "unavailable": "Your system’s language, {{language}}, is not available yet, so LeatherCAD is in {{fallback}}.",
       "option": "{{own}} — {{here}}",
-      "preview": "{{language}} (preview, not yet supported)"
+      "preview": "{{language}} (preview)",
+      "previewNote": "A preview language is not fully translated yet: the rest reads in English.",
+      "followedPreview": "Your system’s language, {{language}}, is still a preview.",
+      "unregistered": "{{language}} (not yet supported)"
     },
     "shortcuts": {
       "intro": "Choose Change, then press the new keys. {{escape}}, {{tab}}, {{enter}} and fixed keys can’t be changed.",

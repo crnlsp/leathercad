@@ -184,3 +184,17 @@ export function catalogueCoverage(
   }
   return { total: source.size, translated: source.size - missing.length, missing, mistakes };
 }
+
+/** The share of messages, in percent, below which a language is offered as a preview (E9). */
+const PREVIEW_BELOW_PERCENT = 95;
+
+/** Whether this coverage is short of the line. In whole numbers, so 95 % is on it exactly. */
+export function belowPreviewLine({
+  translated,
+  total,
+}: {
+  readonly translated: number;
+  readonly total: number;
+}): boolean {
+  return translated * 100 < total * PREVIEW_BELOW_PERCENT;
+}
