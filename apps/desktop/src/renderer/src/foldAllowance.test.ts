@@ -80,13 +80,33 @@ describe('the piece a fold folds with (9.1a)', () => {
     ]);
   });
 
-  it('starts as the inner layer with nothing between, and keeps what was said when changed', () => {
-    expect(foldedWith(foldOf(wallet()), 'lining')).toEqual(round);
+  const told = (project: Project, partId: string) => foldedWith(project, foldOf(project), partId);
+
+  it('starts as the outer layer with nothing between, and keeps what was said when changed', () => {
+    expect(told(wallet(), 'lining')).toEqual(round);
     const inside: FoldNesting = { layer: 'inner', otherPartId: 'x', betweenMm: 3 };
-    expect(foldedWith(foldOf(wallet(1, 1, inside)), 'lining')).toEqual({
-      ...inside,
-      otherPartId: 'lining',
-    });
-    expect(foldedWith(foldOf(wallet(1, 1, round)), NOT_SAID)).toBeUndefined();
+    expect(told(wallet(1, 1, inside), 'lining')).toEqual({ ...inside, otherPartId: 'lining' });
+    expect(told(wallet(1, 1, round), NOT_SAID)).toBeUndefined();
+  });
+
+  it('starts agreeing with the other piece’s fold, so both name one piece as the longer', () => {
+    for (const layer of ['outer', 'inner'] as const) {
+      const project = addFoldLine('lining', 'liningFold', foldOf(wallet()).source).apply({
+        project: wallet(1.2, 0.8, { layer, otherPartId: 'lining', betweenMm: 3 }),
+      }).project;
+      const liningFold = project.parts[1]!.features.find((f) => f.kind === 'fold-line')!;
+      const nesting = foldedWith(project, liningFold, 'outer')!;
+      expect(nesting.betweenMm).toBe(3);
+      const both = {
+        ...project,
+        parts: project.parts.map((part) => ({
+          ...part,
+          features: part.features.map((f) =>
+            f.id === liningFold.id ? { ...liningFold, nesting } : f,
+          ),
+        })),
+      };
+      expect(allowanceText(foldAllowance(both, liningFold.id)!, i18n)).toBe(said(both));
+    }
   });
 });

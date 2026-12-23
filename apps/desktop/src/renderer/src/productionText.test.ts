@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { setFeatureVisible, setPartVisible } from '@leathercad/document';
 import { evaluate, productionSummary, type Project } from '@leathercad/domain';
 import { loadProject } from '@leathercad/persist';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
@@ -193,10 +194,23 @@ describe('the summary in the units a maker buys by (9.32)', () => {
   });
 
   it('measures thread in yards beside inches, and its rule in inches', () => {
-    const yards = Number((summary.threadMm / 914.4).toFixed(1));
+    const yards = Number((Math.ceil(summary.threadMm / 91.44) / 10).toFixed(1));
     expect(row(american, 'thread')?.value).toBe(`about ${String(yards)} yd`);
     expect(row(american, 'thread')?.details[0]).toMatch(
-      /× [\d.]+ in of stitching, .* 3\.937 in\.$/,
+      /× [\d.]+ in of stitching, rounded up to the next 0\.1 yd\.$/,
+    );
+  });
+
+  it('never reads less thread than the estimate, nor a tenth of a yard more', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 5000 }), (tenths) => {
+        // The estimate is a whole number of 100 mm: 0.5 m read 0.5 yd, 43 mm short.
+        const threadMm = tenths * 100;
+        const figure = productionSheet({ ...summary, threadMm }, american).figures[2]!;
+        const shownMm = Number(figure.value.replace(/,| yd/g, '')) * 914.4;
+        expect(shownMm).toBeGreaterThan(threadMm - 1e-6);
+        expect(shownMm).toBeLessThan(threadMm + 91.44);
+      }),
     );
   });
 });

@@ -59,12 +59,14 @@ function subscribe(listener: () => void): () => void {
 
 /** This keyboard's layout, where it is known; every key shown re-renders when it changes. */
 export function useLayout(): KeyboardLayout | null {
-  return useSyncExternalStore(subscribe, () => layout);
+  const now = () => layout;
+  // The second, here and below, for a field rendered to text, as its tests are.
+  return useSyncExternalStore(subscribe, now, now);
 }
 
 /** The keymap in effect: every key shown re-renders when the maker changes one (U.12). */
 export function useKeymap(): ReturnType<typeof currentKeymap> {
-  return useSyncExternalStore(subscribeKeymap, currentKeymap);
+  return useSyncExternalStore(subscribeKeymap, currentKeymap, currentKeymap);
 }
 
 /** A key — a command's first, or a binding — as this keyboard and platform show it. */

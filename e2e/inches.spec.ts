@@ -56,8 +56,24 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
     // What 3½ inches looks like is not guessed at.
     await width.fill('3-1/2');
     await width.press('Enter');
-    await expect(width).toHaveAccessibleDescription(/3\.5in/);
-    await width.press('Escape');
+    await expect(width).toHaveAccessibleDescription(/3 1\/2in/);
+    // As it says to type it, and as a phone does.
+    for (const text of ['3 1/2', '3½', '3.5”']) {
+      await width.fill(text);
+      await width.press('Enter');
+      await expect(width).toHaveValue('3.5');
+    }
+
+    // Below the least a size can be, Enter says so and changes nothing yet.
+    const thin = panel.getByLabel('Leather thickness');
+    await thin.fill('-2');
+    await thin.press('Enter');
+    await expect(thin).toHaveAccessibleDescription(
+      /smallest this takes is 0\.1 mm\. Enter uses it/,
+    );
+    await expect(thin).toHaveValue('-2');
+    await thin.press('Enter');
+    await expect(thin).toHaveValue('0.1');
 
     // Leather's thickness, and an iron's sizes, are in millimetres, and say so.
     const thickness = panel.getByLabel(/thick/i).first();
@@ -196,12 +212,13 @@ test('a size edited back to what it showed is left as it was, in either unit (9.
       await touch('Height', leave);
       await expect(undo).toBeDisabled();
     }
-    // The arrows step 1 mm from the 200 that is stored, not from the text.
+    // The arrows step 0.05 in, 1.27 mm, from the 200 that is stored, not from the text.
     await touch('Width', 'ArrowDown');
+    await expect(field('Width')).toHaveValue('7.824');
     await window.keyboard.press('ControlOrMeta+S');
     await expect(window.getByTestId('announce-save')).toHaveText('Saved');
     const [outline] = loadProject(readFileSync(saved)).project.parts[0]!.features;
-    expect(outline!.source).toMatchObject({ shape: { width: 199, height: 95 } });
+    expect(outline!.source).toMatchObject({ shape: { width: 198.73, height: 95 } });
     await undo.click();
     await expect(undo).toBeDisabled();
 
