@@ -131,7 +131,7 @@ In this order: the frame and the select first, which the rest are built from.
 - ✅ **U.30 One export dialog** — PDF, SVG and DXF as a choice in one dialog, with the page size and layers; PDF no longer skips it.
 - ☐ **U.31 Settings sized to their content** — a chosen page that looks chosen, no repeated headings, and the grid's spacing and snapping as settings.
 - ✅ **U.32 A shortcut sheet to read** — Help › Keyboard shortcuts opens a searchable sheet grouped by Design, Sheets and editing; rebinding stays in Settings, with short action names.
-- ☐ **U.33 Sheets in its own frame** — no tool rail with nothing in it, a panel called *Sheets*, one heading for the paper.
+- ✅ **U.33 Sheets in its own frame** — no tool rail with nothing in it, a panel called *Sheets*, one heading for the paper.
 - ☐ **U.34 A start screen that leads with your work** — recent projects with their pieces drawn lead; templates follow; its two actions look alike.
 - ☐ **U.35 Small edges** — the template picker's icons labelled, its tab bar and nested scroll mended; Delete's wording in a maker's words; selected text in the theme's colour; the project menu grouped.
 

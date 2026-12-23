@@ -28,12 +28,15 @@ export function PaperFields({
   onChange,
   options,
   testPrefix = '',
+  headed = false,
 }: {
   value: PaperChoice;
   onChange: (choice: PaperChoice) => void;
   options?: readonly PaperOption[];
   /** Keeps apart the ones that can be on screen together. */
   testPrefix?: string;
+  /** Under a heading that already says *Paper*, which the field then does not say again (U.33). */
+  headed?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -52,7 +55,7 @@ export function PaperFields({
   return (
     <>
       <div className="field">
-        <span className="field-label">{t('sheets.paper')}</span>
+        {!headed && <span className="field-label">{t('sheets.paper')}</span>}
         <Select
           testId={`${testPrefix}paper`}
           label={t('sheets.paper')}
@@ -106,10 +109,12 @@ export function ProjectPaper({
   project,
   store,
   testPrefix = '',
+  headed = false,
 }: {
   project: Project;
   store: DocumentStore;
   testPrefix?: string;
+  headed?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -119,6 +124,7 @@ export function ProjectPaper({
         options={paperOptionsFor(project)}
         onChange={({ paper, orientation }) => store.dispatch(setPageSetup(paper, orientation))}
         testPrefix={testPrefix}
+        headed={headed}
       />
       <div className="field" data-testid={`${testPrefix}scale`}>
         <span className="field-label">{t('sheetsView.scale')}</span>

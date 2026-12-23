@@ -52,7 +52,15 @@ import {
   zoomPercent,
   type CssBox,
 } from '@leathercad/render';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { selectedParts } from './sheetContents.js';
@@ -320,7 +328,11 @@ export function CanvasHost({
   const [frames] = useState(() => new CanvasFrames());
   const invalidate = useCallback(() => frames.invalidate(), [frames]);
   /** Where the canvas last sat in the window, so a resize can hold the drawing still. */
-  const placedRef = useRef<{ left: number; top: number; dpr: number } | null>(null);
+  const placedRef = useRef<{ left: number; top: number; dpr: number; view: CanvasView } | null>(
+    null,
+  );
+  /** The canvas's sizing, for a change of view to run before it paints (U.33). */
+  const resizeRef = useRef<(() => void) | null>(null);
   const panningRef = useRef<{ x: number; y: number } | null>(null);
   const rulerGuideRef = useRef<{ id: string; angleRad: number } | null>(null);
   /**
@@ -867,9 +879,12 @@ export function CanvasHost({
       // edges — the drawer, the rail, a breakpoint, the window (F.3). Only the
       // first sizing, and a change of pixel density, simply resize.
       const placed = placedRef.current;
-      // A selection wholly in view stays in view as the board shrinks (X34).
+      // A selection wholly in view stays in view as the board shrinks (X34) — but
+      // not when what shrank it is coming back from the Sheets view, whose wider
+      // board showed more of the design: that would move it under the maker.
       const design = viewportRef.current;
-      const selected = placed === null ? null : selectionBounds();
+      const onBoard = placed?.view === 'design' && viewRef.current === 'design';
+      const selected = onBoard ? selectionBounds() : null;
       const keep =
         selected !== null && RectOps.containsRect(design.visibleBounds(), selected)
           ? selected
@@ -887,7 +902,7 @@ export function CanvasHost({
       if (keep !== null && !RectOps.containsRect(design.visibleBounds(), keep)) {
         design.keepInView(keep, FIT_PADDING_PX * dpr);
       }
-      placedRef.current = { left, top, dpr };
+      placedRef.current = { left, top, dpr, view: viewRef.current };
       const { clientWidth, clientHeight } = container;
       setContainerSize((current) =>
         current.width === clientWidth && current.height === clientHeight
@@ -920,15 +935,22 @@ export function CanvasHost({
       frames.paintNow();
     };
 
+    resizeRef.current = resize;
     const observer = new ResizeObserver(resize);
     observer.observe(container);
     const stopDensity = observePixelRatio(resize);
     resize();
     return () => {
+      resizeRef.current = null;
       observer.disconnect();
       stopDensity();
     };
   }, [frames, fitDrawing, selectionBounds]);
+
+  // The Sheets view has no tool rail (U.33), so its board is wider than
+  // Design's. Sized before anything paints it, or the paper would be framed on
+  // the board's width, and then held where that put it.
+  useLayoutEffect(() => resizeRef.current?.(), [view]);
 
   // Changing view: nothing the tool had under way carries across, and the
   // view repaints on its own camera at once, as a resize does. The zoom

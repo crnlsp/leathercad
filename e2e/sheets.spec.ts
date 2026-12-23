@@ -5,14 +5,16 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
+import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
 import { exportPdf } from './exportDialog.js';
 import { caption } from './keyCaption.js';
-import { expectNoViolations, launchApp } from './launchApp.js';
+import { expectNoViolations, launchApp, readPosition } from './launchApp.js';
 import { PRINT_TEST } from './printTest.js';
 import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces, expectSelected } from './counts.js';
+import { resizeWindow } from './windowSize.js';
 import { choose, shownIn } from './select.js';
 
 /**
@@ -24,6 +26,9 @@ import { choose, shownIn } from './select.js';
  * pack onto one sheet of A4 portrait, and a 275 mm strap — too long for it
  * either way — taped across two more.
  */
+
+/** CSS pixels per millimetre at the zoom control's 100 %. */
+const PX_PER_MM = 96 / 25.4;
 
 /** The ground the sheets lie on, `SHEET.ground` (#d8d3c9). */
 const GROUND = [0xd8, 0xd3, 0xc9];
@@ -211,9 +216,9 @@ test('the Sheets view shows the plan, and changing the paper changes it (7.4c)',
     );
     await expectNoViolations(window, 'the Sheets view with a taped piece (R15)');
     // No tool acts on paper: Draw as and the tool hint make way for the plan,
-    // and the rail shows Select.
+    // and no tool rail shows.
     await expect(window.getByTestId('draw-as-outline')).toHaveCount(0);
-    await expect(window.getByTestId('tool-select')).toHaveClass(/active/);
+    await expect(window.getByTestId('tool-rail')).toHaveCount(0);
     // The sheet numbers are drawn, in the not-ink colour.
     await expect.poll(() => furniturePixels(canvas)).toBeGreaterThan(40);
 
@@ -230,25 +235,26 @@ test('the Sheets view shows the plan, and changing the paper changes it (7.4c)',
   });
 });
 
-test('the Sheets view has its own rail, hint and Properties, and the paper is edited there (U.9, R-08)', async () => {
+test('the Sheets view has its own hint and Properties, no tool rail, and the paper is edited there (U.9, U.33)', async () => {
   await withPrintTest(async ({ window, pdf }) => {
     await window.getByTestId('view-sheets').click();
 
-    // The rail: Select alone, no Turn and no Measure, and the way back to the board.
-    await expect(window.getByTestId('tool-rail').getByRole('button')).toHaveCount(2); // Select, and the fold
-    await expect(window.getByTestId('tool-select')).toBeVisible();
-    await expect(window.getByTestId('tool-measure')).toHaveCount(0);
-    await expect(window.getByTestId('rail-note')).toHaveText(
+    // No tool acts on paper, so no rail and no head of one; the way back is said.
+    await expect(window.getByTestId('tool-rail')).toHaveCount(0);
+    await expect(window.getByTestId('work-head')).toHaveCount(0);
+    await expect(window.getByTestId('design-note')).toHaveText(
       `Drawing tools are in Design · ${caption('Ctrl+1')}`,
     );
     // The status bar says what a click does here; the tool row, the way to every key.
     const hint = window.getByTestId('status-bar').getByTestId('sheets-hint');
     await expect(hint).toContainText('Click a piece to see where it prints');
-    await expect(window.getByTestId('work-head')).toContainText('Select');
     await expect(window.getByTestId('all-keys').locator('kbd')).toHaveText('?');
 
     // Properties: the paper and what it comes to, then the reminder.
     const props = window.getByTestId('sheets-properties');
+    // One heading for the paper, and the field under it does not say it again.
+    await expect(props.getByRole('heading', { name: 'Paper' })).toHaveCount(1);
+    await expect(props.getByText('Paper', { exact: true })).toHaveCount(1);
     await expect(props.getByTestId('sheets-count')).toContainText('3');
     await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
     await expect(props.getByTestId('sheets-measure')).toHaveText(
@@ -278,6 +284,103 @@ test('the Sheets view has its own rail, hint and Properties, and the paper is ed
     await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect.poll(() => pageCount(pdf)).toBe(1);
+  });
+});
+
+test('going to Sheets and back leaves Design as it was, though Sheets has no rail (U.33)', async () => {
+  await withPrintTest(async ({ window }) => {
+    const rail = window.getByTestId('tool-rail');
+    const board = window.getByTestId('editor-canvas');
+    await window.getByTestId('rail-toggle').click();
+    await expect(rail).toHaveClass(/collapsed/);
+    // A piece selected, a little off the board's left edge: the Sheets view's
+    // wider board would show all of it, and coming back must not pan to suit.
+    await window.getByTestId('parts-list').getByRole('treeitem', { name: /Outer/ }).click();
+    await expectSelected(window, '1', 'pieces');
+    await window.keyboard.press('ControlOrMeta+0');
+    await expect(window.getByTestId('zoom-level')).toHaveText('100 %');
+    const box = (await board.boundingBox())!;
+    const probe = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const worldX = async (): Promise<number> =>
+      parseNumber((await readoutAt(window, probe.x, probe.y)).split(',')[0]!);
+    const leftPx = probe.x + ((await readPosition(window, 'Left')) - (await worldX())) * PX_PER_MM;
+    await window.mouse.move(probe.x, probe.y);
+    await window.mouse.down({ button: 'middle' });
+    await window.mouse.move(probe.x + (box.x - 30 - leftPx), probe.y, { steps: 5 });
+    await window.mouse.up({ button: 'middle' });
+    await window.getByTestId('tool-circle').click();
+
+    const asDesignIs = async (): Promise<unknown> => ({
+      at: await readoutAt(window, probe.x, probe.y),
+      zoom: await window.getByTestId('zoom-level').textContent(),
+      rail: await rail.getAttribute('class'),
+      board: await board.boundingBox(),
+      parts: await window.getByTestId('parts-list').boundingBox(),
+      properties: await window.getByTestId('property-panel').boundingBox(),
+      circle: await window.getByTestId('tool-circle').getAttribute('class'),
+    });
+    const before = await asDesignIs();
+
+    await window.keyboard.press('ControlOrMeta+2');
+    await expect(rail).toHaveCount(0);
+    // Wider by the rail, and no more: the panels keep their widths.
+    await expect.poll(async () => (await board.boundingBox())!.width).toBe(box.width + 56);
+    await window.keyboard.press('ControlOrMeta+1');
+    await expect(rail).toBeVisible();
+
+    expect(await asDesignIs()).toEqual(before);
+    await expectSelected(window, '1', 'pieces');
+
+    // A tool's key still goes back to Design with that tool.
+    await window.getByTestId('view-sheets').click();
+    await window.keyboard.press('r');
+    await expect(window.getByTestId('tool-rectangle')).toHaveClass(/active/);
+  });
+});
+
+test('the Sheets view first shows the paper fitted to its own, wider board (U.33)', async () => {
+  await withPrintTest(async ({ window }) => {
+    const board = window.getByTestId('editor-canvas');
+    await window.getByTestId('view-sheets').click();
+    const still = async (): Promise<Buffer> => {
+      await window.mouse.move(0, 0);
+      await expect(window.getByTestId('cursor-readout')).toHaveText('—');
+      return board.screenshot();
+    };
+    const entered = await still();
+    // A double-click fits: it changes nothing where the framing was right.
+    await board.dblclick({ position: { x: 5, y: 5 } });
+    expect((await still()).equals(entered)).toBe(true);
+  });
+});
+
+test('the left panel is Sheets wherever it is named, at every width (U.33)', async () => {
+  await withPrintTest(async ({ app, window }) => {
+    const chip = window.getByTestId('toggle-parts');
+    await expect(chip).toHaveAccessibleName('Parts');
+    await window.getByTestId('view-sheets').click();
+    await expect(chip).toHaveAccessibleName('Sheets');
+    const panel = window.getByRole('complementary', { name: 'Sheets', exact: true });
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Sheets');
+    await expect(window.getByTestId('fold-parts')).toHaveAccessibleName('Hide Sheets');
+    await expect(window.getByRole('complementary', { name: 'Parts' })).toHaveCount(0);
+
+    await window.keyboard.press('BracketLeft');
+    await expect(window.getByTestId('parts-strip')).toHaveAccessibleName(
+      'Sheets, folded, 3 pieces',
+    );
+    await expect(window.getByTestId('unfold-parts')).toHaveAccessibleName('Show Sheets');
+    await window.keyboard.press('BracketLeft');
+
+    for (const width of [1100, 860]) {
+      await resizeWindow(app, window, width, 700);
+      await expect(chip).toHaveAccessibleName('Sheets');
+      if (width === 860) await chip.click();
+      await expect(panel).toBeVisible();
+      await expectNoViolations(window);
+    }
+    await window.getByTestId('view-design').click();
+    await expect(chip).toHaveAccessibleName('Parts');
   });
 });
 

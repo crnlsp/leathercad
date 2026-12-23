@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from 'react';
 
 import type { CanvasView } from './CanvasHost.js';
 import { useI18n } from './i18n.js';
+import { useKeysInSentences } from './keyCaps.js';
 import { Icon } from './icons/Icon.js';
 import type { IconName } from './icons/names.js';
 import { pressOf } from './PanelFold.js';
@@ -125,6 +126,17 @@ export function ViewSwitch({
         );
       })}
     </div>
+  );
+}
+
+/** Where the drawing tools went: the Sheets view has no rail to say it (U.33). */
+export function DesignNote() {
+  const { t } = useI18n();
+  const keys = useKeysInSentences();
+  return (
+    <p className="design-note" data-testid="design-note">
+      {t('sheetsView.drawingTools', keys)}
+    </p>
   );
 }
 
