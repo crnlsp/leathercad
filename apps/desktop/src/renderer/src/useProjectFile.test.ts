@@ -62,6 +62,8 @@ function setup() {
     },
     readFile: (path: string) => Promise.resolve(new Uint8Array(readFileSync(path))),
     noteRecentFile: () => Promise.resolve(),
+    showSaveDialog: () => Promise.resolve('/p/Wallet.pdf'),
+    openInExternalViewer: () => Promise.reject(new Error('No application knows how to open it')),
   } as unknown as PlatformHost;
   let file: ReturnType<typeof useProjectFile> | undefined;
   function Probe() {
@@ -79,8 +81,27 @@ function setup() {
     return null;
   }
   renderToStaticMarkup(createElement(Probe));
-  return { store, tab, tabs, writes, told, save: () => file!.save(tab), open: file!.openPath };
+  return {
+    store,
+    tab,
+    tabs,
+    writes,
+    told,
+    save: () => file!.save(tab),
+    open: file!.openPath,
+    savePdf: () => file!.savePdfShown(new Uint8Array(1)),
+  };
 }
+
+/** A PDF on disk is an export that worked, whether or not anything here can show it. */
+describe('exporting a PDF that no app opens', () => {
+  it('is written, not failed', async () => {
+    const { tab, writes, savePdf } = setup();
+    await savePdf();
+    expect(writes).toHaveLength(1);
+    expect(tab.file.error).toBeNull();
+  });
+});
 
 /** Ctrl+S during a drag writes the document from before it (Q36). */
 describe('saving while a gesture is under way', () => {

@@ -21,6 +21,7 @@ import { ExportFindings } from './ExportNotice.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
+import { NotPrinted } from './NotPrinted.js';
 import { NumberField } from './NumberField.js';
 import { ProjectPaper } from './PaperFields.js';
 import { drawPage, openPdf } from './pdfPages.js';
@@ -236,6 +237,14 @@ export function PrintPreview({
 
   const [copies, setCopies] = useState(1);
   const [sending, setSending] = useState<Sending>({ kind: 'idle' });
+  // What became of a job is said of what was sent: once the maker chooses
+  // something else, it would read as if that had gone too.
+  const choice = `${printerName}|${String(copies)}|${chosen.join()}`;
+  const [answered, setAnswered] = useState({ plan, choice });
+  if (answered.plan !== plan || answered.choice !== choice) {
+    setAnswered({ plan, choice });
+    if (sending.kind !== 'sending') setSending({ kind: 'idle' });
+  }
   // A printer not chosen yet is not refused: Print stays disabled without one.
   const paperOffered = offersPaper(printer?.papers ?? null, paper);
 
@@ -497,9 +506,16 @@ export function PrintPreview({
             <div className="field">
               <span className="field-label">{t('printPreview.sheets')}</span>
               <span className="field-value" data-testid="print-summary">
-                {describeSheets(plan, t)}
+                {chosen.length === total
+                  ? describeSheets(plan, t)
+                  : t('printPreview.someSheets', {
+                      chosen: chosen.length,
+                      sheets: describeSheets(plan, t),
+                    })}
               </span>
             </div>
+
+            <NotPrinted project={project} on="paper" />
 
             {direct ? (
               <p className="print-status ok" data-testid="print-no-scaling">

@@ -251,6 +251,7 @@
     "announceFeatures_other": "{{count}} features selected in {{names}}",
     "saved": "Saved {{name}}",
     "exported": "Exported {{name}}",
+    "exportedUnopened": "Exported {{name}}. No app on this computer opened it.",
     "savedTemplate": "Saved as a template. Find it under All templates › Mine"
   },
   "view": {
@@ -722,6 +723,11 @@
     "failedNotPrinted_other": "{{count}} features with problems aren't printed.",
     "paper": "Paper",
     "partNotPrinted": "{{name}} isn't printed.",
+    "namedNotPrinted": "{{names}} aren't printed.",
+    "partNotInFile": "{{name}} isn't in the file.",
+    "namedNotInFile": "{{names}} aren't in the file.",
+    "partsNotInFile_one": "{{count}} part isn't in the file.",
+    "partsNotInFile_other": "{{count}} parts aren't in the file.",
     "partsNotPrinted_one": "{{count}} part isn't printed.",
     "partsNotPrinted_other": "{{count}} parts aren't printed.",
     "physical": "{{paper}}, {{width}} × {{height}} mm. Prints up to {{printWidth}} × {{printHeight}} mm per sheet: the rest is margins and the scale check. Printed at 1:1, never scaled to fit.",
@@ -811,6 +817,7 @@
     "noScalingCorrectedDetail": "Printer scaling is off, and only this printer’s correction is applied, so the sheets measure true.",
     "paperMissing": "{{printer}} has no {{paper}} paper. Choose another paper or printer.",
     "portrait": "Portrait",
+    "someSheets": "{{chosen}} of {{sheets}}",
     "printCopies": "{{print}} × {{copies}}",
     "printSheets_one": "Print {{count}} sheet",
     "printSheets_other": "Print {{count}} sheets",

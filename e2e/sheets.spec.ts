@@ -173,7 +173,8 @@ test('Parts groups the pieces by sheet, lists what is taped, and says why a part
     await expect(strap.locator('[data-testid^="part-not-printed-"]')).toBeVisible();
     await window.getByTestId('view-sheets').click();
     await expect(parts.getByTestId('sheets-not-printed')).toContainText('Strap');
-    await expect(parts.getByTestId('sheets-not-printed')).toContainText('It is hidden.');
+    // Why, once.
+    await expect(parts.getByTestId('sheets-not-printed').getByText('It is hidden.')).toHaveCount(1);
     await expect(parts.getByTestId('sheets-taped-none')).toBeVisible();
   });
 });

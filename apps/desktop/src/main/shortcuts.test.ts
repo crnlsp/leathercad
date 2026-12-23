@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { KEYMAP, applyBindings, keysOf } from '../renderer/src/keymap.js';
 import { helpMenu, projectMenu } from '../renderer/src/menus.js';
 import { createI18n } from '../shared/i18n.js';
-import { isTyping, pressesControl, shortcutGroups } from '../renderer/src/shortcuts.js';
+import { isTyping, pressesControl, typesInto, shortcutGroups } from '../renderer/src/shortcuts.js';
 import { TOOL_GROUPS } from '../renderer/src/tools.js';
 import { accelerator, macMenuTemplate } from './menu.js';
 
@@ -142,6 +142,19 @@ describe('what counts as typing (8.7)', () => {
   // Its letters find an option, and Delete on it must not reach the board (U.28).
   it('is a select, the app’s own button', () => {
     expect(isTyping(at('BUTTON', false, 'combobox'))).toBe(true);
+  });
+
+  // A choice leaves the focus on its select, and the next Ctrl+Z is about that choice.
+  it('leaves a select the window’s Ctrl and ⌘ keys, and a field none', () => {
+    const press = (target: EventTarget | null, held: { ctrlKey?: true; metaKey?: true } = {}) =>
+      typesInto({ target, ctrlKey: false, metaKey: false, ...held });
+    const select = at('BUTTON', false, 'combobox');
+    expect(press(select)).toBe(true);
+    expect(press(select, { ctrlKey: true })).toBe(false);
+    expect(press(select, { metaKey: true })).toBe(false);
+    expect(press(at('INPUT'), { ctrlKey: true })).toBe(true);
+    expect(press(at('INPUT', false, 'combobox'), { ctrlKey: true })).toBe(true);
+    expect(press(at('BUTTON'))).toBe(false);
   });
 
   it('is not the canvas, a button, the page, or nothing', () => {
