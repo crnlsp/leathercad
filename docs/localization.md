@@ -45,7 +45,7 @@ service or new dependency is needed to contribute.
    English singular is context only: it does not imply that the target's `one` means exactly 1.
    Polish is awaiting the maintainer's personal review; no human review is claimed.
 7. Try `pnpm dev` and Settings → Language. Registered languages ship even if coverage later drops;
-   unregistered files are development previews. *English (expanded)* lengthens words about 40 %
+   unregistered files are listed in development only, as not yet supported. *English (expanded)* lengthens words about 40 %
    for overflow testing and is absent in production. Check 860 × 600 and a normal desktop window.
 8. Open a separate translation PR into `develop`. Native-speaker corrections and better domain
    terminology are welcome. Describe any context-sensitive decisions.
@@ -55,7 +55,9 @@ To register another production language, import its catalogue and add its own-la
 `shared/i18n.test.ts`, and the catalogue/locale list in `e2e/localization.spec.ts`; its existing
 scenarios then cover switching, persistence, system detection, data round trips and both window
 sizes. Check all required plural categories, zero, fractions and large counts. Update the language
-list, terminology and provenance below. Registration has no coverage-percentage threshold.
+list, terminology and provenance below. Registration has no coverage-percentage threshold, but a
+registered language below 95 % of messages is labelled *Preview* in Settings (ADR 0018); the label
+is its own `settings.language.preview` message, and goes by itself once the report reaches 95 %.
 
 ## Voice and UI wording
 
