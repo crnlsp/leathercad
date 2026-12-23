@@ -86,7 +86,10 @@ const platformBridge = {
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke(IPC.removeRecent, path),
   showLogFolder: (): Promise<void> => ipcRenderer.invoke(IPC.showLogFolder),
   openGettingStarted: (): Promise<void> => ipcRenderer.invoke(IPC.openGettingStarted),
-  reportProblem: (): Promise<void> => ipcRenderer.invoke(IPC.reportProblem),
+  captureWindow: (): Promise<Uint8Array | null> => ipcRenderer.invoke(IPC.captureWindow),
+  getReportFacts: (): Promise<unknown> => ipcRenderer.invoke(IPC.getReportFacts),
+  copyReport: (report: unknown): Promise<void> => ipcRenderer.invoke(IPC.copyReport, report),
+  sendReport: (report: unknown): Promise<unknown> => ipcRenderer.invoke(IPC.sendReport, report),
 
   readNotices: (): Promise<string | null> => ipcRenderer.invoke(IPC.readNotices),
 

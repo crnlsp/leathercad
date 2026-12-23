@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you. A `.lcp` file that shows the problem is the most useful thing you can attach.
+        Thank you. A project that shows the problem is the most useful thing you can attach. GitHub does
+        not take `.lcp` files, so put it in a `.zip` first, or let Help → Report a problem do it.
   - type: textarea
     id: what
     attributes:

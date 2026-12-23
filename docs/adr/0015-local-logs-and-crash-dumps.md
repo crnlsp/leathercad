@@ -36,12 +36,27 @@ minidumps. Both are set up in `apps/desktop/src/main/diagnostics.ts`, before the
 
 ## Consequences
 
-- A bug report can include a log. Asking for it is manual until there is a "copy diagnostics"
-  action, which is a UI decision for a later slice.
+- A bug report can include a log. *Report a problem* is the "copy diagnostics" action this foresaw
+  (below).
 - E2E runs write to the developer's own `~/.local/state/leathercad/logs/`, as they already use
   `~/.config/leathercad`.
 - Crash upload (Sentry or a self-hosted GlitchTip) stays possible, as an opt-in. It needs an account
   and a privacy decision first. Nothing here assumes it.
+
+## Added 2026-12-23: *Report a problem* (U.36)
+
+A maker can send the log with a report without finding its folder. Nothing above changes: the app
+uploads nothing.
+
+- *Report a problem* lists what goes with it. The log is one of the files to tick, and is not ticked.
+- The ticked files are saved as one `.zip` where the maker chooses, and shown in its folder. The
+  system browser opens a new issue, and the maker attaches the file there, or does not.
+- Before the log goes into the `.zip`, the home folder is written as `~` and the user name as
+  `<user>` (`main/redact.ts`). Names of files and folders below the home folder stay, and the dialog
+  says so. The log on disk is not changed.
+- The issue's address holds the maker's own words and the version, system and language. No path or
+  file name of the maker's goes into it.
+- Crash dumps are not attached: they are memory, and may hold the maker's work.
 
 ## Alternatives rejected
 

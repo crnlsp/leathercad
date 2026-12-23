@@ -27,6 +27,7 @@ import { applyBindings } from '../renderer/src/keymap.js';
 import { macMenuTemplate, windowKeyFor } from './menu.js';
 import { PathGrants } from './pathGrants.js';
 import { registerPlatformHandlers } from './platformHandlers.js';
+import { registerReportHandlers } from './reportHandlers.js';
 import { KeptCopies } from './keptCopies.js';
 import { Templates } from './templates.js';
 import { PreferencesStore } from './preferences.js';
@@ -432,7 +433,10 @@ app.whenReady().then(() => {
     projectWatch,
     kept,
     templates,
-    () => i18n.locale,
+  );
+  registerReportHandlers(
+    () => mainWindow,
+    () => i18n,
   );
 
   followLanguage();

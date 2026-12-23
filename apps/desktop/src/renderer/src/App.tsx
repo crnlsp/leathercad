@@ -136,6 +136,7 @@ import { ToolPalette } from './ToolPalette.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
+import { useProblemReport } from './useProblemReport.js';
 import { I18nProvider, useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
@@ -697,6 +698,17 @@ export function App({
   }, []);
   const readRecent = useCallback((path: string) => getPlatformHost().readRecent(path), []);
   const [aboutOpen, setAboutOpen] = useState(false);
+  // *Report a problem* (U.36), with the project as the board has it.
+  const report = useProblemReport(
+    tabs.active === null
+      ? null
+      : () => ({
+          project: tab.store.committedDocument.project,
+          applicationVersion: version ?? '0.0.0',
+          at: new Date().toISOString(),
+          ...(tab.createdUtc === undefined ? {} : { createdUtc: tab.createdUtc }),
+        }),
+  );
 
   // The Project menu (8.7), at the tab strip's left since 8.12, and *Rename…*,
   // which turns the active tab's name into a field. One edit, one undo step.
@@ -1919,7 +1931,11 @@ export function App({
                     v<span data-testid="app-version">{version ?? '…'}</span>
                   </span>
                 </span>
-                <HelpButton onShortcuts={showShortcuts} onAbout={() => setAboutOpen(true)} />
+                <HelpButton
+                  onShortcuts={showShortcuts}
+                  onAbout={() => setAboutOpen(true)}
+                  onReport={report.open}
+                />
               </footer>
             </>
           )
@@ -2310,7 +2326,11 @@ export function App({
                   <CursorReadout cursor={cursor} />
                 )}
               </span>
-              <HelpButton onShortcuts={showShortcuts} onAbout={() => setAboutOpen(true)} />
+              <HelpButton
+                onShortcuts={showShortcuts}
+                onAbout={() => setAboutOpen(true)}
+                onReport={report.open}
+              />
             </footer>
           </>
         )}
@@ -2398,6 +2418,8 @@ export function App({
             <AboutDialog version={version} updates={updates} onClose={() => setAboutOpen(false)} />
           </AreaBoundary>
         )}
+
+        {report.dialog}
 
         {templateList !== null && (
           <AreaBoundary
