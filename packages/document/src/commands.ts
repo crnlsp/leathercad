@@ -70,6 +70,7 @@ import {
 } from '@leathercad/geometry';
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
+import { keptCentred } from './keptCentred.js';
 import { renumberCorners } from './pathPoints.js';
 
 export function emptyProject(id: Ulid, name = 'Untitled'): Project {
@@ -254,10 +255,15 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
     // A piece's outline typed somewhere else, or turned, is the piece moved or
     // turned (Q30): the rule dragging and flipping follow. Everything in the
     // piece goes the way the outline did, refused whole if any of it cannot,
-    // and the outline then takes exactly the numbers typed. A new width or
-    // corner is a reshape of the outline alone, as it always was.
+    // and the outline then takes exactly the numbers typed.
     const motion = outlineMotion(document.project, id, shape);
-    if (motion === null) return { project: reshape(document.project) };
+    if (motion === null) {
+      // A new width or height keeps what was centred on the piece centred, and
+      // a line from edge to edge reaching both (9.31), refused whole likewise.
+      const moves = outlineResize(document.project, id, shape);
+      if (movesRefusal(document.project, moves) !== null) return document;
+      return { project: reshape(transformEach(document, moves).project) };
+    }
 
     const { features } = pieceScope(document.project, [id]);
     if (transformRefusal(document.project, features, motion) !== null) return document;
@@ -385,6 +391,33 @@ export function transformFeatures(
 ): Command {
   const moves = alike(ids, matrix);
   return command(label, (document) => transformEach(document, moves));
+}
+
+/**
+ * Why a new size typed for `id` is refused, or null: something centred on the
+ * piece, or running from edge to edge, would have to move with it and is
+ * locked (9.31), as Scale refuses a piece with a lock in it. What is locked and
+ * would stay where it is refuses nothing. The fields ask before `setShape` acts,
+ * so the two cannot disagree (X1).
+ */
+export function resizeRefusal(
+  project: Project,
+  id: FeatureId,
+  shape: ParametricShape,
+): Problem | null {
+  return movesRefusal(project, outlineResize(project, id, shape));
+}
+
+/** What a piece's outline typed to another size takes with it: see `keptCentred`. */
+function outlineResize(project: Project, id: FeatureId, shape: ParametricShape): Moves {
+  const outline = findFeature(project, id)?.feature;
+  return outline !== undefined &&
+    isOutline(outline) &&
+    outline.source.kind === 'shape' &&
+    outline.source.shape.type === 'rect' &&
+    shape.type === 'rect'
+    ? keptCentred(project, id, outline.source.shape, shape)
+    : new Map();
 }
 
 /**

@@ -640,9 +640,24 @@ that names it fails with `ANCHOR_MISSING`.
   Anything in the part that is locked refuses the whole flip. Any other feature still flips alone.
 - **Moving and turning follow the same rule** (Q30): dragging an outline, turning it with Rotate, or
   typing its X, Y or Turn takes the whole piece, hidden features included, and a dragged piece never
-  snaps to its own slots. Rotate takes a part picked by its heading as its piece. A typed width or
-  corner reshapes the outline alone — a reshape is not a move. One helper, `pieceScope`, answers
+  snaps to its own slots. Rotate takes a part picked by its heading as its piece. A typed corner
+  reshapes the outline alone — a reshape is not a move. One helper, `pieceScope`, answers
   what every gesture moves.
+- **A typed width or height keeps what is centred on the piece centred** (9.31), in Properties and on the
+  board alike: both are `setShape`, and `keptCentred` is the one rule. Each direction by itself, and only
+  where the outline's sides moved:
+  - What had its middle on the outline's middle, within a storage quantum, has it on the new one: a fold,
+    a divider, a cut-out, a hardware hole, a label, the line a row of holes follows. It is put on the new
+    middle, not moved by half the difference, so rounding never builds up.
+  - A drawn line that ran from edge to edge is stretched to the new edges, as Scale stretches it. What
+    keeps its size under Scale, or was typed as a shape, is centred instead.
+  - Everything else keeps its stored numbers. What is derived follows what it is built from.
+
+  One step of undo, and no change to the file. As under Scale, a locked feature that would have to move
+  refuses the whole size, and the field says which it is (`resizeRefusal`); one that would stay refuses nothing. A **turned** outline slides as it widens, because it turns about its own
+  middle, so there both directions are followed. **Limit:** two holes placed evenly either side of the
+  middle are not centred, neither being on it, and stay where they are; so do the halves of a fold drawn either
+  side of a slot. Scale the piece instead, or draw the second as the first's mirror across the fold.
 - **Scaling follows it too, and keeps what is made to a size** (Q31). Scaling an outline, or a part
   picked by its heading, scales the whole piece about the outline's centre, hidden features
   included, refused whole as any gesture is (`scaleRefusal`, lock first). Positions scale; sizes
@@ -666,7 +681,7 @@ that names it fails with `ANCHOR_MISSING`.
   alone. What stretching still refuses is what the piece's own drawing cannot take: a turned outline
   would shear (`WOULD_SHEAR`), a round outline would become an ellipse, and turning a piece over by
   scaling it through itself reads its labels backwards. Anything else selected scales alone, as it
-  always has — a rivet hole picked by itself grows. A typed width stays a reshape of the outline alone.
+  always has — a rivet hole picked by itself grows. A typed width is no scale: see the rule above.
   A captured or fold-tracked mirror across a diagonal also refuses a stretch when carrying its axis
   would need a shear (`MIRROR_WOULD_SCALE`). Scale the whole piece evenly instead. Refusal checks the
   same carried reflection that the command stores, so the source can never move while its captured

@@ -151,8 +151,9 @@ card holder's is, so the last outer hole is inside each seam.
 ### Limits to know
 
 - **Nothing here is stitched across a concave join**, so 9.11 is not needed.
-- **The dividers are drawn, not derived.** Nothing derives a line from a piece's middle, so resizing
-  a pocket leaves its divider where it was. Every other stitch line follows its outline.
+- **The dividers are drawn, not derived.** Nothing derives a line from a piece's middle. They stay in the
+  middle when a pocket's width is typed, and keep their height when its height is. Every other stitch line
+  follows its outline.
 - **The back pocket's ends carry no holes.** They are glued, then punched with the panel's. A seam
   cannot be declared from partway along an edge, so nothing checks them.
 - **The back pocket's seam to the panel is not declared**, since the panel has no holes of its own there:
@@ -475,6 +476,9 @@ past the two places the taper bends the edge by about 2°: neither is a corner.
   fold may cross a cut-out.
 - **The turned ends and the fixed keeper's back carry no holes of their own.** They are glued, then pierced
   through the top's.
+- **Scaling the hole side breaks it.** Its skive band and its lining's stitch line lose the corners they run
+  between, and Problems says so. Another lug width is a redraw: move the watch end's points in every piece, and
+  redraw the folds at the spring bar to the new width.
 - **The outlines are drawn, not typed.** Stretching a piece's width scales the buckle end with the watch
   end.
 - **The spring bars go in as the ends are glued.** To change one later, it has to slide out sideways.
@@ -534,6 +538,15 @@ strap's 1175 mm is 75 turned back + 950 + 150 from the middle hole to the tip.
   behind the strap, under the turned-back end. **Wrap it round the real belt and trim it before sewing.**
 
 The template's one declared seam sews the keeper's two ends to each other: 3 = 3 holes, drift under 0.01 mm.
+
+### Another width
+
+Type the strap's new **Width**: its slot, screws, holes and fold stay in the middle. Then, by hand:
+
+- the two corners at the tip, to half the width, so it stays round. **For a narrower strap, do these first**: a width
+  too small for its corners is refused;
+- the keeper's **Height**, to twice the width plus 28 mm, by the sum above;
+- a buckle to match.
 
 ### Another size
 

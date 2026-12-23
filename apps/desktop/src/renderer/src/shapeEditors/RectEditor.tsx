@@ -15,7 +15,16 @@ type Rect = Extract<ParametricShape, { type: 'rect' }>;
  * the chips on the board refuse them (U.14): stored, a radius that is never
  * the one drawn would be a size the pattern does not have.
  */
-export function RectEditor({ shape, onChange }: { shape: Rect; onChange: (shape: Rect) => void }) {
+export function RectEditor({
+  shape,
+  refuseSize,
+  onChange,
+}: {
+  shape: Rect;
+  /** Why the piece cannot take a size its corners fit in: something locked would have to move. */
+  refuseSize?: ((side: 'width' | 'height', size: number) => Refusal | null) | undefined;
+  onChange: (shape: Rect) => void;
+}) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const words = { t, enter: keys['enter'] ?? '' };
@@ -26,10 +35,10 @@ export function RectEditor({ shape, onChange }: { shape: Rect; onChange: (shape:
     (corner: keyof CornerRadii) =>
     (radius: number): Refusal | null =>
       cornerRefusal(cornerRoom(shape.width, shape.height, shape.radii, [corner]), radius, words);
-  const refuseSize =
+  const refuseSide =
     (side: 'width' | 'height') =>
     (size: number): Refusal | null =>
-      sizeRefusal(shape.radii, side, size, words);
+      sizeRefusal(shape.radii, side, size, words) ?? refuseSize?.(side, size) ?? null;
 
   return (
     <>
@@ -38,14 +47,14 @@ export function RectEditor({ shape, onChange }: { shape: Rect; onChange: (shape:
           label={t('editor.width')}
           value={shape.width}
           min={0.01}
-          refuse={refuseSize('width')}
+          refuse={refuseSide('width')}
           onCommit={(width) => onChange({ ...shape, width })}
         />
         <NumberField
           label={t('editor.height')}
           value={shape.height}
           min={0.01}
-          refuse={refuseSize('height')}
+          refuse={refuseSide('height')}
           onCommit={(height) => onChange({ ...shape, height })}
         />
       </div>

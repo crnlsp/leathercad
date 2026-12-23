@@ -1,6 +1,7 @@
 import { approxEq, approxLte, quantiseAtLeast, quantiseAtMost } from '@leathercad/core';
 import {
   rectShape,
+  resizeRefusal,
   setDerivation,
   setShape,
   type Command,
@@ -19,6 +20,7 @@ import { VALUE_CHIPS, type ValueChip } from '@leathercad/render';
 
 import type { Translate } from '../../shared/i18n.js';
 import { bare, typed } from '../../shared/lengths.js';
+import { describeProblem } from './problemText.js';
 
 export type RectShape = Extract<ParametricShape, { type: 'rect' }>;
 type Offset = Extract<Derivation, { type: 'offset' }>;
@@ -208,6 +210,23 @@ export function sizeRefusal(
       ? t('chips.tooSmall.width', { size: shown, enter })
       : t('chips.tooSmall.height', { size: shown, enter });
   return { reason, use };
+}
+
+/**
+ * A width or height that would have to move something locked: a fold down the
+ * middle, which stays down the middle (9.31). It names what is locked, and what
+ * Enter then takes is the size the piece has.
+ */
+export function lockedRefusal(
+  project: Project,
+  outlineId: FeatureId,
+  shape: RectShape,
+  side: 'width' | 'height',
+  size: number,
+  t: Translate,
+): Refusal | null {
+  const found = resizeRefusal(project, outlineId, { ...shape, [side]: size });
+  return found === null ? null : { reason: describeProblem(found, t), use: shape[side] };
 }
 
 /**

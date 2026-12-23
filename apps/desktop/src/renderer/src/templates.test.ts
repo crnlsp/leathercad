@@ -692,18 +692,9 @@ export function belt(): Project {
     setPartGrain('strap', 90),
     setPartThickness('strap', BELT.strapThickness),
 
-    // The buckle's end. The fold is drawn either side of the slot, where there
-    // is leather to fold.
-    addFoldLine(
-      'strap',
-      'strap-fold',
-      path([at(0, turnBack), at(middle - slot.width / 2, turnBack)]),
-    ),
-    addFoldLine(
-      'strap',
-      'strap-fold-right',
-      path([at(middle + slot.width / 2, turnBack), at(width, turnBack)]),
-    ),
+    // The buckle's end. One fold right across the slot, so it reaches both
+    // edges of a strap of any width.
+    addFoldLine('strap', 'strap-fold', path([at(0, turnBack), at(width, turnBack)])),
     addCutOut('strap', 'strap-slot', {
       kind: 'shape',
       shape: rectShape(
@@ -1288,6 +1279,78 @@ describe('the belt, checked as leatherwork (9.31)', () => {
       ['Letter portrait', 6, 1],
       ['Letter landscape', 8, 1],
     ]);
+  });
+});
+
+describe('a built-in template given another width (9.31)', () => {
+  const resized = (project: Project, side: 'width' | 'height', mm: number, ids: string[]) =>
+    ids.reduce((next, id) => {
+      const outline = next.parts.flatMap((part) => part.features).find((each) => each.id === id)!;
+      if (outline.source.kind !== 'shape' || outline.source.shape.type !== 'rect')
+        throw new Error(`${id} is a rectangle`);
+      const shape = { ...outline.source.shape, [side]: mm };
+      return setShape(id, shape).apply({ project: next }).project;
+    }, project);
+  const boxOf = (project: Project, id: string) => {
+    const entry = evaluate(project)
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    const box = entry?.ok === true ? PathOps.bbox(entry.path) : null;
+    if (box === null) throw new Error(`${id} has extent`);
+    return box;
+  };
+  const middleOf = (project: Project, id: string) => {
+    const { minX, maxX, minY, maxY } = boxOf(project, id);
+    return at((minX + maxX) / 2, (minY + maxY) / 2);
+  };
+
+  it('folds a passport cover down its middle for a thicker passport, 200 to 208 mm', () => {
+    const wider = resized(passportCover(), 'width', 208, ['outer-outline']);
+    expect(middleOf(wider, 'outer-fold').x).toBeCloseTo(104, 6);
+    expect(diagnose(wider)).toEqual([]);
+  });
+
+  it('keeps a belt’s slot, screws and holes down its middle, 38 to 45 mm', () => {
+    const wider = resized(belt(), 'width', 45, ['strap-outline']);
+    for (const id of [
+      'strap-slot',
+      'strap-screw-1',
+      'strap-screw-1-front',
+      'strap-screw-2',
+      'strap-screw-2-front',
+      'strap-hole-line',
+    ])
+      expect(middleOf(wider, id).x, id).toBeCloseTo(22.5, 6);
+    expect(boxOf(wider, 'strap-fold')).toMatchObject({ minX: 0, maxX: 45 });
+    expect(diagnose(wider)).toEqual([]);
+    // Not a height typed: where they are along the strap is the belt's size.
+    expect(middleOf(wider, 'strap-hole-line').y).toBe(middleOf(belt(), 'strap-hole-line').y);
+  });
+
+  it('folds a long wallet across its middle, edge to edge, and keeps its card columns alike', () => {
+    const deeper = resized(longWallet(), 'height', 210, ['outer-outline']);
+    expect(middleOf(deeper, 'outer-fold').y).toBeCloseTo(105, 6);
+    const pieces = ['outer', 'panel', 'front', 'back'].map((id) => `${id}-outline`);
+    const wider = resized(longWallet(), 'width', 200, pieces);
+    expect(boxOf(wider, 'outer-fold')).toMatchObject({ minX: 0, maxX: 200 });
+    for (const id of ['front', 'back'])
+      expect(middleOf(wider, `${id}-divider`).x).toBeCloseTo(middleOf(wider, `${id}-outline`).x, 6);
+    // Where the back pocket sits runs across the panel, and still does.
+    const [line, panel] = [boxOf(wider, 'panel-back-pocket'), boxOf(wider, 'panel-outline')];
+    expect([line.minX, line.maxX]).toEqual([panel.minX, panel.maxX]);
+    expect(diagnose(wider)).toEqual([]);
+  });
+
+  it('folds the bifold and the key fob down their middles', () => {
+    for (const [name, outline, fold] of [
+      ['bifold-wallet', 'outer-outline', 'outer-fold'],
+      ['key-fob', 'strap-outline', 'strap-fold'],
+    ] as const) {
+      const { project } = loadProject(readFileSync(resolve(FIXTURES, `${name}.lcp`)));
+      const { minX, maxX } = boxOf(project, outline);
+      const wider = resized(project, 'width', maxX - minX + 10, [outline]);
+      expect(middleOf(wider, fold).x, name).toBeCloseTo((minX + maxX + 10) / 2, 6);
+    }
   });
 });
 

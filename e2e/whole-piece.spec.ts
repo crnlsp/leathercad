@@ -6,7 +6,14 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 import { parseNumber } from '../packages/core/src/index.js';
 import { closeApp } from './closeApp.js';
-import { positionField, readPosition, usedConfig, withApp } from './launchApp.js';
+import {
+  expectNoViolations,
+  positionField,
+  readPosition,
+  usedConfig,
+  withApp,
+} from './launchApp.js';
+import { fromProjectMenu } from './projectMenu.js';
 
 /**
  * Q30: a piece moved by its outline, dragged or typed, takes its rivet with it.
@@ -137,5 +144,67 @@ test('scaling a piece by its outline keeps its rivet hole and slot their sizes (
     // One step of undo.
     await window.getByTestId('undo').click();
     expect(await read(0, 'Width')).toBeCloseTo(outline, 2);
+  });
+});
+
+/** 9.31: a new width typed for a piece keeps its fold down the middle, in one step of undo. */
+test('typing a passport cover’s width keeps its fold in the middle, in Properties and on the board (9.31)', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    await window.getByTestId('template-builtin:passport-cover').dblclick();
+    await expect(window.getByTestId('project-name')).toHaveText('Passport cover');
+    const outline = window.getByTestId('feature-row-outer-outline');
+    const foldAt = async (): Promise<number> => {
+      await window.getByTestId('feature-row-outer-fold').click();
+      return readPosition(window, 'Left');
+    };
+    expect(await foldAt()).toBe(100);
+
+    await outline.click();
+    const width = window.getByTestId('property-panel').getByLabel('Width');
+    await width.fill('208');
+    await width.press('Enter');
+    await expect(window.getByTestId('problems-panel')).toContainText('Nothing to fix');
+    expect(await foldAt()).toBe(104);
+
+    await window.getByTestId('undo').click();
+    await expect(window.getByTestId('undo')).toBeDisabled();
+    expect(await foldAt()).toBe(100);
+
+    await outline.click();
+    await window.getByTestId('value-chip-width').click();
+    await window.keyboard.type('210');
+    await window.keyboard.press('Enter');
+    expect(await foldAt()).toBe(105);
+  });
+});
+
+test('a locked fold down the middle refuses a new width by name, and the width stays (9.31)', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    await window.getByTestId('template-builtin:passport-cover').dblclick();
+    await expect(window.getByTestId('project-name')).toHaveText('Passport cover');
+    const fold = window.getByTestId('feature-row-outer-fold');
+    await fold.click();
+    await fold.getByRole('button', { name: /^Lock/ }).click();
+
+    await window.getByTestId('feature-row-outer-outline').click();
+    const width = window.getByTestId('property-panel').getByLabel('Width');
+    await width.fill('208');
+    await width.press('Enter');
+    await expect(width).toHaveAccessibleDescription(/Fold \(valley\) is locked/);
+    // Enter again keeps the width it has.
+    await width.press('Enter');
+    await expect(width).toHaveValue('200');
+
+    // The same on the board.
+    await window.getByTestId('value-chip-width').click();
+    await window.keyboard.type('208');
+    await window.keyboard.press('Enter');
+    const chip = window.getByTestId('value-chip-width').locator('input');
+    await expect(chip).toHaveAccessibleDescription(/Fold \(valley\) is locked/);
+    await window.keyboard.press('Enter');
+    await expect(chip).toHaveValue('200');
+    await expectNoViolations(window, 'a width a locked fold refuses');
   });
 });

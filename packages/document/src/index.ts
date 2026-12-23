@@ -102,6 +102,7 @@ export {
   setShape,
   shapePart,
   refusedTransforms,
+  resizeRefusal,
   scaleFeatures,
   scaleRefusal,
   transformFeatures,
