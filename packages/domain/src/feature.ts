@@ -380,7 +380,7 @@ export interface FeatureBase {
   /**
    * The name of what this feature followed, if a delete froze it into drawn
    * geometry (ADR 0009). Kept as a name rather than an id because the feature
-   * it names is gone — the panel still has to be able to say "Frozen from
+   * it names is gone — the panel still has to be able to say "Kept from
    * Outline". Absent on anything that was never frozen.
    */
   readonly frozenFrom?: string;

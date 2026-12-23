@@ -539,7 +539,8 @@
     "note": {
       "direct": "se eliminará: no tiene geometría que conservar",
       "freezable": "se eliminará o se puede conservar como geometría dibujada",
-      "holes": "se eliminará: los agujeros no pueden existir sin su línea"
+      "holes": "se eliminará: los agujeros no pueden existir sin su línea",
+      "indirect": "se eliminará con su origen, salvo que este se conserve"
     }
   },
   "file": {

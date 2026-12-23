@@ -547,7 +547,8 @@
     "note": {
       "direct": "zostanie usunięty: nie ma geometrii, którą można zachować",
       "freezable": "zostanie usunięty lub zachowany jako narysowana geometria",
-      "holes": "zostanie usunięty: otwory nie mogą istnieć bez swojej linii"
+      "holes": "zostanie usunięty: otwory nie mogą istnieć bez swojej linii",
+      "indirect": "zostanie usunięty razem ze swoim źródłem, chyba że źródło zostanie zachowane"
     }
   },
   "file": {

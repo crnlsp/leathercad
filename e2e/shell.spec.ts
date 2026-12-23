@@ -1175,7 +1175,7 @@ test('keeping a stitch line frozen leaves it in place, still carrying its holes'
     // still follow it.
     await expectFeatures(window, '2');
     await window.getByTestId('parts-list').getByText('Stitch line').click();
-    await expect(panel.getByTestId('frozen-note')).toContainText('Frozen from Outline');
+    await expect(panel.getByTestId('frozen-note')).toContainText('Kept from Outline');
 
     await window.getByTestId('undo').click();
     await expectFeatures(window, '3');
