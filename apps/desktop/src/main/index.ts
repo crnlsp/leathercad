@@ -7,6 +7,7 @@ import { BrowserWindow, Menu, app, net, protocol, session, shell } from 'electro
 import log from 'electron-log/main';
 
 import sampleProject from '../../../../fixtures/projects/bifold-wallet.lcp?asset';
+import beltTemplate from '../../../../fixtures/projects/belt.lcp?asset';
 import cardHolderTemplate from '../../../../fixtures/projects/card-holder.lcp?asset';
 import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
@@ -100,6 +101,7 @@ const templates = new Templates(
     'bifold-wallet': sampleProject,
     'long-wallet': longWalletTemplate,
     'card-holder': cardHolderTemplate,
+    belt: beltTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,
   },

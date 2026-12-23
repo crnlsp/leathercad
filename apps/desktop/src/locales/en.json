@@ -1891,6 +1891,10 @@
       "name": "Card holder",
       "description": "An outer and a pocket for each face, with three matching seams. Check construction with a sewn sample before cutting a full set."
     },
+    "belt": {
+      "name": "Belt",
+      "description": "Size 95: {{beltSize}} from the buckle’s fold to the middle hole, {{beltWidth}} wide, with a loose keeper. Two screws hold the buckle. For another size, change the strap’s height, then move the hole line and its mark by as much."
+    },
     "keyFob": {
       "name": "Key fob",
       "description": "A strap with round ends, folded through a ring and closed with one rivet. Its two rivet holes stay paired across the fold."
