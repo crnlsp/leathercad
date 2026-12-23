@@ -11,6 +11,7 @@ import cardHolderTemplate from '../../../../fixtures/projects/card-holder.lcp?as
 import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
 import longWalletTemplate from '../../../../fixtures/projects/long-wallet.lcp?asset';
+import passportCoverTemplate from '../../../../fixtures/projects/passport-cover.lcp?asset';
 import windowIcon from '../../build/icon.png?asset';
 import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
 import { SOURCE_LOCALE, createI18n, resolveLocale, type I18n } from '../shared/i18n.js';
@@ -99,6 +100,7 @@ const templates = new Templates(
   {
     'bifold-wallet': sampleProject,
     'long-wallet': longWalletTemplate,
+    'passport-cover': passportCoverTemplate,
     'card-holder': cardHolderTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,

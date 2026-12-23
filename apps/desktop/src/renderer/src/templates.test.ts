@@ -258,6 +258,83 @@ export function longWallet(): Project {
   ]);
 }
 
+/** The passport cover's sizes in millimetres; docs/template-audit.md says why each is what it is. */
+const PASSPORT = {
+  /** Open, across the fold. */
+  open: 200,
+  /** Along the fold. */
+  height: 136,
+  corner: 5,
+  inset: 3,
+  // Fourteen gaps of the outer's spacing along its long sides, rounded up to
+  // the storage quantum so the last outer hole is inside each seam.
+  sleeve: 60.5089,
+  outerThickness: 1.2,
+  sleeveThickness: 0.8,
+} as const;
+
+/**
+ * A passport cover: opened like a book, folded once down its middle, with a
+ * sleeve on each side for the passport's own covers, open toward the fold.
+ * Only the outer crosses the fold, so none needs a fold's allowance (9.1a).
+ * Audited in docs/template-audit.md.
+ */
+export function passportCover(): Project {
+  const { open, height, corner, inset, sleeve } = PASSPORT;
+  return build('template-passport-cover', [
+    setProjectName('Passport cover'),
+    addPart(
+      shapePart('outer', 'outer-outline', 'Outer', rectShape(at(0, 0), open, height, corner)),
+    ),
+    setPartGrain('outer', 90),
+    setPartThickness('outer', PASSPORT.outerThickness),
+    addStitchLine('outer', 'outer-stitch', 'outer-outline', inset),
+    addStitchHoles('outer', 'outer-holes', 'outer-stitch'),
+    addFoldLine('outer', 'outer-fold', {
+      kind: 'path',
+      path: line([at(open / 2, 0), at(open / 2, height)]),
+    }),
+
+    addPart(
+      shapePart('sleeve', 'sleeve-outline', 'Sleeve', {
+        ...rectShape(at(open + 10, 0), sleeve, height),
+        radii: { bottomLeft: corner, bottomRight: 0, topRight: 0, topLeft: corner },
+      }),
+    ),
+    setPartQuantity('sleeve', 2),
+    setPartGrain('sleeve', 90),
+    setPartThickness('sleeve', PASSPORT.sleeveThickness),
+    // Along the top, down the sewn edge and back along the bottom.
+    addStitchLine('sleeve', 'sleeve-stitch', 'sleeve-outline', inset, {
+      kind: 'between',
+      fromAnchor: 1,
+      toAnchor: 0,
+    }),
+    addStitchHoles('sleeve', 'sleeve-holes', 'sleeve-stitch'),
+    addSeam({
+      id: 'sleeve-top-seam',
+      a: {
+        holeSetId: 'sleeve-holes',
+        stretch: { kind: 'between', fromAnchor: 2, toAnchor: 'start' },
+      },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'from', anchor: 2, toward: 'previous' } },
+    }),
+    addSeam({
+      id: 'sleeve-edge-seam',
+      a: { holeSetId: 'sleeve-holes', stretch: { kind: 'between', fromAnchor: 2, toAnchor: 3 } },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'between', fromAnchor: 2, toAnchor: 3 } },
+    }),
+    addSeam({
+      id: 'sleeve-bottom-seam',
+      a: {
+        holeSetId: 'sleeve-holes',
+        stretch: { kind: 'between', fromAnchor: 3, toAnchor: 'end' },
+      },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'from', anchor: 3, toward: 'next' } },
+    }),
+  ]);
+}
+
 /** A key fob: a strap with round ends, folded through a ring and closed with a rivet. */
 export function keyFob(): Project {
   return build('template-key-fob', [
@@ -282,6 +359,7 @@ export function coaster(): Project {
 
 const RECIPES: Readonly<Record<string, () => Project>> = {
   'long-wallet': longWallet,
+  'passport-cover': passportCover,
   'card-holder': cardHolder,
   'key-fob': keyFob,
   coaster,
@@ -424,6 +502,100 @@ describe('the long wallet, checked as leatherwork (9.31)', () => {
       [2, 0],
       [2, 0],
       [2, 0],
+    ]);
+  });
+});
+
+describe('the passport cover, checked as leatherwork (9.31)', () => {
+  const resolved = (id: string) => {
+    const entry = evaluate(passportCover())
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    if (entry?.ok !== true) throw new Error(`${id} must resolve`);
+    return entry;
+  };
+  const boxOf = (id: string) => {
+    const box = PathOps.bbox(resolved(id).path);
+    if (box === null) throw new Error(`${id} has extent`);
+    return box;
+  };
+  /** ISO/IEC 7810 ID-3, and ICAO's tolerance on each side. */
+  const ID3 = { along: 125, across: 88, tolerance: 0.75 };
+
+  /**
+   * Room between a passport's cover and the edge's stitching, closed: the
+   * outer goes half a turn round the passport and both sleeves, bending at
+   * the middle of its own thickness; what is left is shared by the halves.
+   */
+  const spareRound = (passportMm: number) => {
+    const { open, inset, sleeveThickness, outerThickness } = PASSPORT;
+    const bend = (Math.PI * (passportMm + 2 * sleeveThickness + outerThickness)) / 2;
+    return (open - bend) / 2 - inset - ID3.across;
+  };
+
+  it('pairs a sleeve’s holes with the outer’s, within 0.01 mm', () => {
+    const project = passportCover();
+    const verdicts = (project.seams ?? []).map((seam) => seamVerdict(project, seam));
+    expect(
+      verdicts.map((verdict) => {
+        if (!verdict.ok) throw new Error(verdict.problem.code);
+        expect(verdict.driftMm).toBeLessThan(0.01);
+        return [verdict.countA, verdict.countB];
+      }),
+    ).toEqual([
+      [15, 15],
+      [35, 35],
+      [15, 15],
+    ]);
+  });
+
+  it('sews the second sleeve as the first: the outer’s holes are the same turned half round', () => {
+    const points = (resolved('outer-holes').holes?.holes ?? []).map((hole) => hole.point);
+    expect(points).toHaveLength(168);
+    for (const { x, y } of points) {
+      const turned = at(PASSPORT.open - x, PASSPORT.height - y);
+      const nearest = Math.min(...points.map((p) => Math.hypot(p.x - turned.x, p.y - turned.y)));
+      expect(nearest).toBeLessThanOrEqual(EPS_LENGTH);
+    }
+  });
+
+  it('takes the largest passport ICAO allows, closed, 5 mm thick, with room each way', () => {
+    const stitch = boxOf('sleeve-stitch');
+    const along = stitch.maxY - stitch.minY;
+    expect(along).toBeCloseTo(130, 6);
+    expect(along - (ID3.along + ID3.tolerance)).toBeGreaterThan(4);
+    expect(spareRound(5) - ID3.tolerance).toBeGreaterThan(2);
+    // The audit's other two: a thick passport is a tight one.
+    expect([5, 7, 8].map((mm) => Number(spareRound(mm).toFixed(2)))).toEqual([2.87, 1.3, 0.52]);
+  });
+
+  it('holds more than half of each cover, and keeps the sleeves clear of the bend', () => {
+    const depth = boxOf('sleeve-outline').maxX - boxOf('sleeve-stitch').minX;
+    expect(depth - spareRound(5)).toBeGreaterThan(ID3.across / 2);
+    const bend = (Math.PI * (8 + 2 * PASSPORT.sleeveThickness + PASSPORT.outerThickness)) / 2;
+    expect(PASSPORT.open - 2 * PASSPORT.sleeve).toBeGreaterThan(bend);
+  });
+
+  it('says every piece’s grain, along the fold, and its thickness', () => {
+    for (const part of passportCover().parts) {
+      expect(part.grainDeg, part.name).toBe(90);
+      expect(part.leatherThicknessMm, part.name).toBeGreaterThan(0);
+    }
+  });
+
+  it('prints with nothing taped on A4 and Letter either way: one sheet of A4, two of Letter', () => {
+    const plans = paperOptionsFor(passportCover())
+      .filter(({ paper }) => paper === 'A4' || paper === 'Letter')
+      .map(({ paper, orientation, plan }) => [
+        `${paper} ${orientation}`,
+        plan.sheets.length,
+        plan.pagination.tiled.length,
+      ]);
+    expect(plans).toEqual([
+      ['A4 portrait', 1, 0],
+      ['A4 landscape', 1, 0],
+      ['Letter portrait', 2, 0],
+      ['Letter landscape', 2, 0],
     ]);
   });
 });
