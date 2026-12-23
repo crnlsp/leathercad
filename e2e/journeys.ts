@@ -8,6 +8,7 @@ import {
   differences,
   type Expected,
 } from '../tests/smart-features/src/harness/expectDiagnostics.js';
+import { exportPdf } from './exportDialog.js';
 import { fromProjectMenu } from './projectMenu.js';
 import { choose } from './select.js';
 
@@ -148,7 +149,7 @@ export async function exportPdfTo(
   pdf: string,
 ): Promise<void> {
   await answerSaveWith(app, pdf);
-  await window.getByTestId('export-pdf').click();
+  await exportPdf(window);
   await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
   await expect(window.getByTestId('file-error')).toHaveCount(0);
   expect(readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');

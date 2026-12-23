@@ -2,16 +2,23 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
+  addDrawnStitchLine,
   addFoldLine,
   addHardwareHole,
+  addMarkingLine,
   addPart,
   addSeam,
+  addSkiveBand,
   addStitchHoles,
   addStitchLine,
   emptyDocument,
   mirrorAcrossFold,
   rectShape,
+  renameFeature,
+  setDerivation,
+  setPartGrain,
   setPartQuantity,
+  setPartThickness,
   setProjectName,
   shapePart,
   setShape,
@@ -36,6 +43,7 @@ import { STARTER_IRONS } from '@leathercad/platform';
 import { loadProject, saveProject } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
 
+import { paperOptionsFor } from './sheets.js';
 import { BUILT_IN_TEMPLATES, importedName } from './templates.js';
 
 /**
@@ -104,6 +112,152 @@ export function cardHolder(): Project {
   ]);
 }
 
+/** The long wallet's sizes in millimetres; docs/template-audit.md says why each is what it is. */
+const LONG = {
+  /** Along the fold: two columns of cards. */
+  length: 186,
+  /** Open, across the fold. */
+  open: 195,
+  corner: 5,
+  inset: 3,
+  // Twenty-one and ten gaps of the outer's end spacing, rounded up to the
+  // storage quantum so the last outer hole is inside each seam.
+  panel: 87.0614,
+  pocket: 44.8255,
+  /** How far above the panel's sewn edge the back pocket sits. */
+  step: 15,
+  /** The divider's holes, whose spacing goes four times into the step. */
+  dividerGap: 3.75,
+  dividerGaps: 9,
+  outerThickness: 1.4,
+  innerThickness: 0.8,
+} as const;
+
+/**
+ * A long wallet: opened like a book, folded once along its long side. Each
+ * half has a panel for notes, open toward the fold, and on it two rows of two
+ * card pockets. Only the outer crosses the fold, so no layer nests in another
+ * there and none needs a fold's allowance (9.1a). Audited in
+ * docs/template-audit.md.
+ */
+export function longWallet(): Project {
+  const { length, open, corner, inset, panel, pocket, step, dividerGap, dividerGaps } = LONG;
+  const beside = length + 10;
+  // Room between them on the board for each piece's caption.
+  const [panelAt, frontAt, backAt] = [at(beside, 108), at(beside, 38), at(beside, -32)];
+  const middle = beside + length / 2;
+
+  /** A piece cut twice, of the inner leather, its grain along the wallet. */
+  const inner = (id: string, name: string, origin: Vec2, height: number, bottom: number) => [
+    addPart(
+      shapePart(id, `${id}-outline`, name, {
+        ...rectShape(origin, length, height),
+        radii: { bottomLeft: bottom, bottomRight: bottom, topRight: 0, topLeft: 0 },
+      }),
+    ),
+    setPartQuantity(id, 2),
+    setPartGrain(id, 0),
+    setPartThickness(id, LONG.innerThickness),
+  ];
+
+  /** Stitched on its sewn edge and both ends, open toward the fold, and sewn to the outer. */
+  const sewnToOuter = (id: string) => [
+    addStitchLine(id, `${id}-stitch`, `${id}-outline`, inset, {
+      kind: 'between',
+      fromAnchor: 2,
+      toAnchor: 1,
+    }),
+    addStitchHoles(id, `${id}-holes`, `${id}-stitch`),
+    addSeam({
+      id: `${id}-left-seam`,
+      a: {
+        holeSetId: `${id}-holes`,
+        stretch: { kind: 'between', fromAnchor: 3, toAnchor: 'start' },
+      },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'from', anchor: 3, toward: 'previous' } },
+    }),
+    addSeam({
+      id: `${id}-edge-seam`,
+      a: { holeSetId: `${id}-holes`, stretch: { kind: 'between', fromAnchor: 3, toAnchor: 0 } },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'between', fromAnchor: 3, toAnchor: 0 } },
+    }),
+    addSeam({
+      id: `${id}-right-seam`,
+      a: {
+        holeSetId: `${id}-holes`,
+        stretch: { kind: 'between', fromAnchor: 0, toAnchor: 'end' },
+      },
+      b: { holeSetId: 'outer-holes', stretch: { kind: 'from', anchor: 0, toward: 'next' } },
+    }),
+  ];
+
+  /**
+   * The line between the two columns of cards, up to 3 mm under the opening.
+   * Drawn: nothing derives a line from a piece's middle.
+   */
+  const divider = (id: string, bottom: number, gaps: number) => [
+    addDrawnStitchLine(id, `${id}-divider`, {
+      kind: 'path',
+      path: line([
+        at(middle, bottom + pocket - inset - gaps * dividerGap),
+        at(middle, bottom + pocket - inset),
+      ]),
+    }),
+    renameFeature(`${id}-divider`, 'Divider'),
+    addStitchHoles(id, `${id}-divider-holes`, `${id}-divider`),
+  ];
+
+  return build('template-long-wallet', [
+    setProjectName('Long wallet'),
+    addPart(
+      shapePart('outer', 'outer-outline', 'Outer', rectShape(at(0, 0), length, open, corner)),
+    ),
+    setPartGrain('outer', 0),
+    setPartThickness('outer', LONG.outerThickness),
+    addStitchLine('outer', 'outer-stitch', 'outer-outline', inset),
+    addStitchHoles('outer', 'outer-holes', 'outer-stitch'),
+    addFoldLine('outer', 'outer-fold', {
+      kind: 'path',
+      path: line([at(0, open / 2), at(length, open / 2)]),
+    }),
+
+    ...inner('panel', 'Inside panel', panelAt, panel, corner),
+    ...sewnToOuter('panel'),
+    addMarkingLine('panel', 'panel-back-pocket', {
+      kind: 'path',
+      path: line([at(beside, panelAt.y + step), at(beside + length, panelAt.y + step)]),
+    }),
+    renameFeature('panel-back-pocket', 'Back pocket sits here'),
+
+    ...inner('front', 'Front card pocket', frontAt, pocket, corner),
+    ...sewnToOuter('front'),
+    ...divider('front', frontAt.y, dividerGaps),
+
+    // Sewn to the panel along its bottom, which the front pocket hides. Its
+    // ends are punched with the panel's, glued, so they carry no holes.
+    ...inner('back', 'Back card pocket', backAt, pocket, 0),
+    addStitchLine('back', 'back-stitch', 'back-outline', inset, {
+      kind: 'between',
+      fromAnchor: 3,
+      toAnchor: 0,
+    }),
+    addStitchHoles('back', 'back-holes', 'back-stitch', { startOffsetMm: 6, endOffsetMm: 6 }),
+    addSkiveBand('back', 'back-skive', 'back-outline', {
+      kind: 'between',
+      fromAnchor: 3,
+      toAnchor: 0,
+    }),
+    setDerivation('back-skive', {
+      type: 'skive-band',
+      widthMm: 8,
+      thicknessLeftMm: 0.5,
+      run: { kind: 'between', fromAnchor: 3, toAnchor: 0 },
+    }),
+    // The divider above the front pocket: one gap on from the front's last hole.
+    ...divider('back', backAt.y, step / dividerGap - 1),
+  ]);
+}
+
 /** A key fob: a strap with round ends, folded through a ring and closed with a rivet. */
 export function keyFob(): Project {
   return build('template-key-fob', [
@@ -127,6 +281,7 @@ export function coaster(): Project {
 }
 
 const RECIPES: Readonly<Record<string, () => Project>> = {
+  'long-wallet': longWallet,
   'card-holder': cardHolder,
   'key-fob': keyFob,
   coaster,
@@ -173,6 +328,103 @@ describe('an imported template’s name (X29)', () => {
 
   it('is the file’s name for a project with none of its own', () => {
     expect(importedName('', 'C:\\p\\Strap.LCP')).toBe('Strap');
+  });
+});
+
+/** The long wallet's dividers: nothing derives a line from a piece's middle. */
+const DRAWN_STITCHING = new Set(['front-divider', 'back-divider']);
+
+describe('the long wallet, checked as leatherwork (9.31)', () => {
+  const resolved = (id: string) => {
+    const entry = evaluate(longWallet())
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    if (entry?.ok !== true) throw new Error(`${id} must resolve`);
+    return entry;
+  };
+  const boxOf = (id: string) => {
+    const box = PathOps.bbox(resolved(id).path);
+    if (box === null) throw new Error(`${id} has extent`);
+    return box;
+  };
+  /** A pocket's depth, from its opening down to its sewn edge's stitch line. */
+  const depthOf = (id: string) => boxOf(`${id}-outline`).maxY - boxOf(`${id}-stitch`).minY;
+
+  it('pairs the panel’s and the front pocket’s holes with the outer’s, within 0.01 mm', () => {
+    const project = longWallet();
+    const verdicts = (project.seams ?? []).map((seam) => seamVerdict(project, seam));
+    expect(
+      verdicts.map((verdict) => {
+        if (!verdict.ok) throw new Error(verdict.problem.code);
+        expect(verdict.driftMm).toBeLessThan(0.01);
+        return [verdict.countA, verdict.countB];
+      }),
+    ).toEqual([
+      [22, 22],
+      [48, 48],
+      [22, 22],
+      [11, 11],
+      [48, 48],
+      [11, 11],
+    ]);
+  });
+
+  it('takes the tallest euro note whole, and shows about 12 mm of each card', () => {
+    const across = boxOf('panel-stitch');
+    // €500: 160 × 82 mm. Flat geometry between stitch lines, not a fit in leather.
+    expect(across.maxX - across.minX).toBeGreaterThanOrEqual(160 + 2);
+    expect(depthOf('panel')).toBeGreaterThanOrEqual(84);
+    expect(53.98 - depthOf('front')).toBeCloseTo(12, 0);
+    // The back row's card stands a step higher, and still under the panel's opening.
+    expect(LONG.step + LONG.inset + 53.98).toBeLessThan(LONG.panel);
+    // Each column, from an end's stitching to the divider: a card and 4.4 mm.
+    expect(boxOf('front-divider').minX - boxOf('front-stitch').minX - 85.6).toBeCloseTo(4.4, 6);
+  });
+
+  it('leaves a strip at the fold that closes round 8 cards and 20 notes, by the audit’s sum', () => {
+    const strip = LONG.open - 2 * LONG.panel;
+    const leather = 2 * 3 * LONG.innerThickness;
+    const cards = 4 * 0.76; // two of a half's four overlap, in both halves
+    const notes = 20 * 0.12;
+    // The outer goes half a turn round them, bending at the middle of its thickness.
+    const needed = (Math.PI * (leather + cards + notes + LONG.outerThickness)) / 2;
+    expect(strip).toBeGreaterThanOrEqual(needed);
+  });
+
+  it('runs one row of divider holes up both pockets, once the back one sits on its line', () => {
+    const above = (id: string, up: number) =>
+      (resolved(`${id}-divider-holes`).holes?.holes ?? []).map(
+        (hole) => hole.point.y - boxOf(`${id}-outline`).minY + up,
+      );
+    const mark = boxOf('panel-back-pocket').minY - boxOf('panel-outline').minY;
+    expect(Math.abs(mark - LONG.step)).toBeLessThanOrEqual(EPS_LENGTH);
+    const row = [...above('front', 0), ...above('back', mark)];
+    expect(row).toHaveLength(14);
+    for (let i = 1; i < row.length; i++)
+      expect(row[i]! - row[i - 1]!).toBeCloseTo(LONG.dividerGap, 3);
+  });
+
+  it('says every piece’s grain and thickness, and skives the edge the front pocket hides', () => {
+    for (const part of longWallet().parts) {
+      expect(part.grainDeg, part.name).toBe(0);
+      expect(part.leatherThicknessMm, part.name).toBeGreaterThan(0);
+    }
+    const band = boxOf('back-skive');
+    expect(band.minY - boxOf('back-outline').minY).toBeCloseTo(8, 6);
+  });
+
+  it('prints on two sheets, nothing taped, on A4 portrait and Letter either way', () => {
+    const plans = paperOptionsFor(longWallet())
+      .filter(
+        ({ paper, orientation }) =>
+          paper === 'Letter' || (paper === 'A4' && orientation === 'portrait'),
+      )
+      .map(({ plan }) => [plan.sheets.length, plan.pagination.tiled.length]);
+    expect(plans).toEqual([
+      [2, 0],
+      [2, 0],
+      [2, 0],
+    ]);
   });
 });
 
@@ -280,7 +532,9 @@ describe('templates checked as leatherwork (8.14b)', () => {
           (feature) => feature.kind === 'cut-contour' && feature.role === 'outer',
         );
         if (outline?.source.kind !== 'shape') continue;
-        for (const feature of part.features.filter((feature) => feature.kind === 'stitch-line'))
+        for (const feature of part.features.filter(
+          (feature) => feature.kind === 'stitch-line' && !DRAWN_STITCHING.has(feature.id),
+        ))
           expect(feature.source, template.id).toMatchObject({
             kind: 'derived',
             sourceId: outline.id,

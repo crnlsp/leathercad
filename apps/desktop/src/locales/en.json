@@ -834,6 +834,9 @@
     "vertical": "Vertical line, drawn {{length}} mm"
   },
   "exportDialog": {
+    "format": "Format",
+    "pdfIntro": "Every sheet of your paper at 1:1. Print the file at Actual size (100\u00a0%). The paper is the project’s: changing it here changes it everywhere.",
+    "writing": "Writing the file…",
     "custom": "Your own mix of layers",
     "export": "Export…",
     "exportAnyway": "Export anyway…",
@@ -1875,6 +1878,10 @@
     "bifoldWallet": {
       "name": "Bifold wallet",
       "description": "An outer and a matching lining, each folded, with two card pockets. Glue the lining while folded and trim it flush before punching."
+    },
+    "longWallet": {
+      "name": "Long wallet",
+      "description": "Opens like a book: a pocket for notes and four for cards in each half, with matching seams. Only the outer crosses the fold. Check construction with a sewn sample first."
     },
     "cardHolder": {
       "name": "Card holder",

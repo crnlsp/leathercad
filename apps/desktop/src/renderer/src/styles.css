@@ -3743,6 +3743,21 @@ body {
   gap: var(--space-4);
 }
 
+/* A fieldset only to disable what is in it while a file is written. */
+.export-dialog .export-fields {
+  flex: none;
+  gap: 10px;
+}
+.export-status {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+/* As specific as the dialog's grey paragraphs, or it is one of them. */
+.export-dialog .export-failure {
+  color: var(--error);
+}
+
 .export-dialog fieldset {
   display: flex;
   flex: 1 1 180px;

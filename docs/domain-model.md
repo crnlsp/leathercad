@@ -719,7 +719,9 @@ that names it fails with `ANCHOR_MISSING`.
 - **A piece's grain is the piece's, not a feature's** (9.22, E5). `Part.grainDeg`, in degrees in the
   piece's own frame folded onto `[0, 180)`, absent when not said. `grainMark` places its arrow at the
   outline's centre of area (`PathOps.centreOfArea`), or, when that is off the leather — a U, or a
-  cut-out over the middle — at the middle of the widest stretch of leather at that height; it is
+  cut-out over the middle — at the middle of the widest stretch of leather at that height. Where a
+  fold runs along the arrow there, each would hide the other, so it sits in the middle of the wider
+  side of the fold instead; it is
   drawn in the marking role and never cut. A gesture that turns, flips or stretches the whole piece
   turns its grain the way it turns the outline, and the sheet plan's quarter turn turns the arrow's
   paths with the rest of the piece.

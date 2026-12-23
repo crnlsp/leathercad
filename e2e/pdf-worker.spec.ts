@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { exportPdf } from './exportDialog.js';
 import { withApp } from './launchApp.js';
 import { inkOn } from './printTest.js';
 import { expectPieces } from './counts.js';
@@ -78,6 +79,8 @@ test('the window keeps painting while the long strap is exported', async () => {
         // slowly on CI (#195). A main thread writing the PDF again starts no
         // writer, so its watch runs on through the notice and fails the bound.
         await watchWriters(window);
+        await window.getByTestId('export-pdf').click();
+        await expect(window.getByTestId('export-go')).toBeFocused();
         await window.evaluate(() => {
           const w = window as unknown as {
             __gap: number;
@@ -96,7 +99,8 @@ test('the window keeps painting while the long strap is exported', async () => {
           document.addEventListener('click', watch, { capture: true, once: true });
         });
 
-        await window.getByTestId('export-pdf').click();
+        // Enter on the focused *Export* is a click, which starts the watch.
+        await window.keyboard.press('Enter');
         await expect.poll(() => existsSync(pdf), { timeout: 30_000 }).toBe(true);
         await expect(window.getByTestId('export-notice')).toBeVisible();
         const gap = await window.evaluate(() => (window as unknown as { __gap: number }).__gap);
@@ -196,6 +200,74 @@ test('Print draws the one sheet looked at, however many there are (PERF-013, U.2
   );
 });
 
+test('closing the export dialog mid-write ends the writer, and no file is left (U.30)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-pdf-worker-'));
+  const pdf = join(dir, 'closed.pdf');
+  try {
+    await withApp(
+      async (window, app) => {
+        await expectPieces(window, '1');
+        await app.evaluate(({ dialog, shell }, target) => {
+          dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
+          shell.openPath = async () => '';
+        }, pdf);
+        await watchWriters(window);
+
+        await exportPdf(window);
+        await expect.poll(async () => (await writers(window)).length).toBe(1);
+        await window.keyboard.press('Escape');
+        await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+        await expect.poll(async () => (await writers(window))[0]?.ended).toBe(true);
+
+        // As for the preview: a writer left running would answer within a second.
+        await window.waitForTimeout(1500);
+        expect(await writers(window)).toEqual([{ ended: true, replies: 0 }]);
+        expect(readdirSync(dir)).toEqual([]);
+        await expect(window.getByTestId('file-error')).toHaveCount(0);
+      },
+      { args: [STRAP] },
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('“Writing the file” is said only once a place has been chosen (U.30)', async () => {
+  await withApp(
+    async (window, app) => {
+      await expectPieces(window, '1');
+      // The save dialog stays open until the test answers it.
+      await app.evaluate(({ dialog }) => {
+        dialog.showSaveDialog = () =>
+          new Promise((resolve) => {
+            (globalThis as { choosePlace?: () => void }).choosePlace = () =>
+              resolve({ canceled: false, filePath: '/nowhere/never.pdf' });
+          });
+      });
+      // A writer that never answers, so the writing lasts as long as it is looked at.
+      await window.evaluate(() => {
+        window.Worker = class {
+          postMessage(): void {}
+          terminate(): void {}
+        } as unknown as typeof Worker;
+      });
+
+      await exportPdf(window);
+      await expect.poll(() => app.evaluate(() => 'choosePlace' in globalThis)).toBe(true);
+      // Still being chosen: the choices are still, and nothing is being written.
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await expect(window.getByTestId('export-status')).toHaveText('');
+
+      await app.evaluate(() => (globalThis as { choosePlace?: () => void }).choosePlace?.());
+      await expect(window.getByTestId('export-status')).toHaveText('Writing the file…');
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await window.keyboard.press('Escape');
+      await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+    },
+    { args: [STRAP] },
+  );
+});
+
 test('a writer that cannot start is reported, and no file is left behind', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-pdf-worker-'));
   const pdf = join(dir, 'never.pdf');
@@ -215,13 +287,26 @@ test('a writer that cannot start is reported, and no file is left behind', async
           } as unknown as typeof Worker;
         });
 
-        await window.getByTestId('export-pdf').click();
+        await exportPdf(window);
 
-        const error = window.getByTestId('file-error');
+        // Said in the dialog, which stays for another try (U.30).
+        const error = window.getByTestId('export-failure');
         await expect(error).toContainText('The PDF couldn’t be written');
         await expect(error).toContainText('Nothing was saved.');
+        // In the error's colour, not the dialog's grey.
+        const [shown, wanted] = await error.evaluate((element) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--error)';
+          element.append(probe);
+          const colours = [getComputedStyle(element).color, getComputedStyle(probe).color];
+          probe.remove();
+          return colours;
+        });
+        expect(shown).toBe(wanted);
         expect(existsSync(pdf)).toBe(false);
         expect(readdirSync(dir)).toEqual([]);
+        await expect(window.getByTestId('export-go')).toBeEnabled();
+        await expect(window.getByTestId('file-error')).toHaveCount(0);
       },
       { args: [STRAP] },
     );

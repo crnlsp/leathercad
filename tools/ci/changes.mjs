@@ -27,7 +27,6 @@ const DEPS = [
 const PACKAGING = [
   /^apps\/desktop\/electron-builder\.config\.mjs$/,
   /^apps\/desktop\/build\//,
-  /^apps\/desktop\/src\/main\//,
   /^assets\/fonts\//,
   // What installers.yml installs on Windows with, which only Windows runs.
   /^tools\/ci\/windows-[^/]+\.ps1$/,
@@ -69,15 +68,16 @@ export function classify(files) {
 
 /**
  * Which gated jobs a change runs. Static checks always run, so they are not
- * here. A workflow or dependency change can break anything; packaging can
- * break any installer; the scan answers only for the lockfile, and the
- * linters only for workflows.
+ * here. `platforms` is Windows and macOS, their unit tests and installers: a
+ * workflow, a dependency or packaging can break one alone, so a pull request
+ * waits for them. What else can differ there, nightly.yml finds on develop. The
+ * scan answers only for the lockfile, and the linters only for workflows.
  */
 export function gates(kinds) {
   const any = (...names) => names.some((name) => kinds.has(name));
   return {
     tests: any('code', 'packaging', 'deps', 'workflows'),
-    installers: any('packaging', 'deps', 'workflows'),
+    platforms: any('packaging', 'deps', 'workflows'),
     scan: any('deps'),
     lint: any('workflows'),
   };

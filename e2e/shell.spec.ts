@@ -7,6 +7,7 @@ import { expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
+import { exportPdf } from './exportDialog.js';
 import { launchApp, placeAt, positionField, readPosition, withApp } from './launchApp.js';
 import { closeActiveTab, fromProjectMenu, renameProject } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
@@ -381,7 +382,7 @@ test('exports a print-ready PDF at 1:1', async () => {
     await window.mouse.move(box!.x + 330, box!.y + 260, { steps: 5 });
     await window.mouse.up();
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
 
     // No error means nothing was oversized and nothing was silently scaled.
@@ -1651,7 +1652,7 @@ test('export says what did not make it onto the paper', async () => {
     await inset.fill('60');
     await inset.press('Enter');
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
 
     const notice = window.getByTestId('export-notice');
@@ -1697,7 +1698,7 @@ test('exports a part named in Polish, which used to be impossible', async () => 
     await window.getByTestId('part-name').fill('Przegroda główna');
     await window.getByTestId('part-name').press('Enter');
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
 

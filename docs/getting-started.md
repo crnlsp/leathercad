@@ -275,10 +275,12 @@ back.
    and the paper scaled it — a viewer's setting, or the printer's driver — so fix that and print
    again.
 
-**Export PDF** (**Ctrl+E**) saves the same PDF to keep or send, and opens it in your PDF viewer.
+**Export PDF** (**Ctrl+E**) saves the same PDF to keep or send, and opens it in your PDF viewer. It
+opens the export dialog, which holds the paper and a **Format** (PDF, SVG or DXF); press **Enter**
+to export as it stands.
 
-**For a laser cutter, a plotter or a vector editor**, the **▾** beside **Export PDF** saves the
-drawing as an **SVG** or a **DXF**, in millimetres. It is the board as you arranged it, not the sheets, with each
+**For a laser cutter, a plotter or a vector editor**, the **▾** beside **Export PDF** opens the same
+dialog on **SVG** or **DXF**, which save the drawing in millimetres. It is the board as you arranged it, not the sheets, with each
 layer — `cut`, `stitch`, `stitch-holes` and the rest — in a group of its own and in the colour it
 has on the board. It holds what the PDF would print: a hidden feature is not in it, and neither is
 one that failed to build, which LeatherCAD tells you about after saving. The first time, look at

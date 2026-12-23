@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { _electron as electron, expect, test, type Locator, type Page } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
+import { exportPdf } from '../exportDialog.js';
 import { positionField, usedConfig } from '../launchApp.js';
 import { renameProject } from '../projectMenu.js';
 import { expectFeatures, expectPieces } from '../counts.js';
@@ -340,7 +341,7 @@ test('README media', async () => {
     await window.screenshot({ path: join(OUT, 'sheets.png') });
     demo.to = Date.now() - launchedAt;
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 15_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
   } finally {
