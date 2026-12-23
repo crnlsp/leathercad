@@ -133,6 +133,12 @@ async function fit(window: Page): Promise<void> {
   await window.mouse.dblclick(box.x + 12, box.y + box.height / 2);
 }
 
+/**
+ * How long the demo plays at most. A slower machine takes longer over the same
+ * drafting: 30 s in a container of four cores, half as large a file again.
+ */
+const DEMO_SECONDS = 18;
+
 /** A beat, so the demo can be followed. */
 const pause = (window: Page, ms = 700): Promise<void> => window.waitForTimeout(ms);
 
@@ -153,7 +159,6 @@ test('README media', async () => {
   const work = mkdtempSync(join(tmpdir(), 'leathercad-media-'));
   const pdf = join(work, 'wallet.pdf');
 
-  const launchedAt = Date.now();
   const app = await electron.launch({
     args: ['.'],
     cwd: DESKTOP_DIR,
@@ -166,6 +171,8 @@ test('README media', async () => {
 
   try {
     const window = await app.firstWindow();
+    // The recording starts with the window, which a slower machine opens later.
+    const recordingSince = Date.now();
     await window.waitForLoadState('domcontentloaded');
     // The app starts on its start screen (8.12); the pictures are of a project.
     await window.getByTestId('start-new').click();
@@ -179,7 +186,7 @@ test('README media', async () => {
       shell.openPath = async () => '';
     }, pdf);
     await pause(window, 500);
-    demo.from = Date.now() - launchedAt;
+    demo.from = Date.now() - recordingSince;
 
     await renameProject(window, 'Bifold wallet');
     // The legend opens at the board's foot (U.10), where the lining and the
@@ -339,7 +346,7 @@ test('README media', async () => {
     await window.mouse.move(sheetsBoard.x + 20, sheetsBoard.y + sheetsBoard.height - 20);
     await pause(window, 1500);
     await window.screenshot({ path: join(OUT, 'sheets.png') });
-    demo.to = Date.now() - launchedAt;
+    demo.to = Date.now() - recordingSince;
 
     await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 15_000 }).toBe(true);
@@ -368,7 +375,8 @@ test('README media', async () => {
   const video = readdirSync(work).find((name) => name.endsWith('.webm'));
   expect(video).toBeDefined();
   const start = (demo.from / 1000).toFixed(2);
-  const length = ((demo.to - demo.from) / 1000).toFixed(2);
+  const seconds = (demo.to - demo.from) / 1000;
+  const faster = Math.max(1, seconds / DEMO_SECONDS).toFixed(3);
   execFileSync('ffmpeg', [
     '-y',
     '-loglevel',
@@ -376,11 +384,11 @@ test('README media', async () => {
     '-ss',
     start,
     '-t',
-    length,
+    seconds.toFixed(2),
     '-i',
     join(work, video!),
     '-vf',
-    'fps=7,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none',
+    `setpts=PTS/${faster},fps=7,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none`,
     join(work, 'demo.gif'),
   ]);
   execFileSync('gifsicle', [
