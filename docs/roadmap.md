@@ -129,7 +129,7 @@ In this order: the frame and the select first, which the rest are built from.
 - ✅ **U.28 One select** — every choice is the app's own select, a button and its list in the menus' look, as Sort and Paper are; no native `<select>` is left.
 - ✅ **U.29 Paper set in one place** — one paper control for the popover, the Sheets panel and Print, with one wording; Print keeps printer, copies and a status with progress, and shows the PDF it sends beside a list of the sheets, without thumbnails.
 - ✅ **U.30 One export dialog** — PDF, SVG and DXF as a choice in one dialog, with the page size and layers; PDF no longer skips it.
-- ☐ **U.31 Settings sized to their content** — a chosen page that looks chosen, no repeated headings, and the grid's spacing and snapping as settings.
+- ✅ **U.31 Settings sized to their content** — one size whatever the page, a chosen page that looks chosen, and no repeated headings.
 - ✅ **U.32 A shortcut sheet to read** — Help › Keyboard shortcuts opens a searchable sheet grouped by Design, Sheets and editing; rebinding stays in Settings, with short action names.
 - ✅ **U.33 Sheets in its own frame** — no tool rail with nothing in it, a panel called *Sheets*, one heading for the paper.
 - ✅ **U.34 A start screen that leads with your work** — recent projects with their pieces drawn lead; templates follow; its two actions look alike.
@@ -281,6 +281,11 @@ decisions, research and smaller items behind them.
 What [the two audits](superpowers/specs/2026-12-01-1.8-audits.md) found that 1.8 does not take.
 None is in a release until it is moved into one.
 
+- **The grid as a setting** — its spacing and snapping (G11), moved out of U.31 by decision E8.
+  Grid snapping is off on purpose and `gridSpacingMm` is drawn nowhere
+  (`packages/editor/src/tool.ts`): the grid on screen adapts to zoom, so a spacing setting would
+  set something nobody sees. It needs a fixed grid drawn first and reconciled with the adaptive
+  one, which is a slice of its own.
 - **9.36 Paper for a copy shop** — Tabloid, and A2 to A0 for a plotter or a copy shop's PDF, beside
   today's desktop sizes (`packages/domain/src/paper.ts`). Bag makers tape many sheets; pattern
   sellers ship one large page.

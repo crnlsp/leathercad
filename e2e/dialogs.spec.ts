@@ -23,8 +23,9 @@ import { chooseSvg } from './svgPatterns.js';
  * starts by the one rule: Cancel where something is destroyed, the main
  * action where something is done, the control asked with where words or a
  * choice come first, Close where there is only something to read. Each has a
- * ✕, closes on Escape, is no taller than what it holds, and passes the axe
- * scan; a main action not destructive is drawn in one colour.
+ * ✕, closes on Escape, is no taller than what it holds (Print and Settings
+ * keep a height of their own), and passes the axe scan; a main action not
+ * destructive is drawn in one colour.
  *
  * A dialog added to the app is added here, with its kind.
  */
