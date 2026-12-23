@@ -7,7 +7,7 @@ import {
 } from '@leathercad/core';
 import { useId, useRef, useState } from 'react';
 
-import { fieldErrorText, fieldUnit, readField } from './fieldText.js';
+import { fieldErrorText, fieldUnit, steppedFrom, typedOver } from './fieldText.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
@@ -18,7 +18,8 @@ import type { Refusal } from './outlineSizes.js';
  * unit the maker reads (9.32) and named beside it, always.
  *
  * Commits on Enter or blur, reverts on Escape, and quantises to the storage
- * grid before it ever reaches the document (CLAUDE.md invariant 8). It keeps
+ * grid before it ever reaches the document (CLAUDE.md invariant 8). Text left
+ * as it opened is no edit and writes nothing: it may be rounded. It keeps
  * its own draft string while focused so that typing "10." or "-" does not get
  * parsed into nonsense halfway through. It shows a negative with a true minus
  * and accepts either minus back, so a value can be retyped as it reads.
@@ -101,7 +102,8 @@ export function NumberField({
     unit === null
       ? formatEditable(stored, precision)
       : formatEditableLength(stored, unit, precision);
-  const shown = draft ?? (value === null ? '' : written(value));
+  const atRest = value === null ? '' : written(value);
+  const shown = draft ?? atRest;
   const beside = suffix ?? units.length;
 
   const updateDraft = (next: string | null): void => {
@@ -124,7 +126,12 @@ export function NumberField({
       return;
     }
 
-    const parsed = readField(pending, unit);
+    const parsed = typedOver(pending, atRest, unit);
+    if (parsed === null) {
+      // Still the number it shows: looked at, not edited.
+      updateDraft(null);
+      return;
+    }
     if (!parsed.ok) {
       if (holdUnread && (isLength || parsed.error.kind === 'beyondLimit')) setUnread(parsed.error);
       else updateDraft(null);
@@ -188,8 +195,7 @@ export function NumberField({
               // A blank field steps from its minimum, or from zero: there is no
               // current number to step from, and inventing one would be worse.
               const current = value ?? min ?? 0;
-              const typed = draft === null ? null : readField(draft, unit);
-              const stepped = (typed?.ok === true ? typed.value : current) + delta;
+              const stepped = steppedFrom(draft, atRest, unit, current) + delta;
               const next = quantise(
                 Math.min(COORDINATE_LIMIT_MM, Math.max(-COORDINATE_LIMIT_MM, stepped)),
               );
