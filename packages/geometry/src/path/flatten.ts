@@ -64,11 +64,28 @@ export function flattenSegment(s: Seg.Segment, tolerance: Mm = SCREEN_TOLERANCE_
 
     case 'cubic': {
       const points: Vec2[] = [s.p0];
-      subdivideCubic(s.p0, s.p1, s.p2, s.p3, tolerance, 0, points);
+      subdivideCubic(s.p0, s.p1, s.p2, s.p3, tolerance, 0, 0, (point) => points.push(point));
       points.push(s.p3);
       return points;
     }
   }
+}
+
+/**
+ * Where along the segment each of `flattenSegment`'s points lies, `0..1`, in
+ * the same order. Evenly spaced on a line and an arc, but not on a cubic: it
+ * is split more where it bends more, so a point's index says nothing about
+ * its parameter.
+ */
+export function flattenedParameters(s: Seg.Segment, tolerance: Mm = SCREEN_TOLERANCE_MM): number[] {
+  if (s.kind !== 'cubic') {
+    const count = flattenSegment(s, tolerance).length - 1;
+    return Array.from({ length: count + 1 }, (_, i) => i / count);
+  }
+  const parameters: number[] = [0];
+  subdivideCubic(s.p0, s.p1, s.p2, s.p3, tolerance, 0, 0, (_, t) => parameters.push(t));
+  parameters.push(1);
+  return parameters;
 }
 
 /**
@@ -95,7 +112,11 @@ function isFlatEnough(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, tolerance: Mm): bo
   return ux + uy <= 16 * tolerance * tolerance;
 }
 
-/** Appends interior points only; the caller supplies the endpoints. */
+/**
+ * Visits interior points only, each with its parameter on the whole cubic; the
+ * caller supplies the endpoints. `from` is the parameter this piece starts at,
+ * and it spans `2^-depth`: halving is exact, so the parameters are too.
+ */
 function subdivideCubic(
   p0: Vec2,
   p1: Vec2,
@@ -103,7 +124,8 @@ function subdivideCubic(
   p3: Vec2,
   tolerance: Mm,
   depth: number,
-  out: Vec2[],
+  from: number,
+  visit: (point: Vec2, t: number) => void,
 ): void {
   if (depth >= MAX_DEPTH || isFlatEnough(p0, p1, p2, p3, tolerance)) return;
 
@@ -114,9 +136,10 @@ function subdivideCubic(
   const p123 = lerp(p12, p23, 0.5);
   const mid = lerp(p012, p123, 0.5);
 
-  subdivideCubic(p0, p01, p012, mid, tolerance, depth + 1, out);
-  out.push(mid);
-  subdivideCubic(mid, p123, p23, p3, tolerance, depth + 1, out);
+  const middle = from + 2 ** -(depth + 1);
+  subdivideCubic(p0, p01, p012, mid, tolerance, depth + 1, from, visit);
+  visit(mid, middle);
+  subdivideCubic(mid, p123, p23, p3, tolerance, depth + 1, middle, visit);
 }
 
 /**
