@@ -19,6 +19,7 @@ import { OneAtATime } from './oneAtATime.js';
 import type { KeptCopies } from './keptCopies.js';
 import type { Templates } from './templates.js';
 import type { ProjectWatch } from './projectWatch.js';
+import { readWithin } from './readWithin.js';
 import { PrinterCorrections } from './printerCorrections.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
 import { renameProjectFile } from './renameFile.js';
@@ -408,12 +409,8 @@ export function registerPlatformHandlers(
   // cannot be had is null — a card without a drawing, never an error.
   ipcMain.handle(IPC.readRecent, (_event, path: unknown) => {
     if (typeof path !== 'string' || !preferences.lists(path)) return null;
-    return onDisk(async () => {
-      const info = await stat(path);
-      // Only a file of a size a project can be: a pipe would never end.
-      if (!info.isFile() || info.size > RESOURCE_LIMITS.archiveBytes) return null;
-      return new Uint8Array(await readFile(path));
-    });
+    // No larger than a project may be.
+    return onDisk(() => readWithin(path, RESOURCE_LIMITS.archiveBytes));
   });
   ipcMain.handle(IPC.openRecent, (_event, path: unknown) =>
     typeof path === 'string' ? openRecent(path) : 'unlisted',
