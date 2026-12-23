@@ -55,8 +55,13 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
     // What 3½ inches looks like is not guessed at.
     await width.fill('3-1/2');
     await width.press('Enter');
-    await expect(width).toHaveAccessibleDescription(/3\.5in/);
-    await width.press('Escape');
+    await expect(width).toHaveAccessibleDescription(/3 1\/2in/);
+    // As it says to type it, and as a phone does.
+    for (const text of ['3 1/2', '3½', '3.5”']) {
+      await width.fill(text);
+      await width.press('Enter');
+      await expect(width).toHaveValue('3.5');
+    }
 
     // Leather's thickness, and an iron's sizes, are in millimetres, and say so.
     const thickness = panel.getByLabel(/thick/i).first();

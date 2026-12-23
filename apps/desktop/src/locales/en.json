@@ -1635,7 +1635,7 @@
     },
     "lengthError": {
       "beyondLimit": "More than a project holds: up to {{limit}} either way",
-      "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3.5in",
+      "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3 1/2in",
       "notALength": "That isn’t a length. Put a unit on each number once, and don’t multiply or divide two lengths",
       "notFinite": "That doesn’t come to a number",
       "syntax": "Not a size this reads. Try 95, 95-2*3.5 or 3.75in",
