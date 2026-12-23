@@ -1,4 +1,4 @@
-import type { CommandId, ShortcutGroupId } from './keymap.js';
+import type { CommandId, KeyNames, ShortcutGroupId } from './keymap.js';
 import type { Shortcut, ShortcutGroup } from './shortcuts.js';
 
 /**
@@ -72,17 +72,44 @@ export function narrowedTo(
     .filter((area) => area.sections.length > 0);
 }
 
+/** Whether a typed word is one of a key's names, or the start of one at least `atLeast` long. */
+const names = (key: readonly string[], word: string, atLeast: number): boolean =>
+  key.some((name) => name === word || (word.length >= atLeast && name.startsWith(word)));
+
 /**
- * Whether what a row shows — its name and its keys — has every word typed.
- * Keys typed spaced out, `Ctrl + S`, are the keys: a plus is joined up only
- * with something on both sides, so “zoom +” stays two words.
+ * Whether a row has every word typed: in what it shows, or as the name of one
+ * of its `keys`, so *cmd* finds ⌘ and *arrow* finds ←. Once a modifier is
+ * typed the words are one key press, in any order, with or without a plus:
+ * `shift ctrl s` is Ctrl+Shift+S, and not every row with an s in it. Keys
+ * typed spaced out, `Ctrl + S`, are the keys: a plus is joined up only with
+ * something on both sides, so “zoom +” stays two words.
  */
-export function matchesFilter(row: string, typed: string, locale: string): boolean {
+export function matchesFilter(
+  row: string,
+  typed: string,
+  locale: string,
+  keys: readonly KeyNames[] = [],
+): boolean {
   const lower = row.toLocaleLowerCase(locale);
-  return typed
-    .toLocaleLowerCase(locale)
+  const query = typed.toLocaleLowerCase(locale);
+
+  const parts = query
+    .replace(/[⌘⇧⌥]/g, ' $& ')
+    .split(/[\s+]+/)
+    .filter((part) => part !== '');
+  const pressed = keys.flatMap(({ modifiers, key }) => {
+    const others = parts.filter((part) => !modifiers.some((modifier) => names(modifier, part, 3)));
+    return others.length === parts.length ? [] : [{ key, others }];
+  });
+  if (pressed.length > 0) {
+    return pressed.some(({ key, others }) =>
+      others.every((part) => names(key, part, 2) || (part.length > 1 && lower.includes(part))),
+    );
+  }
+
+  return query
     .replace(/(?<=\S)\s*\+\s*(?=\S)/g, '+')
     .trim()
     .split(/\s+/)
-    .every((word) => lower.includes(word));
+    .every((word) => lower.includes(word) || keys.some(({ key }) => names(key, word, 3)));
 }

@@ -47,6 +47,51 @@ describe('the log, before it leaves in a report (U.36)', () => {
     expect(redactLog('/home/martanne/x', linux)).toBe('/home/<user>/x');
   });
 
+  it('takes out the home folder’s name as it does the account’s, where they differ', () => {
+    const differ = { home: 'C:\\Users\\janko', userName: 'jan.kowalski' };
+    for (const [written, expected] of [
+      ['\\\\nas\\homes\\janko\\Bags', '\\\\nas\\homes\\<user>\\Bags'],
+      ['D:\\backup janko\\x', 'D:\\backup <user>\\x'],
+      ['\\\\nas\\homes\\jan.kowalski\\x', '\\\\nas\\homes\\<user>\\x'],
+      ['share%5Cjanko%5Cx', 'share%5C<user>%5Cx'],
+    ] as const) {
+      expect(redactLog(written, differ)).toBe(expected);
+    }
+  });
+
+  it('takes out either name, composed or decomposed, plain or percent-encoded', () => {
+    const who = { home: '/Users/zoë', userName: 'Żółć' };
+    for (const name of ['zoë', 'Żółć']) {
+      for (const form of ['NFC', 'NFD'] as const) {
+        const written = name.normalize(form);
+        for (const each of [written, encodeURIComponent(written)]) {
+          expect(redactLog(`file:///Volumes/${each}/a`, who)).toBe('file:///Volumes/<user>/a');
+          expect(redactLog(`file:///Volumes/${each.toLowerCase()}/a`, who)).toBe(
+            'file:///Volumes/<user>/a',
+          );
+        }
+      }
+    }
+  });
+
+  it('takes out the whole of another account’s name with an apostrophe in it', () => {
+    expect(redactLog("open '/home/o'brien/a.lcp'", linux)).toBe("open '/home/<user>/a.lcp'");
+    expect(redactLog("open '/home/anna'", linux)).toBe("open '/home/<user>'");
+  });
+
+  it('takes a very short name out as a word of its own, never out of the middle of one', () => {
+    const short = { home: '/home/an', userName: 'a' };
+    // Which `a` is the name cannot be told, so every one goes.
+    expect(redactLog('a panel can fail: an area, by a at /srv/an/x', short)).toBe(
+      '<user> panel can fail: <user> area, by <user> at /srv/<user>/x',
+    );
+  });
+
+  it('writes <user> once, for an account called user', () => {
+    const user = { home: '/home/user', userName: 'user' };
+    expect(redactLog('/home/anna/x by user', user)).toBe('/home/<user>/x by <user>');
+  });
+
   it('leaves a log with no one in it as it was', () => {
     const line = '[info] LeatherCAD 1.8.0 starting — Electron 45.7.0, linux x64\n';
     expect(redactLog(line, linux)).toBe(line);
@@ -66,10 +111,12 @@ describe('the log, before it leaves in a report (U.36)', () => {
       { root: ['C:', 'Users'], join: '/' },
     );
     fc.assert(
-      fc.property(name, shape, fc.boolean(), (userName, { root, join }, quoted) => {
-        const home = [...root, userName].join(join === '\\\\' ? '\\' : join);
-        const path = [...root, userName, 'bags', 'a.lcp'].join(join);
-        const line = quoted ? `opened ${JSON.stringify(path)} by ${userName}` : `at ${path}:1`;
+      fc.property(name, name, shape, fc.boolean(), (folder, userName, { root, join }, quoted) => {
+        const home = [...root, folder].join(join === '\\\\' ? '\\' : join);
+        const path = [...root, folder, 'bags', 'a.lcp'].join(join);
+        const line = quoted
+          ? `opened ${JSON.stringify(path)} by ${userName}`
+          : `at ${path}:1, /srv/${folder}/x, file:///srv/${encodeURIComponent(userName.normalize('NFD'))}/x`;
         const out = redactLog(line, { home, userName });
         expect(out.toLowerCase()).not.toContain('qx');
         expect(out).toContain('a.lcp');

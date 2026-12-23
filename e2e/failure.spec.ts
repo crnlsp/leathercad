@@ -110,6 +110,35 @@ test('a dialog that fails closes with a notice, and leaves the project as it was
   }
 });
 
+test('a board, a panel or a dialog that fails leads to the report', async () => {
+  const { app, window } = await launch(state);
+  try {
+    await drawAPanel(window, { parts: '1' });
+    const report = window.getByTestId('report-dialog');
+    for (const area of ['board', 'properties', 'settings']) {
+      if (area === 'settings') await openSettings(window);
+      await failIn(window, area);
+      await window.getByTestId(`failure-${area}-report`).click();
+      await expect(report, area).toBeVisible();
+      await expect(window.getByTestId('report-what'), area).toBeFocused();
+      // The dialog that failed is gone, not under the report.
+      await expect(window.getByTestId('failure-settings')).toHaveCount(0);
+      await window.keyboard.press('Escape');
+      await expect(report, area).toHaveCount(0);
+    }
+    await expectNoViolations(window, 'the notices, with their button');
+
+    // The report that fails itself does not offer itself.
+    await window.getByTestId('report-open').click();
+    await expect(report).toBeVisible();
+    await failIn(window, 'report');
+    await expect(window.getByTestId('failure-report')).toBeVisible();
+    await expect(window.getByTestId('failure-report-report')).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('a window that fails whole keeps its recovery copy through the quit, and the next start offers it', async () => {
   const first = await launch(state);
   try {

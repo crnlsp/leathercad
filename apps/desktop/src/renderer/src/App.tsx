@@ -55,6 +55,7 @@ import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
+import { AppContexts } from './AppContexts.js';
 import { SeamWorkflow, sewableIds, sewingSides } from './seams.js';
 import { SeamPanel } from './SeamPanel.js';
 import { CanvasHost, type CanvasHandle, type CanvasStatus, type CanvasView } from './CanvasHost.js';
@@ -138,7 +139,7 @@ import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDia
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
 import { useProblemReport } from './useProblemReport.js';
-import { I18nProvider, useI18n } from './i18n.js';
+import { useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
 import { SettingsDialog, type SettingsSection } from './SettingsDialog.js';
@@ -1811,7 +1812,7 @@ export function App({
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
-    <I18nProvider value={i18n}>
+    <AppContexts i18n={i18n} report={report.open}>
       <div className={hasProject ? 'app' : 'app no-project'}>
         <TabStrip
           tabs={openTabs}
@@ -2825,7 +2826,7 @@ export function App({
           </AreaBoundary>
         )}
       </div>
-    </I18nProvider>
+    </AppContexts>
   );
 }
 

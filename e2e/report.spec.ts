@@ -7,7 +7,7 @@ import { strFromU8, unzipSync } from 'fflate';
 
 import { loadProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
-import { drawAPanel, launchApp, withApp } from './launchApp.js';
+import { drawAPanel, expectNoViolations, launchApp, withApp } from './launchApp.js';
 import { activeTab } from './projectMenu.js';
 
 /**
@@ -128,8 +128,15 @@ test('the ticked files are saved as one zip, and the project stays as it was', a
       await window.getByTestId('report-what').fill('Holes bunch up');
       await window.getByTestId('report-continue').click();
 
-      await expect(window.getByTestId('report-said')).toContainText('Drag it onto the issue page');
-      await expect(window.getByTestId('report-close')).toHaveText('Close');
+      await expect(window.getByTestId('report-said')).toContainText(
+        'Drag it into the What happened box',
+      );
+      // Nothing is left to press but Close, which is the main button now.
+      const close = window.getByTestId('report-close');
+      await expect(close).toHaveText('Close');
+      await expect(close).toHaveClass(/\bprimary\b/);
+      await expect(close).toBeFocused();
+      await expect(window.getByTestId('report-continue')).not.toHaveClass(/\bprimary\b/);
       const { opened, shown } = await machine(app);
       expect(opened).toHaveLength(1);
       expect(shown).toEqual([zip]);
@@ -170,7 +177,7 @@ test('a cancelled save, a zip that cannot be written and no browser keep the wor
 
       await standIn(app, null);
       await window.getByTestId('report-continue').click();
-      await expect(said).toContainText('was not saved');
+      await expect(said).toContainText('Untick the files to continue without them');
       expect((await machine(app)).opened).toEqual([]);
 
       // Under a file, where nothing can be written on any system.
@@ -185,6 +192,8 @@ test('a cancelled save, a zip that cannot be written and no browser keep the wor
       await standIn(app, join(dir, 'report.zip'), false);
       await window.getByTestId('report-continue').click();
       await expect(said).toContainText('No browser could be opened');
+      // Trying again is still what comes next.
+      await expect(window.getByTestId('report-continue')).toHaveClass(/\bprimary\b/);
       await expect(window.getByTestId('report-what')).toHaveValue('Keep me');
 
       await window.getByTestId('report-copy').click();
@@ -195,6 +204,24 @@ test('a cancelled save, a zip that cannot be written and no browser keep the wor
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a full disk is said in the app’s own words', async () => {
+  await withApp(async (window, app) => {
+    // What the main process answers when the write finds no room.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('platform:sendReport');
+      ipcMain.handle('platform:sendReport', () => ({
+        kind: 'zip-failed',
+        reason: 'ENOSPC: no space left on device, write',
+      }));
+    });
+    await window.getByTestId('report-open').click();
+    await window.getByTestId('report-continue').click();
+    const said = window.getByTestId('report-said');
+    await expect(said).toContainText('The disk is full');
+    await expect(said).not.toContainText('ENOSPC');
+  });
 });
 
 test('words too long for the address are all on the clipboard', async () => {
@@ -252,6 +279,36 @@ test('a picture that never comes does not hold the dialog back', async () => {
       await expect(window.getByTestId('report-attach-picture')).toHaveCount(0);
       await window.keyboard.press('Escape');
     }
+  });
+});
+
+test('the picture is seen large in the dialog, and Escape goes back to the report', async () => {
+  await withApp(async (window) => {
+    await window.getByTestId('report-open').click();
+    await window.getByTestId('report-what').fill('Keep me');
+    const small = window.getByTestId('report-picture');
+    const large = window.getByTestId('report-picture-large');
+    await expect(small).toHaveAccessibleName('Show the picture large');
+    const before = (await small.boundingBox())!.width;
+
+    await small.focus();
+    await window.keyboard.press('Enter');
+    await expect(large).toBeFocused();
+    await expect(large).toHaveAccessibleName('Back to the report');
+    await expect(window.getByTestId('report-what')).toBeHidden();
+    expect((await large.boundingBox())!.width).toBeGreaterThan(before * 2);
+    await expectNoViolations(window, 'the picture, large');
+
+    await window.keyboard.press('Escape');
+    await expect(large).toHaveCount(0);
+    await expect(small).toBeFocused();
+    await expect(window.getByTestId('report-what')).toHaveValue('Keep me');
+
+    await small.click();
+    await large.click();
+    await expect(small).toBeFocused();
+    await window.keyboard.press('Escape');
+    await expect(window.getByTestId('report-dialog')).toHaveCount(0);
   });
 });
 

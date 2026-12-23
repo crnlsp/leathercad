@@ -52,8 +52,9 @@ uploads nothing.
 - The ticked files are saved as one `.zip` where the maker chooses, and shown in its folder. The
   system browser opens a new issue, and the maker attaches the file there, or does not.
 - Before the log goes into the `.zip`, the home folder is written as `~` and the user name as
-  `<user>` (`main/redact.ts`). Names of files and folders below the home folder stay, and the dialog
-  says so. The log on disk is not changed.
+  `<user>` (`main/redact.ts`): the account's, and the home folder's own where it differs. Names of
+  files and folders below the home folder stay, and so do projects' and printers' names, which a
+  print logs; the dialog says so. The log on disk is not changed.
 - The issue's address holds the maker's own words and the version, system and language. No path or
   file name of the maker's goes into it.
 - Crash dumps are not attached: they are memory, and may hold the maker's work.

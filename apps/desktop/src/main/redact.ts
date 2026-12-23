@@ -9,16 +9,19 @@ const SEPARATOR = String.raw`(?:\\+|/|%5C|%2F)`;
 
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** A name as it may stand: as it is, or percent-encoded. */
+/** A name as it may stand: as it is, or percent-encoded, which macOS does decomposed. */
 const written = (name: string): string =>
-  `(?:${literal(name)}|${literal(encodeURIComponent(name))})`;
+  `(?:${[name, encodeURIComponent(name), encodeURIComponent(name.normalize('NFD'))]
+    .map(literal)
+    .join('|')})`;
 
 /**
  * Whoever's folder stands under `Users`, `home` or `media`: another account's,
- * a Windows short name, or a longer name this one only begins.
+ * a Windows short name, or a longer name this one only begins. An apostrophe
+ * before a letter is the name's; any other is the quote round the path.
  */
 const ANY_ACCOUNT = new RegExp(
-  `(${SEPARATOR}(?:Users|home|media)${SEPARATOR})(?!<user>)(?:(?!%5C|%2F)[^\\\\/"'\\r\\n:*?<>|])+`,
+  `(${SEPARATOR}(?:Users|home|media)${SEPARATOR})(?!<user>)(?:(?!%5C|%2F)[^\\\\/"'\\r\\n:*?<>|]|'(?=\\p{L}))+`,
   'giu',
 );
 
@@ -43,10 +46,19 @@ export function redactLog(
     text = text.replace(home, '~');
   }
   text = text.replace(ANY_ACCOUNT, '$1<user>');
-  const userName = who.userName.normalize('NFC');
-  if (userName !== '') {
+  // The folder's name is not always the account's, and either may stand
+  // outside the home folder. Only as a word of its own: a short name is not
+  // taken out of the middle of others. What stands as `<user>` already stays.
+  const people = [...new Set([names.at(-1) ?? '', who.userName.normalize('NFC')])]
+    .filter((name) => name !== '')
+    .sort((a, b) => b.length - a.length);
+  if (people.length > 0) {
     text = text.replace(
-      new RegExp(`(?<![\\p{L}\\p{N}])${written(userName)}(?![\\p{L}\\p{N}])`, 'giu'),
+      new RegExp(
+        // The digits of a percent-encoded separator are no part of a word.
+        `<user>|(?:(?<![\\p{L}\\p{N}])|(?<=%[0-9A-F]{2}))(?:${people.map(written).join('|')})(?![\\p{L}\\p{N}])`,
+        'giu',
+      ),
       '<user>',
     );
   }

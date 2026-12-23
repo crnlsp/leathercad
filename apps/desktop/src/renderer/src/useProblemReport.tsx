@@ -3,6 +3,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { AreaBoundary } from './Failure.js';
 import type { LcpJob } from './lcpJob.js';
 import { getPlatformHost } from './platformBridge.js';
+import { ReportContext } from './reportContext.js';
 import { NO_DRAFT, ReportDialog, type ReportDraft, type WindowPicture } from './ReportDialog.js';
 
 /** After two frames what was just closed is gone from the screen too. */
@@ -74,15 +75,17 @@ export function useProblemReport(
   return {
     open,
     dialog: (
-      <AreaBoundary area="dialog" testArea="report" retryOn={[]} onClose={close}>
-        <ReportDialog
-          picture={shown.picture}
-          project={project}
-          draft={shown.draft}
-          onDraft={keep}
-          onClose={close}
-        />
-      </AreaBoundary>
+      <ReportContext value={null}>
+        <AreaBoundary area="dialog" testArea="report" retryOn={[]} onClose={close}>
+          <ReportDialog
+            picture={shown.picture}
+            project={project}
+            draft={shown.draft}
+            onDraft={keep}
+            onClose={close}
+          />
+        </AreaBoundary>
+      </ReportContext>
     ),
   };
 }
