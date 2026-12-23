@@ -83,7 +83,7 @@ import {
   meaningsOnBoard,
   typesSize,
 } from './keymap.js';
-import { isTyping, pressesControl } from './shortcuts.js';
+import { pressesControl, typesInto } from './shortcuts.js';
 import { ValueChips, type DrawnChips, type ValueChipsHandle } from './ValueChips.js';
 import { SelectionBar, type SelectionBarHandle } from './SelectionBar.js';
 import type { MakerTools } from './irons.js';
@@ -990,7 +990,7 @@ export function CanvasHost({
     const onKeyDown = (event: KeyboardEvent): void => {
       // Never steal keys from a field, a list or anything editable (8.7), nor
       // a focused button's Space (U.12).
-      if (isTyping(event.target) || pressesControl(event)) return;
+      if (typesInto(event) || pressesControl(event)) return;
       if (event.key === 'Escape' && rulerGuideRef.current !== null) {
         rulerGuideRef.current = null;
         store.rollback();

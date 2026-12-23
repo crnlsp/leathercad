@@ -7,7 +7,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
-import { KeyCap } from './keyCaps.js';
+import { IS_MAC, KeyCap } from './keyCaps.js';
+import { commandFor } from './keymap.js';
 import type { Room } from './panelLayout.js';
 import { ProjectPaper } from './PaperFields.js';
 import { describeTaped } from './sheetWords.js';
@@ -131,7 +132,10 @@ export function PaperButton({
           aria-label={t('sheets.paper')}
           data-testid="paper-popover"
           onKeyDown={(event) => {
-            // Keys in it are its own: a letter must not change the tool behind it.
+            // Undo is about the paper just chosen here, so the window hears it.
+            const command = commandFor(event.nativeEvent, IS_MAC);
+            if (command === 'undo' || command === 'redo') return;
+            // Other keys in it are its own: a letter must not change the tool behind it.
             event.stopPropagation();
             if (event.key === 'Escape') {
               event.preventDefault();

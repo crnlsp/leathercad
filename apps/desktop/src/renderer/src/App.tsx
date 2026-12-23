@@ -153,7 +153,7 @@ import {
 } from './PanelFold.js';
 import { readBindings } from './rebind.js';
 import { ShortcutSheet } from './ShortcutSheet.js';
-import { isTyping, pressesControl } from './shortcuts.js';
+import { isTyping, pressesControl, typesInto } from './shortcuts.js';
 import { useRecovery } from './useRecovery.js';
 import { getPlatformHost } from './platformBridge.js';
 import { OptionHints } from './OptionHintsRow.js';
@@ -1388,7 +1388,7 @@ export function App({
       // Save is the exception to a field's keys: there is no Save button to
       // reach for, and a name typed is unsaved work (MS.2).
       const savesFromField = isTyping(event.target) && commandFor(event, IS_MAC) === 'save';
-      if ((isTyping(event.target) && !savesFromField) || pressesControl(event)) return;
+      if ((typesInto(event) && !savesFromField) || pressesControl(event)) return;
       // Esc, once nothing before it claimed it — a menu, a field, a dialog,
       // the overlay it was pressed in, or a tool giving something up: an
       // overlay closes, then focus mode ends.
