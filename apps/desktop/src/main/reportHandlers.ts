@@ -3,7 +3,7 @@ import { userInfo } from 'node:os';
 import { join } from 'node:path';
 
 import type { ReportOutcome } from '@leathercad/platform';
-import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
+import { app, clipboard, ipcMain, shell, type BrowserWindow } from 'electron';
 
 import type { I18n } from '../shared/i18n.js';
 import { IPC } from '../shared/ipc.js';
@@ -15,6 +15,7 @@ import { issueUrlLimit, reportFacts, reportText } from './help.js';
 import { OneAtATime } from './oneAtATime.js';
 import { openInBrowser } from './openInBrowser.js';
 import { sendReport } from './report.js';
+import { showSaveDialog } from './savePath.js';
 
 /**
  * *Report a problem* (U.36). The renderer hands over the maker's words and
@@ -58,13 +59,7 @@ export function registerReportHandlers(
       defaultPath: join(app.getPath('downloads'), 'leathercad-report.zip'),
       filters: [{ name: t('report.zipType'), extensions: ['zip'] }],
     };
-    const window = getWindow();
-    const result = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    const chosen = result.canceled ? '' : (result.filePath ?? '');
-    if (chosen === '') return null;
-    return /\.zip$/i.test(chosen) ? chosen : `${chosen}.zip`;
+    return showSaveDialog(getWindow(), options);
   }
 
   const oneReport = new OneAtATime();
