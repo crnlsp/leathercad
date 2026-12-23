@@ -1884,6 +1884,10 @@
       "name": "Long wallet",
       "description": "Opens like a book: a pocket for notes and four for cards in each half, with matching seams. Only the outer crosses the fold. Check construction with a sewn sample first."
     },
+    "passportCover": {
+      "name": "Passport cover",
+      "description": "Holds one passport, its two covers slipped into a sleeve on each side, with matching seams. Only the outer crosses the fold. Check construction with a sewn sample first."
+    },
     "cardHolder": {
       "name": "Card holder",
       "description": "An outer and a pocket for each face, with three matching seams. Check construction with a sewn sample before cutting a full set."
