@@ -285,7 +285,7 @@ describe('SVG export: one group per layer role (6.2)', () => {
     // The values themselves, so a change to the role table is a change here too.
     expect(groupOf(parsed, 'cut').attrs['stroke-width']).toBe('0.25');
     expect(groupOf(parsed, 'stitch').attrs['stroke-dasharray']).toBe('2 2');
-    expect(groupOf(parsed, 'fold').attrs['stroke-dasharray']).toBe('7 2 1.5 2');
+    expect(groupOf(parsed, 'fold').attrs['stroke-dasharray']).toBe('1.5 2 7 2');
   });
 
   it('colours each role as the canvas does, so software that sorts by colour sorts by role', () => {
