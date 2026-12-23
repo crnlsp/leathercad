@@ -7,7 +7,7 @@ import { foldTickShape, hatchLines, linkTickShape } from '../leather.js';
 import { markerShape } from '../marker.js';
 import { CANVAS, GROUND, screenDash } from '../theme/index.js';
 import { cssPxPerMm, worldToCss, type ViewportView } from '../view.js';
-import { wrapLines } from '../wrapLines.js';
+import { captionLines } from '../wrapLines.js';
 
 export interface SvgOptions {
   /** Defaults to the vendored typeface. Never a platform font. */
@@ -166,9 +166,7 @@ export function renderToSvgString(
       const lines =
         item.wrap === undefined
           ? [item.text]
-          : wrapLines(item.text, item.wrap.widthMm * perMm, (line) =>
-              textWidthMm(line, item.sizePx),
-            );
+          : captionLines(item.text, item.wrap, perMm, (line) => textWidthMm(line, item.sizePx));
       const lineHeightPx = item.wrap?.lineHeightPx ?? 0;
       const firstY = at.y - (item.baseline === 'bottom' ? (lines.length - 1) * lineHeightPx : 0);
       lines.forEach((line, i) => {

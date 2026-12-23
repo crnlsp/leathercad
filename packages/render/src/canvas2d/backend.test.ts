@@ -329,7 +329,7 @@ describe('renderDisplayList', () => {
       const item = {
         ...textItem('construction', { x: 0, y: 0 }, 'Outer panel, Pocket, turned 90°'),
         baseline,
-        wrap: { widthMm: 20, lineHeightPx: 16 },
+        wrap: { widthMm: 20, heightMm: 12, lineHeightPx: 16 },
       };
       renderDisplayList(ctx, { items: [item] }, view);
       return ctx.calls.filter((c) => c.startsWith('fillText'));

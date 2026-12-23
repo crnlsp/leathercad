@@ -291,7 +291,8 @@ export function sheetsPages(
         shift(0, frame.heightMm + 2),
         'left',
         'bottom',
-        frame.widthMm,
+        frame,
+        String(number),
       ),
     );
 
@@ -329,7 +330,7 @@ export function sheetsPages(
           shift(0, -2),
           'left',
           'top',
-          frame.widthMm,
+          frame,
         ),
       );
     }
@@ -363,7 +364,10 @@ export function sheetsPages(
         { x: group.bounds.minX, y: group.bounds.minY - 2 },
         'left',
         'top',
-        group.bounds.maxX - group.bounds.minX,
+        {
+          widthMm: group.bounds.maxX - group.bounds.minX,
+          heightMm: group.bounds.maxY - group.bounds.minY,
+        },
       ),
     ];
     pages.push({ extent: extentOf(base), paper: [], base, tile: null, pieces: [] });
@@ -589,8 +593,10 @@ function overlay(
   at: Vec2,
   align: 'left' | 'center',
   baseline: 'top' | 'bottom',
-  /** Its sheet's width, or its taped grid's: a label wraps inside it, never over the next (X36). */
-  widthMm: Mm,
+  /** Its sheet, or its taped grid: a label wraps to its width, never over the next (X36). */
+  over: { readonly widthMm: Mm; readonly heightMm: Mm },
+  /** What is said where the whole has no room, zoomed out; nothing when absent. */
+  short?: string,
 ): BoundedItem {
   const { name } = CANVAS.text;
   return {
@@ -603,6 +609,13 @@ function overlay(
     align,
     baseline,
     weight: name.weight,
-    wrap: { widthMm, lineHeightPx: name.lineHeightPx },
+    wrap: {
+      widthMm: over.widthMm,
+      // A label may reach a little way over the sheet above or below it, and
+      // no further: a quarter of the longer side.
+      heightMm: Math.max(over.widthMm, over.heightMm) / 4,
+      lineHeightPx: name.lineHeightPx,
+      ...(short === undefined ? {} : { short }),
+    },
   };
 }

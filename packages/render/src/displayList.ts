@@ -1,3 +1,4 @@
+import type { CaptionWrap } from './wrapLines.js';
 import type { Mm } from '@leathercad/core';
 import { LAYER_ROLES, type LayerRole } from '@leathercad/domain';
 import type { Path, Vec2 } from '@leathercad/geometry';
@@ -136,8 +137,12 @@ export type DisplayItem =
        * view shows it — a sheet's caption, inside its sheet at any zoom
        * (U.24g). Further lines go away from `at`: down from a `top`
        * baseline, up from a `bottom` one. Unturned text only.
+       *
+       * Zoomed out until a word is wider than that, or the lines are taller
+       * than `heightMm`, it would run over its neighbours: `short` is drawn in
+       * its place, or nothing where that has no room either.
        */
-      readonly wrap?: { readonly widthMm: number; readonly lineHeightPx: number };
+      readonly wrap?: CaptionWrap;
     }
   /**
    * Where something is wrong: a severity glyph with a short leader to its

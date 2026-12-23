@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 
 import { cleanName } from '@leathercad/core';
 
+import { FORBIDDEN, MAX_LENGTH, RESERVED } from '../shared/fileNames.js';
+
 /** What renaming a project's file came to (8.12). */
 export type RenameOutcome =
   | { readonly kind: 'renamed'; readonly path: string }
@@ -13,13 +15,6 @@ export type RenameOutcome =
   | { readonly kind: 'exists'; readonly file: string }
   /** No file can have that name, on this platform or another. */
   | { readonly kind: 'invalid' };
-
-/** Characters no file name may hold on Windows, where the strictest rules are. */
-const FORBIDDEN = /[<>:"/\\|?*]/;
-/** Names Windows keeps for devices, with or without an extension. */
-const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
-/** Long enough for any name a maker types; short of every file system's limit. */
-const MAX_LENGTH = 200;
 
 /**
  * The file name a project or template name gives — `Wallet.lcp` for "Wallet" — or null

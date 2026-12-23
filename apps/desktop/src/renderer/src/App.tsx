@@ -2676,6 +2676,11 @@ export function App({
                 setPrinting(false);
                 goToDiagnostic(diagnostic);
               }}
+              lastPrinter={preferences.lastPrinter}
+              onPrinted={(printer) => {
+                if (printer !== preferences.lastPrinter)
+                  changePreferences({ lastPrinter: printer });
+              }}
               // Where the app cannot print itself: the bytes previewed are the
               // bytes saved, and the export's own notice follows.
               onSavePdf={(bytes) => {

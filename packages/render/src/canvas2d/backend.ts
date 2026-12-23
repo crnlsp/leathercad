@@ -6,7 +6,7 @@ import { foldTickShape, hatchLines, linkTickShape } from '../leather.js';
 import { markerShape } from '../marker.js';
 import { CANVAS, GROUND, screenDash } from '../theme/index.js';
 import { cssPxPerMm, worldToCss, worldToScreen, type ViewportView } from '../view.js';
-import { wrapLines } from '../wrapLines.js';
+import { captionLines } from '../wrapLines.js';
 
 /**
  * The slice of CanvasRenderingContext2D this backend actually uses.
@@ -266,11 +266,7 @@ export function renderDisplayList(
         const lines =
           item.wrap === undefined
             ? [item.text]
-            : wrapLines(
-                item.text,
-                item.wrap.widthMm * perMm,
-                (line) => ctx.measureText(line).width,
-              );
+            : captionLines(item.text, item.wrap, perMm, (line) => ctx.measureText(line).width);
         const lineHeightPx = item.wrap?.lineHeightPx ?? 0;
         const firstY = at.y - (item.baseline === 'bottom' ? (lines.length - 1) * lineHeightPx : 0);
         lines.forEach((line, i) => {
