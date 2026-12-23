@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 import { AreaBoundary } from './Failure.js';
 import type { LcpJob } from './lcpJob.js';
@@ -28,7 +29,9 @@ async function takePicture(): Promise<WindowPicture | null> {
 }
 
 /**
- * *Report a problem* (U.36), from the corner's button and from Help. The
+ * *Report a problem* (U.36), from the corner's button, Help, and a dialog's
+ * head, over which it opens. Its caller draws `dialog` after the window, and
+ * makes the window inert meanwhile, any dialog in it left as it is. The
  * window's picture is taken first, so neither the menu, a tooltip nor the
  * dialog is in it, and dropped as the dialog closes. Focus goes back where it
  * was. The words are kept in memory, never on disk, until the issue page has
@@ -69,7 +72,8 @@ export function useProblemReport(
 
   if (shown === null) return { open, dialog: null };
   const close = (): void => {
-    setShown(null);
+    // Drawn first: the window takes no focus while the report is over it.
+    flushSync(() => setShown(null));
     if (shown.opener instanceof HTMLElement) shown.opener.focus();
   };
   return {

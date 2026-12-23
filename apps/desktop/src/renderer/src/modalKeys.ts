@@ -74,7 +74,8 @@ export function keepKeysInDialogs(window: Window): void {
       if (target !== null && (dialog.contains(target) || target.closest('[role="menu"]') !== null))
         return;
       event.stopImmediatePropagation();
-      const stop = stopsIn(dialog)[0];
+      // Never the report's button beside the ✕: a second Enter would press it.
+      const stop = stopsIn(dialog).find((each) => each.dataset['aside'] === undefined);
       stop?.focus();
       const copy = new KeyboardEvent('keydown', event);
       (stop ?? dialog).dispatchEvent(copy);

@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -11,6 +12,8 @@ import { firstFocus, type DialogKind, type FocusStop } from './dialogFocus.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { stopsIn } from './modalKeys.js';
+import { ReportContext } from './reportContext.js';
+import { Tooltip } from './Tooltip.js';
 
 /** The three widths a dialog comes in (U.27). */
 export type DialogWidth = 'narrow' | 'wide' | 'full';
@@ -46,6 +49,10 @@ interface DialogCancel {
  * `kind` says (`dialogFocus.ts`): Cancel where something is destroyed, the
  * main action elsewhere. Keys pressed in it stay in it, so a letter typed at
  * a dialog cannot switch tools behind it; Tab stays in it (`modalKeys.ts`).
+ *
+ * Beside the ✕, *Report a problem* (U.36), as in the window's corner, which
+ * the dialog covers: the report opens over it, and it stays as it is. Not in a
+ * question about the maker's work, where a third choice would distract.
  */
 export function Dialog({
   title,
@@ -86,6 +93,8 @@ export function Dialog({
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  const openReport = useContext(ReportContext);
+  const reports = openReport !== null && !alert && kind !== 'destroys';
   const titleId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
@@ -158,6 +167,20 @@ export function Dialog({
       >
         <div className="dialog-head">
           <h2 id={titleId}>{title}</h2>
+          {reports && (
+            <Tooltip text={t('report.title')}>
+              <button
+                type="button"
+                className="tool quiet icon-only"
+                aria-label={t('report.title')}
+                data-testid={`${testId}-report`}
+                data-aside
+                onClick={openReport}
+              >
+                <Icon of="report" />
+              </button>
+            </Tooltip>
+          )}
           <button
             ref={closeRef}
             type="button"

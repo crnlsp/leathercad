@@ -1794,7 +1794,9 @@ export function App({
 
   return (
     <AppContexts i18n={i18n} report={report.open}>
-      <div className={hasProject ? 'app' : 'app no-project'}>
+      {/* Out of reach under the report, a dialog in it too: one dialog at a time
+          for the keys and a screen reader, and nothing unmounted. */}
+      <div className={hasProject ? 'app' : 'app no-project'} inert={report.dialog !== null}>
         <TabStrip
           tabs={openTabs}
           active={active}
@@ -2420,8 +2422,6 @@ export function App({
           </AreaBoundary>
         )}
 
-        {report.dialog}
-
         {templateList !== null && (
           <AreaBoundary
             area="dialog"
@@ -2797,6 +2797,7 @@ export function App({
           </AreaBoundary>
         )}
       </div>
+      {report.dialog}
     </AppContexts>
   );
 }
