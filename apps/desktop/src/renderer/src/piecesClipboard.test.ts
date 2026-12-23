@@ -164,7 +164,14 @@ describe('duplicating any set of pieces (8.8b)', () => {
       items.filter((_, bit) => ((i + 1) >> bit) & 1),
     );
 
-  for (const name of ['bifold-wallet', 'long-wallet', 'card-holder', 'key-fob', 'coaster']) {
+  for (const name of [
+    'bifold-wallet',
+    'long-wallet',
+    'card-holder',
+    'watch-strap',
+    'key-fob',
+    'coaster',
+  ]) {
     it(`leaves no dangling reference and keeps the seams between them (${name})`, () => {
       const project = fixture(name);
       for (const chosen of subsets(project.parts.slice(0, 5))) {

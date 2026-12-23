@@ -2,9 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
+  addCutOut,
   addDrawnStitchLine,
   addFoldLine,
   addHardwareHole,
+  addHoleRow,
   addMarkingLine,
   addPart,
   addSeam,
@@ -13,6 +15,7 @@ import {
   addStitchLine,
   emptyDocument,
   mirrorAcrossFold,
+  pathPart,
   rectShape,
   renameFeature,
   setDerivation,
@@ -30,15 +33,18 @@ import {
   diagnose,
   evaluate,
   exportReadiness,
+  grainMark,
   seamVerdict,
   toothOfStyle,
   toothOutline,
   type Project,
+  type Run,
+  type SeamSide,
   type Tooth,
 } from '@leathercad/domain';
 import { EPS_LENGTH } from '@leathercad/core';
 import fc from 'fast-check';
-import { PathOps, intersectPaths, type Path, type Vec2 } from '@leathercad/geometry';
+import { PathOps, intersectPaths, type Path, type Segment, type Vec2 } from '@leathercad/geometry';
 import { STARTER_IRONS } from '@leathercad/platform';
 import { loadProject, saveProject } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
@@ -258,6 +264,286 @@ export function longWallet(): Project {
   ]);
 }
 
+/** The watch strap's sizes in millimetres; docs/template-audit.md says why each is what it is. */
+const STRAP = {
+  /** At the watch, between its lugs. */
+  lug: 20,
+  /** At the buckle, inside it. */
+  buckle: 16,
+  /** Finished, from the turned end. */
+  holeSide: 120,
+  buckleSide: 75,
+  /** Leather beyond each fold, turned round the bar and glued down. */
+  turn: 15,
+  /** Each side of the turn drawn in this much by its end, so it hides under the strap. */
+  turnIn: 0.5,
+  /** Straight at the watch before the taper starts, and where the taper ends. */
+  lugStraight: 10,
+  holeTaperEnd: 50,
+  buckleTaperEnd: 62,
+  /** How far each lining stops short of a turned end, and the skive starts past it. */
+  liningShort: 5,
+  inset: 2.5,
+  pitch: 3,
+  /** From a turned end to the first stitch hole. */
+  stitchStart: 7,
+  /** The adjustment holes, from the watch end. */
+  firstHole: 52,
+  holeGap: 6,
+  holeGaps: 6,
+  holeRadius: 1,
+  slot: { length: 10, width: 3 },
+  /** How far the fixed keeper sits from the buckle. */
+  keeperFromBuckle: 15,
+  keeper: { length: 55, width: 6, overlap: 8 },
+  topThickness: 1.2,
+  liningThickness: 1,
+  /** What skiving leaves at a turned end, and at a keeper's ends. */
+  skivedTo: 0.6,
+} as const;
+
+/**
+ * A watch strap: a hole side and a buckle side, each a top turned round its
+ * bars and a lining over the turned ends, and two keepers. Only the tops cross
+ * a fold, so no layer nests in another there and none needs a fold's allowance
+ * (9.1a). Audited in docs/template-audit.md.
+ */
+export function watchStrap(): Project {
+  const { turn, inset, pitch, liningShort, stitchStart, holeSide, buckleSide, keeper } = STRAP;
+  const wide = STRAP.lug / 2;
+  const narrow = STRAP.buckle / 2;
+
+  /**
+   * An outline the same above and below its middle, `y`: the points along its
+   * lower edge from the watch, as [along, half its width there]. A round end is
+   * a half circle on the last of them.
+   */
+  const outline = (y: number, lower: readonly (readonly [number, number])[], round: boolean) => {
+    const below = lower.map(([x, half]) => at(x, y - half));
+    const above = lower.map(([x, half]) => at(x, y + half)).reverse();
+    const [end, half] = lower.at(-1)!;
+    const tip: Segment = round
+      ? {
+          kind: 'arc',
+          centre: at(end, y),
+          radius: half,
+          startAngle: -Math.PI / 2,
+          sweepAngle: Math.PI,
+        }
+      : { kind: 'line', a: below.at(-1)!, b: above[0]! };
+    return {
+      segments: [
+        ...line(below).segments,
+        tip,
+        ...line(above).segments,
+        { kind: 'line' as const, a: above.at(-1)!, b: below[0]! },
+      ],
+      closed: true,
+    };
+  };
+
+  const piece = (id: string, name: string, path: Path, thicknessMm: number) => [
+    addPart(pathPart(id, `${id}-outline`, name, path)),
+    setPartGrain(id, 0),
+    setPartThickness(id, thicknessMm),
+  ];
+  /** A row of stitching along one run of a piece's edge, held clear of its turned ends. */
+  const stitched = (id: string, on: string, from: number, to: number, startMm: number) => [
+    addStitchLine(on, `${id}-stitch`, `${on}-outline`, inset, {
+      kind: 'between',
+      fromAnchor: from,
+      toAnchor: to,
+    }),
+    addStitchHoles(on, `${id}-holes`, `${id}-stitch`, {
+      pitchMm: pitch,
+      // Evenly along the row: the taper's ends bend it by 2°, not a corner.
+      corners: 'continuous',
+      startOffsetMm: startMm,
+      endOffsetMm: startMm,
+    }),
+  ];
+  const whole = (holeSetId: string): SeamSide => ({
+    holeSetId,
+    stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+  });
+  /** An end thinned, so the layers that meet there make no lump. */
+  const skived = (id: string, on: string, widthMm: number, from: number, to: number) => {
+    const run: Run = { kind: 'between', fromAnchor: from, toAnchor: to };
+    return [
+      addSkiveBand(on, id, `${on}-outline`, run),
+      setDerivation(id, { type: 'skive-band', widthMm, thicknessLeftMm: STRAP.skivedTo, run }),
+    ];
+  };
+  /** A straight line across or along a piece, as a source. */
+  const straight = (...ends: [Vec2, Vec2]) => ({ kind: 'path' as const, path: line(ends) });
+  const sewn = (id: string, lining: string, top: string) =>
+    addSeam({ id, a: whole(`${lining}-holes`), b: whole(`${top}-holes`) });
+
+  const tipStarts = holeSide - narrow;
+  const turned = [-turn, wide - STRAP.turnIn] as const;
+  const atWatch = [0, wide] as const;
+  const lugEnds = [STRAP.lugStraight, wide] as const;
+  // Where a lining starts, the turned end's skive starts too.
+  const skiveWidth = turn - liningShort;
+  const liningStart = stitchStart - liningShort;
+  const slotY = STRAP.slot.width / 2;
+  // Each piece's middle on the board, with room between them for a caption.
+  const [holeY, holeLiningY, buckleY, buckleLiningY, keeperY] = [0, -34, -68, -102, -130];
+  const lastHole = STRAP.firstHole + STRAP.holeGap * STRAP.holeGaps;
+  const keeperAt = buckleSide - STRAP.keeperFromBuckle;
+
+  return build('template-watch-strap', [
+    setProjectName('Watch strap'),
+
+    ...piece(
+      'hole-top',
+      'Hole side, top',
+      outline(
+        holeY,
+        [turned, atWatch, lugEnds, [STRAP.holeTaperEnd, narrow], [tipStarts, narrow]],
+        true,
+      ),
+      STRAP.topThickness,
+    ),
+    ...stitched('hole-top', 'hole-top', 0, 6, stitchStart),
+    addFoldLine('hole-top', 'hole-fold', straight(at(0, holeY - wide), at(0, holeY + wide))),
+    renameFeature('hole-fold', 'Fold round the spring bar'),
+    ...skived('hole-skive', 'hole-top', skiveWidth, 7, 8),
+    addMarkingLine(
+      'hole-top',
+      'hole-row-line',
+      straight(at(STRAP.firstHole, holeY), at(lastHole, holeY)),
+    ),
+    renameFeature('hole-row-line', 'Adjustment holes'),
+    addHoleRow('hole-top', 'hole-row', 'hole-row-line'),
+    setDerivation('hole-row', {
+      type: 'hole-row',
+      pitchMm: STRAP.holeGap,
+      radiusMm: STRAP.holeRadius,
+    }),
+
+    ...piece(
+      'hole-lining',
+      'Hole side, lining',
+      outline(
+        holeLiningY,
+        [[liningShort, wide], lugEnds, [STRAP.holeTaperEnd, narrow], [tipStarts, narrow]],
+        true,
+      ),
+      STRAP.liningThickness,
+    ),
+    ...stitched('hole-lining', 'hole-lining', 6, 5, liningStart),
+    sewn('hole-seam', 'hole-lining', 'hole-top'),
+
+    ...piece(
+      'buckle-top',
+      'Buckle side, top',
+      outline(
+        buckleY,
+        [
+          turned,
+          atWatch,
+          lugEnds,
+          [STRAP.buckleTaperEnd, narrow],
+          [buckleSide, narrow],
+          [buckleSide + turn, narrow - STRAP.turnIn],
+        ],
+        false,
+      ),
+      STRAP.topThickness,
+    ),
+    ...stitched('buckle-lower', 'buckle-top', 0, 3, stitchStart),
+    ...stitched('buckle-upper', 'buckle-top', 6, 9, stitchStart),
+    addFoldLine(
+      'buckle-top',
+      'buckle-fold',
+      straight(at(0, buckleY - wide), at(0, buckleY + wide)),
+    ),
+    renameFeature('buckle-fold', 'Fold round the spring bar'),
+    ...skived('buckle-skive', 'buckle-top', skiveWidth, 10, 11),
+    addCutOut('buckle-top', 'buckle-slot', {
+      kind: 'shape',
+      shape: rectShape(
+        at(buckleSide - STRAP.slot.length / 2, buckleY - slotY),
+        STRAP.slot.length,
+        STRAP.slot.width,
+        slotY,
+      ),
+    }),
+    renameFeature('buckle-slot', 'Slot for the buckle’s tongue'),
+    // Drawn either side of the slot: a line across it would leave the leather.
+    ...([-1, 1] as const).flatMap((side) => {
+      const id = side < 0 ? 'buckle-end-fold-lower' : 'buckle-end-fold-upper';
+      const [edge, slot] = [buckleY + side * narrow, buckleY + side * slotY];
+      return [
+        addFoldLine('buckle-top', id, straight(at(buckleSide, edge), at(buckleSide, slot))),
+        renameFeature(id, 'Fold round the buckle’s bar'),
+      ];
+    }),
+    ...skived('buckle-end-skive', 'buckle-top', skiveWidth, 4, 5),
+    ...[keeperAt, keeperAt - keeper.width].flatMap((x, i) => [
+      addMarkingLine(
+        'buckle-top',
+        `keeper-line-${i + 1}`,
+        straight(at(x, buckleY - narrow), at(x, buckleY + narrow)),
+      ),
+      renameFeature(`keeper-line-${i + 1}`, 'Fixed keeper sits here'),
+    ]),
+
+    ...piece(
+      'buckle-lining',
+      'Buckle side, lining',
+      outline(
+        buckleLiningY,
+        [
+          [liningShort, wide],
+          lugEnds,
+          [STRAP.buckleTaperEnd, narrow],
+          [buckleSide - liningShort, narrow],
+        ],
+        false,
+      ),
+      STRAP.liningThickness,
+    ),
+    ...stitched('lining-lower', 'buckle-lining', 7, 2, liningStart),
+    ...stitched('lining-upper', 'buckle-lining', 3, 6, liningStart),
+    sewn('buckle-lower-seam', 'lining-lower', 'buckle-lower'),
+    sewn('buckle-upper-seam', 'lining-upper', 'buckle-upper'),
+
+    addPart(
+      shapePart(
+        'keeper',
+        'keeper-outline',
+        'Keeper',
+        rectShape(at(0, keeperY), keeper.length, keeper.width, 0),
+      ),
+    ),
+    setPartGrain('keeper', 0),
+    setPartThickness('keeper', STRAP.liningThickness),
+    setPartQuantity('keeper', 2),
+    // Two stitches across the middle of the overlap, through both ends.
+    ...(
+      [
+        ['keeper-right', 0, 1],
+        ['keeper-left', 2, 3],
+      ] as const
+    ).flatMap(([id, from, to]) => [
+      addStitchLine('keeper', `${id}-stitch`, 'keeper-outline', keeper.overlap / 2, {
+        kind: 'between',
+        fromAnchor: from,
+        toAnchor: to,
+      }),
+      addStitchHoles('keeper', `${id}-holes`, `${id}-stitch`, {
+        pitchMm: pitch,
+        startOffsetMm: (keeper.width - pitch) / 2,
+        endOffsetMm: (keeper.width - pitch) / 2,
+      }),
+      ...skived(`${id}-skive`, 'keeper', keeper.overlap, from, to),
+    ]),
+    sewn('keeper-seam', 'keeper-right', 'keeper-left'),
+  ]);
+}
+
 /** A key fob: a strap with round ends, folded through a ring and closed with a rivet. */
 export function keyFob(): Project {
   return build('template-key-fob', [
@@ -283,6 +569,7 @@ export function coaster(): Project {
 const RECIPES: Readonly<Record<string, () => Project>> = {
   'long-wallet': longWallet,
   'card-holder': cardHolder,
+  'watch-strap': watchStrap,
   'key-fob': keyFob,
   coaster,
 };
@@ -425,6 +712,108 @@ describe('the long wallet, checked as leatherwork (9.31)', () => {
       [2, 0],
       [2, 0],
     ]);
+  });
+});
+
+describe('the watch strap, checked as leatherwork (9.31)', () => {
+  const entryOf = (id: string) => {
+    const entry = evaluate(watchStrap())
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    if (entry?.ok !== true) throw new Error(`${id} must resolve`);
+    return entry;
+  };
+  const boxOf = (id: string) => {
+    const box = PathOps.bbox(entryOf(id).path);
+    if (box === null) throw new Error(`${id} has extent`);
+    return box;
+  };
+
+  it('pairs each lining’s holes with its top’s, and a keeper’s two ends, within 0.01 mm', () => {
+    const project = watchStrap();
+    const verdicts = (project.seams ?? []).map((seam) => {
+      const verdict = seamVerdict(project, seam);
+      if (!verdict.ok) throw new Error(verdict.problem.code);
+      expect(verdict.driftMm).toBeLessThan(0.01);
+      return [seam.id, verdict.countA, verdict.countB];
+    });
+    expect(verdicts).toEqual([
+      ['hole-seam', 77, 77],
+      ['buckle-lower-seam', 21, 21],
+      ['buckle-upper-seam', 21, 21],
+      ['keeper-seam', 2, 2],
+    ]);
+  });
+
+  it('puts a lining’s holes over its top’s, laid 5 mm short of the turned end', () => {
+    // By place, not only by count: the linings are drawn below their tops.
+    for (const [top, lining] of [
+      ['hole-top', 'hole-lining'],
+      ['buckle-lower', 'lining-lower'],
+      ['buckle-upper', 'lining-upper'],
+    ] as const) {
+      const a = entryOf(`${top}-holes`).holes?.holes ?? [];
+      const b = entryOf(`${lining}-holes`).holes?.holes ?? [];
+      expect(b).toHaveLength(a.length);
+      const down = a[0]!.point.y - b[0]!.point.y;
+      a.forEach((hole, i) => {
+        expect(b[i]!.point.x).toBeCloseTo(hole.point.x, 6);
+        expect(b[i]!.point.y + down).toBeCloseTo(hole.point.y, 6);
+      });
+    }
+  });
+
+  it('puts every adjustment hole where the strap is narrow enough for the buckle', () => {
+    const holes = entryOf('hole-row').holes?.holes ?? [];
+    expect(holes).toHaveLength(7);
+    // The tip's end of the strap goes through the buckle up to the hole used.
+    expect(Math.min(...holes.map((hole) => hole.point.x))).toBeGreaterThan(STRAP.holeTaperEnd);
+    const wrist = (hole: number) => STRAP.buckleSide + 40 + hole - 2 * Math.PI;
+    expect(wrist(STRAP.firstHole)).toBeCloseTo(160.7, 1);
+    expect(wrist(Math.max(...holes.map((hole) => hole.point.x)))).toBeCloseTo(196.7, 1);
+  });
+
+  it('turns enough leather round the thickest bar it names, and glues the rest', () => {
+    // Half a turn round a 1.8 mm bar at the middle of the leather, half of it past the fold.
+    const round = (Math.PI * (1.8 + STRAP.topThickness)) / 2;
+    expect(STRAP.turn - round / 2).toBeCloseTo(12.6, 1);
+    // The skive starts past that half turn, so the leather on the bar is whole.
+    expect(STRAP.liningShort).toBeGreaterThan(round / 2);
+    expect(boxOf('hole-skive').maxX).toBeCloseTo(-STRAP.liningShort, 6);
+    expect(boxOf('buckle-end-skive').minX).toBeCloseTo(STRAP.buckleSide + STRAP.liningShort, 6);
+  });
+
+  it('closes a keeper round both halves of the strap, and leaves a tail to reach them', () => {
+    const { keeper, topThickness, liningThickness } = STRAP;
+    const layers = 2 * (topThickness + liningThickness);
+    // The loop at the middle of its own leather, with 1 mm across and 0.5 mm up to slide.
+    const loop = 2 * (STRAP.buckle + 1) + 2 * (layers + 0.5) + Math.PI * liningThickness;
+    expect(keeper.length - keeper.overlap).toBeCloseTo(loop, 0);
+    const shortestTail = STRAP.holeSide - (STRAP.firstHole + STRAP.holeGap * STRAP.holeGaps);
+    expect(shortestTail).toBeGreaterThan(STRAP.keeperFromBuckle + 2 * keeper.width);
+  });
+
+  it('keeps the grain arrow off the adjustment holes', () => {
+    const part = evaluate(watchStrap()).parts.find((each) => each.part.id === 'hole-top')!;
+    expect(grainMark(part)!.point.x).toBeLessThan(STRAP.firstHole - 10);
+  });
+
+  it('says every piece’s grain and thickness', () => {
+    for (const part of watchStrap().parts) {
+      expect(part.grainDeg, part.name).toBe(0);
+      expect(part.leatherThicknessMm, part.name).toBeGreaterThan(0);
+    }
+  });
+
+  it('prints on one sheet, nothing taped, on A4 and Letter either way', () => {
+    const plans = paperOptionsFor(watchStrap()).filter(
+      ({ paper }) => paper === 'A4' || paper === 'Letter',
+    );
+    expect(plans).toHaveLength(4);
+    for (const { plan } of plans) {
+      expect(plan.sheets).toHaveLength(1);
+      expect(plan.pagination.tiled).toHaveLength(0);
+    }
   });
 });
 
@@ -606,8 +995,8 @@ describe('the iron’s tooth on the built-in templates (9.26)', () => {
         }
       }
     }
-    // Measured 1.54 on 2026-11-17: the closest two holes are half as far again
-    // as the distance at which their teeth could first meet.
-    expect(tightest).toBeGreaterThan(1.5);
+    // Measured 1.23 on 2026-12-23: the watch strap's keeper, whose two holes
+    // are 3 mm apart whatever the iron, pricked at 3.85 mm. 1.54 without it.
+    expect(tightest).toBeGreaterThan(1.2);
   });
 });

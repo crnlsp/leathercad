@@ -1888,6 +1888,10 @@
       "name": "Card holder",
       "description": "An outer and a pocket for each face, with three matching seams. Check construction with a sewn sample before cutting a full set."
     },
+    "watchStrap": {
+      "name": "Watch strap",
+      "description": "For a watch {{lug}} between the lugs and a {{buckle}} buckle: two lined halves with turned ends, seven adjustment holes and two keepers. Check construction with a sewn sample first."
+    },
     "keyFob": {
       "name": "Key fob",
       "description": "A strap with round ends, folded through a ring and closed with one rivet. Its two rivet holes stay paired across the fold."

@@ -13,7 +13,14 @@ import type { Expected } from '../harness/expectDiagnostics.js';
 
 checkMatrixClaims();
 
-const TEMPLATES = ['bifold-wallet', 'long-wallet', 'card-holder', 'key-fob', 'coaster'] as const;
+const TEMPLATES = [
+  'bifold-wallet',
+  'long-wallet',
+  'card-holder',
+  'watch-strap',
+  'key-fob',
+  'coaster',
+] as const;
 const POCKET_STITCH = 'pocket-stitch';
 
 describe('I — the built-in templates', () => {
