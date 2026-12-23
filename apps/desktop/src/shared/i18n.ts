@@ -7,7 +7,7 @@ import ru from '../locales/ru.json';
 
 import { formatEditable } from '@leathercad/core';
 
-import { flatten, type Catalogue } from './catalogue.js';
+import { belowPreviewLine, catalogueCoverage, flatten, type Catalogue } from './catalogue.js';
 import { METRIC, writeLength, type Length, type Units } from './lengths.js';
 export { flatten, type Catalogue } from './catalogue.js';
 
@@ -21,7 +21,8 @@ export { flatten, type Catalogue } from './catalogue.js';
  * **A file is a translation, not a language LeatherCAD supports.** The
  * languages the app offers are the project's: `SUPPORTED_LANGUAGES`, below,
  * reviewed and added one by one. A file waiting for that is shown only by a
- * development build, as a preview, so it can be tried in the app.
+ * development build, marked unregistered, so it can be tried in the app. A
+ * supported language that is not finished is a *preview* (`isPreview`).
  *
  * The files are i18next's JSON v4, so translation tools read them as they are:
  * nested keys, `{{name}}` placeholders, and a plural as one key per CLDR form —
@@ -84,7 +85,7 @@ export interface Language {
   /** The file's contents. */
   readonly messages: unknown;
   /** Not supported yet: a translation file a development build shows to try. */
-  readonly preview?: true;
+  readonly unregistered?: true;
 }
 
 /**
@@ -112,8 +113,8 @@ const TRANSLATIONS: Readonly<Record<string, unknown>> = import.meta.env.DEV
   ? import.meta.glob<unknown>('../locales/*.json', { eager: true, import: 'default' })
   : {};
 
-/** The translation files not supported yet, as previews, named by `Intl`. */
-export function previewsOf(
+/** The translation files not supported yet, marked so, named by `Intl`. */
+export function unregisteredOf(
   files: Readonly<Record<string, unknown>>,
   supported: readonly Language[],
 ): Language[] {
@@ -127,8 +128,24 @@ export function previewsOf(
       tag,
       name: languageName(tag, tag, true),
       messages,
-      preview: true,
+      unregistered: true,
     }));
+}
+
+/**
+ * Whether a supported language is offered as a *preview* (E9): short of
+ * `belowPreviewLine`, counted as `pnpm locales:report` counts. It reads the
+ * whole catalogue, so it is asked where the choice is shown, not at start.
+ * A file not in the registry is marked as that instead.
+ */
+export function isPreview(
+  language: Pick<Language, 'tag' | 'messages' | 'unregistered'>,
+  source: unknown = en,
+): boolean {
+  if (language.unregistered === true || language.tag === SOURCE_LOCALE) return false;
+  return belowPreviewLine(
+    catalogueCoverage(language.tag, JSON.stringify(language.messages), JSON.stringify(source)),
+  );
 }
 
 /** Development-only overflow probe; placeholders and plural keys stay intact. */
@@ -153,17 +170,17 @@ export function pseudoCatalogue(messages: unknown): Catalogue {
   );
 }
 
-/** The languages the maker can choose here: the supported ones, then any previews. */
+/** The languages the maker can choose here: the supported ones, then any unregistered files. */
 export const LANGUAGES: readonly Language[] = [
   ...SUPPORTED_LANGUAGES,
-  ...previewsOf(TRANSLATIONS, SUPPORTED_LANGUAGES),
+  ...unregisteredOf(TRANSLATIONS, SUPPORTED_LANGUAGES),
   ...(import.meta.env.DEV
     ? [
         {
           tag: 'en-XA',
           name: 'English (expanded)',
           messages: pseudoCatalogue(en),
-          preview: true as const,
+          unregistered: true as const,
         },
       ]
     : []),

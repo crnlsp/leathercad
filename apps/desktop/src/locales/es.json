@@ -459,7 +459,8 @@
       "system": "Seguir al sistema ({{language}})",
       "unavailable": "El idioma del sistema, {{language}}, aún no está disponible; LeatherCAD se muestra en {{fallback}}.",
       "option": "{{own}} — {{here}}",
-      "preview": "{{language}} (vista previa, aún sin soporte)"
+      "preview": "{{language}} (vista previa)",
+      "unregistered": "{{language}} (aún sin soporte)"
     },
     "shortcuts": {
       "intro": "Para cambiar una tecla, elige Cambiar y pulsa las nuevas teclas. {{escape}}, {{tab}} e {{enter}} conservan sus funciones; las teclas fijas pertenecen a un campo de texto o al sistema.",

@@ -118,6 +118,12 @@ test('production switches all registered languages and returns to English in the
     await window.getByTestId('settings-tab-language').click();
     const languages = await openSelect(window.getByTestId('setting-language'));
     await expect(languages.getByRole('option')).toHaveCount(Object.keys(CATALOGUES).length + 1);
+    // E9: each unfinished language says so in its own words, and is read in it.
+    for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
+      const preview = CATALOGUES[tag].settings.language.preview.replace('{{language}}', '');
+      await expect(languages.locator(`[role="option"][lang="${tag}"]`)).toContainText(preview);
+    }
+    await expect(languages.locator('[role="option"][lang="en"]')).toHaveText('English');
     await window.keyboard.press('Escape');
     await expect(window.getByTestId('setting-language')).not.toContainText('expanded');
   } finally {
@@ -287,6 +293,19 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await second.window.getByTestId('settings-tab-language').click();
       await expectChosen(second.window.getByTestId('setting-language'), tag);
       await choose(second.window.getByTestId('setting-language'), 'system');
+      // Following the system onto an unfinished language, the page says so,
+      // and still fits at the smallest window (U.31).
+      if (process.platform === 'linux') {
+        await resizeWindow(second.app, second.window, 860, 600);
+        await expect(second.window.getByTestId('language-followed-preview')).toBeVisible();
+        expect(
+          await second.window
+            .getByTestId('settings-pane-language')
+            .evaluate((pane) => pane.scrollHeight <= pane.clientHeight),
+        ).toBe(true);
+        await expectNoViolations(second.window, `${tag} followed as a preview`);
+        await capture(second.window, `${tag}-followed-preview`);
+      }
       if (process.platform === 'linux') {
         await expect(second.window.locator('html')).toHaveAttribute(
           'lang',
