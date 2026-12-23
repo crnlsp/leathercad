@@ -98,6 +98,7 @@ import {
 import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
+import { GoneDialog, type GoneProjects } from './GoneDialog.js';
 import { MessageDialog } from './MessageDialog.js';
 import { openedText } from './openedText.js';
 import { NewTabMenu, ProjectMenu } from './ProjectMenu.js';
@@ -696,6 +697,20 @@ export function App({
       .catch(() => undefined)
       .finally(() => setRecentKnown(true));
   }, []);
+  // Projects asked for that are no longer there, told in one dialog however
+  // they were asked for. The list is read again as it closes, so the start
+  // screen's card goes then, and the focus can move to its neighbour.
+  const [gone, setGone] = useState<GoneProjects | null>(null);
+  const openRecent = useCallback((path: string) => {
+    // The main process checks it is on the list, grants it, and hands it back
+    // through onOpenFile, which opens it in a tab.
+    void getPlatformHost()
+      .openRecent(path)
+      .then((outcome) => {
+        if (outcome === 'gone') setGone({ from: 'recent', paths: [path] });
+      })
+      .catch(() => undefined);
+  }, []);
   const readRecent = useCallback((path: string) => getPlatformHost().readRecent(path), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   // *Report a problem* (U.36), with the project as the board has it.
@@ -1032,6 +1047,7 @@ export function App({
       const host = getPlatformHost();
       try {
         const session = await host.takeSession();
+        if (session.gone.length > 0) setGone({ from: 'tabs', paths: session.gone });
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
@@ -1820,9 +1836,7 @@ export function App({
               }}
               onSaveAsTemplate={() => saveTabAsTemplate(active)}
               onRename={setRenaming}
-              // The main process checks it is on the list, grants it, and
-              // hands it back through onOpenFile, which opens it in a tab.
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
               onSettings={openSettings}
               updateAvailable={updates.state === 'available'}
             />
@@ -1880,7 +1894,7 @@ export function App({
               onNew={newProject}
               onNewFromTemplate={showTemplates}
               onOpen={() => void openProject()}
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
             />
           }
           nudged={tabs.nudged}
@@ -1906,12 +1920,7 @@ export function App({
                 onUseTemplate={(id) => void file.newFromTemplate(id)}
                 onNewFromTemplate={showTemplates}
                 onOpen={() => void openProject()}
-                onOpenRecent={(path) =>
-                  void getPlatformHost()
-                    .openRecent(path)
-                    .then(refreshRecent)
-                    .catch(() => undefined)
-                }
+                onOpenRecent={openRecent}
                 onPin={(path, pinned) =>
                   void getPlatformHost()
                     .pinRecent(path, pinned)
@@ -2727,6 +2736,23 @@ export function App({
               error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
               onRecover={() => void recovery.recover()}
               onDecline={() => void recovery.decline()}
+            />
+          </AreaBoundary>
+        )}
+
+        {gone !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="recent-gone"
+            retryOn={[]}
+            onClose={() => setGone(null)}
+          >
+            <GoneDialog
+              gone={gone}
+              onClose={() => {
+                setGone(null);
+                refreshRecent();
+              }}
             />
           </AreaBoundary>
         )}
