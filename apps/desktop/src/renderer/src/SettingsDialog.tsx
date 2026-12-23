@@ -112,7 +112,8 @@ const SECTIONS: readonly {
  *
  * Every change applies at once, through the same preference its in-place
  * control changes: there is no Save and no Cancel, only the ✕. Focus starts
- * on the section it opened on (U.27's `asks`).
+ * on the section it opened on (U.27's `asks`). One height whatever the
+ * section (U.31); the pane is named by its tab, so it repeats no heading.
  */
 export function SettingsDialog(props: Props) {
   const { section, onSection, onClose } = props;
@@ -175,7 +176,6 @@ export function SettingsDialog(props: Props) {
           tabIndex={0}
           data-testid={`settings-pane-${current.id}`}
         >
-          <h3>{t(current.title)}</h3>
           {current.pane(props)}
         </div>
       </div>
@@ -339,10 +339,10 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
 
   return (
     <>
-      <h4 className="settings-subhead">
+      <h3 className="settings-subhead">
         {t('settings.tools.irons')}
         <HelpTip text={t('settings.tools.intro')} />
-      </h4>
+      </h3>
       {irons.length === 0 ? (
         <p className="setting-note" data-testid="no-irons">
           {t('settings.tools.noIrons')}
@@ -447,7 +447,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
         {t('settings.tools.addIron')}
       </button>
 
-      <h4 className="settings-subhead">{t('settings.tools.forNewPieces')}</h4>
+      <h3 className="settings-subhead">{t('settings.tools.forNewPieces')}</h3>
       <div className="setting">
         <div className="setting-text">
           <span>
@@ -964,7 +964,7 @@ function Shortcuts({ preferences, onPreferences, shortcut: openAt }: Props) {
       <div className="shortcuts-groups">
         {shortcutGroups(keymap).map((group) => (
           <section key={group.id} aria-label={t(`shortcuts.group.${group.id}`)}>
-            <h4>{t(`shortcuts.group.${group.id}`)}</h4>
+            <h3>{t(`shortcuts.group.${group.id}`)}</h3>
             <div className="shortcut-list">
               {group.shortcuts.map((shortcut) => {
                 const { id } = shortcut;

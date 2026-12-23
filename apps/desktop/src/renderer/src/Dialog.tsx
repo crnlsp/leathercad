@@ -39,7 +39,8 @@ interface DialogCancel {
 /**
  * The one dialog frame (U.27): a title with ✕, a body that scrolls, and a
  * foot with the secondary actions at the left and Cancel and the main action
- * at the right. Three widths; as tall as its content, up to the window.
+ * at the right. Three widths; as tall as its content, up to the window, except
+ * where a stylesheet gives one a height of its own (Print, Settings).
  *
  * Escape, the ✕ and a click outside it all close it. Focus starts where its
  * `kind` says (`dialogFocus.ts`): Cancel where something is destroyed, the

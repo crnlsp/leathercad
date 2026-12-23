@@ -8,8 +8,8 @@ import { openSettings } from './openSettings.js';
 /**
  * U.25: the window's rules that hold across every surface — a dialog keeps
  * the keys when its focus is lost (X19), the board says what is selected
- * (X21), a shrinking window keeps the selection in view (X34), and Settings
- * grows with the window (X37).
+ * (X21), and a shrinking window keeps the selection in view (X34). Settings'
+ * height (X37) is `settings.spec.ts`'s.
  */
 
 test('a dialog whose focus fell to the page keeps the window’s keys, and Escape closes it (X19)', async () => {
@@ -91,29 +91,6 @@ test('shrinking the window keeps the selected piece in view (X34)', async () => 
         expect(corner.y).toBeGreaterThanOrEqual(board.y);
         expect(corner.y).toBeLessThanOrEqual(board.y + board.height);
       }
-    },
-    { size: [1440, 900] },
-  );
-});
-
-test('Settings is as tall as its section, up to the window (X37, U.27)', async () => {
-  await withSample(
-    async (window, app) => {
-      await openSettings(window);
-      const dialog = window.getByTestId('settings-dialog');
-      expect((await dialog.boundingBox())?.height).toBeLessThan(900 - 64);
-      // Appearance's three rows, without the empty box below them (F4).
-      await window.getByTestId('settings-tab-appearance').click();
-      expect((await dialog.boundingBox())?.height).toBeLessThan(400);
-      // The long sections take the window's room, where they scrolled in 520 px (X37).
-      await window.getByTestId('settings-tab-shortcuts').click();
-      expect((await dialog.boundingBox())?.height).toBe(900 - 64);
-      await window.getByTestId('settings-dialog-x').click();
-
-      await resizeWindow(app, window, 860, 600);
-      await openSettings(window);
-      await window.getByTestId('settings-tab-shortcuts').click();
-      expect((await dialog.boundingBox())?.height).toBe(600 - 64);
     },
     { size: [1440, 900] },
   );

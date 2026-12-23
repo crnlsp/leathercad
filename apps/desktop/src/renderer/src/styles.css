@@ -3416,8 +3416,13 @@ body {
   margin: 0;
 }
 
-/* Settings (8.7): a sidebar of sections and the pane they show, as tall as
-   the section shown, up to the window, where the pane scrolls (U.27). */
+/* Settings (8.7): a sidebar of sections and the pane they show. One height
+   whatever the section, so the box never moves under the pointer (U.31): that
+   of My tools, the tallest page that is not a list, up to the window
+   (`.dialog`'s max height). Keyboard shortcuts scrolls inside it. */
+.settings-dialog {
+  height: 712px;
+}
 
 .settings-body {
   display: flex;
@@ -3436,11 +3441,15 @@ body {
   background: var(--shell-800);
 }
 
-/* The current section looks as the current tool does on the rail. */
+/* The chosen section is filled, heavier and barred at its edge; the focused one
+   is ringed. Weight and bar are not colour, and a bar made of a border stays in
+   forced colours, where the fill goes (U.31). No border on the rest: forced
+   colours would draw a transparent one. */
 .settings-tab {
+  position: relative;
   min-height: var(--h-control);
-  padding: 0 10px;
-  border: 1px solid transparent;
+  padding: 0 10px 0 13px;
+  border: 0;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-dim);
@@ -3454,9 +3463,16 @@ body {
 }
 
 .settings-tab.active {
-  border-color: var(--tan);
   background: var(--shell-600);
   color: var(--text);
+  font-weight: 600;
+}
+
+.settings-tab.active::before {
+  position: absolute;
+  inset: 5px auto 5px 0;
+  border-left: 3px solid var(--tan);
+  content: '';
 }
 
 .settings-pane {
@@ -3466,9 +3482,9 @@ body {
   padding: var(--space-4);
 }
 
-.settings-pane h3 {
-  margin: 0 0 var(--space-2);
-  font: var(--t-panel);
+/* Inside the pane: it reaches the dialog's edges, which clip a ring outside. */
+.settings-pane:focus-visible {
+  outline-offset: -2px;
 }
 
 /* One setting: its name and what it changes, then its control. */
@@ -3528,6 +3544,15 @@ body {
   font-weight: 600;
 }
 
+.settings-subhead:first-child {
+  margin-top: 0;
+}
+
+/* The first row starts where the pane does. */
+.settings-pane > .setting:first-child {
+  padding-top: 0;
+}
+
 .irons {
   width: 100%;
   border-collapse: collapse;
@@ -3581,7 +3606,7 @@ body {
   gap: var(--space-4);
 }
 
-.shortcuts-groups h4 {
+.shortcuts-groups h3 {
   margin: 0 0 6px;
   font: var(--t-strong);
 }
