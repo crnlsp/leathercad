@@ -550,7 +550,10 @@ selfIntersections(p: Path): Intersection[];
 Analytic for line/line, line/arc, and arc/arc — these are the common cases and they are exact.
 Anything involving a cubic uses flatten-and-refine: find candidate crossings on the flattened
 polylines, then polish each with Newton iteration on the true parametric forms to converge below
-`EPS_POINT`.
+`EPS_POINT`. Each chord carries the parameters of its ends (`flattenedParameters`), so Newton starts
+from where the chords crossed: guessed from a chord's index it started millimetres out, and some
+crossings were lost (#424). The limit is a sliver: where a line clips a curve twice and
+cuts off less than `EXPORT_TOLERANCE_MM`, the chords may miss both.
 
 Edge cases that need explicit tests: collinear overlapping segments (infinitely many intersections
 — return the overlap endpoints), tangent circles (one intersection, numerically fragile), endpoints

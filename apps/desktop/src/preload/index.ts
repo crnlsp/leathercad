@@ -73,6 +73,8 @@ const platformBridge = {
   getRecentFiles: (): Promise<{ path: string; shown: string; pinned: boolean }[]> =>
     ipcRenderer.invoke(IPC.getRecentFiles),
 
+  readRecent: (path: string): Promise<Uint8Array | null> =>
+    ipcRenderer.invoke(IPC.readRecent, path),
   openRecent: (path: string): Promise<'opening' | 'gone' | 'unlisted'> =>
     ipcRenderer.invoke(IPC.openRecent, path),
 

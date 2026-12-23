@@ -14,6 +14,7 @@ import { polyline, transform as transformPath, unsafePath, type Path } from '../
 import type { Rect } from '../rect.js';
 import { arc, bbox, cubic, isDegenerate, line, pointAt, type Segment } from '../segment/index.js';
 import { circle } from '../shapes.js';
+import { EXPORT_TOLERANCE_MM } from '../tolerance.js';
 import { cross, dist, sub, vec, type Vec2 } from '../vec2.js';
 
 import {
@@ -240,6 +241,27 @@ describe('intersectSegments', () => {
       }
     });
 
+    it('regression: a line grazing out of an ellipse crosses it, however long it is drawn (#424)', () => {
+      // One side of an 80 × 40 mm ellipse turned 0.3 rad, met at about 7°. The
+      // guess at where on the curve was 3 mm out, and Newton's first step from
+      // there ran off the line's end, or did not, by the line's length alone.
+      const side = cubic(
+        vec(12.558710182634691, -0.7938887605068032),
+        vec(24.361060892070903, -4.480458969993684),
+        vec(42.47617663999441, -1.947089718997379),
+        vec(57.429736784295514, 5.48125077683318),
+      );
+      const from = vec(24.292984566915397, -2.4554139045495242);
+      const direction = vec(-0.9974087985253428, 0.07194225895975223);
+      const missed = [10, 20, 40, 60, 66, 70, 80, 200].filter((length) => {
+        const to = vec(from.x + direction.x * length, from.y + direction.y * length);
+        const hits = intersectSegments(line(from, to), side);
+        return !hits.some((h) => dist(h.point, vec(18.015570445166016, -2.002629296059804)) < 1e-6);
+      });
+
+      expect(missed).toEqual([]);
+    });
+
     it('finds nothing when a cubic passes clear of a line', () => {
       const c = cubic(vec(0, 0), vec(0, 10), vec(10, 10), vec(10, 0));
       expect(intersectSegments(line(vec(-5, 50), vec(15, 50)), c)).toEqual([]);
@@ -265,6 +287,52 @@ describe('intersectSegments', () => {
             expect(dist(h.point, pointAt(b, h.tB))).toBeLessThan(1e-6);
           }
         }),
+        RUNS,
+      );
+    });
+
+    it('finds a line crossing a cubic where it was drawn through it, however long it is (#424)', () => {
+      const length = fc.double({ min: 1, max: 500, noNaN: true });
+      fc.assert(
+        fc.property(
+          fc.tuple(arbVec2, arbVec2, arbVec2, arbVec2),
+          fc.double({ min: 0.02, max: 0.98, noNaN: true }),
+          fc.double({ min: 0, max: Math.PI, noNaN: true }),
+          length,
+          length,
+          ([p0, p1, p2, p3], t, angle, before, after) => {
+            const curve = cubic(p0, p1, p2, p3);
+            const at = pointAt(curve, t);
+            const along = vec(Math.cos(angle), Math.sin(angle));
+            const through = line(
+              vec(at.x - along.x * before, at.y - along.y * before),
+              vec(at.x + along.x * after, at.y + along.y * after),
+            );
+
+            // The curve really passes from one side to the other here: beside
+            // the line it gets twice as far off as flattening may stray. A
+            // sliver thinner than that is lost to the chords, and is not this.
+            const sideReached = (step: number): number => {
+              let side = 0;
+              for (let u = t + step; u > 0 && u < 1; u += step) {
+                const off = sub(pointAt(curve, u), at);
+                const reach = off.x * along.x + off.y * along.y;
+                if (reach < -before || reach > after) return 0;
+                const now = cross(along, off);
+                if (Math.sign(now) !== side && side !== 0) return 0;
+                side = Math.sign(now);
+                if (Math.abs(now) > 2 * EXPORT_TOLERANCE_MM) return side;
+              }
+              return 0;
+            };
+            fc.pre(sideReached(0.001) * sideReached(-0.001) < 0);
+
+            const nearest = Math.min(
+              ...intersectSegments(through, curve).map((h) => dist(h.point, at)),
+            );
+            expect(nearest).toBeLessThan(1e-5);
+          },
+        ),
         RUNS,
       );
     });

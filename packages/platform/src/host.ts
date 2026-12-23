@@ -172,6 +172,14 @@ export interface PlatformHost {
   getRecentFiles(): Promise<readonly RecentFile[]>;
 
   /**
+   * The bytes of a project on the recent list, to draw it (U.34). It only
+   * reads: nothing is granted, written or moved up the list. Null, never a
+   * rejection, for a path not on the list, a file that is gone or larger than
+   * a project may be, and one a slow or absent drive does not give in time.
+   */
+  readRecent(path: string): Promise<Uint8Array | null>;
+
+  /**
    * Opens a project from the recent list (8.7). The main process opens only a
    * path on its own list: it grants it and hands it back through
    * `onOpenFile`, so unsaved work is asked about as for *Open* — `opening`.
