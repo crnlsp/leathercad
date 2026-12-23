@@ -1307,8 +1307,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  /* Six cards to a row: blank and the five built-in templates (9.31). */
-  width: min(936px, 100%);
+  /* Six cards to a row, each wide enough for its name beside its key: blank
+     and the five built-in templates (9.31). */
+  width: min(1008px, 100%);
 }
 
 .start-title {

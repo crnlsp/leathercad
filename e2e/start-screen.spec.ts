@@ -48,6 +48,12 @@ test('with no recent projects the start screen offers the blank project first, t
       .evaluateAll((items) => items.map((each) => Math.round(each.getBoundingClientRect().top)));
     expect(tops).toHaveLength(6);
     expect(new Set(tops).size).toBe(1);
+    // Its name on one line, beside its key.
+    const heights = await window
+      .getByTestId('start-new-cards')
+      .locator('.start-card-name')
+      .evaluateAll((names) => names.map((each) => each.getBoundingClientRect().height));
+    expect(Math.max(...heights)).toBeLessThan(30);
     await expectNoViolations(window, 'the start screen');
 
     await window.getByTestId('start-card-builtin:card-holder').click();
