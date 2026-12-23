@@ -340,7 +340,7 @@ describe('DXF export: one layer per layer role (6.5)', () => {
     expect(valuesOf(stitch.tags, 73)).toEqual(['2']);
 
     const fold = ltype('fold');
-    expect(valuesOf(fold.tags, 49)).toEqual(['7.0000', '-2.0000', '1.5000', '-2.0000']);
+    expect(valuesOf(fold.tags, 49)).toEqual(['1.5000', '-2.0000', '7.0000', '-2.0000']);
     expect(valuesOf(fold.tags, 40)).toEqual(['12.5000']);
 
     // A layer uses its own rhythm if the role table gives it one, and CONTINUOUS if not.
