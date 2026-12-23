@@ -32,6 +32,16 @@ export const BUILT_IN_TEMPLATES: readonly {
     description: 'templates.cardHolder.description',
   },
   {
+    id: 'watch-strap',
+    name: 'templates.watchStrap.name',
+    description: 'templates.watchStrap.description',
+  },
+  {
+    id: 'belt',
+    name: 'templates.belt.name',
+    description: 'templates.belt.description',
+  },
+  {
     id: 'key-fob',
     name: 'templates.keyFob.name',
     description: 'templates.keyFob.description',

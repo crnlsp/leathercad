@@ -95,6 +95,8 @@ test('a project opened from the start screen by the keys leaves the focus on its
     await window.getByTestId('start-template').focus();
     await window.keyboard.press('Enter');
     await expect(window.getByTestId('template-builtin:bifold-wallet')).toBeVisible();
+    await window.keyboard.type('Bifold');
+    await expect(window.getByTestId('template-builtin:card-holder')).toHaveCount(0);
     await window.keyboard.press('Enter');
     await expectPieces(window, '3');
     await expect(board).toBeFocused();
