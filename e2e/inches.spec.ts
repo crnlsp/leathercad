@@ -200,12 +200,13 @@ test('a size edited back to what it showed is left as it was, in either unit (9.
       await touch('Height', leave);
       await expect(undo).toBeDisabled();
     }
-    // The arrows step 1 mm from the 200 that is stored, not from the text.
+    // The arrows step 0.05 in, 1.27 mm, from the 200 that is stored, not from the text.
     await touch('Width', 'ArrowDown');
+    await expect(field('Width')).toHaveValue('7.824');
     await window.keyboard.press('ControlOrMeta+S');
     await expect(window.getByTestId('announce-save')).toHaveText('Saved');
     const [outline] = loadProject(readFileSync(saved)).project.parts[0]!.features;
-    expect(outline!.source).toMatchObject({ shape: { width: 199, height: 95 } });
+    expect(outline!.source).toMatchObject({ shape: { width: 198.73, height: 95 } });
     await undo.click();
     await expect(undo).toBeDisabled();
 

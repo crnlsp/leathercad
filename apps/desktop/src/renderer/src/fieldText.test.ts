@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
 import {
+  arrowStep,
   beyondLimitRefusal,
   farthestMove,
   fieldErrorText,
@@ -194,6 +195,17 @@ describe('a field in inches (9.32)', () => {
     );
     expect(steppedFrom('4', '7.874', 'in', 200)).toBe(101.6);
     expect(steppedFrom('4 +', '7.874', 'in', 200)).toBe(200);
+  });
+
+  it('steps by a round number of what the field shows', () => {
+    const shown = (inches: number, stepMm: number, times = 1) =>
+      formatEditableLength(quantise(inches * 25.4 + times * arrowStep(stepMm, 'in')), 'in');
+    expect(shown(4, 1)).toBe('4.05');
+    expect(shown(4.05, 1, 10)).toBe('4.55');
+    expect(shown(4, 0.5)).toBe('4.01');
+    expect(shown(4, 0.5, -10)).toBe('3.9');
+    // A field in millimetres, and a turn, as they were.
+    expect([arrowStep(1, 'mm'), arrowStep(0.05, 'mm'), arrowStep(5, null)]).toEqual([1, 0.05, 5]);
   });
 
   it('leaves nothing in the file: the same size typed in either unit saves the same bytes', () => {

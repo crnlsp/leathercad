@@ -7,7 +7,7 @@ import {
 } from '@leathercad/core';
 import { useId, useRef, useState } from 'react';
 
-import { fieldErrorText, fieldUnit, steppedFrom, typedOver } from './fieldText.js';
+import { arrowStep, fieldErrorText, fieldUnit, steppedFrom, typedOver } from './fieldText.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
@@ -66,7 +66,7 @@ export function NumberField({
   onClear?: () => void;
   placeholder?: string;
   min?: number;
-  /** What an arrow key adds: millimetres, for a length, whatever it is shown in. */
+  /** What an arrow key adds: millimetres, for a length; shown in inches, a round step instead (`arrowStep`). */
   step?: number;
   /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
   suffix?: string | undefined;
@@ -190,8 +190,8 @@ export function NumberField({
               event.currentTarget.blur();
             } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
-              const delta =
-                (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? step * 10 : step);
+              const by = arrowStep(step, unit) * (event.shiftKey ? 10 : 1);
+              const delta = event.key === 'ArrowUp' ? by : -by;
               // A blank field steps from its minimum, or from zero: there is no
               // current number to step from, and inventing one would be worse.
               const current = value ?? min ?? 0;

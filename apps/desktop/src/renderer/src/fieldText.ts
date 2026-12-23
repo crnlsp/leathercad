@@ -1,6 +1,7 @@
 import {
   COORDINATE_LIMIT_MM,
   MINUS,
+  MM_PER_INCH,
   approxEq,
   err,
   ok,
@@ -79,6 +80,20 @@ export function steppedFrom(
 ): number {
   const typed = draft === null ? null : typedOver(draft, opened, unit);
   return typed?.ok === true ? typed.value : stored;
+}
+
+/** What an arrow key adds in a field shown in inches, for a step of 1 mm and up, and for a finer one. */
+const INCH_STEP = 0.05;
+const FINE_INCH_STEP = 0.01;
+
+/**
+ * What an arrow key adds, in millimetres, where a millimetre field adds
+ * `stepMm`: a round number of what the field shows. 1 mm in inches took 4 to
+ * 4.039.
+ */
+export function arrowStep(stepMm: number, unit: LengthUnit | null): number {
+  if (unit !== 'in') return stepMm;
+  return (stepMm < 1 ? FINE_INCH_STEP : INCH_STEP) * MM_PER_INCH;
 }
 
 /** Why a field's text was not taken, in the interface's words (ADR 0018). */
