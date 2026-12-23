@@ -1,3 +1,4 @@
+import { EPS_POINT } from '@leathercad/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -162,6 +163,42 @@ describe('flattenSegment', () => {
     const points = P.flattenSegment(s, 1e-6);
     expect(points.length).toBeGreaterThan(2);
     expect(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
+  });
+});
+
+describe('flattenedParameters', () => {
+  it('says where on the segment each flattened point is (#424)', () => {
+    fc.assert(
+      fc.property(arbSegment, (s) => {
+        const points = P.flattenSegment(s, EXPORT_TOLERANCE_MM);
+        const parameters = P.flattenedParameters(s, EXPORT_TOLERANCE_MM);
+
+        expect(parameters).toHaveLength(points.length);
+        expect(parameters[0]).toBe(0);
+        expect(parameters.at(-1)).toBe(1);
+        points.forEach((point, i) => {
+          expect(dist(point, Seg.pointAt(s, parameters[i]!))).toBeLessThan(EPS_POINT);
+        });
+      }),
+    );
+  });
+
+  it.each([
+    ['a line of no length', line(vec(1, 2), vec(1, 2))],
+    ['an arc of no radius', arc(vec(1, 2), 0, 0, Math.PI)],
+    ['an arc of no sweep', arc(vec(1, 2), 5, 1, 0)],
+    ['a cubic at one point', cubic(vec(1, 2), vec(1, 2), vec(1, 2), vec(1, 2))],
+  ])('has only the two ends of %s', (_, s) => {
+    expect(P.flattenedParameters(s, EXPORT_TOLERANCE_MM)).toEqual([0, 1]);
+    expect(P.flattenSegment(s, EXPORT_TOLERANCE_MM)).toHaveLength(2);
+  });
+
+  it('is not evenly spaced on a cubic that bends at one end', () => {
+    const hook = cubic(vec(0, 0), vec(0, 10), vec(10, 10), vec(100, 10));
+    const parameters = P.flattenedParameters(hook, EXPORT_TOLERANCE_MM);
+    const steps = parameters.slice(1).map((t, i) => t - parameters[i]!);
+
+    expect(Math.max(...steps)).toBeGreaterThan(Math.min(...steps));
   });
 });
 

@@ -39,6 +39,7 @@ export {
 
 export {
   flattenPath,
+  flattenedParameters,
   flattenSegment,
   flattenToPolyline,
   maxAngleStepForSagitta,
