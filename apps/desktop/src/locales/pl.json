@@ -463,7 +463,8 @@
       "system": "Zgodnie z systemem ({{language}})",
       "unavailable": "Język systemu, {{language}}, nie jest jeszcze dostępny. LeatherCAD używa języka: {{fallback}}.",
       "option": "{{own}} — {{here}}",
-      "preview": "{{language}} (wersja wstępna, jeszcze nieobsługiwana)"
+      "preview": "{{language}} (wersja wstępna)",
+      "unregistered": "{{language}} (jeszcze nieobsługiwana)"
     },
     "shortcuts": {
       "intro": "Aby zmienić skrót, wybierz Zmień i naciśnij nowe klawisze. {{escape}}, {{tab}} i {{enter}} zachowują swoje funkcje. Skróty stałe należą do pól tekstowych lub systemu.",

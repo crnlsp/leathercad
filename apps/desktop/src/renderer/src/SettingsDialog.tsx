@@ -2,6 +2,7 @@ import { IRON_STYLES, MIN_PITCH_MM } from '@leathercad/domain';
 import type { Iron, Preferences, UpdateStatus } from '@leathercad/platform';
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -12,6 +13,8 @@ import { THICKNESS_UNIT, TOOL_UNIT } from '../../shared/lengths.js';
 import {
   LANGUAGES,
   SYSTEM_LANGUAGE,
+  createI18n,
+  isPreview,
   catalogueFor,
   languageName,
   resolveLocale,
@@ -571,8 +574,8 @@ function IronName({
  * at once, as every setting does. Lists the languages LeatherCAD supports —
  * `SUPPORTED_LANGUAGES`, not whatever files exist — each by its own name, so
  * the maker can find theirs whatever the window is in, and by this language's
- * name for it. A development build adds any translation not supported yet,
- * marked as a preview.
+ * name for it. One not finished says it is a preview, in its own words (E9).
+ * A development build adds any translation not supported yet, marked so.
  */
 function Language({ preferences, onPreferences, systemLanguages }: Props) {
   const i18n = useI18n();
@@ -580,6 +583,10 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
   const named = (tag: string): string => languageName(catalogueFor(tag) ?? tag, i18n.locale);
 
   const followed = resolveLocale(SYSTEM_LANGUAGE, systemLanguages);
+  const previews = useMemo(
+    () => new Set(LANGUAGES.filter((language) => isPreview(language)).map(({ tag }) => tag)),
+    [],
+  );
   // The system's own first language, when it is not the one followed: said,
   // so English on a French system is not a mystery.
   const wanted = systemLanguages[0];
@@ -606,7 +613,13 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
             })}
           </span>
         )}
+        {preferences.language === SYSTEM_LANGUAGE && previews.has(catalogueFor(followed) ?? '') && (
+          <span className="setting-note" data-testid="language-followed-preview">
+            {t('settings.language.followedPreview', { language: named(followed) })}
+          </span>
+        )}
         <span className="setting-note">
+          {previews.size > 0 && `${t('settings.language.previewNote')} `}
           {before}
           {/* An https link: the window-open handler sends it to the browser. */}
           <a href={TRANSLATE_URL} target="_blank" rel="noreferrer">
@@ -625,16 +638,17 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
             value: SYSTEM_LANGUAGE,
             label: t('settings.language.system', { language: named(followed) }),
           },
-          ...LANGUAGES.map(({ tag, name, preview }) => {
-            const label =
+          ...LANGUAGES.map(({ tag, name, unregistered }) => {
+            let label =
               tag === catalogueFor(i18n.locale)
                 ? name
                 : t('settings.language.option', { own: name, here: named(tag) });
-            return {
-              value: tag,
-              lang: tag,
-              label: preview === true ? t('settings.language.preview', { language: label }) : label,
-            };
+            if (unregistered === true) {
+              label = t('settings.language.unregistered', { language: label });
+            } else if (previews.has(tag)) {
+              label = createI18n(tag).t('settings.language.preview', { language: label });
+            }
+            return { value: tag, lang: tag, label };
           }),
         ]}
         onChange={(language) => onPreferences({ language })}

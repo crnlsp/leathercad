@@ -3,7 +3,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { URL, fileURLToPath } from 'node:url';
 
-import { catalogueCoverage, flatten } from '../apps/desktop/src/shared/catalogue.ts';
+import {
+  belowPreviewLine,
+  catalogueCoverage,
+  flatten,
+} from '../apps/desktop/src/shared/catalogue.ts';
 
 const directory = new URL('../apps/desktop/src/locales/', import.meta.url);
 const source = readFileSync(new URL('en.json', directory), 'utf8');
@@ -34,7 +38,9 @@ if (review !== undefined) {
     const report = catalogueCoverage(tag, readFileSync(new URL(name, directory), 'utf8'), source);
     const percentage = ((report.translated / report.total) * 100).toFixed(1);
     console.log(
-      `\n${tag}: ${report.translated}/${report.total} translated; ${report.missing.length} missing (${percentage} %)`,
+      `\n${tag}: ${report.translated}/${report.total} translated; ${report.missing.length} missing (${percentage} %)${
+        belowPreviewLine(report) ? ', offered as a preview' : ''
+      }`,
     );
     try {
       console.log(

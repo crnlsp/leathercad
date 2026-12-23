@@ -10,7 +10,8 @@ import {
   flatten,
   isLanguagePreference,
   languageName,
-  previewsOf,
+  unregisteredOf,
+  isPreview,
   pseudoCatalogue,
   resolveLocale,
   type MessageKey,
@@ -151,7 +152,7 @@ describe('the languages LeatherCAD supports', () => {
   it('are the project’s registry, English first, each named in itself', () => {
     expect(SUPPORTED_LANGUAGES[0]).toMatchObject({ tag: SOURCE_LOCALE, name: 'English' });
     for (const language of SUPPORTED_LANGUAGES) {
-      expect(language.preview).toBeUndefined();
+      expect(language.unregistered).toBeUndefined();
       expect(CATALOGUES[language.tag]).toBeDefined();
     }
     expect(new Set(SUPPORTED_LANGUAGES.map((language) => language.tag)).size).toBe(
@@ -159,10 +160,10 @@ describe('the languages LeatherCAD supports', () => {
     );
   });
 
-  it('come first among those offered, then only previews', () => {
+  it('come first among those offered, then only unregistered files', () => {
     expect(LANGUAGES.slice(0, SUPPORTED_LANGUAGES.length)).toEqual(SUPPORTED_LANGUAGES);
     for (const language of LANGUAGES.slice(SUPPORTED_LANGUAGES.length)) {
-      expect(language.preview).toBe(true);
+      expect(language.unregistered).toBe(true);
     }
   });
 
@@ -173,19 +174,24 @@ describe('the languages LeatherCAD supports', () => {
     expect(isLanguagePreference(1)).toBe(false);
   });
 
-  it('do not grow by a file: a translation not in the registry is only a preview', () => {
+  it('do not grow by a file: a translation not in the registry is only unregistered', () => {
     const files = {
       '../locales/en.json': { greeting: 'Hello' },
       '../locales/pl.json': { greeting: 'Cześć' },
       '../locales/pt-BR.json': { greeting: 'Olá' },
     };
-    expect(previewsOf(files, SUPPORTED_LANGUAGES.slice(0, 1))).toEqual([
-      { tag: 'pl', name: 'Polski', messages: { greeting: 'Cześć' }, preview: true },
-      { tag: 'pt-BR', name: 'Português (Brasil)', messages: { greeting: 'Olá' }, preview: true },
+    expect(unregisteredOf(files, SUPPORTED_LANGUAGES.slice(0, 1))).toEqual([
+      { tag: 'pl', name: 'Polski', messages: { greeting: 'Cześć' }, unregistered: true },
+      {
+        tag: 'pt-BR',
+        name: 'Português (Brasil)',
+        messages: { greeting: 'Olá' },
+        unregistered: true,
+      },
     ]);
     // Supported, it is the registry's: its name and its place are the project's.
     const withPolish = [...SUPPORTED_LANGUAGES, { tag: 'pl', name: 'Polski', messages: {} }];
-    expect(previewsOf(files, withPolish).map((language) => language.tag)).toEqual(['pt-BR']);
+    expect(unregisteredOf(files, withPolish).map((language) => language.tag)).toEqual(['pt-BR']);
   });
 
   it('are named in themselves, and as a list entry', () => {
@@ -289,4 +295,36 @@ describe('production languages', () => {
       }
     },
   );
+});
+
+describe('a language offered as a preview (E9)', () => {
+  const numbered = (from: number, to: number, word: string): Record<string, string> =>
+    Object.fromEntries(
+      Array.from({ length: to - from }, (_, at) => [`m${from + at}`, `${word} ${from + at}`]),
+    );
+  const english = numbered(0, 100, 'English');
+  const translated = (count: number) => ({ tag: 'de', messages: numbered(0, count, 'Deutsch') });
+
+  it.each([
+    [0, true],
+    [94, true],
+    [95, false],
+    [96, false],
+    [100, false],
+  ])('at %s of 100 messages is a preview: %s', (count, preview) => {
+    expect(isPreview(translated(count), english)).toBe(preview);
+  });
+
+  it('counts a plural family once, and an English copy as untranslated', () => {
+    const source = { ...numbered(0, 19, 'English'), holes_one: 'hole', holes_other: 'holes' };
+    const own = numbered(0, 19, 'Deutsch');
+    // 19 of 20 logical messages: the family is one of them, not two of 21.
+    expect(isPreview({ tag: 'de', messages: own }, source)).toBe(false);
+    expect(isPreview({ tag: 'de', messages: { ...own, m0: 'English 0' } }, source)).toBe(true);
+  });
+
+  it('is never the source language, nor a file not in the registry', () => {
+    expect(isPreview(SUPPORTED_LANGUAGES[0]!)).toBe(false);
+    expect(isPreview({ ...translated(0), unregistered: true }, english)).toBe(false);
+  });
 });
