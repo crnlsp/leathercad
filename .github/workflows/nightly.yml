@@ -384,7 +384,7 @@ jobs:
             '```')"
 
           # GitHub now and then has no macOS machine, and cancels the job.
-          no_runner='If it says `cancelled`, open the job: with "not acquired by Runner", GitHub had no machine and nothing was tested. The next night tries again.'
+          no_runner='If it was cancelled, open the job: with "not acquired by Runner", GitHub had no machine and nothing was tested. The next night tries again.'
           for os in windows macos; do
             report "Unit tests on $os-latest" "nightly-unit-$os" "Nightly unit tests did not pass on $os-latest" \
               "Usually a path or a line ending. Make the test pass on every platform; never skip it on one. $no_runner"
