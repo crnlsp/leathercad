@@ -168,6 +168,122 @@ taped from sheets: it is wider than that sheet's printable height either way rou
 Follow the [physical check](#physical-check-to-record), then: fit eight cards and 20 notes, close it, and record
 whether it lies shut, with each leather's measured thickness. Try a €100 or €200 of the first series if there is one.
 
+## Passport cover — 9.31
+
+The maintainer settled the construction on 2026-12-23, before it was drawn. **It has not been made in
+leather.** Everything below is geometry and arithmetic; whether it closes, holds and loads as meant is
+for a sewn sample.
+
+### What it is
+
+It opens like a book: closed about 98 × 136 mm, open 200 × 136, folded once down its middle. The
+passport's own two covers slip into a sleeve on each side.
+
+| Piece | Cut, mm | Qty | Leather | Stitching |
+|---|---|---|---|---|
+| Outer, 5 mm corners | 200 × 136 | 1 | 1.2 mm | All round, 3 mm in, 168 holes |
+| Sleeve, 5 mm corners on its sewn edge | 60.5089 × 136 | 2 | 0.8 mm | Sewn edge, top and bottom, 63 holes |
+
+The iron is 3.85 mm and the inset 3 mm, as in the other templates. The grain runs along the fold on both
+pieces, so the sleeves' openings lie along it. The sewn edge is 2.0 mm thick, so nothing is skived.
+
+### The choices
+
+All four settled by the maintainer on 2026-12-23.
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | No card slots | A card pocket on one sleeve | One more piece, a divider that must be drawn, and about 1.6 mm more to fold round |
+| 2 | A passport up to 5 mm thick | 8 mm | An outer about 5 mm longer would leave a thin passport loose |
+| 3 | Sleeves 60.51 mm deep | 48.9 mm, easier to load | The shallower one covers 43 of the passport cover's 88 mm, not 55 |
+| 4 | Stitched right round the outer | Stopped at the sleeves | One thread, as on the long wallet. The stitches at the fold hold only the outer, and take wear |
+
+### What it holds
+
+- **One passport**, 125 × 88 mm (ISO/IEC 7810 ID-3), which
+  [ICAO Doc 9303 part 4](https://www.icao.int/sites/default/files/publications/DocSeries/9303_p4_cons_en.pdf)
+  allows to be 0.75 mm larger each way.
+- **Along the fold:** 130 mm between stitch lines, 5 mm more than the passport.
+- **Across:** closed on a 5 mm passport, 2.87 mm between each cover's edge and the stitching. Each sleeve then
+  covers about 55 of the 88 mm.
+- **Loading:** slide one cover fully in, bend the leather and the passport back past flat, and slide in the
+  other. It does not go in or out with the leather closed.
+- Where a passport's photo page is the inside of its cover, a sleeve hides part of it, and the passport has
+  to come out to be read.
+
+### The fold, without an applied allowance
+
+Only the outer crosses the fold, so no layer nests in another there and 9.1a has nothing to read. Closed, the
+outer goes half a turn round the passport and the two sleeves inside its covers, bending at the middle of
+its own thickness. What is left is shared by the two halves:
+
+```
+bend = π · (passport + 2 × 0.8 sleeves + 1.2 outer) / 2
+room = (200 − bend) / 2 − 3 mm to the stitching − 88 mm of passport
+```
+
+| Passport, closed | Bend | Room at each cover's edge | |
+|---|---|---|---|
+| **5 mm** | **12.25 mm** | **2.87 mm** | what it is made for |
+| 7 mm | 15.39 | 1.30 | tight |
+| 8 mm | 16.96 | 0.52 | under ICAO's tolerance: it may not close |
+
+**A passport of 48 pages may be tight.** The sum takes the inside at its thickest all the way to the fold and
+leaves out glue, stitching and the leather's stiffness. It is a calculation, not a leather test.
+
+### Where the figures come from
+
+**Every outside figure was read on 2026-12-23 from search results quoting a page, not from the page**: none
+could be opened. The ISO/IEC 7810 text was not seen.
+
+- **Thickness has no official source.** [A shop's guide](https://stationery.lazada.com.ph/credit-card-vs-passport-size-exact-dimensions-and-organizer-sizing-guide-ph/)
+  gives 4–5 mm for 32 pages and 7–8 mm for 48 or 64; a forum post on German passports, about 3 and 5 mm.
+  Measure the passport before cutting.
+- **Similar covers.** [An Instructables tutorial](https://www.instructables.com/Easy-Leather-Passport-Cover/)
+  uses two 60 × 142.5 mm flaps. [The Sail](https://www.rmleathersupply.com/products/ds-038-the-sail-passport-cover-digital-pattern)
+  finishes at 145 × 105 mm in 1.6–2.2 mm leather, and [an Etsy pattern](https://www.etsy.com/listing/1471770029/pdf-simple-leather-passport-cover)
+  at 135 × 95 mm in 1.2–1.4 mm.
+- **Our own judgement, with no source:** the 0.8 mm sleeves, the 5 mm and 2.87 mm of room, and how easily it
+  loads.
+
+### Why 60.5089 mm
+
+A sleeve's holes pair with the outer's only if its ends are a whole number of the outer's spacings long. The
+outer's long sides have 50 gaps of 3.863 mm; the sleeve takes 14 of them. It is rounded **up** to the storage
+quantum, as the card holder's pocket is, so the last outer hole is inside each seam.
+
+| Declared seam | Holes | Drift |
+|---|---|---|
+| Sleeve to outer: top, sewn edge, bottom | 15 = 15 · 35 = 35 · 15 = 15 | under 0.01 mm |
+
+The seams are declared for one sleeve. The other is the same pattern turned half round, and the outer's holes
+are the same turned half round, which `templates.test.ts` checks.
+
+### Making it
+
+1. Finish the sleeves' openings: they cannot be reached once sewn.
+2. Glue each sleeve to a half of the outer on its three sewn sides, its opening toward the fold.
+3. Punch, then sew once right round.
+4. Trim and burnish the edge.
+
+### Limits to know
+
+- **Nothing is stitched across a concave join**, so 9.11 is not needed, and every stitch line follows its
+  outline.
+- **What a sleeve holds is not stated in the file.** The app would say it truly: 125 mm across, standing proud.
+  But a stated pocket carries an ease, which is the maker's own, and how one arrives with a template is not
+  decided ([D30](superpowers/plans/2026-11-18-smart-features-backlog.md)). SF-I7 holds the sleeve to a
+  passport's cover with 4 mm of ease.
+
+### Paper
+
+Nothing is taped on A4 or Letter, either way round: one sheet of A4, two of Letter.
+
+### Still to do in leather
+
+Follow the [physical check](#physical-check-to-record), then: load a passport of measured thickness, close it,
+and record whether it lies shut, how easily it went in and whether it stays.
+
 ## Card sizes and the taller pocket — research and test target
 
 The maker reviewed the first paper proposal and requested a slightly higher pocket. The previous
