@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addFeature,
+  addMeasurement,
   addPart,
   addStitchHoles,
   addCutOut,
@@ -72,6 +73,49 @@ describe('planDelete', () => {
     expect(plan.dependents).toEqual([
       expect.objectContaining({ featureId: 'stitch-1', direct: true, freezable: false }),
     ]);
+  });
+});
+
+describe('what stays when the maker keeps what can be kept', () => {
+  /** A width dimension on one feature: it follows that feature and nothing else. */
+  const dimensionOn = (featureId: string, id: string) =>
+    addMeasurement(
+      id,
+      'horizontal',
+      { kind: 'anchor', featureId, anchor: 0 },
+      { kind: 'anchor', featureId, anchor: 1 },
+    );
+
+  it('keeps what follows a kept feature, and deletes what measures a deleted one', () => {
+    const store = storeWithChain();
+    store.dispatch(dimensionOn('cut-1', 'on-outline'));
+    store.dispatch(dimensionOn('stitch-1', 'on-stitch'));
+
+    const plan = planDelete(store.getState().document.project, ['cut-1']);
+
+    expect(Object.fromEntries(plan.dependents.map((d) => [d.featureId, d.staysIfKept]))).toEqual({
+      'stitch-1': true,
+      'holes-1': true,
+      'on-outline': false,
+      'on-stitch': true,
+    });
+  });
+
+  it('says of every dependent what the command then does, whatever is deleted', () => {
+    for (const id of ['cut-1', 'stitch-1', 'holes-1', 'on-outline', 'on-stitch']) {
+      const store = storeWithChain();
+      store.dispatch(dimensionOn('cut-1', 'on-outline'));
+      store.dispatch(dimensionOn('stitch-1', 'on-stitch'));
+      const plan = planDelete(store.getState().document.project, [id]);
+
+      store.dispatch(deleteFeatures([id], 'freeze-dependents'));
+
+      for (const dependent of plan.dependents) {
+        expect(feature(store, dependent.featureId) !== undefined, `${id} → ${dependent.name}`).toBe(
+          dependent.staysIfKept,
+        );
+      }
+    }
   });
 });
 

@@ -159,6 +159,12 @@ test('Save as template says so in the status bar, and offers the project as Unti
     await drawAPanel(window, { parts: '1' });
     await fromProjectMenu(window, 'save-template');
     await expect(window.getByTestId('template-name')).toHaveValue('Untitled');
+    // Selected text is the theme's accent, not the system's blue (U.35).
+    const selection = await window.getByTestId('template-name').evaluate((field) => {
+      const styles = getComputedStyle(field, '::selection');
+      return [styles.backgroundColor, styles.color];
+    });
+    expect(selection).toEqual(['rgb(201, 162, 39)', 'rgb(29, 33, 38)']);
     await window.getByTestId('template-save').click();
     await expect(window.getByTestId('save-template-dialog')).toHaveCount(0);
     await expect(window.getByTestId('written-note')).toHaveText(
@@ -182,6 +188,15 @@ for (const size of [
         expect(await boxes.count()).toBeGreaterThan(1);
         await expect(boxes.first()).toBeInViewport({ ratio: 1 });
         await expect(boxes.last()).toBeInViewport({ ratio: 1 });
+        // The description is read without scrolling, and the two actions are
+        // named on their buttons (U.35).
+        await expect(dialog.locator('.template-detail-body .template-note').first()).toBeInViewport(
+          {
+            ratio: 1,
+          },
+        );
+        await expect(dialog.getByTestId('template-pin')).toHaveText('Pin');
+        await expect(dialog.getByTestId('template-export')).toHaveText('Export…');
         await expectNoViolations(window, 'template picker choosing pieces to insert');
       },
       { size: [size[0], size[1]] },

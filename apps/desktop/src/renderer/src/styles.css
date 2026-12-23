@@ -123,6 +123,12 @@ textarea,
   user-select: text;
 }
 
+/* Selected text in the theme's accent, never the system's blue (U.35). */
+::selection {
+  background: var(--tan);
+  color: var(--on-tan);
+}
+
 html,
 body,
 #root {
@@ -819,7 +825,8 @@ body {
   border-end-end-radius: var(--r-sm);
 }
 
-.template-show .segment.active + .segment,
+/* Only the chosen one's left edge: its right is its own, and a second on the
+   neighbour read as a stray amber bar (U.35). */
 .template-show .segment + .segment.active {
   border-left: 1px solid var(--tan);
 }
@@ -991,6 +998,22 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * The drawing takes the room the words leave, so the description, the pieces
+ * and the facts are read without scrolling (U.35). A window too short even for
+ * that scrolls the details, the one scroll there is.
+ */
+.template-sight:not(.editing) {
+  flex: 1 1 0;
+  min-height: 96px;
+}
+
+.template-sight:not(.editing) .template-preview.large {
+  height: 100%;
+  aspect-ratio: auto;
 }
 
 .template-choice[data-selected='true'] .template-preview {
@@ -1208,8 +1231,9 @@ body {
 /* Inserting pieces (9.7): which of the template's pieces come. */
 .template-pieces {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   padding: 0;
   border: 0;

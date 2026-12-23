@@ -531,8 +531,7 @@
     "note": {
       "direct": "wird gelöscht: keine Geometrie zum Behalten",
       "freezable": "wird gelöscht oder kann als gezeichnete Geometrie behalten werden",
-      "holes": "wird gelöscht: Löcher benötigen ihre Linie",
-      "indirect": "wird zusammen mit seiner Quelle gelöscht, sofern diese nicht behalten wird"
+      "holes": "wird gelöscht: Löcher benötigen ihre Linie"
     }
   },
   "file": {

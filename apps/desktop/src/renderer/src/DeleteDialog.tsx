@@ -98,9 +98,10 @@ export function DeleteDialog({
 /** What happens to one dependent under each choice, in a few words. */
 function noteFor(dependent: PlannedDependent, t: Translate): string {
   if (dependent.freezable) return t('deleteDialog.note.freezable');
+  if (dependent.staysIfKept) return t('deleteDialog.note.stays');
   if (dependent.direct && isHolesAlongALine(dependent.kind)) return t('deleteDialog.note.holes');
   if (dependent.direct) return t('deleteDialog.note.direct');
-  return t('deleteDialog.note.indirect');
+  return t('deleteDialog.note.withSource');
 }
 
 function groupByPart(

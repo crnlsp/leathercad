@@ -639,21 +639,31 @@ function Detail({
     label: string,
     icon: IconName,
     onClick: () => void,
-    extra: { className?: string | undefined; pressed?: boolean } = {},
-  ) => (
-    <Tooltip key={testId} text={label}>
+    extra: { className?: string | undefined; pressed?: boolean; words?: boolean } = {},
+  ) => {
+    // With its words on it, the button needs neither a tooltip nor a label.
+    const button = (
       <button
+        key={testId}
         type="button"
-        className={`tool quiet icon-only${extra.className === undefined ? '' : ` ${extra.className}`}`}
+        className={`tool quiet${extra.words === true ? '' : ' icon-only'}${extra.className === undefined ? '' : ` ${extra.className}`}`}
         data-testid={testId}
-        aria-label={label}
+        {...(extra.words === true ? {} : { 'aria-label': label })}
         {...(extra.pressed === undefined ? {} : { 'aria-pressed': extra.pressed })}
         onClick={onClick}
       >
-        <Icon of={icon} size={16} />
+        <Icon of={icon} size={extra.words === true ? 14 : 16} />
+        {extra.words === true && label}
       </button>
-    </Tooltip>
-  );
+    );
+    return extra.words === true ? (
+      button
+    ) : (
+      <Tooltip key={testId} text={label}>
+        {button}
+      </Tooltip>
+    );
+  };
 
   return (
     <>
@@ -738,7 +748,11 @@ function Detail({
             t(row.entry.pinned ? 'templates.unpin' : 'templates.pin'),
             'pin',
             () => void actions.pin(id, !row.entry.pinned),
-            { className: row.entry.pinned ? 'active' : undefined, pressed: row.entry.pinned },
+            {
+              className: row.entry.pinned ? 'active' : undefined,
+              pressed: row.entry.pinned,
+              words: true,
+            },
           )}
           {mine &&
             iconAction('template-rename', t('templates.rename'), 'rename', () => setRenaming(true))}
@@ -754,6 +768,7 @@ function Detail({
             t('templates.export'),
             'export',
             () => void actions.exportTo(id),
+            { words: true },
           )}
           {mine &&
             iconAction('template-show', t('templates.showInFolder'), 'open', () =>

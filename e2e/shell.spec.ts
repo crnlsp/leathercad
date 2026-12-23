@@ -1147,10 +1147,11 @@ test('deleting an outline asks what to do with what follows it', async () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Stitch line');
     await expect(dialog).toContainText('Stitch holes');
-    // One word for one thing, the glossary's (X26): what the button keeps frozen,
-    // the sentence above it says can be kept frozen.
-    await expect(dialog).toContainText('can be kept frozen');
-    await expect(dialog.getByTestId('delete-freeze')).toHaveText('Keep 1 frozen');
+    // What happens to each, in a maker's words (U.35): the stitch line can be
+    // kept, and its holes stay with it.
+    await expect(dialog).toContainText('will be deleted, unless you keep it as it is');
+    await expect(dialog).toContainText('will be deleted, unless you keep what it follows');
+    await expect(dialog.getByTestId('delete-freeze')).toHaveText('Keep 1 as it is');
     await expectFeatures(window, '3');
 
     await dialog.getByTestId('delete-all').click();

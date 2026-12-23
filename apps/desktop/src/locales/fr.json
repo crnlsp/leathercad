@@ -539,8 +539,7 @@
     "note": {
       "direct": "sera supprimé : aucune géométrie à conserver",
       "freezable": "sera supprimé, ou peut être conservé comme géométrie dessinée",
-      "holes": "sera supprimé : les trous ne peuvent pas exister sans leur ligne",
-      "indirect": "sera supprimé avec sa source, sauf si celle-ci est conservée"
+      "holes": "sera supprimé : les trous ne peuvent pas exister sans leur ligne"
     }
   },
   "file": {

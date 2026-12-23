@@ -66,3 +66,7 @@ export function placeList(
     maxHeight,
   };
 }
+
+/** What the list is portalled into: the dialog or landmark its button is in. */
+export const HOMES =
+  '[role="dialog"], [role="alertdialog"], header, main, aside, footer, nav, [role="region"]';

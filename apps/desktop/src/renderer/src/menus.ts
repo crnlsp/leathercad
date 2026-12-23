@@ -155,6 +155,7 @@ export function projectMenu(
       onChoose: actions.insertPieces,
       refusal: noProject,
     },
+    { kind: 'separator' },
     {
       kind: 'item',
       id: 'menu-save',
