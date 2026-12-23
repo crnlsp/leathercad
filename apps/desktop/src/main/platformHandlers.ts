@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { RESOURCE_LIMITS } from '@leathercad/core';
 import type { OpenSession, RecentOutcome } from '@leathercad/platform';
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
 import log from 'electron-log/main';
@@ -9,6 +10,7 @@ import log from 'electron-log/main';
 import { IPC } from '../shared/ipc.js';
 import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
+import { bounded } from './bounded.js';
 import { stateDirectory } from './diagnostics.js';
 import { mayOpenExternally } from './externalLinks.js';
 import { guideUrl, problemReportUrl } from './help.js';
@@ -378,6 +380,12 @@ export function registerPlatformHandlers(
     onRecentChanged(path as string);
   });
 
+  // What looks at the recent projects' files (U.23, U.34), any of which may be
+  // on a drive that is slow or gone: three at once, leaving a thread for the
+  // maker's own saves. A date is waited for briefly, as the list waits on it.
+  const onDisk = bounded(3, 5000);
+  const soon = <T>(task: Promise<T>): Promise<T | null> =>
+    Promise.race([task, new Promise<null>((resolve) => setTimeout(resolve, 300, null))]);
   // The recent list as the Project menu shows it (8.7). A path is only
   // opened because it is on this list — `openRecent` checks — so the
   // renderer cannot name its way to any other file.
@@ -391,13 +399,22 @@ export function registerPlatformHandlers(
       ].map(async (entry) => ({
         ...entry,
         shown: shownPath(entry.path, app.getPath('home')),
-        modified: await stat(entry.path).then(
-          (info) => info.mtimeMs,
-          () => null,
-        ),
+        modified: await soon(onDisk(async () => (await stat(entry.path)).mtimeMs)),
       })),
     ),
   );
+  // A listed project's bytes, to draw it on the start screen (U.34). Read and
+  // nothing else: no grant, no write, no place in the list. Anything that
+  // cannot be had is null — a card without a drawing, never an error.
+  ipcMain.handle(IPC.readRecent, (_event, path: unknown) => {
+    if (typeof path !== 'string' || !preferences.lists(path)) return null;
+    return onDisk(async () => {
+      const info = await stat(path);
+      // Only a file of a size a project can be: a pipe would never end.
+      if (!info.isFile() || info.size > RESOURCE_LIMITS.archiveBytes) return null;
+      return new Uint8Array(await readFile(path));
+    });
+  });
   ipcMain.handle(IPC.openRecent, (_event, path: unknown) =>
     typeof path === 'string' ? openRecent(path) : 'unlisted',
   );

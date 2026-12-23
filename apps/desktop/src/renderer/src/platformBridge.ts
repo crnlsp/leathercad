@@ -51,6 +51,7 @@ interface PreloadBridge {
   getSystemLanguages(): Promise<readonly string[]>;
   noteRecentFile(path: string): Promise<void>;
   getRecentFiles(): Promise<readonly RecentFile[]>;
+  readRecent(path: string): Promise<Uint8Array | null>;
   openRecent(path: string): Promise<RecentOutcome>;
   clearRecent(): Promise<void>;
   pinRecent(path: string, pinned: boolean): Promise<void>;

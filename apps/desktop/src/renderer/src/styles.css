@@ -1307,7 +1307,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  width: min(840px, 100%);
+  /* Six cards to a row: blank and the five built-in templates (9.31). */
+  width: min(936px, 100%);
 }
 
 .start-title {
@@ -1329,7 +1330,7 @@ body {
   font: var(--t-body);
 }
 
-/* The heading, then the library and Open at its end: the ways in that are not a card. */
+/* The leading heading, then the library and Open at its end: the ways in that are not a card. */
 .start-new-head {
   display: flex;
   flex-wrap: wrap;
@@ -1353,7 +1354,7 @@ body {
   background: var(--shell-600);
 }
 
-/* The cards (U.23): blank first, then the templates, as many to a row as fit. */
+/* The cards (U.23, U.34), recent projects or new ones, as many to a row as fit. */
 .start-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
@@ -1369,6 +1370,7 @@ body {
   gap: var(--space-2);
   width: 100%;
   height: 100%;
+  min-width: 0;
   padding: var(--space-2);
   border: 1px solid var(--shell-line);
   border-radius: var(--r-md);
@@ -1396,6 +1398,7 @@ body {
   display: grid;
   place-items: center;
   overflow: hidden;
+  flex: none;
   aspect-ratio: 152 / 96;
   border-radius: var(--r-sm);
   background: var(--ground);
@@ -1424,7 +1427,7 @@ body {
   margin-left: auto;
 }
 
-.start-recent {
+.start-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1444,63 +1447,61 @@ body {
   font: var(--t-body);
 }
 
-.start-recent-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A recent project's card (U.34): the drawing, then its name, folder and date. */
+.start-recent-row {
+  position: relative;
+  min-width: 0;
 }
 
-.start-recent-row {
+.start-recent-row .start-card {
+  gap: var(--space-1);
+}
+
+/* Pin and remove: over the picture's corner, quiet until the card is pointed at or reached. */
+.start-recent-actions {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
   gap: var(--space-1);
-  align-items: center;
 }
 
-/* Pin and remove: there to be found, quiet until the row is pointed at or reached. */
-.start-recent-row:not(:hover, :focus-within) .start-recent-action {
+.start-recent-actions .tool {
+  border-color: var(--shell-line);
+  background: var(--shell-700);
+}
+
+.start-recent-actions .tool:hover:not(:disabled) {
+  background: var(--shell-600);
+}
+
+.start-recent-row:not(:hover, :focus-within) .start-recent-actions {
   opacity: 0;
 }
 
 .start-recent-row.pinned .start-recent-name .icon {
+  flex: none;
   color: var(--tan);
 }
 
-.start-recent-item {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.start-recent-item:hover {
-  background: var(--shell-700);
-}
-
+/* A long name takes two lines before it is cut. */
 .start-recent-name {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text);
   font: var(--t-strong);
+  overflow-wrap: anywhere;
 }
 
-.start-recent-date {
-  flex: none;
-  color: var(--text-dim);
-  font: var(--t-label);
-  font-variant-numeric: tabular-nums;
+.start-recent-name .icon {
+  display: inline-block;
+  margin-right: var(--space-1);
+  vertical-align: middle;
 }
 
+.start-recent-date,
 .start-recent-folder {
   max-width: 100%;
   overflow: hidden;
@@ -1508,6 +1509,16 @@ body {
   font: var(--t-label);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.start-recent-date {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hovered card is lighter, and dim words on it fall short of the contrast. */
+.start-card:hover .start-recent-date,
+.start-card:hover .start-recent-folder {
+  color: var(--text);
 }
 
 /*

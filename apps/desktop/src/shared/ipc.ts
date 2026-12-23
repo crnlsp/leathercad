@@ -52,6 +52,7 @@ export const IPC = {
   showTemplate: 'platform:showTemplate',
   getRecentFiles: 'platform:getRecentFiles',
   openRecent: 'platform:openRecent',
+  readRecent: 'platform:readRecent',
   clearRecent: 'platform:clearRecent',
   pinRecent: 'platform:pinRecent',
   removeRecent: 'platform:removeRecent',

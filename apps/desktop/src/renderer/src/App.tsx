@@ -685,12 +685,17 @@ export function App({
   // The Project menu's recent projects (8.7), asked for each time it opens,
   // since saving and opening change them.
   const [recent, setRecent] = useState<readonly RecentFile[]>([]);
+  // The start screen leads with them or with the templates (U.34), so it says
+  // neither until the list is here.
+  const [recentKnown, setRecentKnown] = useState(false);
   const refreshRecent = useCallback(() => {
     void getPlatformHost()
       .getRecentFiles()
       .then(setRecent)
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setRecentKnown(true));
   }, []);
+  const readRecent = useCallback((path: string) => getPlatformHost().readRecent(path), []);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   // The Project menu (8.7), at the tab strip's left since 8.12, and *Rename…*,
@@ -1879,7 +1884,8 @@ export function App({
           !started ? null : (
             <>
               <StartScreen
-                recent={recent}
+                recent={recentKnown ? recent : null}
+                readRecent={readRecent}
                 templates={startChoices}
                 onRefresh={refreshStart}
                 error={startError === null ? null : fileErrorText(startError, t)}

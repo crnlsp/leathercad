@@ -365,6 +365,12 @@ case the disk keeps. The renderer finds a project open already by its path, so o
 one: through a linked folder — or on macOS anywhere under `/var`, which Finder names by
 `/private/var` — the same project otherwise opened twice, two tabs to save over one file (R17).
 
+The start screen draws the recent projects (U.34), so a listed one is also read without being
+granted: `readRecent` gives the bytes of a path on the list and nothing else, and the window draws
+them in a worker, keeping the picture in memory only. A drive that is slow or gone must not hold the
+list or the maker's own saves, so these reads and the list's dates run three at a time, leaving one
+of the shared file threads free (`apps/desktop/src/main/bounded.ts`).
+
 Electron security posture, non-negotiable: `contextIsolation: true`, `nodeIntegration: false`,
 `sandbox: true`, a preload exposing only the typed `PlatformHost` channel, and a strict CSP with no
 remote content loaded anywhere. The renderer makes no network request: the app's one, the update

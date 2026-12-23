@@ -7,23 +7,26 @@ import { KeyCap } from './keyCaps.js';
 import { recentParts } from './menus.js';
 import { startTemplates, templateName } from './startTemplates.js';
 import type { TemplateChoice } from './TemplateDialog.js';
+import { CARD_H, CARD_W } from './recentDrawing.js';
 import { templatePreview } from './templatePreview.js';
 import { Tooltip } from './Tooltip.js';
+import { useRecentDrawings } from './useRecentDrawings.js';
 
-/** A card's picture, in CSS pixels: the picker's thumbnail, larger. */
-const CARD_W = 152;
-const CARD_H = 96;
+/** A list not read yet: one object, so the drawing is not begun again each render. */
+const NONE: readonly RecentFile[] = [];
 
 /**
  * What the window shows with every project closed (8.12): the app stays open,
- * as Notepad's does not but a maker's bench does, and offers the ways in. A
- * new project first (U.23): blank, the primary card, then templates as cards
- * drawn as the picker draws them, with the whole library and *Open…* beside
- * them; then the recent projects, the Project menu's own list, each with when
- * it was saved. The tab strip stays above it, with the menu and *+*.
+ * as Notepad's does not but a maker's bench does, and offers the ways in.
+ * Their own work leads (U.34): the recent projects, the Project menu's own
+ * list, drawn, each with when it was saved; then a new project, blank and the
+ * primary card, or a template drawn as the picker draws them (U.23). With no
+ * recent projects the templates lead. The whole library and *Open…* stand
+ * beside whichever leads. The tab strip stays above it, with the menu and *+*.
  */
 export function StartScreen({
   recent,
+  readRecent,
   templates,
   onRefresh,
   error,
@@ -35,8 +38,10 @@ export function StartScreen({
   onPin,
   onRemove,
 }: {
-  /** The recent projects (8.7), most recent first. */
-  recent: readonly RecentFile[];
+  /** The recent projects (8.7), most recent first; null until the list is here. */
+  recent: readonly RecentFile[] | null;
+  /** A listed project's bytes, to draw it (U.34). Never changes. */
+  readRecent: (path: string) => Promise<Uint8Array | null>;
   /** The template library, read and loaded (8.14); empty until it has been. */
   templates: readonly TemplateChoice[];
   /** Asked for as the screen shows: saving, opening and templates change what it lists. */
@@ -71,144 +76,184 @@ export function StartScreen({
     () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
     [locale],
   );
+  const drawings = useRecentDrawings(recent ?? NONE, readRecent);
+  const history = recent !== null && recent.length > 0;
 
-  return (
-    <main className="start-screen" data-testid="start-screen" aria-labelledby="start-title">
-      {/* The project bar's, which this screen stands in for: the outline still starts with it. */}
-      <h1 className="visually-hidden">LeatherCAD</h1>
-      <div className="start-column">
-        <div className="start-new-head">
-          <h2 id="start-title" className="start-title">
-            {t('start.title')}
-          </h2>
+  /** The page's first line: its heading, and the ways in that are not a card. */
+  const leading = (id: string, title: string) => (
+    <>
+      <div className="start-new-head">
+        <h2 id={id} className="start-title">
+          {title}
+        </h2>
+        <button
+          type="button"
+          className="tool start-action"
+          data-testid="start-template"
+          onClick={onNewFromTemplate}
+        >
+          <Icon of="from-template" />
+          {t('start.fromTemplate')}
+        </button>
+        <button
+          type="button"
+          className="tool start-action"
+          data-testid="start-open"
+          onClick={onOpen}
+        >
+          <Icon of="open" />
+          {t('start.open')}
+          <KeyCap command="openProject" />
+        </button>
+      </div>
+      <p className="start-lede">{t('start.lede')}</p>
+      {error !== null && (
+        <p className="start-error" role="alert" data-testid="file-error">
+          {error}
+        </p>
+      )}
+    </>
+  );
+
+  const newCards = (
+    <ul className="start-cards" data-testid="start-new-cards">
+      <li>
+        <button
+          type="button"
+          className="start-card primary"
+          data-testid="start-new"
+          onClick={onNew}
+        >
+          <span className="start-card-picture" aria-hidden="true">
+            <Icon of="new-project" size={32} />
+          </span>
+          <span className="start-card-name">
+            {t('menu.new')}
+            <KeyCap command="newProject" />
+          </span>
+        </button>
+      </li>
+      {cards.map((card) => (
+        <li key={card.id}>
           <button
             type="button"
-            className="tool quiet"
-            data-testid="start-template"
-            onClick={onNewFromTemplate}
+            className="start-card"
+            data-testid={`start-card-${card.id}`}
+            onClick={() => onUseTemplate(card.id)}
           >
-            <Icon of="from-template" />
-            {t('start.fromTemplate')}
+            <span className="start-card-picture" aria-hidden="true">
+              {card.preview !== null && (
+                <img src={card.preview} alt="" width={CARD_W} height={CARD_H} />
+              )}
+            </span>
+            <span className="start-card-name">{card.name}</span>
           </button>
-          <button
-            type="button"
-            className="tool start-action"
-            data-testid="start-open"
-            onClick={onOpen}
-          >
-            <Icon of="open" />
-            {t('start.open')}
-            <KeyCap command="openProject" />
-          </button>
-        </div>
-        <p className="start-lede">{t('start.lede')}</p>
-        {error !== null && (
-          <p className="start-error" role="alert" data-testid="file-error">
-            {error}
-          </p>
-        )}
+        </li>
+      ))}
+    </ul>
+  );
 
-        <ul className="start-cards">
-          <li>
+  const recentCards = (files: readonly RecentFile[]) => (
+    <ul className="start-cards" data-testid="start-recent-cards">
+      {files.map((file, index) => {
+        const { name, folder } = recentParts(file.shown);
+        const drawing = drawings.get(file.path);
+        return (
+          <li
+            key={file.path}
+            className={file.pinned ? 'start-recent-row pinned' : 'start-recent-row'}
+          >
             <button
               type="button"
-              className="start-card primary"
-              data-testid="start-new"
-              onClick={onNew}
+              className="start-card"
+              data-testid={`start-recent-${String(index)}`}
+              onClick={() => onOpenRecent(file.path)}
             >
               <span className="start-card-picture" aria-hidden="true">
-                <Icon of="new-project" size={32} />
+                {typeof drawing === 'string' ? (
+                  <img src={drawing} alt="" width={CARD_W} height={CARD_H} />
+                ) : (
+                  // Null: it cannot be drawn. Undefined: not drawn yet.
+                  drawing === null && <Icon of="open" size={32} />
+                )}
               </span>
-              <span className="start-card-name">
-                {t('menu.new')}
-                <KeyCap command="newProject" />
+              <span className="start-recent-name">
+                {file.pinned && <Icon of="pin" size={12} />}
+                {name}
               </span>
+              <span className="start-recent-folder">{folder}</span>
+              {file.modified !== null && (
+                <time
+                  className="start-recent-date"
+                  dateTime={new Date(file.modified).toISOString()}
+                >
+                  {dates.format(file.modified)}
+                </time>
+              )}
             </button>
+            <span className="start-recent-actions">
+              <Tooltip text={t(file.pinned ? 'start.unpinTooltip' : 'start.pinTooltip')}>
+                <button
+                  type="button"
+                  className="tool quiet icon-only"
+                  data-testid={`start-pin-${String(index)}`}
+                  aria-label={t(file.pinned ? 'start.unpin' : 'start.pin', { name })}
+                  aria-pressed={file.pinned}
+                  onClick={() => onPin(file.path, !file.pinned)}
+                >
+                  <Icon of={file.pinned ? 'unpin' : 'pin'} size={14} />
+                </button>
+              </Tooltip>
+              <Tooltip text={t('start.removeTooltip')}>
+                <button
+                  type="button"
+                  className="tool quiet icon-only"
+                  data-testid={`start-remove-${String(index)}`}
+                  aria-label={t('start.remove', { name })}
+                  onClick={() => onRemove(file.path)}
+                >
+                  <Icon of="close" size={14} />
+                </button>
+              </Tooltip>
+            </span>
           </li>
-          {cards.map((card) => (
-            <li key={card.id}>
-              <button
-                type="button"
-                className="start-card"
-                data-testid={`start-card-${card.id}`}
-                onClick={() => onUseTemplate(card.id)}
-              >
-                <span className="start-card-picture" aria-hidden="true">
-                  {card.preview !== null && (
-                    <img src={card.preview} alt="" width={CARD_W} height={CARD_H} />
-                  )}
-                </span>
-                <span className="start-card-name">{card.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        );
+      })}
+    </ul>
+  );
 
-        <section className="start-recent" aria-labelledby="start-recent-title">
-          <h3 id="start-recent-title" className="start-heading">
-            {t('menu.recent')}
-          </h3>
-          {recent.length === 0 ? (
+  return (
+    <main
+      className="start-screen"
+      data-testid="start-screen"
+      aria-labelledby={history ? 'start-recent-title' : 'start-title'}
+    >
+      {/* The project bar's, which this screen stands in for: the outline still starts with it. */}
+      <h1 className="visually-hidden">LeatherCAD</h1>
+      {recent !== null && history && (
+        <div className="start-column">
+          {leading('start-recent-title', t('menu.recent'))}
+          {recentCards(recent)}
+          <section className="start-section" aria-labelledby="start-title">
+            <h2 id="start-title" className="start-title">
+              {t('start.title')}
+            </h2>
+            {newCards}
+          </section>
+        </div>
+      )}
+      {recent !== null && !history && (
+        <div className="start-column">
+          {leading('start-title', t('start.title'))}
+          {newCards}
+          <section className="start-section" aria-labelledby="start-recent-title">
+            <h3 id="start-recent-title" className="start-heading">
+              {t('menu.recent')}
+            </h3>
             <p className="start-empty">{t('menu.recentEmpty')}</p>
-          ) : (
-            <ul className="start-recent-list">
-              {recent.map((file, index) => {
-                const { name, folder } = recentParts(file.shown);
-                return (
-                  <li
-                    key={file.path}
-                    className={file.pinned ? 'start-recent-row pinned' : 'start-recent-row'}
-                  >
-                    <button
-                      type="button"
-                      className="start-recent-item"
-                      data-testid={`start-recent-${String(index)}`}
-                      onClick={() => onOpenRecent(file.path)}
-                    >
-                      <span className="start-recent-name">
-                        {file.pinned && <Icon of="pin" size={12} />}
-                        {name}
-                      </span>
-                      <span className="start-recent-folder">{folder}</span>
-                    </button>
-                    {file.modified !== null && (
-                      <time
-                        className="start-recent-date"
-                        dateTime={new Date(file.modified).toISOString()}
-                      >
-                        {dates.format(file.modified)}
-                      </time>
-                    )}
-                    <Tooltip text={t(file.pinned ? 'start.unpinTooltip' : 'start.pinTooltip')}>
-                      <button
-                        type="button"
-                        className="tool quiet icon-only start-recent-action"
-                        data-testid={`start-pin-${String(index)}`}
-                        aria-label={t(file.pinned ? 'start.unpin' : 'start.pin', { name })}
-                        aria-pressed={file.pinned}
-                        onClick={() => onPin(file.path, !file.pinned)}
-                      >
-                        <Icon of={file.pinned ? 'unpin' : 'pin'} size={14} />
-                      </button>
-                    </Tooltip>
-                    <Tooltip text={t('start.removeTooltip')}>
-                      <button
-                        type="button"
-                        className="tool quiet icon-only start-recent-action"
-                        data-testid={`start-remove-${String(index)}`}
-                        aria-label={t('start.remove', { name })}
-                        onClick={() => onRemove(file.path)}
-                      >
-                        <Icon of="close" size={14} />
-                      </button>
-                    </Tooltip>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
