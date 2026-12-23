@@ -97,9 +97,10 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    in millimetres, and every number is exact: what you type is what prints. A size can also be
    typed as a sum or in another unit, and is shown in millimetres (or in inches, below):
    `95-2*3.5`, `3.75in`, `3/4"`, `9,5 cm`. A sum gives every number its unit, or none, so
-   `10cm + 5mm` and not `10cm + 5`; and 3½ inches is `3.5in` or `(3+1/2)in`, since `3-1/2"` is a sum. What a field cannot read stays
-   in it after Enter, with the reason beneath; Escape puts the size back. A fold, slot or hole in the
-   middle of a piece stays in the middle when you type a new size.
+   `10cm + 5mm` and not `10cm + 5`; and 3½ inches is `3 1/2in`, `3½"` or `3.5in`,
+   since `3-1/2"` is a sum. What a field cannot read stays in it after Enter, with the reason
+   beneath; Escape puts the size back. A fold, slot or hole in the middle of a piece stays in the
+   middle when you type a new size.
 
    To work in inches, choose them in *Settings → General → Show lengths in*; *Leather area in* sets
    what the summary totals leather by. A number typed without a unit is then in inches, as the field
@@ -320,7 +321,7 @@ not cut through both: move them apart, or *Export anyway*.
   version, system and language) and, for a problem, what you can attach: a picture of the window,
   taken as you pressed the button, this project, and the app's log. *Continue on GitHub* saves what
   you ticked as one `.zip`, shows it in its folder and opens the filled-in issue page: drag the
-  `.zip` onto it. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
+  `.zip` into its *What happened* box. Press the picture to see it large first. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
   GitHub are public and need a GitHub account; without one, or offline, *Copy report* puts the text
   on the clipboard.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow

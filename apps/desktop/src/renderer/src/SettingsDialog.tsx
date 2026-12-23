@@ -171,7 +171,9 @@ export function SettingsDialog(props: Props) {
             </button>
           ))}
         </div>
+        {/* One pane a page, so that each starts at its top: they scroll in one box. */}
         <div
+          key={current.id}
           id="settings-pane"
           className="settings-pane"
           role="tabpanel"
@@ -327,6 +329,23 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
     if (added.current !== null && editName(added.current)) added.current = null;
   }, [irons]);
 
+  /** Deletes one, and leaves the focus on the menu of the iron that takes its place. */
+  const remove = (id: string): void => {
+    const at = irons.findIndex((iron) => iron.id === id);
+    const beside = irons[at + 1] ?? irons[at - 1];
+    onPreferences(withoutIron(preferences, id));
+    // After the menu has closed and settled focus.
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          beside === undefined
+            ? '[data-testid="add-iron"]'
+            : `[data-testid="iron-menu-${CSS.escape(beside.id)}"]`,
+        )
+        ?.focus(),
+    );
+  };
+
   const change = (id: string, patch: Partial<Iron>): void =>
     onPreferences({ irons: irons.map((iron) => (iron.id === id ? { ...iron, ...patch } : iron)) });
   const add = (): void => {
@@ -433,7 +452,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                         icon: 'delete',
                         danger: true,
                         note: t('settings.tools.deleteNote'),
-                        onChoose: () => onPreferences(withoutIron(preferences, iron.id)),
+                        onChoose: () => remove(iron.id),
                       },
                     ]}
                   >

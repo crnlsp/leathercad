@@ -729,7 +729,10 @@ PDF, the menu beside the button on SVG or DXF. The format can be changed there; 
 format keeps the layers and the paper chosen. *Export…* has the focus, so the common export is one Enter. On PDF it holds the
 project's paper (the control of §5.1) and no layers: paper gets every role. It stays open until a
 file is written; a cancelled save changes nothing, a failed one is said in it, and while a PDF is
-being written its choices are disabled and closing it ends the writer (§6.2a).
+being written its choices are disabled and closing it ends the writer (§6.2a). A PDF that no app on
+the computer opens is still written: the status bar says both. For every format it names the
+pieces that will not be there — a hidden one, usually — as Print does, and it says when a PDF's sheet
+is the scale check alone.
 
 **What it asks of an SVG or a DXF** (6.4): the three intents as radio buttons, each with a line saying what it holds; the layers — the
 domain's roles, `construction` aside, which no feature has — as checkboxes, ticked as the intent
@@ -870,7 +873,7 @@ of what prints:
 |---|---|
 | Printer | One `lpstat -e` lists; the system default first |
 | Paper, orientation | The project's own page setup, in the one control the paper field and Sheets have too (`ProjectPaper`, U.29): `setPageSetup`, one undo step, and the PDF is written again |
-| Which sheets | Ticked in the sheet list, which says what is on each; sent as `-P`, so CUPS leaves the rest out of the same file |
+| Which sheets | Ticked in the sheet list, which says what is on each, and counted beside the paper (*5 of 6 sheets*); sent as `-P`, so CUPS leaves the rest out of the same file |
 | Copies | 1–99, `-n` |
 | Calibration (7.5) | The chosen printer's correction, *Calibrate this printer…* and *Remove correction* (§8.2): measured on paper, never typed as a percentage |
 

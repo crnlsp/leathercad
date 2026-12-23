@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n.js';
 import {
   describeChoice,
+  describeNotPrinted,
   describePrintStatus,
   describeSheetContents,
   describeSheetNumbers,
@@ -17,7 +18,7 @@ import {
   describeTiled,
 } from './sheetWords.js';
 import { sheetContents } from './sheetContents.js';
-import { sheetPlanFor } from './sheets.js';
+import { printStatusFor, sheetPlanFor } from './sheets.js';
 
 /**
  * The sheet plan in English (ADR 0018): the words the export used to put it
@@ -50,6 +51,48 @@ const PRINT_TEST: [string, number, number][] = [
   ['Pocket', 96, 60],
   ['Strap', 275, 25],
 ];
+
+describe('the pieces that will not be on the paper', () => {
+  const hiding = (...names: string[]): Project => {
+    const all = project(PRINT_TEST);
+    return {
+      ...all,
+      parts: all.parts.map((part) => ({
+        ...part,
+        features: part.features.map((each) => ({ ...each, visible: !names.includes(part.name) })),
+      })),
+    };
+  };
+
+  const notPrinted = (of: Project, on?: 'file') =>
+    describeNotPrinted(of.parts, printStatusFor(of), i18n, on);
+
+  it('names each that is left off', () => {
+    expect(notPrinted(hiding())).toBeNull();
+    expect(notPrinted(hiding('Pocket'))).toBe("Pocket isn't printed.");
+    expect(notPrinted(hiding('Pocket', 'Strap'))).toBe("Pocket and Strap aren't printed.");
+  });
+
+  it('says it of a file for a cutter, which is not printed', () => {
+    expect(notPrinted(hiding('Pocket'), 'file')).toBe("Pocket isn't in the file.");
+    expect(notPrinted(hiding('Pocket', 'Strap'), 'file')).toBe(
+      "Pocket and Strap aren't in the file.",
+    );
+  });
+
+  it('counts them once there are too many to read', () => {
+    const many = project(['A', 'B', 'C', 'D', 'E'].map((name) => [name, 10, 10]));
+    const hidden = {
+      ...many,
+      parts: many.parts.map((part) => ({
+        ...part,
+        features: part.features.map((each) => ({ ...each, visible: false })),
+      })),
+    };
+    expect(notPrinted(hidden)).toBe("5 parts aren't printed.");
+    expect(notPrinted(hidden, 'file')).toBe("5 parts aren't in the file.");
+  });
+});
 
 describe('the sheet plan, in English', () => {
   it('says what is on each sheet, and names the piece an assembly map is of (U.29)', () => {

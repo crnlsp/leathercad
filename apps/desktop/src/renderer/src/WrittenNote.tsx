@@ -39,9 +39,14 @@ export function WrittenNote({ written }: { written: Written | null }) {
           <Icon of="check" size={12} />
           {shown.kind === 'template'
             ? t('status.savedTemplate')
-            : t(shown.kind === 'save' ? 'status.saved' : 'status.exported', {
-                name: fileName(shown.path),
-              })}
+            : t(
+                shown.kind === 'save'
+                  ? 'status.saved'
+                  : shown.unopened === true
+                    ? 'status.exportedUnopened'
+                    : 'status.exported',
+                { name: fileName(shown.path) },
+              )}
         </span>
       )}
     </span>

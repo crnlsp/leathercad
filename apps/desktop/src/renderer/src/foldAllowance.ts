@@ -29,12 +29,33 @@ export function foldsWithChoices(
 
 /**
  * A fold told which piece it folds with, keeping what it already said of the
- * layers. First said, its own piece is outside with nothing between: the piece
- * drawn too short is the outer one, and its fold is where that is looked for.
+ * layers. First said, it agrees with a fold on that piece that already names
+ * this one: the other layer, round the same thing, so the two do not each call
+ * their own piece the longer. With none, its own piece is outside with nothing
+ * between: the piece drawn too short is the outer one, and its fold is where
+ * that is looked for.
  */
-export function foldedWith(fold: FoldLine, otherPartId: PartId): FoldNesting | undefined {
+export function foldedWith(
+  project: Project,
+  fold: FoldLine,
+  otherPartId: PartId,
+): FoldNesting | undefined {
   if (otherPartId === NOT_SAID) return undefined;
-  return { layer: 'outer', betweenMm: 0, ...fold.nesting, otherPartId };
+  if (fold.nesting !== undefined) return { ...fold.nesting, otherPartId };
+  const own = project.parts.find((part) => part.features.some((f) => f.id === fold.id));
+  const said = project.parts
+    .find((part) => part.id === otherPartId)
+    ?.features.flatMap((f) =>
+      f.kind === 'fold-line' && f.nesting !== undefined ? [f.nesting] : [],
+    )
+    .find((nesting) => nesting.otherPartId === own?.id);
+  return said === undefined
+    ? { layer: 'outer', betweenMm: 0, otherPartId }
+    : {
+        layer: said.layer === 'outer' ? 'inner' : 'outer',
+        betweenMm: said.betweenMm,
+        otherPartId,
+      };
 }
 
 /**

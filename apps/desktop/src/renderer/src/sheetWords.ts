@@ -1,4 +1,5 @@
 import { formatMm, formatNumber } from '@leathercad/core';
+import type { Part } from '@leathercad/domain';
 import {
   isContiguous,
   isScaleCheckOnly,
@@ -28,6 +29,38 @@ export function describeSheets(plan: SheetPlan, t: Translate): string {
     orientation: t(`sheets.orientation.${plan.setup.orientation}`),
   });
   return isScaleCheckOnly(plan) ? t('sheets.scaleCheckOnly', { sheets }) : sheets;
+}
+
+/** More than this many pieces are counted, not named. */
+const MOST_NAMED = 4;
+
+/**
+ * `Pocket isn't printed.`, `Pocket and Strap aren't printed.`: the pieces that
+ * reach no sheet, or no file for a cutter, whichever is being made. Null when
+ * all do. The two leave out the same pieces, whatever layers are chosen: a
+ * scene drops a piece with no line to draw before it looks at its layers.
+ */
+export function describeNotPrinted(
+  parts: readonly Part[],
+  statuses: ReadonlyMap<string, PartPrintStatus>,
+  i18n: I18n,
+  on: 'paper' | 'file' = 'paper',
+): string | null {
+  const { t } = i18n;
+  const paper = on === 'paper';
+  const names = parts
+    .filter((part) => statuses.get(part.id)?.sheets === null)
+    .map((part) => part.name);
+  if (names.length === 0) return null;
+  if (names.length === 1) {
+    return t(paper ? 'sheets.partNotPrinted' : 'sheets.partNotInFile', { name: names[0]! });
+  }
+  if (names.length <= MOST_NAMED) {
+    return t(paper ? 'sheets.namedNotPrinted' : 'sheets.namedNotInFile', {
+      names: i18n.list(names),
+    });
+  }
+  return t(paper ? 'sheets.partsNotPrinted' : 'sheets.partsNotInFile', { count: names.length });
 }
 
 /** Which pieces are taped across sheets: `Strap taped`, `3 pieces taped`. Null when none is. */

@@ -952,6 +952,63 @@ export function keyLabel(
   ].join('+');
 }
 
+/** What a binding is found by in the shortcut sheet's search (U.32), in lower case. */
+export interface KeyNames {
+  /** The names of each modifier held. */
+  readonly modifiers: readonly (readonly string[])[];
+  readonly key: readonly string[];
+}
+
+/**
+ * The words printed on keycaps, which a maker types to find a key whose label
+ * is a symbol or cut short. They are what keyboards say, not the interface's
+ * words, so they are not in the catalogue.
+ */
+const KEYCAP_WORDS: Readonly<Record<string, readonly string[]>> = {
+  Backspace: ['backspace'],
+  Delete: ['delete', 'del'],
+  Enter: ['enter', 'return'],
+  Escape: ['escape', 'esc'],
+  Space: ['space', 'spacebar'],
+  Tab: ['tab'],
+  ContextMenu: ['menu'],
+  ArrowUp: ['up', 'arrow'],
+  ArrowDown: ['down', 'arrow'],
+  ArrowLeft: ['left', 'arrow'],
+  ArrowRight: ['right', 'arrow'],
+  Home: ['home'],
+  End: ['end'],
+  PageUp: ['page', 'up', 'pageup', 'pgup'],
+  PageDown: ['page', 'down', 'pagedown', 'pgdn'],
+  Insert: ['insert', 'ins'],
+};
+
+/** A binding's names: the keycaps' words, and each part as the sheet shows it. */
+export function keyNames(
+  binding: Binding,
+  isMac: boolean,
+  layout: KeyboardLayout | null,
+  t: Translate,
+): KeyNames {
+  const code = 'code' in binding ? binding.code : null;
+  const shown =
+    code === null ? (binding as { char: string }).char : keyName(code, isMac, layout, t);
+  const shift = isMac ? ['shift', '⇧'] : ['shift', t('keys.Shift')];
+  const command = isMac ? ['cmd', 'command', '⌘'] : ['ctrl', 'control', t('keys.Ctrl')];
+  const alt = isMac ? ['option', 'alt', '⌥'] : ['alt', t('keys.Alt')];
+  const lower = (names: readonly string[]): string[] => names.map((name) => name.toLowerCase());
+  return {
+    modifiers: [
+      ...(binding.mod === true ? [command] : []),
+      ...('code' in binding && binding.alt === true ? [alt] : []),
+      ...('code' in binding && binding.shift === true ? [shift] : []),
+    ].map(lower),
+    key: lower(
+      code === 'Shift' ? shift : [shown, ...(code === null ? [] : (KEYCAP_WORDS[code] ?? []))],
+    ),
+  };
+}
+
 function keyName(
   code: string,
   isMac: boolean,

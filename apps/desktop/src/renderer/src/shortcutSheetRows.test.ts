@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { KEYMAP } from './keymap.js';
+import { keyNames, KEYMAP, type Binding } from './keymap.js';
 import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
 
@@ -57,6 +57,57 @@ describe('the sheet’s filter', () => {
   it('lower-cases as the interface’s language does', () => {
     expect(matchesFilter('Zmień nazwę', 'ZMIEŃ', 'pl')).toBe(true);
     expect(matchesFilter('Отменить', 'отмен', 'ru')).toBe(true);
+  });
+
+  describe('by the names on the keycaps', () => {
+    const t = (key: string): string => key.replace('keys.', '');
+    /** Whether a row of that name and those keys is found. */
+    const finds = (typed: string, name: string, keys: readonly Binding[], isMac = false) =>
+      matchesFilter(
+        name,
+        typed,
+        'en',
+        keys.map((key) => keyNames(key, isMac, null, t)),
+      );
+    const S = { code: 'KeyS', mod: true };
+    const shiftS = { code: 'KeyS', mod: true, shift: true };
+
+    it.each(['cmd+s', 'command s', '⌘S', '⌘ s', 'CMD + S'])('finds ⌘S by “%s”', (typed) => {
+      expect(finds(typed, 'Save ⌘S', [S], true)).toBe(true);
+      expect(finds(typed, 'Show Design ⌘1', [{ code: 'Digit1', mod: true }], true)).toBe(false);
+    });
+
+    it.each(['⌘⇧S', '⇧⌘S', 'shift+cmd+s', 'cmd shift s'])('finds ⇧⌘S by “%s”', (typed) => {
+      expect(finds(typed, 'Save as ⇧⌘S', [shiftS], true)).toBe(true);
+      expect(finds(typed, 'Save ⌘S', [S], true)).toBe(false);
+    });
+
+    it.each(['shift+ctrl+s', 'control shift s', 's ctrl shift', 'ctrl+shift+'])(
+      'finds Ctrl+Shift+S by “%s”',
+      (typed) => {
+        expect(finds(typed, 'Save as Ctrl+Shift+S', [shiftS])).toBe(true);
+      },
+    );
+
+    it('finds a key whose cap is a symbol or cut short', () => {
+      expect(finds('arrow', 'Move ←', [{ code: 'ArrowLeft' }])).toBe(true);
+      expect(finds('shift left arrow', 'Move Shift+←', [{ code: 'ArrowLeft', shift: true }])).toBe(
+        true,
+      );
+      expect(finds('page down', 'Next tab Ctrl+PgDn', [{ code: 'PageDown', mod: true }])).toBe(
+        true,
+      );
+      expect(finds('page down', 'Previous tab Ctrl+PgUp', [{ code: 'PageUp', mod: true }])).toBe(
+        false,
+      );
+      expect(finds('escape', 'Cancel Esc', [{ code: 'Escape' }])).toBe(true);
+      expect(finds('option', 'Move ⌥←', [{ code: 'ArrowLeft', alt: true }], true)).toBe(true);
+    });
+
+    it('still finds a name beside a modifier, and does not take a word for a key too soon', () => {
+      expect(finds('save ctrl', 'Save Ctrl+S', [S])).toBe(true);
+      expect(finds('co', 'Save Ctrl+S', [S])).toBe(false);
+    });
   });
 
   it('leaves out the sections and areas with nothing that matches', () => {

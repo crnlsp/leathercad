@@ -37,6 +37,15 @@ test('Ctrl+/ opens a sheet to read, which narrows by name or key as you type (U.
     await filter.fill(caption('Ctrl+Shift+S'));
     await expect(sheet.locator('.shortcut-does')).toHaveText(['Save as']);
 
+    // By the names on the keycaps, in any order; not every Ctrl row with a z.
+    await filter.fill(process.platform === 'darwin' ? 'command z' : 'control z');
+    await expect(sheet.locator('.shortcut-does')).toHaveText(['Undo', 'Redo']);
+    await filter.fill('arrow');
+    await expect(window.getByTestId('sheet-shortcut-nudgeLeft')).toBeVisible();
+    await filter.fill('fixed');
+    await expect(window.getByTestId('sheet-shortcut-cancel')).toBeVisible();
+    await expect(window.getByTestId('sheet-shortcut-undo')).toHaveCount(0);
+
     await filter.fill('zoom +');
     await expect(window.getByTestId('sheet-shortcut-zoomIn')).toBeVisible();
 

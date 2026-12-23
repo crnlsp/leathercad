@@ -35,7 +35,7 @@ export function FoldNestingEditor({
           label={t('fold.with')}
           value={nesting?.otherPartId ?? ''}
           options={foldsWithChoices(project, feature, i18n)}
-          onChange={(partId) => onNesting(foldedWith(feature, partId))}
+          onChange={(partId) => onNesting(foldedWith(project, feature, partId))}
         />
       </div>
       {nesting !== undefined && (

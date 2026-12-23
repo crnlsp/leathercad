@@ -11,7 +11,7 @@ body:
     id: what
     attributes:
       label: What happened
-      description: And what you expected instead.
+      description: And what you expected instead. Drag files in here, such as the .zip Help → Report a problem saved.
     validations:
       required: true
   - type: textarea
@@ -22,8 +22,6 @@ body:
         1. Draw a rectangle, 200 × 95 mm
         2. Add a stitch line
         3. …
-    validations:
-      required: true
   - type: dropdown
     id: area
     attributes:
@@ -69,5 +67,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: Help → About LeatherCAD → Show log folder opens it. It never leaves your machine unless you attach it here.
+      description: Paste it here, or drag the file into What happened. Help → About LeatherCAD → Show log folder opens it. It never leaves your machine unless you share it.
       render: text

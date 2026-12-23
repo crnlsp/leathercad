@@ -553,7 +553,12 @@ polylines, then polish each with Newton iteration on the true parametric forms t
 `EPS_POINT`. Each chord carries the parameters of its ends (`flattenedParameters`), so Newton starts
 from where the chords crossed: guessed from a chord's index it started millimetres out, and some
 crossings were lost (#424). The limit is a sliver: where a line clips a curve twice and
-cuts off less than `EXPORT_TOLERANCE_MM`, the chords may miss both.
+cuts off less than `EXPORT_TOLERANCE_MM`, the chords may miss both. So may two curves, and there each
+strays by that much. Measured on random pairs that cross at more than 6° (2026-12-23): between smooth
+curves 10 to 100 mm across, none lost in about 17,000; at 3 mm, 38 in 5,600, all but 3 of them slivers;
+and at a cusp, where a cubic doubles back in almost no length, 7 in 15,000 at 30 to 100 mm that were
+not slivers. A line that got 0.02 mm clear of the cubic on both sides lost one crossing in about
+29,500, running along the inflection of a curve 0.2 mm long.
 
 Edge cases that need explicit tests: collinear overlapping segments (infinitely many intersections
 — return the overlap endpoints), tangent circles (one intersection, numerically fragile), endpoints

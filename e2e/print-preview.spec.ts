@@ -348,3 +348,37 @@ test('a piece taped into a grid prints its map first, and the map is left out wi
     rmSync(cups.bin, { recursive: true, force: true });
   }
 });
+
+test('what Print says keeps up with what is chosen', async () => {
+  const cups = fakeCups(ONE_PRINTER);
+  const app = await launchApp({ env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` } });
+  try {
+    const window = await app.firstWindow();
+    await openPrintTest(app, window, cups.job);
+    await window.getByTestId('print').click();
+    const preview = window.getByTestId('print-preview');
+    const result = preview.getByTestId('print-result');
+    await expect(preview.getByTestId('print-submit')).toBeEnabled();
+
+    // The sheets that will come out, not the ones there are.
+    await preview.getByTestId('print-include').nth(1).uncheck();
+    await expect(preview.getByTestId('print-submit')).toHaveText('Print 2 sheets');
+    await expect(preview.getByTestId('print-summary')).toHaveText('2 of 3 sheets of A4, portrait');
+
+    // A job sent is news until something else is chosen, which has not been sent.
+    await preview.getByTestId('print-submit').click();
+    await expect(result).toContainText('Sent to LeatherCAD_Test');
+    await expect(preview.getByTestId('print-cancel')).toHaveText('Close');
+    await preview.getByTestId('print-include').nth(1).check();
+    await expect(result).toHaveText('');
+    await expect(preview.getByTestId('print-cancel')).toHaveText('Cancel');
+    await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
+
+    await preview.getByTestId('print-submit').click();
+    await expect(result).toContainText('Sent to LeatherCAD_Test');
+    await preview.getByTestId('print-paper-landscape').click();
+    await expect(result).toHaveText('');
+  } finally {
+    await closeApp(app);
+  }
+});

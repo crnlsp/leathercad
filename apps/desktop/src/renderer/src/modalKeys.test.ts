@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { wrapTab } from './modalKeys.js';
+import { resumeTab, wrapTab } from './modalKeys.js';
 
 describe('Tab inside an open dialog (U.20)', () => {
   it('goes round from the last stop to the first, and back from the first to the last', () => {
@@ -47,6 +47,53 @@ describe('Tab inside an open dialog (U.20)', () => {
             expect(next).toBeGreaterThanOrEqual(0);
             expect(next).toBeLessThan(count);
           }
+        },
+      ),
+    );
+  });
+});
+
+/** A field that takes Enter lets the focus go, and a control may go with what it did. */
+describe('Tab once the focus has gone to nothing', () => {
+  const stops = ['x', 'margin', 'help', 'thickness'];
+
+  it('goes on from the stop that had it, either way', () => {
+    expect(resumeTab(stops, 'margin', stops, false)).toBe('help');
+    expect(resumeTab(stops, 'help', stops, true)).toBe('margin');
+  });
+
+  it('goes round at the ends, as Tab does', () => {
+    expect(resumeTab(stops, 'thickness', stops, false)).toBe('x');
+    expect(resumeTab(stops, 'x', stops, true)).toBe('thickness');
+  });
+
+  it('goes on to what stood beside a stop that is gone', () => {
+    const left = ['x', 'margin', 'thickness'];
+    expect(resumeTab(stops, 'help', left, false)).toBe('thickness');
+    expect(resumeTab(stops, 'help', left, true)).toBe('margin');
+  });
+
+  it('starts at an end where nothing had it', () => {
+    expect(resumeTab([], null, stops, false)).toBe('x');
+    expect(resumeTab([], null, stops, true)).toBe('thickness');
+    expect(resumeTab(stops, 'x', [], false)).toBeNull();
+  });
+
+  it('gives a stop that is there, and there and back again where none has gone', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer(), { minLength: 1, maxLength: 20 }),
+        fc.nat(),
+        fc.func(fc.boolean()),
+        fc.boolean(),
+        (before, pick, stays, back) => {
+          const last = before[pick % before.length]!;
+          const now = before.filter((each) => stays(each));
+          const next = resumeTab(before, last, now, back);
+          if (now.length === 0) expect(next).toBeNull();
+          else expect(now).toContain(next);
+          const there = resumeTab(before, last, before, back)!;
+          expect(resumeTab(before, there, before, !back)).toBe(last);
         },
       ),
     );

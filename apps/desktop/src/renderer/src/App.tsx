@@ -55,6 +55,7 @@ import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
+import { AppContexts } from './AppContexts.js';
 import { SeamWorkflow, sewableIds, sewingSides } from './seams.js';
 import { SeamPanel } from './SeamPanel.js';
 import { CanvasHost, type CanvasHandle, type CanvasStatus, type CanvasView } from './CanvasHost.js';
@@ -98,6 +99,7 @@ import {
 import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
+import { GoneDialog, type GoneProjects } from './GoneDialog.js';
 import { MessageDialog } from './MessageDialog.js';
 import { openedText } from './openedText.js';
 import { NewTabMenu, ProjectMenu } from './ProjectMenu.js';
@@ -137,7 +139,7 @@ import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDia
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
 import { useProblemReport } from './useProblemReport.js';
-import { I18nProvider, useI18n } from './i18n.js';
+import { useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
 import { SettingsDialog, type SettingsSection } from './SettingsDialog.js';
@@ -153,7 +155,7 @@ import {
 } from './PanelFold.js';
 import { readBindings } from './rebind.js';
 import { ShortcutSheet } from './ShortcutSheet.js';
-import { isTyping, pressesControl } from './shortcuts.js';
+import { isTyping, pressesControl, typesInto } from './shortcuts.js';
 import { useRecovery } from './useRecovery.js';
 import { getPlatformHost } from './platformBridge.js';
 import { OptionHints } from './OptionHintsRow.js';
@@ -696,6 +698,20 @@ export function App({
       .catch(() => undefined)
       .finally(() => setRecentKnown(true));
   }, []);
+  // Projects asked for that are no longer there, told in one dialog however
+  // they were asked for. The list is read again as it closes, so the start
+  // screen's card goes then, and the focus can move to its neighbour.
+  const [gone, setGone] = useState<GoneProjects | null>(null);
+  const openRecent = useCallback((path: string) => {
+    // The main process checks it is on the list, grants it, and hands it back
+    // through onOpenFile, which opens it in a tab.
+    void getPlatformHost()
+      .openRecent(path)
+      .then((outcome) => {
+        if (outcome === 'gone') setGone({ from: 'recent', paths: [path] });
+      })
+      .catch(() => undefined);
+  }, []);
   const readRecent = useCallback((path: string) => getPlatformHost().readRecent(path), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   // *Report a problem* (U.36), with the project as the board has it.
@@ -860,9 +876,11 @@ export function App({
    */
   const templateActions = useMemo((): TemplateActions => {
     const host = getPlatformHost();
-    // Read again, but only into a picker still open: a removal can land after it closed.
+    // Read again, into the start screen's cards, which the picker opens over,
+    // and into a picker still open: a removal can land after it closed.
     const refresh = async (): Promise<void> => {
       const fresh = await listTemplates();
+      setStartChoices(fresh);
       setTemplateList((list) => (list === null ? null : fresh));
     };
     return {
@@ -884,8 +902,9 @@ export function App({
         };
       },
       duplicate: async (id, name) => {
-        await host.duplicateTemplate(id, name);
+        const saved = await host.duplicateTemplate(id, name);
         await refresh();
+        return saved.kind === 'saved' ? `mine:${saved.name}` : null;
       },
       describe: async (id, description, tags) => {
         await host.describeTemplate(id, description, tags);
@@ -1031,6 +1050,7 @@ export function App({
       const host = getPlatformHost();
       try {
         const session = await host.takeSession();
+        if (session.gone.length > 0) setGone({ from: 'tabs', paths: session.gone });
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
@@ -1388,7 +1408,7 @@ export function App({
       // Save is the exception to a field's keys: there is no Save button to
       // reach for, and a name typed is unsaved work (MS.2).
       const savesFromField = isTyping(event.target) && commandFor(event, IS_MAC) === 'save';
-      if ((isTyping(event.target) && !savesFromField) || pressesControl(event)) return;
+      if ((typesInto(event) && !savesFromField) || pressesControl(event)) return;
       // Esc, once nothing before it claimed it — a menu, a field, a dialog,
       // the overlay it was pressed in, or a tool giving something up: an
       // overlay closes, then focus mode ends.
@@ -1792,7 +1812,7 @@ export function App({
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
-    <I18nProvider value={i18n}>
+    <AppContexts i18n={i18n} report={report.open}>
       <div className={hasProject ? 'app' : 'app no-project'}>
         <TabStrip
           tabs={openTabs}
@@ -1819,9 +1839,7 @@ export function App({
               }}
               onSaveAsTemplate={() => saveTabAsTemplate(active)}
               onRename={setRenaming}
-              // The main process checks it is on the list, grants it, and
-              // hands it back through onOpenFile, which opens it in a tab.
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
               onSettings={openSettings}
               updateAvailable={updates.state === 'available'}
             />
@@ -1879,7 +1897,7 @@ export function App({
               onNew={newProject}
               onNewFromTemplate={showTemplates}
               onOpen={() => void openProject()}
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
             />
           }
           nudged={tabs.nudged}
@@ -1905,12 +1923,7 @@ export function App({
                 onUseTemplate={(id) => void file.newFromTemplate(id)}
                 onNewFromTemplate={showTemplates}
                 onOpen={() => void openProject()}
-                onOpenRecent={(path) =>
-                  void getPlatformHost()
-                    .openRecent(path)
-                    .then(refreshRecent)
-                    .catch(() => undefined)
-                }
+                onOpenRecent={openRecent}
                 onPin={(path, pinned) =>
                   void getPlatformHost()
                     .pinRecent(path, pinned)
@@ -2730,6 +2743,23 @@ export function App({
           </AreaBoundary>
         )}
 
+        {gone !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="recent-gone"
+            retryOn={[]}
+            onClose={() => setGone(null)}
+          >
+            <GoneDialog
+              gone={gone}
+              onClose={() => {
+                setGone(null);
+                refreshRecent();
+              }}
+            />
+          </AreaBoundary>
+        )}
+
         {pendingAll !== null && (
           <AreaBoundary
             area="dialog"
@@ -2796,7 +2826,7 @@ export function App({
           </AreaBoundary>
         )}
       </div>
-    </I18nProvider>
+    </AppContexts>
   );
 }
 
