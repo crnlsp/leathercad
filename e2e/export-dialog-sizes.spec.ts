@@ -59,10 +59,11 @@ for (const [width, height] of [
         await expect(window.getByRole('checkbox', { name: 'Cut outlines' })).toBeChecked();
         await expect(window.getByTestId('export-overlap')).toBeVisible();
 
-        // Focus starts on Export (U.27); Tab wraps to the ✕, then visits the
-        // format, the chosen intent, the seven layers, Cancel and Export again.
+        // Focus starts on Export (U.27); Tab wraps to the report's button and
+        // the ✕, then visits the format, the chosen intent, the seven layers,
+        // Cancel and Export again.
         const visited: string[] = [];
-        for (let i = 0; i < 13; i++) {
+        for (let i = 0; i < 14; i++) {
           visited.push(
             await window.evaluate(
               () => (document.activeElement as HTMLElement | null)?.dataset.testid ?? '',
@@ -72,6 +73,7 @@ for (const [width, height] of [
         }
         expect(visited).toEqual([
           'export-go',
+          'export-dialog-report',
           'export-dialog-x',
           'export-format',
           'export-intent-template-print',

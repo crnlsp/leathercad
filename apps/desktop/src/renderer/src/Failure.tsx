@@ -104,17 +104,20 @@ function AreaNotice({
   );
   if (area === 'dialog') {
     const close = onClose ?? (() => undefined);
+    // Its own button says it in words, and closes the notice first.
     return (
-      <Dialog
-        title={t('failure.dialogTitle')}
-        kind="tells"
-        testId={testId}
-        onClose={close}
-        cancel={{ label: t('actions.close'), testId: `${testId}-close` }}
-        secondary={report === false ? undefined : report}
-      >
-        <p>{t('failure.dialog')}</p>
-      </Dialog>
+      <ReportContext value={null}>
+        <Dialog
+          title={t('failure.dialogTitle')}
+          kind="tells"
+          testId={testId}
+          onClose={close}
+          cancel={{ label: t('actions.close'), testId: `${testId}-close` }}
+          secondary={report === false ? undefined : report}
+        >
+          <p>{t('failure.dialog')}</p>
+        </Dialog>
+      </ReportContext>
     );
   }
   return (

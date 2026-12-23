@@ -316,7 +316,8 @@ not cut through both: move them apart, or *Export anyway*.
   paper, **Export PDF** (with **▾** for SVG and DXF) and **Print** (with the problems). The third
   holds the active tool's options. *Report a problem* and **?** Help are at the status bar's right.
 - **Help:** *Getting started* (**F1**) opens this guide in your browser, as it was for the version
-  you run. *Report a problem…* opens the same dialog as the corner's button.
+  you run. *Report a problem…* opens the same dialog as the corner's button, and so does the
+  same button beside a dialog's ✕, with that dialog in the picture.
 - **Report a problem:** say what happened, or give an idea. The dialog shows what goes with it (the
   version, system and language) and, for a problem, what you can attach: a picture of the window,
   taken as you pressed the button, this project, and the app's log. *Continue on GitHub* saves what

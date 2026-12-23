@@ -3206,7 +3206,9 @@ body {
 }
 
 .dialog h2 {
+  flex: 1;
   align-self: center;
+  min-width: 0;
   margin: 0;
   font: var(--t-dialog);
   letter-spacing: var(--tracking-title);

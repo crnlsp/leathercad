@@ -116,7 +116,8 @@ export function keepKeysInDialogs(window: Window): void {
       event.stopImmediatePropagation();
       // A modifier alone asks for nothing yet: Shift before Tab must leave Tab its place.
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
-      const stop = stopsIn(dialog)[0];
+      // Never the report's button beside the ✕: a second Enter would press it.
+      const stop = stopsIn(dialog).find((each) => each.dataset['aside'] === undefined);
       stop?.focus();
       const copy = new KeyboardEvent('keydown', event);
       (stop ?? dialog).dispatchEvent(copy);
