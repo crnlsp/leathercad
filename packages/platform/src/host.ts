@@ -78,7 +78,11 @@ export interface PlatformHost {
   /** Returns the chosen path, or null if the user cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string | null>;
 
-  /** Returns the chosen path, or null if the user cancelled. */
+  /**
+   * Returns the chosen path, or null if the user cancelled. It ends in the first
+   * filter's extension, added where the name typed has none, and the user has
+   * agreed to replace whatever file it names.
+   */
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
 
   /** Opens a file in the system's default application. */

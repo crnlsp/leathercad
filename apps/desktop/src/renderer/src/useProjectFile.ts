@@ -235,7 +235,6 @@ export function useProjectFile(
           // A cancelled dialog is not an error; it is the user changing their
           // mind, and must not leave a message on screen.
           if (target === null) return false;
-          if (!target.endsWith(`.${LCP_EXTENSION}`)) target = `${target}.${LCP_EXTENSION}`;
         }
 
         // A project with no name is named after the file it is first saved as
@@ -584,9 +583,8 @@ function exported(tabs: ProjectTabs, tab: ProjectTab): void {
 }
 
 /**
- * Asks where an export goes, and gives back the path it will be written to:
- * the one chosen, with the format's extension if the name typed has none. Null
- * when the maker cancels.
+ * Asks where an export goes, and gives back the path it will be written to, or
+ * null when the maker cancels.
  *
  * The suggestion is the project's name. Only a project extension is taken off
  * it: "Wallet v1.2" is a name, and cutting it at its last dot suggested
@@ -599,13 +597,11 @@ async function exportTarget(
   words: { readonly title: string; readonly filter: string; readonly untitled: string },
 ): Promise<string | null> {
   const suggested = (project.name || words.untitled).replace(/\.lcp$/i, '');
-  const target = await platform.showSaveDialog({
+  return platform.showSaveDialog({
     title: words.title,
     defaultPath: `${suggested}.${extension}`,
     filters: [{ name: words.filter, extensions: [extension] }],
   });
-  if (target === null) return null;
-  return target.endsWith(`.${extension}`) ? target : `${target}.${extension}`;
 }
 
 /**
