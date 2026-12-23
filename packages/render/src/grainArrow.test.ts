@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, evaluate, grainMark, type Project } from '@leathercad/domain';
+import { DEFAULT_SETTINGS, evaluate, grainMark, type Part, type Project } from '@leathercad/domain';
 import { PathOps, Vec2Ops, uniformRadii } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -164,6 +164,82 @@ describe('the grain arrow (9.22)', () => {
         },
       ),
       { numRuns: 1000 },
+    );
+  });
+
+  // The share of its room the arrow takes is the theme's too.
+  it('is drawn clear of a divider stitched across the middle, heads included (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 100, max: 300 }),
+        fc.integer({ min: 30, max: 120 }),
+        fc.integer({ min: 0, max: 38 }).map((n) => n / 10),
+        (width, height, phase) => {
+          const base = { visible: true, locked: false };
+          const part: Part = {
+            ...strap(0).parts[0]!,
+            features: [
+              {
+                ...base,
+                id: 'cut',
+                kind: 'cut-contour' as const,
+                role: 'outer' as const,
+                name: 'Outline',
+                source: {
+                  kind: 'shape' as const,
+                  shape: {
+                    type: 'rect' as const,
+                    origin: { x: 0, y: 0 },
+                    width,
+                    height,
+                    radii: uniformRadii(0),
+                    rotation: 0,
+                  },
+                },
+              },
+              {
+                ...base,
+                id: 'divider',
+                kind: 'stitch-line' as const,
+                name: 'Divider',
+                source: {
+                  kind: 'path' as const,
+                  path: PathOps.polyline(
+                    [
+                      { x: width / 2, y: 3 + phase },
+                      { x: width / 2, y: height - 3 },
+                    ],
+                    false,
+                  ),
+                },
+              },
+              {
+                ...base,
+                id: 'holes',
+                kind: 'stitch-hole-set' as const,
+                name: 'Stitch holes',
+                source: {
+                  kind: 'derived' as const,
+                  sourceId: 'divider',
+                  op: {
+                    type: 'stitch-holes' as const,
+                    pitchMm: 3.85,
+                    mode: 'fit-whole' as const,
+                    corners: 'hole-at-corner' as const,
+                  },
+                },
+              },
+            ],
+          };
+          const resolved = evaluate({ ...strap(), parts: [part] }).parts[0]!;
+          const strokes = grainArrow(grainMark(resolved)!);
+          const holes = resolved.features.flatMap((e) => (e.ok ? (e.holes?.holes ?? []) : []));
+          expect(holes.length).toBeGreaterThan(1);
+          for (const stroke of strokes)
+            for (const hole of holes)
+              expect(PathOps.distanceToPath(stroke, hole.point)).toBeGreaterThan(0.5);
+        },
+      ),
     );
   });
 });

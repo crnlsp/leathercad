@@ -140,7 +140,8 @@ card holder's is, so the last outer hole is inside each seam.
 
 ### Making it
 
-1. Skive the back pocket's bottom edge, 8 mm wide to 0.5 mm, so it leaves no ridge under the front one.
+1. Finish the openings of the panels and pockets: they cannot be reached once sewn. Skive the back pocket's
+   bottom edge, 8 mm wide to 0.5 mm, so it leaves no ridge under the front one.
 2. Glue the back pocket to the panel with its bottom on the line printed there, 15 mm up, and sew the bottom.
 3. Glue the front pocket on, its edge to the panel's. Punch the dividers through every layer and sew them
    as one line: the back pocket's four holes carry on from the front's ten at the same 3.75 mm.
@@ -457,18 +458,23 @@ past the two places the taper bends the edge by about 2°: neither is a corner.
 ### Making it
 
 1. Skive the three turned ends, and the keepers' ends: one on its face and the other on its back.
-2. Cut the slot. Turn each end round its bar, the buckle and its tongue in place, and glue it down.
-3. Glue and stitch the sliding keeper closed. Put the fixed one round the buckle side's top on the lines
-   printed there, with its join on the back and room for the hole side to pass, and glue the join.
-4. Glue on the linings, 5 mm short of each turned end, over the fixed keeper's join, and trim flush.
-5. Punch and sew each half through every layer. Then punch the adjustment holes through both.
+2. Cut the slot, and punch the stitch holes in both tops from the template: the fixed keeper will cover some.
+3. Glue and stitch the sliding keeper closed, and slip it on from the buckle's end: once the buckle is in, it no
+   longer passes.
+4. Turn each end round its bar, the buckle and its tongue in place, and glue it down. Follow the holes through
+   the turned ends with an awl.
+5. Put the fixed keeper round the buckle side's top on the lines printed there, with its join on the back and
+   room for the hole side to pass, and glue the join.
+6. Glue on the linings, 5 mm short of each turned end, over the fixed keeper's join, and trim flush.
+7. Follow the tops' holes through the linings with an awl, holding the fixed keeper's front clear, and sew each
+   half. Then punch the adjustment holes through both layers.
 
 ### Limits to know
 
-- **The buckle fold is drawn as two lines**, one each side of the slot. One line right across is reported as
-  leaving the leather, where it crosses the slot.
-- **The turned ends and the fixed keeper's back carry no holes of their own.** They are glued, then punched with the
-  rest.
+- **The buckle fold is drawn as two lines**, one each side of the slot. One line right across does as well: a
+  fold may cross a cut-out.
+- **The turned ends and the fixed keeper's back carry no holes of their own.** They are glued, then pierced
+  through the top's.
 - **The outlines are drawn, not typed.** Stretching a piece's width scales the buckle end with the watch
   end.
 - **The spring bars go in as the ends are glued.** To change one later, it has to slide out sideways.
@@ -538,11 +544,12 @@ Two steps:
    50, and press **Move**. For a smaller size, type it with a minus.
 
 **If the second step is forgotten, the app may say nothing**: at 50 mm shorter or 100 mm longer it reports no
-problem, because every hole is still on the leather. The dimension beside the strap is the check. It is
-read from the drawing, from the fold to the middle hole, and prints: 950.0 as shipped. No derivation
+problem, because every hole is still on the leather. The two dimensions beside the strap are the check. They are
+read from the drawing and print: from the fold to the middle hole, 950.0 as shipped, and from there to the
+tip, **150.0 at every size**. Any other figure there means the holes were left behind. No derivation
 places holes from a piece's end, so they cannot follow its length.
 
-The dimension is held by two small marks beside the fold and the middle hole, because an end of a plain line
+The dimensions are held by two small marks beside the fold and the middle hole, because an end of a plain line
 cannot hold one. They print as faint dashed arrowheads, in the marking role: never cut, never punched, and
 in no cutting export.
 

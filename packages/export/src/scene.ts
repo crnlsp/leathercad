@@ -346,7 +346,7 @@ function drawInk(
     paths.push({ role: entry.role, path: entry.path, style: PRINT_STYLES[entry.role] });
     // A skive band prints hatched (9.21): a marking, so a cutting export,
     // which takes the cutting roles only, never has it.
-    for (const tick of skiveTicks(entry)) {
+    for (const tick of skiveTicks(entry, resolvedPart)) {
       paths.push({ role: entry.role, path: tick, style: PRINT_STYLES[entry.role] });
     }
   }

@@ -61,7 +61,7 @@ describe('a skive band on the board (9.21)', () => {
   it('is hatched round its whole run, at most the theme’s step apart', () => {
     if (band === undefined || !band.ok) throw new Error('the band did not resolve');
     // The inner edge is 2 × (84 + 44) = 256 mm round.
-    expect(skiveTicks(band)).toHaveLength(Math.ceil(256 / SKIVE_HATCH.stepMm));
+    expect(skiveTicks(band, resolved.parts[0]!)).toHaveLength(Math.ceil(256 / SKIVE_HATCH.stepMm));
   });
 
   it('draws its inner edge and every tick in the marking role, as it prints', () => {
@@ -69,13 +69,60 @@ describe('a skive band on the board (9.21)', () => {
     const marks = buildDisplayList(resolved).items.filter(
       (item) => item.kind === 'path' && item.role === 'mark',
     );
-    expect(marks).toHaveLength(1 + skiveTicks(band).length);
+    expect(marks).toHaveLength(1 + skiveTicks(band, resolved.parts[0]!).length);
   });
 
   it('hatches nothing else', () => {
     const outline = [...resolvedFeatures(resolved)].find((entry) => entry.feature.id === 'cut');
     if (outline === undefined || !outline.ok) throw new Error('the outline did not resolve');
-    expect(skiveTicks(outline)).toEqual([]);
+    expect(skiveTicks(outline, resolved.parts[0]!)).toEqual([]);
     expect(PathOps.length(outline.path)).toBeCloseTo(320, 9);
+  });
+
+  it('is not hatched where the piece is cut away or punched (9.31)', () => {
+    const [part] = panel.parts;
+    const base = { visible: true, locked: false };
+    const holed = evaluate({
+      ...panel,
+      parts: [
+        {
+          ...part!,
+          features: [
+            ...part!.features,
+            {
+              ...base,
+              id: 'slot',
+              kind: 'cut-contour',
+              role: 'inner',
+              name: 'Slot',
+              source: {
+                kind: 'shape',
+                shape: { type: 'circle', centre: { x: 30, y: 4 }, radius: 3 },
+              },
+            },
+            {
+              ...base,
+              id: 'rivet',
+              kind: 'hardware-hole',
+              hardwareType: 'rivet',
+              name: 'Rivet',
+              source: {
+                kind: 'shape',
+                shape: { type: 'circle', centre: { x: 70, y: 4 }, radius: 3 },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const found = [...resolvedFeatures(holed)].find((entry) => entry.feature.id === 'skive');
+    if (found === undefined || !found.ok) throw new Error('the band did not resolve');
+    const near = (x: number) =>
+      skiveTicks(found, holed.parts[0]!).map((tick) => PathOps.distanceToPath(tick, { x, y: 4 }));
+    for (const x of [30, 70]) expect(Math.min(...near(x))).toBeGreaterThan(3 - 1e-9);
+    // Each leaves 1 mm of band on both sides, where the hatching goes on.
+    expect(skiveTicks(found, holed.parts[0]!).length).toBeGreaterThan(
+      skiveTicks(found, resolved.parts[0]!).length,
+    );
   });
 });

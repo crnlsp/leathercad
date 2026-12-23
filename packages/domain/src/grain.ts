@@ -10,8 +10,14 @@ import {
 } from '@leathercad/geometry';
 
 import type { ResolvedPart } from './evaluate.js';
-import type { PartId } from './feature.js';
-import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
+import type { Feature, PartId } from './feature.js';
+import {
+  distanceToEdge,
+  isOnMaterial,
+  materialOf,
+  punchedHoles,
+  type Material,
+} from './material.js';
 
 /**
  * Where a piece's grain arrow goes (9.22, E5): a fact, derived on every
@@ -20,7 +26,7 @@ import { distanceToEdge, isOnMaterial, materialOf, type Material } from './mater
  */
 export interface GrainMark {
   readonly partId: PartId;
-  /** On the leather: the outline's centre of area, unless that is off it, on a fold along the grain or on a punched hole. */
+  /** On the leather: the outline's centre of area, unless that is off it, on a fold along the grain, or on a hole. */
   readonly point: Vec2;
   /** A unit vector along the grain. Either way: a grain has no head. */
   readonly direction: Vec2;
@@ -54,7 +60,7 @@ export function grainMark(part: ResolvedPart): GrainMark | null {
     folds.length === 0
       ? onLeather
       : (widestSpanMiddle(material, onLeather, Vec2Ops.perp(direction), folds) ?? onLeather);
-  const point = clearOfPunches(part, material, clearOfFolds, direction);
+  const point = clearOfHoles(part, material, clearOfFolds, direction);
   return {
     partId: part.part.id,
     point,
@@ -89,68 +95,102 @@ function foldsAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly 
  */
 const LONGEST_REACH_MM = 20;
 
-/** Kept between a punched hole's rim and the arrow, whose heads are wider than its line. */
-const CLEAR_OF_PUNCH_MM = 2;
+/** How much of the mark's room the theme's arrow takes (`GRAIN_ARROW.ofRoom`), held together there too. */
+const OF_ROOM = 0.6;
+
+/** Kept between a hole's rim and the arrow, whose heads are wider than its line. */
+const CLEAR_OF_HOLE_MM = 2;
+
+/** A stitch hole as paper marks it (`STITCH_HOLE_MARKER_DIAMETER_MM`, in `export`). */
+const STITCH_MARK_RADIUS_MM = 0.5;
 
 /**
- * `point`, or, where an arrow there would run over a punched hole, the middle
- * of the longest stretch along the grain between the edges and the holes. That
- * keeps it beside a fold it was moved off. `point` still where no such stretch
- * holds an arrow. A cut-out needs no say here: the arrow is never longer than
- * its room, which is measured to cut-outs as to the outline.
+ * `point`, or, where an arrow there would run over a hole, the middle of the
+ * longest stretch along the grain between the edges and the holes. That keeps
+ * it beside a fold it was moved off. `point` still where no such stretch holds
+ * an arrow. A cut-out needs no say here: the arrow is never longer than its
+ * room, which is measured to cut-outs as to the outline.
  */
-function clearOfPunches(
-  part: ResolvedPart,
-  material: Material,
-  point: Vec2,
-  direction: Vec2,
-): Vec2 {
-  const punches = punchesAlong(part, point, direction);
+function clearOfHoles(part: ResolvedPart, material: Material, point: Vec2, direction: Vec2): Vec2 {
+  const holes = holesAlong(part, point, direction);
   const isClear = (at: Vec2): boolean => {
-    const reachMm = Math.min(distanceToEdge(material, at), LONGEST_REACH_MM);
-    return punches.every(({ centre, clearMm }) => Vec2Ops.dist(centre, at) > clearMm + reachMm);
+    const roomMm = distanceToEdge(material, at);
+    return holes.every(
+      ({ centre, clearMm, ofRoom }) =>
+        Vec2Ops.dist(centre, at) > clearMm + Math.min(ofRoom * roomMm, LONGEST_REACH_MM),
+    );
   };
   if (isClear(point)) return point;
   const moved = widestSpanMiddle(
     material,
     point,
     direction,
-    punches.map(({ centre, clearMm }) => circle(centre, clearMm)),
-    (at) => punches.every(({ centre, clearMm }) => Vec2Ops.dist(centre, at) >= clearMm),
+    holes.map(({ centre, clearMm }) => circle(centre, clearMm)),
+    (at) => holes.every(({ centre, clearMm }) => Vec2Ops.dist(centre, at) >= clearMm),
   );
   return moved !== null && isClear(moved) ? moved : point;
 }
 
 /** A hole the arrow must miss: its centre, and how far from it is clear of its rim. */
-interface PunchToClear {
+interface HoleToClear {
   readonly centre: Vec2;
   readonly clearMm: Mm;
+  /** The share of its room the arrow is taken to reach: all of it by a punched hole. */
+  readonly ofRoom: number;
 }
 
 /**
- * The holes punched on the arrow's own line: a strap's adjustment holes, down
- * its middle as its grain is, where an arrow would print over the first of
- * them. Hardware holes and rows only; stitching runs near an edge, which the
- * arrow's room already keeps it from.
+ * The holes on the arrow's own line: a strap's adjustment holes, down its
+ * middle as its grain is, or a divider sewn across a pocket's. Stitching that
+ * follows an edge is left out: every sewn piece has it, and the arrow's room
+ * already keeps it from that.
  */
-function punchesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly PunchToClear[] {
+function holesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly HoleToClear[] {
   const across = Vec2Ops.perp(direction);
-  return part.features
-    .flatMap((entry) => {
-      if (!entry.ok) return [];
-      if (entry.holes?.radiusMm !== undefined) {
-        const { holes, radiusMm } = entry.holes;
-        return holes.map((hole) => ({ centre: hole.point, radiusMm }));
-      }
-      const [only] = entry.path.segments;
-      return entry.feature.kind === 'hardware-hole' && only?.kind === 'arc'
-        ? [{ centre: only.centre, radiusMm: only.radius }]
-        : [];
-    })
-    .map(({ centre, radiusMm }) => ({ centre, clearMm: radiusMm + CLEAR_OF_PUNCH_MM }))
-    .filter(
-      ({ centre, clearMm }) => Math.abs(Vec2Ops.dot(Vec2Ops.sub(centre, point), across)) < clearMm,
-    );
+  const punched = punchedHoles(part).map(({ centre, radiusMm }) => ({
+    centre,
+    clearMm: radiusMm + CLEAR_OF_HOLE_MM,
+    ofRoom: 1,
+  }));
+  const sewn = part.features.flatMap((entry) =>
+    entry.ok && entry.feature.kind === 'stitch-hole-set' && !followsAnEdge(part, entry.feature)
+      ? (entry.holes?.holes ?? []).map((hole) => ({
+          centre: hole.point,
+          clearMm: STITCH_MARK_RADIUS_MM + CLEAR_OF_HOLE_MM,
+          ofRoom: OF_ROOM,
+        }))
+      : [],
+  );
+  return [...punched, ...sewn].filter(
+    ({ centre, clearMm }) => Math.abs(Vec2Ops.dot(Vec2Ops.sub(centre, point), across)) < clearMm,
+  );
+}
+
+/**
+ * Whether stitching runs along an edge: its line is derived from an outline or
+ * a cut-out, or an outline was grown from its line. A line drawn on its own,
+ * wherever it is, does not.
+ */
+function followsAnEdge(part: ResolvedPart, stitching: Feature): boolean {
+  const byId = new Map(part.features.map(({ feature }) => [feature.id, feature]));
+  for (
+    let at: Feature | undefined = stitching;
+    at !== undefined;
+    at = at.source.kind === 'derived' ? byId.get(at.source.sourceId) : undefined
+  ) {
+    const { id } = at;
+    if (at.kind === 'cut-contour') return true;
+    if (
+      part.features.some(
+        ({ feature }) =>
+          feature.kind === 'cut-contour' &&
+          feature.source.kind === 'derived' &&
+          feature.source.sourceId === id,
+      )
+    )
+      return true;
+  }
+  return false;
 }
 
 /**

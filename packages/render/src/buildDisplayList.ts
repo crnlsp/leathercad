@@ -315,7 +315,7 @@ export function buildDisplayList(
       items.push(pathItem(entry.role, entry.path));
       // A skive band is hatched across, between its inner edge and the edge
       // it is thinned along (9.21), as it prints.
-      for (const tick of skiveTicks(entry)) items.push(pathItem(entry.role, tick));
+      for (const tick of skiveTicks(entry, part)) items.push(pathItem(entry.role, tick));
 
       // A fold says which way it folds, on the drawing itself (F.7).
       if (feature.kind === 'fold-line') {
