@@ -86,6 +86,7 @@ describe('the Project and Help menus (8.7)', () => {
       'open',
       'import-svg',
       'insert-pieces',
+      'separator',
       'menu-save',
       'save-as',
       'save-template',

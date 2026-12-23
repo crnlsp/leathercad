@@ -22,10 +22,10 @@ describe('an undo step, in English', () => {
       'Delete Outline and 1 dependent',
     );
     expect(historyText({ action: 'delete', name: 'Outline', dependents: 0, frozen: 1 }, t)).toBe(
-      'Delete Outline, keep 1 frozen',
+      'Delete Outline, keep 1',
     );
     expect(historyText({ action: 'delete', name: 'Panel', dependents: 2, frozen: 1 }, t)).toBe(
-      'Delete Panel and 2 dependents, keep 1 frozen',
+      'Delete Panel and 2 dependents, keep 1',
     );
   });
 

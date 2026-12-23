@@ -7,11 +7,13 @@ import {
   useState,
   type ReactElement,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { KeyCap } from './keyCaps.js';
 import type { CommandId } from './keymap.js';
+import { HOMES } from './selectList.js';
 import { placeTooltip } from './tooltipPlacement.js';
 
 /** How long a pointer rests on a control before its tooltip shows (R-10). */
@@ -50,7 +52,9 @@ export function Tooltip({
   const anchor = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | undefined>(undefined);
-  const [at, setAt] = useState<DOMRect | null>(null);
+  // Where it is shown, and — over a tree row only — the element it is moved to.
+  const [shown, setShown] = useState<{ at: DOMRect; out: Element | null } | null>(null);
+  const at = shown?.at ?? null;
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -58,7 +62,7 @@ export function Tooltip({
   // come back with the position it had before, the moment it is switched on.
   // Reset while rendering rather than in an effect, React's pattern for state
   // that follows a prop: no extra pass, and nothing shown in between.
-  if (text === null && at !== null) setAt(null);
+  if (text === null && shown !== null) setShown(null);
 
   // Placed by the size it has at its widest, before it is painted.
   useLayoutEffect(() => {
@@ -76,7 +80,7 @@ export function Tooltip({
     const escape = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       window.clearTimeout(timer.current);
-      setAt(null);
+      setShown(null);
     };
     document.addEventListener('keydown', escape, true);
     return () => document.removeEventListener('keydown', escape, true);
@@ -92,12 +96,43 @@ export function Tooltip({
     // is sent a fresh pointer-enter as the old content goes, and the delayed
     // show then fired after the pointer had left.
     if (!node.matches(':hover') && node.querySelector(':focus-visible') === null) return;
-    setAt(node.getBoundingClientRect());
+    // A tooltip inside a tree row is text the row shows and its name lacks
+    // (label-content-name-mismatch), so it is moved out to the dialog or
+    // landmark holding the tree: still above what it was above, and described
+    // by the same id.
+    const out = node.closest('[role="treeitem"]')?.closest(HOMES) ?? null;
+    setShown({ at: node.getBoundingClientRect(), out });
   };
   const hide = (): void => {
     window.clearTimeout(timer.current);
-    setAt(null);
+    setShown(null);
   };
+
+  const tip = (
+    <span
+      id={id}
+      ref={bubble}
+      role="tooltip"
+      className="tooltip"
+      data-testid="tooltip"
+      hidden={at === null}
+    >
+      {/* Only while shown: hidden text would still match text queries and be
+          read as page content. Focus shows it at once, so a screen reader
+          gets the description when the control is reached. */}
+      {at === null ? null : (
+        <>
+          {text}
+          {keys !== undefined && (
+            <>
+              {' '}
+              <KeyCap command={keys} />
+            </>
+          )}
+        </>
+      )}
+    </span>
+  );
 
   return (
     <span
@@ -116,29 +151,7 @@ export function Tooltip({
       onBlur={hide}
     >
       {cloneElement(children, { 'aria-describedby': id })}
-      <span
-        id={id}
-        ref={bubble}
-        role="tooltip"
-        className="tooltip"
-        data-testid="tooltip"
-        hidden={at === null}
-      >
-        {/* Only while shown: hidden text would still match text queries and be
-            read as page content. Focus shows it at once, so a screen reader
-            gets the description when the control is reached. */}
-        {at === null ? null : (
-          <>
-            {text}
-            {keys !== undefined && (
-              <>
-                {' '}
-                <KeyCap command={keys} />
-              </>
-            )}
-          </>
-        )}
-      </span>
+      {shown === null || shown.out === null ? tip : createPortal(tip, shown.out)}
     </span>
   );
 }

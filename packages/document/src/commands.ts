@@ -31,6 +31,7 @@ import type {
   Problem,
   Project,
   ProjectSettings,
+  ResolvedFeature,
   Run,
 } from '@leathercad/domain';
 import {
@@ -2085,6 +2086,11 @@ export interface PlannedDependent {
    * and a feature that fails to build has no geometry to keep.
    */
   readonly freezable: boolean;
+  /**
+   * Still there if the maker keeps what can be kept: frozen itself, or following
+   * something that is. A dimension measuring a deleted line is not.
+   */
+  readonly staysIfKept: boolean;
 }
 
 export interface DeletePlan {
@@ -2128,7 +2134,7 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
       .map((entry) => [entry.feature.id, entry] as const),
   );
 
-  const dependents = dependentIds.map((id): PlannedDependent => {
+  const planned = dependentIds.map((id): Omit<PlannedDependent, 'staysIfKept'> => {
     const { part, feature } = entries.find((e) => e.feature.id === id)!;
     const direct = feature.source.kind === 'derived' && requestedSet.has(feature.source.sourceId);
     return {
@@ -2152,6 +2158,8 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
     };
   });
 
+  const { gone } = keepDependents(project, requested, planned, resolved);
+  const dependents = planned.map((d) => ({ ...d, staysIfKept: !gone.has(d.featureId) }));
   return { requested, dependents, seams };
 }
 
@@ -2890,13 +2898,31 @@ function resolveDelete(
     return { gone, frozen, requestedCount: plan.requested.length };
   }
 
-  const byId = new Map(
-    project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
-  );
   const resolved = new Map(
     evaluate(project)
       .parts.flatMap((part) => part.features)
       .map((entry) => [entry.feature.id, entry] as const),
+  );
+  return {
+    ...keepDependents(project, plan.requested, plan.dependents, resolved),
+    requestedCount: plan.requested.length,
+  };
+}
+
+/**
+ * *Keep what can be kept*: what goes and what is frozen. One function for the
+ * plan and the command, so the dialog cannot say a feature stays that goes.
+ */
+function keepDependents(
+  project: Project,
+  requested: readonly FeatureId[],
+  dependents: readonly Omit<PlannedDependent, 'staysIfKept'>[],
+  resolved: ReadonlyMap<FeatureId, ResolvedFeature>,
+): Pick<DeleteOutcome, 'gone' | 'frozen'> {
+  const gone = new Set(requested);
+  const frozen = new Map<FeatureId, Feature>();
+  const byId = new Map(
+    project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
   );
 
   // A counterpart folded about a deleted fold is frozen by capturing the fold's
@@ -2907,7 +2933,7 @@ function resolveDelete(
     if (captured !== null) capturedAxes.set(feature.id, captured);
   }
 
-  for (const dependent of plan.dependents) {
+  for (const dependent of dependents) {
     // Asked **before** `direct`, which only knows the *derives* edge: a
     // counterpart depends on its fold through the **references** edge, so it
     // is a direct dependent of the fold without its `sourceId` saying so.
@@ -2947,7 +2973,7 @@ function resolveDelete(
   const afterFreeze = applyOutcome(project, { gone: new Set(), frozen, requestedCount: 0 });
   for (const id of dependentsOf(afterFreeze, gone)) gone.add(id);
 
-  return { gone, frozen, requestedCount: plan.requested.length };
+  return { gone, frozen };
 }
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */

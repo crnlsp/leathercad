@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { Icon } from './icons/Icon.js';
 import { focusAfter } from './menus.js';
-import { opensList, placeList, typedIndex } from './selectList.js';
+import { HOMES, opensList, placeList, typedIndex } from './selectList.js';
 
 /** One choice a `Select` offers. */
 export interface SelectOption<V extends string = string> {
@@ -25,10 +25,6 @@ interface Opening {
 
 /** How long a pause ends what is being typed to find an option. */
 const TYPING_PAUSE_MS = 500;
-
-/** What the list is portalled into: the dialog or landmark its button is in. */
-const HOMES =
-  '[role="dialog"], [role="alertdialog"], header, main, aside, footer, nav, [role="region"]';
 
 /**
  * The one select (U.28): a button showing the chosen value, and the list it

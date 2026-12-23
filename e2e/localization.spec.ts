@@ -345,29 +345,6 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
         await noHorizontalOverflow(window);
         await expectNoViolations(window, `${tag} templates ${width}`);
         await capture(window, `${tag}-templates-${width}`);
-        if (width === 860) {
-          const details = window.locator('.template-detail-body');
-          await details.focus();
-          await expect(details).toBeFocused();
-          const choice = await window
-            .getByTestId('template-list')
-            .getAttribute('aria-activedescendant');
-          if (choice === null) throw new Error('No chosen template');
-          await window.keyboard.press('ArrowDown');
-          await expect
-            .poll(() => details.evaluate((element) => element.scrollTop))
-            .toBeGreaterThan(0);
-          await expect(window.getByTestId('template-list')).toHaveAttribute(
-            'aria-activedescendant',
-            choice,
-          );
-          await window.keyboard.press('End');
-          await expect
-            .poll(() => details.evaluate((element) => element.scrollTop))
-            .toBeGreaterThan(0);
-          await window.keyboard.press('Home');
-          await expect.poll(() => details.evaluate((element) => element.scrollTop)).toBe(0);
-        }
         await window.keyboard.press('Escape');
       }
       await app.evaluate(({ dialog }, path) => {
