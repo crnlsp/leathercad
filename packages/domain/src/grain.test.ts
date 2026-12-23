@@ -16,6 +16,7 @@ import {
   type CutContour,
   type Feature,
   type FoldLine,
+  type HardwareHole,
   type Part,
   type Project,
 } from './feature.js';
@@ -182,6 +183,98 @@ describe('grainMark (9.22, E5)', () => {
     );
   });
 
+  it('moves along the grain clear of the holes punched where it would be drawn (9.31)', () => {
+    // A strap with its adjustment holes along the middle, wherever they start.
+    fc.assert(
+      fc.property(
+        fc.double({ min: 10, max: 140, noNaN: true }),
+        fc.integer({ min: 1, max: 9 }),
+        fc.double({ min: 0, max: 180, maxExcluded: true, noNaN: true }),
+        fc.boolean(),
+        (first, count, turnDeg, inARow) => {
+          const turn = (x: number, y: number) =>
+            Vec2Ops.rotate(at(x, y), (turnDeg * Math.PI) / 180);
+          const strap = drawn(
+            polyline([turn(0, 0), turn(200, 0), turn(200, 18), turn(0, 18)], true),
+          );
+          const centres = Array.from({ length: count + 1 }, (_, i) => turn(first + 6 * i, 9));
+          const row = PathOps.polyline([centres[0]!, centres.at(-1)!], false);
+          const holes = inARow ? holeRow(row, 6, 1) : centres.map((c, i) => rivet(c, 1, i));
+          const mark = grainMark(resolved([strap, ...holes], turnDeg))!;
+          // A strap 18 mm wide has 9 mm of room, and no arrow is drawn past its room.
+          for (const centre of centres) expect(Vec2Ops.dist(mark.point, centre)).toBeGreaterThan(9);
+          expect(approxEq(mark.roomMm, 9, 1e-6)).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('moves off a hole only where one is in its way, and stays on the leather (9.31)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            x: fc.double({ min: 5, max: 115, noNaN: true }),
+            y: fc.double({ min: 5, max: 75, noNaN: true }),
+            r: fc.double({ min: 0.5, max: 4, noNaN: true }),
+          }),
+          { minLength: 1, maxLength: 6 },
+        ),
+        fc.double({ min: 0, max: 180, maxExcluded: true, noNaN: true }),
+        (holes, grainDeg) => {
+          const part = resolved(
+            [panel, ...holes.map((h, i) => rivet(at(h.x, h.y), h.r, i))],
+            grainDeg,
+          );
+          const centre = grainMark(resolved([panel], grainDeg))!;
+          const mark = grainMark(part)!;
+          expect(grainMark(part)).toEqual(mark);
+          expect(mark.direction).toEqual(centre.direction);
+          expect(isOnMaterial(materialOf(part), mark.point)).toBe(true);
+          // Moved along the grain or not at all.
+          const by = Vec2Ops.sub(mark.point, centre.point);
+          expect(Math.abs(Vec2Ops.dot(by, Vec2Ops.perp(mark.direction)))).toBeLessThan(1e-6);
+
+          /** Whether the arrow's line, as long as it can be, meets a hole. */
+          const meets = (from: Vec2, roomMm: number): boolean => {
+            const reach = Vec2Ops.scale(mark.direction, Math.min(roomMm, 20));
+            const arrow = PathOps.polyline(
+              [Vec2Ops.sub(from, reach), Vec2Ops.add(from, reach)],
+              false,
+            );
+            return holes.some((h) => PathOps.distanceToPath(arrow, at(h.x, h.y)) <= h.r);
+          };
+          const moved = Vec2Ops.len(by) > EPS_POINT;
+          if (moved) expect(meets(mark.point, mark.roomMm)).toBe(false);
+          // Nothing within the arrow's reach and its 2 mm: nothing moves.
+          const near = holes.some((h) => Vec2Ops.dist(at(h.x, h.y), centre.point) <= 20 + h.r + 2);
+          if (!near) expect(moved).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it('keeps to one side of a fold along the grain while it clears a hole there', () => {
+    const down = fold(PathOps.polyline([at(0, 40), at(120, 40)], false));
+    const beside = grainMark(resolved([panel, down], 0))!;
+    const mark = grainMark(resolved([panel, down, rivet(beside.point, 2, 0)], 0))!;
+    expect(approxEq(mark.point.y, beside.point.y)).toBe(true);
+    expect(Vec2Ops.dist(mark.point, beside.point)).toBeGreaterThan(20);
+  });
+
+  it('stays where it was when holes leave no clear stretch, rather than vanishing', () => {
+    const everywhere = Array.from({ length: 12 }, (_, i) => rivet(at(5 + 10 * i, 40), 2, i));
+    const mark = grainMark(resolved([panel, ...everywhere], 0))!;
+    expect(approxEq(mark.point.x, 60) && approxEq(mark.point.y, 40)).toBe(true);
+  });
+
+  it('stays at the centre when the holes are beside it or further than it is drawn', () => {
+    for (const hole of [at(60, 60), at(95, 40)]) {
+      const mark = grainMark(resolved([panel, rivet(hole, 2, 0)], 0))!;
+      expect(approxEq(mark.point.x, 60) && approxEq(mark.point.y, 40)).toBe(true);
+    }
+  });
+
   it('is on the leather, along the grain, for any star-shaped piece and any grain', () => {
     fc.assert(
       fc.property(
@@ -211,6 +304,33 @@ describe('grainMark (9.22, E5)', () => {
 
 function at(x: number, y: number): Vec2 {
   return { x, y };
+}
+
+const rivet = (centre: Vec2, radius: number, i: number): HardwareHole => ({
+  ...base(`rivet-${i}`, 'Rivet'),
+  kind: 'hardware-hole',
+  hardwareType: 'rivet',
+  source: { kind: 'shape', shape: { type: 'circle', centre, radius } },
+});
+
+function holeRow(path: Path, pitchMm: number, radiusMm: number): Feature[] {
+  return [
+    {
+      ...base('row-line', 'Line'),
+      kind: 'marking-line',
+      purpose: 'alignment',
+      source: { kind: 'path', path },
+    },
+    {
+      ...base('row', 'Row of holes'),
+      kind: 'hole-row',
+      source: {
+        kind: 'derived',
+        sourceId: 'row-line',
+        op: { type: 'hole-row', pitchMm, radiusMm },
+      },
+    },
+  ];
 }
 
 function rectPath(): Path {

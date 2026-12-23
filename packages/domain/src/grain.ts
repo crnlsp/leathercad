@@ -2,6 +2,7 @@ import { EPS_LENGTH, type Mm } from '@leathercad/core';
 import {
   PathOps,
   Vec2Ops,
+  circle,
   intersectPaths,
   polyline,
   type Path,
@@ -19,7 +20,7 @@ import { distanceToEdge, isOnMaterial, materialOf, type Material } from './mater
  */
 export interface GrainMark {
   readonly partId: PartId;
-  /** On the leather: the outline's centre of area, unless that is off it or on a fold along the grain. */
+  /** On the leather: the outline's centre of area, unless that is off it, on a fold along the grain or on a punched hole. */
   readonly point: Vec2;
   /** A unit vector along the grain. Either way: a grain has no head. */
   readonly direction: Vec2;
@@ -49,10 +50,11 @@ export function grainMark(part: ResolvedPart): GrainMark | null {
     : widestSpanMiddle(material, centre, { x: 1, y: 0 }, []);
   if (onLeather === null) return null;
   const folds = foldsAlong(part, onLeather, direction);
-  const point =
+  const clearOfFolds =
     folds.length === 0
       ? onLeather
       : (widestSpanMiddle(material, onLeather, Vec2Ops.perp(direction), folds) ?? onLeather);
+  const point = clearOfPunches(part, material, clearOfFolds, direction);
   return {
     partId: part.part.id,
     point,
@@ -79,6 +81,62 @@ function foldsAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly 
       ? [entry.path]
       : [],
   );
+}
+
+/** Half the longest arrow drawn, which is shorter still where it has less room than this. */
+const LONGEST_REACH_MM = 20;
+
+/** Kept between a punched hole's rim and the arrow, whose heads are wider than its line. */
+const CLEAR_OF_PUNCH_MM = 2;
+
+/**
+ * `point`, or, where an arrow there would run over a punched hole, the middle
+ * of the longest stretch along the grain between the edges and the holes. That
+ * keeps it beside a fold it was moved off. `point` still where no such stretch
+ * holds an arrow. A cut-out needs no say here: the arrow is never longer than
+ * its room, which is measured to cut-outs as to the outline.
+ */
+function clearOfPunches(
+  part: ResolvedPart,
+  material: Material,
+  point: Vec2,
+  direction: Vec2,
+): Vec2 {
+  const punches = punchesAlong(part, point, direction);
+  const isClear = (at: Vec2): boolean => {
+    const reachMm = Math.min(distanceToEdge(material, at), LONGEST_REACH_MM);
+    return punches.every((punch) => PathOps.distanceToPath(punch, at) > reachMm);
+  };
+  if (isClear(point)) return point;
+  const moved = widestSpanMiddle(material, point, direction, punches);
+  return moved !== null && isClear(moved) ? moved : point;
+}
+
+/**
+ * The holes punched on the arrow's own line, each grown by the room it is
+ * given: a strap's adjustment holes, down its middle as its grain is, where an
+ * arrow would print over the first of them. Hardware holes and rows only;
+ * stitching runs near an edge, which the arrow's room already keeps it from.
+ */
+function punchesAlong(part: ResolvedPart, point: Vec2, direction: Vec2): readonly Path[] {
+  const across = Vec2Ops.perp(direction);
+  return part.features
+    .flatMap((entry) => {
+      if (!entry.ok) return [];
+      if (entry.holes?.radiusMm !== undefined) {
+        const { holes, radiusMm } = entry.holes;
+        return holes.map((hole) => ({ centre: hole.point, radiusMm }));
+      }
+      const [only] = entry.path.segments;
+      return entry.feature.kind === 'hardware-hole' && only?.kind === 'arc'
+        ? [{ centre: only.centre, radiusMm: only.radius }]
+        : [];
+    })
+    .map(({ centre, radiusMm }) => ({ centre, grownMm: radiusMm + CLEAR_OF_PUNCH_MM }))
+    .filter(
+      ({ centre, grownMm }) => Math.abs(Vec2Ops.dot(Vec2Ops.sub(centre, point), across)) < grownMm,
+    )
+    .map(({ centre, grownMm }) => circle(centre, grownMm));
 }
 
 /**
