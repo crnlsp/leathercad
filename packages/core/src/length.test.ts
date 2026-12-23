@@ -229,7 +229,13 @@ describe('parseLength — what it refuses, and why', () => {
     expect(mm(`${'('.repeat(20)}1${')'.repeat(20)}`)).toBe(1);
   });
 
-  it('reads a long run of digits in linear time, not quadratic', () => {
+  it('reads a long run of digits, or of spaces, in linear time, not quadratic', () => {
+    const gap = ' '.repeat(200_000);
+    expect(mm(`1${gap}1${gap}/${gap}2`)).toBe(1.5);
+    expect(failure(parseLength(`1${gap}1${gap}`, 'in'))).toEqual({ kind: 'syntax' });
+    // The dashed fraction inches refuse, and a sum they do not.
+    expect(failure(parseLength(`3${gap}-${gap}1${gap}/${gap}2`, 'in'))).toEqual({ kind: 'mixed' });
+    expect(unwrap(parseLength(`3/${gap}2${gap}-${gap}1/4`, 'in'))).toBeCloseTo(31.75, 9);
     expect(failure(parseLength(`${'9'.repeat(200_000)}x`))).toEqual({ kind: 'unit', unit: 'x' });
   }, 1_000);
 });

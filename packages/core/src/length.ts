@@ -58,8 +58,11 @@ const unitScale = (word: string): number | undefined =>
 /**
  * A whole number, a dash and a fraction: `3-1/2`, which is 3½ to a maker who
  * thinks in inches. Not a fraction's own bottom number: `5 1/2-1/4` is a sum.
+ * For text whose runs of space are each one space, so it never scans a run.
  */
-const DASHED_FRACTION = /(?<![\d.,]|\/\s*)\d+\s*[-\u2212]\s*(?:\d+\s*\/\s*\d|[½¼¾⅛⅜⅝⅞])/;
+const DASHED_FRACTION = /(?<![\d.,]|\/ ?)\d+ ?[-\u2212] ?(?:\d+ ?\/ ?\d|[½¼¾⅛⅜⅝⅞])/;
+const hasDashedFraction = (text: string): boolean =>
+  DASHED_FRACTION.test(text.split(/\s/).filter(Boolean).join(' '));
 
 /** Deeper than any sum a person types; a guard against the stack, not a rule. */
 const MAX_DEPTH = 64;
@@ -101,7 +104,7 @@ export function parseLength(text: string, bare: LengthUnit = 'mm'): Result<numbe
   try {
     const parser = new Parser(text);
     const value = parser.whole();
-    if (bare === 'in' && !value.length && DASHED_FRACTION.test(text)) return err({ kind: 'mixed' });
+    if (bare === 'in' && !value.length && hasDashedFraction(text)) return err({ kind: 'mixed' });
     const mm = value.length ? value.mm : value.mm * UNITS[bare];
     if (!Number.isFinite(mm)) return err({ kind: 'notFinite' });
     return Math.abs(mm) > COORDINATE_LIMIT_MM ? err({ kind: 'beyondLimit' }) : ok(mm);
@@ -118,7 +121,7 @@ class Parser {
   // `lastIndex` from one call to the next.
   private readonly number = /(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[-+\u2212]?\d+)?/iy;
   private readonly unitWord = /[a-z]+|["\u201c\u201d\u2033]/iy;
-  private readonly spacedFraction = /\s+(\d+)\s*\/\s*(\d+)(?![\d.,])/y;
+  private readonly digits = /\d+/y;
 
   constructor(private readonly text: string) {}
 
@@ -202,20 +205,31 @@ class Parser {
 
   /** The fraction of a mixed number, after its whole one: `1/2` past a space, or `½`. 0 without one. */
   private fractionAfter(): number {
-    this.spacedFraction.lastIndex = this.at;
-    const match = this.spacedFraction.exec(this.text);
-    if (match !== null) {
-      const [top, bottom] = [Number(match[1]), Number(match[2])];
-      // `1 3/2` is a slip, not a number: left unread, it is refused.
-      if (top >= bottom) return 0;
-      this.at = this.spacedFraction.lastIndex;
-      return top / bottom;
-    }
     const before = this.at;
     this.skipSpace();
-    const sign = this.fractionSign();
-    if (sign === null) this.at = before;
-    return sign ?? 0;
+    // `3½` needs no space; `31/2` is thirty-one halves.
+    const fraction = this.fractionSign() ?? (this.at > before ? this.fraction() : null);
+    if (fraction === null) this.at = before;
+    return fraction ?? 0;
+  }
+
+  /** `1/2` at this point, consumed, or `null`: under one, since `1 3/2` is a slip and not a number. */
+  private fraction(): number | null {
+    const top = this.wholeNumber();
+    if (top === null || this.peek() !== '/') return null;
+    this.at += 1;
+    this.skipSpace();
+    const bottom = this.wholeNumber();
+    if (bottom === null || top >= bottom || /[.,]/.test(this.text[this.at] ?? '')) return null;
+    return top / bottom;
+  }
+
+  private wholeNumber(): number | null {
+    this.digits.lastIndex = this.at;
+    const match = this.digits.exec(this.text);
+    if (match === null) return null;
+    this.at = this.digits.lastIndex;
+    return Number(match[0]);
   }
 
   /** A one-character fraction at this point, consumed, or `null`. */
