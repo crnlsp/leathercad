@@ -894,7 +894,12 @@ body {
 }
 
 .template-listbox:focus-visible {
-  outline-offset: 2px;
+  outline: none;
+}
+
+.template-lists:has(> .template-listbox:focus-visible) {
+  outline: 2px solid var(--tan);
+  outline-offset: 1px;
 }
 
 .template-group {

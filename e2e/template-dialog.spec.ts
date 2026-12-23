@@ -231,3 +231,99 @@ for (const size of [
     );
   });
 }
+
+test('a search finds a pinned template though the pinned are folded away', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    const dialog = window.getByTestId('template-dialog');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await dialog.getByTestId('template-pin').click();
+    await dialog.getByTestId('template-fold-pinned').click();
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveCount(0);
+    await dialog.getByTestId('template-search').fill('belt');
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expectNoViolations(window, 'a pinned template found by a search');
+    // The fold is the maker's, and is back as they left it.
+    await dialog.getByTestId('template-search').fill('');
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveCount(0);
+    await dialog.getByTestId('template-search').fill('belt');
+    await dialog.getByTestId('template-search').press('Enter');
+    await expect(window.getByTestId('project-name')).toHaveText('Belt');
+  });
+});
+
+test('a description half typed is there again after looking at another template', async () => {
+  await withApp(async (window) => {
+    await saveTemplate(window);
+    const dialog = window.getByTestId('template-dialog');
+    const mine = dialog.getByTestId('template-mine:My panel');
+    await dialog.getByTestId('template-edit-details').click();
+    await expect(dialog.getByTestId('template-description')).toBeFocused();
+    await dialog.getByTestId('template-description').fill('Three pockets');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+    // Come back to by the keys, it does not take them from the list.
+    await dialog.getByTestId('template-search').fill('My panel');
+    await expect(dialog.getByTestId('template-description')).toHaveValue('Three pockets');
+    await expect(dialog.getByTestId('template-search')).toBeFocused();
+    await dialog.getByTestId('template-words-save').click();
+    await expect(dialog.getByTestId('template-detail')).toContainText('Three pockets');
+
+    // Cancelled, it is gone.
+    await dialog.getByTestId('template-edit-details').click();
+    await dialog.getByTestId('template-description').fill('Four');
+    await dialog.getByTestId('template-words-discard').click();
+    await dialog.getByTestId('template-search').fill('');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await mine.click();
+    await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+    await expect(dialog.getByTestId('template-detail')).toContainText('Three pockets');
+  });
+});
+
+test('a duplicate is the one chosen, whatever the list showed', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    const dialog = window.getByTestId('template-dialog');
+    await dialog.getByTestId('template-show-builtin').click();
+    await dialog.getByTestId('template-builtin:key-fob').click();
+    await dialog.getByTestId('template-duplicate').click();
+    await expect(dialog.getByTestId('template-mine:Key fob copy')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(dialog.getByRole('region', { name: 'Key fob copy' })).toBeFocused();
+    await expect(dialog.getByTestId('template-search')).toHaveValue('');
+    await expect(dialog.getByTestId('template-show-all')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test('a template removed and brought back leaves the focus on the list', async () => {
+  await withApp(async (window) => {
+    await saveTemplate(window);
+    const dialog = window.getByTestId('template-dialog');
+    const list = dialog.getByTestId('template-list');
+    await dialog.getByTestId('template-delete').focus();
+    await window.keyboard.press('Enter');
+    await expect(dialog.getByTestId('template-removed')).toBeVisible();
+    await expect(list).toBeFocused();
+    await dialog.getByTestId('template-undo').focus();
+    await window.keyboard.press('Enter');
+    await expect(dialog.getByTestId('template-mine:My panel')).toBeVisible();
+    await expect(list).toBeFocused();
+  });
+});
+
+test('the focused list is ringed whole, not cut by the box it scrolls in', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    await window.getByTestId('template-search').press('Tab');
+    await expect(window.getByTestId('template-list')).toBeFocused();
+    const box = window.locator('.template-lists');
+    await expect(box).toHaveCSS('outline-style', 'solid');
+    await expect(box).toHaveCSS('outline-offset', '1px');
+  });
+});

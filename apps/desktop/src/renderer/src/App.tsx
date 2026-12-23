@@ -884,8 +884,9 @@ export function App({
         };
       },
       duplicate: async (id, name) => {
-        await host.duplicateTemplate(id, name);
+        const saved = await host.duplicateTemplate(id, name);
         await refresh();
+        return saved.kind === 'saved' ? `mine:${saved.name}` : null;
       },
       describe: async (id, description, tags) => {
         await host.describeTemplate(id, description, tags);
