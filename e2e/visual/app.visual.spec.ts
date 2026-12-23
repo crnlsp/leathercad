@@ -77,10 +77,21 @@ async function launch(
   await expect(
     window.getByTestId(options.startScreen === true ? 'start-screen' : 'project-menu'),
   ).toBeVisible();
+  // The window opens 840 px high, and an opened project is fitted to it once:
+  // after that a resize leaves the drawing where it is. So the project first,
+  // sized and fitted in one go, then the resize. The other order puts it
+  // somewhere else, which failed the Problems picture by 2930 pixels on busy runners.
+  if (options.file !== undefined) {
+    await expect(window.getByTestId('editor-canvas')).toHaveAttribute('style', /height: \d/);
+  }
   await app.evaluate(({ BrowserWindow }, { width, height }) => {
     BrowserWindow.getAllWindows()[0]?.setContentSize(width, height);
   }, SIZE);
-  await expect.poll(() => window.evaluate(() => window.innerWidth)).toBe(SIZE.width);
+  // Both, or a scene goes on before the window is its height: it opens at the
+  // width it is given.
+  await expect
+    .poll(() => window.evaluate(() => ({ width: innerWidth, height: innerHeight })))
+    .toEqual(SIZE);
   return { app, window };
 }
 
@@ -109,6 +120,43 @@ async function pointerAway(window: Page): Promise<void> {
   await window.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await window.mouse.move(0, 0);
   await expect(window.getByTestId('cursor-readout')).toHaveText('— , —');
+}
+
+/**
+ * The board as it is while the pointer is on it, or holding something.
+ * Electron's own capture: a locator screenshot moved the pointer in the
+ * container, which took a hover away and pictured a dragged piece somewhere
+ * the pointer never took it. A capture is of the last frame drawn, which can
+ * be one behind the pointer, so it is taken until two in a row are the same.
+ */
+async function heldBoard(app: ElectronApplication, window: Page): Promise<Buffer> {
+  const box = await window.getByTestId('editor-canvas').boundingBox();
+  if (box === null) throw new Error('canvas is missing');
+  const rect = {
+    x: Math.round(box.x),
+    y: Math.round(box.y),
+    width: Math.round(box.width),
+    height: Math.round(box.height),
+  };
+  const capture = async (): Promise<string> => {
+    await window.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    return app.evaluate(async ({ BrowserWindow }, area) => {
+      const page = BrowserWindow.getAllWindows()[0];
+      if (page === undefined) throw new Error('app window required');
+      return (await page.webContents.capturePage(area)).toPNG().toString('base64');
+    }, rect);
+  };
+  let last = await capture();
+  await expect
+    .poll(async () => {
+      const before = last;
+      last = await capture();
+      return last === before;
+    })
+    .toBe(true);
+  return Buffer.from(last, 'base64');
 }
 
 test('the empty window', async () => {
@@ -271,23 +319,7 @@ test('a piece moved into line with another, its smart guide drawn (3.16)', async
     await window.mouse.move(box.x + 495, box.y + 205);
     await window.mouse.down();
     await window.mouse.move(box.x + 470, box.y + 209, { steps: 5 });
-    // Electron's own capture, once: a locator screenshot taken while the
-    // button is held moved the drag in the container, so the piece was pictured
-    // somewhere the pointer never took it.
-    const png = await app.evaluate(
-      async ({ BrowserWindow }, rect) => {
-        const page = BrowserWindow.getAllWindows()[0];
-        if (page === undefined) throw new Error('app window required');
-        return (await page.webContents.capturePage(rect)).toPNG().toString('base64');
-      },
-      {
-        x: Math.round(box.x),
-        y: Math.round(box.y),
-        width: Math.round(box.width),
-        height: Math.round(box.height),
-      },
-    );
-    expect(Buffer.from(png, 'base64')).toMatchSnapshot('smart-guide-move.png');
+    expect(await heldBoard(app, window)).toMatchSnapshot('smart-guide-move.png');
     await window.mouse.up();
   } finally {
     await closeApp(app);
@@ -314,21 +346,7 @@ test('a rivet carried near the key fob’s edge, its gaps and its clearance read
     await window.keyboard.down('Control');
     await window.mouse.move(to.x, to.y, { steps: 5 });
     await expect(window.getByTestId('move-clearance')).toHaveAttribute('data-tone', 'warning');
-    // Electron's own capture, as for 3.16's: held mid-drag.
-    const png = await app.evaluate(
-      async ({ BrowserWindow }, rect) => {
-        const page = BrowserWindow.getAllWindows()[0];
-        if (page === undefined) throw new Error('app window required');
-        return (await page.webContents.capturePage(rect)).toPNG().toString('base64');
-      },
-      {
-        x: Math.round(box.x),
-        y: Math.round(box.y),
-        width: Math.round(box.width),
-        height: Math.round(box.height),
-      },
-    );
-    expect(Buffer.from(png, 'base64')).toMatchSnapshot('live-distances-move.png');
+    expect(await heldBoard(app, window)).toMatchSnapshot('live-distances-move.png');
     await window.mouse.up();
     await window.keyboard.up('Control');
   } finally {
@@ -346,30 +364,6 @@ test('a piece hovered, selected, being edited and locked, each its own (U.22)', 
     const body = { x: box.x + 325, y: box.y + 205 };
     const empty = { x: box.x + 60, y: box.y + 60 };
     const outline = window.locator('[data-testid^="feature-row-"]', { hasText: 'Outline' });
-    /**
-     * The board with the pointer still on it. Electron's own capture, after a
-     * frame has been drawn: a locator screenshot moved the pointer in the
-     * container, which took the hover away (as for the smart guide above).
-     */
-    const board = async (): Promise<Buffer> => {
-      await window.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-      );
-      const png = await app.evaluate(
-        async ({ BrowserWindow }, rect) => {
-          const page = BrowserWindow.getAllWindows()[0];
-          if (page === undefined) throw new Error('app window required');
-          return (await page.webContents.capturePage(rect)).toPNG().toString('base64');
-        },
-        {
-          x: Math.round(box.x),
-          y: Math.round(box.y),
-          width: Math.round(box.width),
-          height: Math.round(box.height),
-        },
-      );
-      return Buffer.from(png, 'base64');
-    };
     await window.getByTestId('tool-select').click();
 
     // Hovered: the broad, light band, the piece left pale.
@@ -377,7 +371,7 @@ test('a piece hovered, selected, being edited and locked, each its own (U.22)', 
     await expectNothingSelected(window);
     await window.mouse.move(body.x, body.y);
     await expect(window.locator('[data-board-hover]')).toHaveCount(1);
-    expect(await board()).toMatchSnapshot('state-hover.png');
+    expect(await heldBoard(app, window)).toMatchSnapshot('state-hover.png');
 
     // Selected: the narrow, dense band and the warmer piece.
     await window.mouse.click(body.x, body.y);
@@ -400,7 +394,7 @@ test('a piece hovered, selected, being edited and locked, each its own (U.22)', 
     await expectNothingSelected(window);
     await window.mouse.move(body.x, body.y);
     await expect(window.locator('[data-board-hover]')).toHaveCount(1);
-    expect(await board()).toMatchSnapshot('state-locked.png');
+    expect(await heldBoard(app, window)).toMatchSnapshot('state-locked.png');
   } finally {
     await closeApp(app);
   }
