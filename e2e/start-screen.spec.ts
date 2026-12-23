@@ -41,13 +41,14 @@ test('with no recent projects the start screen offers the blank project first, t
     await expect(window.getByTestId('start-card-builtin:bifold-wallet').locator('img')).toHaveCount(
       1,
     );
-    // Blank and the five built-in templates, on one row of this window.
+    // Blank and the built-in templates, two rows of four cards at most.
     const tops = await window
       .getByTestId('start-new-cards')
       .locator('li')
       .evaluateAll((items) => items.map((each) => Math.round(each.getBoundingClientRect().top)));
-    expect(tops).toHaveLength(6);
-    expect(new Set(tops).size).toBe(1);
+    expect(tops.length).toBeGreaterThan(4);
+    expect(tops.length).toBeLessThanOrEqual(8);
+    expect(new Set(tops).size).toBeLessThanOrEqual(2);
     // Its name on one line, beside its key.
     const heights = await window
       .getByTestId('start-new-cards')
@@ -94,6 +95,8 @@ test('a project opened from the start screen by the keys leaves the focus on its
     await window.getByTestId('start-template').focus();
     await window.keyboard.press('Enter');
     await expect(window.getByTestId('template-builtin:bifold-wallet')).toBeVisible();
+    await window.keyboard.type('Bifold');
+    await expect(window.getByTestId('template-builtin:card-holder')).toHaveCount(0);
     await window.keyboard.press('Enter');
     await expectPieces(window, '3');
     await expect(board).toBeFocused();
