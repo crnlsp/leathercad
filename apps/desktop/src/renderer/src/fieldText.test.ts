@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { COORDINATE_LIMIT_MM, isErr, quantise, unwrap } from '@leathercad/core';
+import {
+  COORDINATE_LIMIT_MM,
+  formatEditable,
+  formatEditableLength,
+  isErr,
+  quantise,
+  unwrap,
+} from '@leathercad/core';
 import { setShape } from '@leathercad/document';
 import { loadProject, saveProject } from '@leathercad/persist';
 import fc from 'fast-check';
@@ -14,6 +21,7 @@ import {
   fieldErrorText,
   fieldUnit,
   readField,
+  steppedFrom,
   typedOver,
 } from './fieldText.js';
 
@@ -146,6 +154,46 @@ describe('a field in inches (9.32)', () => {
     expect(typedOver('0.063', '0.063', 'in')).toBeNull();
     expect(typedOver(' ', '0.063', 'in')).toBeNull();
     expect(typedOver('0.063', null, 'in')?.ok).toBe(true);
+  });
+
+  /** Any value a project stores, in a field of any unit and precision, as that field shows it. */
+  const shownField = fc
+    .record({
+      stored: fc
+        .double({ min: -COORDINATE_LIMIT_MM, max: COORDINATE_LIMIT_MM, noNaN: true })
+        .map(quantise),
+      unit: fc.constantFrom('mm' as const, 'in' as const, null),
+      precision: fc.integer({ min: 0, max: 3 }),
+    })
+    .map(({ stored, unit, precision }) => ({
+      stored,
+      unit,
+      opened:
+        unit === null
+          ? formatEditable(stored, precision)
+          : formatEditableLength(stored, unit, precision),
+    }));
+
+  it('takes any value edited back to the text it opened with as no edit', () => {
+    fc.assert(
+      fc.property(shownField, ({ opened, unit }) => {
+        // As shown, and with the hyphen a keyboard has for its minus.
+        for (const text of [opened, opened.replace('−', '-'), ` ${opened} `]) {
+          expect(typedOver(text, opened, unit)).toBeNull();
+        }
+      }),
+    );
+  });
+
+  it('steps from the stored value, never from its rounded text', () => {
+    fc.assert(
+      fc.property(shownField, ({ stored, opened, unit }) => {
+        expect(steppedFrom(null, opened, unit, stored)).toBe(stored);
+        expect(steppedFrom(opened, opened, unit, stored)).toBe(stored);
+      }),
+    );
+    expect(steppedFrom('4', '7.874', 'in', 200)).toBe(101.6);
+    expect(steppedFrom('4 +', '7.874', 'in', 200)).toBe(200);
   });
 
   it('leaves nothing in the file: the same size typed in either unit saves the same bytes', () => {

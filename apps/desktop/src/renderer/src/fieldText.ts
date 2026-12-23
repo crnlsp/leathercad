@@ -1,5 +1,6 @@
 import {
   COORDINATE_LIMIT_MM,
+  MINUS,
   approxEq,
   err,
   ok,
@@ -45,18 +46,39 @@ export function readField(text: string, unit: LengthUnit | null): Result<number,
   return Math.abs(value) > COORDINATE_LIMIT_MM ? err({ kind: 'beyondLimit' }) : ok(value);
 }
 
+/** Text as it is compared: a minus typed as a hyphen, or a space around it, is no different. */
+const asShown = (text: string): string => text.trim().replaceAll('-', MINUS);
+
 /**
- * What was typed over a size that opened as `opened`, in the unit it shows
- * (9.32): null for a blank, or for the text it opened with, which is no edit —
- * read back, it would put the size back rounded to what is shown. `opened` is
- * null where even that text counts as typed.
+ * What was typed over a value that opened as `opened`, in the unit it shows
+ * (9.32): null for a blank, or for the text it opened with, typed again or not.
+ * That is no edit: read back, it would put the value back rounded to what is
+ * shown, 200 mm as 199.9996 in inches. `opened` is null where even that text
+ * counts as typed.
  */
 export function typedOver(
   text: string,
   opened: string | null,
-  unit: LengthUnit,
+  unit: LengthUnit | null,
 ): Result<number, LengthError> | null {
-  return text.trim() === '' || text === opened ? null : readField(text, unit);
+  const typed = asShown(text);
+  return typed === '' || (opened !== null && typed === asShown(opened))
+    ? null
+    : readField(text, unit);
+}
+
+/**
+ * The value an arrow key steps from: what is typed, when that reads and is an
+ * edit (`typedOver`), else `stored` itself and never its rounded text.
+ */
+export function steppedFrom(
+  draft: string | null,
+  opened: string,
+  unit: LengthUnit | null,
+  stored: number,
+): number {
+  const typed = draft === null ? null : typedOver(draft, opened, unit);
+  return typed?.ok === true ? typed.value : stored;
 }
 
 /** Why a field's text was not taken, in the interface's words (ADR 0018). */

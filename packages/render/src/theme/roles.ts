@@ -62,7 +62,9 @@ export const ROLE_STYLES: Readonly<Record<LayerRole, RoleStyle>> = {
     widthPx: 1.25,
     widthMm: 0.15,
     grey: 0,
-    dashMm: [7, 2, 1.5, 2],
+    // The short dash first: a line starts its rhythm at its start, and a fold
+    // shorter than the long dash would be drawn solid, as a cut is.
+    dashMm: [1.5, 2, 7, 2],
   },
   mark: {
     colour: '#7a7468',
