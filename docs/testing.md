@@ -383,20 +383,28 @@ counts by its old path too, and a path that is not certainly documentation count
 | `docs` | `docs/**` (except `docs/domain-model.md` and this file, which tests read), `packaging/aur/**`, `*.md` outside `.claude/` and `apps/` |
 | `workflows` | `.github/**` |
 | `deps` | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `patches/**`, any `package.json`, `osv-scanner.toml`, `.node-version` |
-| `packaging` | `apps/desktop/electron-builder.config.mjs`, `apps/desktop/build/**`, `apps/desktop/src/main/**`, `assets/fonts/**` |
+| `packaging` | `apps/desktop/electron-builder.config.mjs`, `apps/desktop/build/**`, `assets/fonts/**`, `tools/ci/windows-*.ps1` |
 | `code` | everything else |
 
 | Job | Runs for |
 |---|---|
 | `guard` (*Verifier guard*) | every pull request: what it changes that CI judges against, and a shipped migration refused |
 | `static` | every change |
-| `test`, `cross-platform`, `e2e`, `visual`, Linux's `installers` leg | `code`, `packaging`, `deps`, `workflows` |
-| Windows's and macOS's `installers` legs, and the Flatpak | `packaging`, `deps`, `workflows` |
+| `test`, `e2e`, `visual`, Linux's `installers` leg | `code`, `packaging`, `deps`, `workflows` |
+| Windows and macOS (`cross-platform`, and their `installers` legs), and the Flatpak | `packaging`, `deps`, `workflows` |
 | `dependencies` | `deps`; `nightly.yml` scans `develop` every night |
 | `workflows` | `workflows` |
 
-A push to `develop` runs everything, and nothing runs on a push to `main`, which gets only what
-`develop` tested. CodeQL skips a pull request that changes documentation alone. The jobs:
+**Windows and macOS are the nightly run's**, for everything else (since 2026-12-23). They held pull
+requests up without finding what Linux had not: on 2026-12-22, 15 of 52 runs were red only because
+GitHub had no macOS runner. A bug of one platform's own can now sit on `develop` for a day; the
+night opens an issue for it, and it is fixed in a pull request of its own. **Nothing is released
+without them**: a pull request into `main` runs every job on every platform, whatever it changes,
+and `main` takes no other.
+
+A push to `develop`, which a pull request has just tested, runs everything on Linux, and neither
+the other platforms nor the scan. Nothing runs on a push to `main`, which gets only what `develop`
+tested. CodeQL skips a pull request that changes documentation alone. The jobs:
 
 ```
 static   pnpm typecheck         # tsc --build across the workspace
@@ -410,11 +418,13 @@ test     pnpm test:coverage     # unit, property, golden, export, snapshot,
          pnpm test:perf         # domain/perf.test.ts alone, serial, uninstrumented
 
 cross-platform  pnpm test       # the unit tests on Windows and macOS, where the
-                                # rasterised print checks skip without poppler
+                                # rasterised print checks skip without poppler;
+                                # nightly for most changes
 
 e2e      pnpm build             # Playwright + Electron, under xvfb, incl. the axe scan,
-         playwright test        # in three shards of whole files, one worker each;
-           --shard=N/3          # e2e-report merges the failed shards' blobs into
+         playwright test        # in three shards of whole files, one worker each, and
+           --shard=N/3          # localization.spec.ts, the longest, on a fourth runner;
+                                # e2e-report merges the failed ones' blobs into
                                 # one playwright-report/
 
 visual   pnpm test:visual       # pixel diffs in the pinned container
@@ -423,17 +433,17 @@ workflows     actionlint, zizmor   # workflow syntax, injection, pinning
 dependencies  osv-scanner          # the lockfile against known vulnerabilities
 
 installers    installers.yml       # the packaged smoke test and every installer,
-                                   # on Linux, Windows and macOS
+                                   # on Linux; Windows and macOS mostly nightly
 ```
 
 `static` also runs `pnpm knip` and `pnpm test:tools`, the tests of the CI scripts in `tools/ci/`. Every action is pinned to a commit; zizmor fails the run on one that
 is not.
 
-`installers` calls `installers.yml` on Linux, Windows and macOS: `pnpm test:packaged`, the smoke
+`installers` calls `installers.yml`: `pnpm test:packaged`, the smoke
 test of the packaged binary, then `pnpm package` — the AppImage, the Flatpak, the `.deb` and the SBOM on Linux,
 the NSIS installer, the universal dmg — uploaded as `installers-<OS>`. The release builds its files
-with the same workflow, from its tag. On a pull request whose change cannot differ between the
-platforms, it runs Linux's leg alone, without the Flatpak (its `everywhere` input).
+with the same workflow, from its tag. Where `changes` leaves Windows and macOS to the nightly run,
+it runs Linux's leg alone, without the Flatpak (its `everywhere` input).
 
 **The release checks** (`release-checks.yml`, R17) are a record for a release, not a gate: they run
 on the release pull request into `main`, by hand, and on a pull request labelled `release-checks`.
@@ -466,16 +476,18 @@ Instrumented and sharing the machine with every other file, it measured 25–35 
 runners, so `test:coverage` excludes it and `test:perf` runs it afterwards, alone, serially and
 without coverage — in CI and in `pnpm check` alike. `pnpm test` still runs it with everything else.
 
-Nightly (`nightly.yml`): property tests at `numRuns: 10000` with a random, printed seed; the E2E
-suite on Windows and macOS, which a pull request runs on Linux only; the known-vulnerability scan;
-and the benchmarks, uploaded as a trend. E2E and the benchmarks run only when they have not passed
-at that commit already, so a night `develop` did not move skips them; the property tests and the
+Nightly (`nightly.yml`): property tests at `numRuns: 10000` with a random, printed seed; the unit
+tests, the E2E suite and the installers on Windows and macOS, which most pull requests run on Linux
+only; the Flatpak; the known-vulnerability scan; and the benchmarks, uploaded as a trend. The
+platforms' jobs and the benchmarks run only when they have not passed at that commit already, so a
+night `develop` did not move skips them; the property tests and the
 scan always run, because a fresh seed or a new advisory can fail them without a commit. Both E2E
 runners' screens start at 1024 × 768, and Windows and macOS fit a window into its screen, so the
 job sets them to 1920 × 1080 first (`tools/ci/full-hd-display.swift` on macOS). Each job
-reports to an issue of its own (labels `nightly-property`, `nightly-e2e-windows`,
-`nightly-e2e-macos`, `nightly-vulnerabilities`): a failure opens it, or comments on the open one,
-and the first run that passes closes it. Weekly (`weekly.yml`): mutation testing of `geometry` and
+reports to an issue of its own (labels `nightly-property`, `nightly-vulnerabilities`, and
+`nightly-unit-`, `nightly-e2e-` and `nightly-installer-` with the platform): a failure opens it, or
+comments on the open one, and the first run that passes closes it. A job GitHub had no runner for is
+`cancelled` there, and says nothing about the code. Weekly (`weekly.yml`): mutation testing of `geometry` and
 `domain`, reporting a failure as an issue too. CodeQL runs on every pull request and push, and
 OpenSSF Scorecard on `main`; both skipped themselves while the repository was private.
 

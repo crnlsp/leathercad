@@ -1,8 +1,8 @@
 name: Installers
 
 # Every installer LeatherCAD ships, built and smoke-tested the same way for
-# whoever asks: ci.yml on every pull request and push, release.yml from
-# the release tag. On each platform the packaged smoke test runs first, then
+# whoever asks: ci.yml on every pull request and push, nightly.yml from
+# develop, release.yml from the release tag. On each platform the packaged smoke test runs first, then
 # the installer a user downloads — the AppImage, the Flatpak, the .deb and an
 # SBOM on Linux (8.5, B4), the NSIS installer on Windows and the universal dmg
 # on macOS (8.6a) — uploaded as `installers-<OS>`, the files a release

@@ -21,8 +21,8 @@ describe('the kinds of change a pull request makes', () => {
     assert.deepEqual(kinds('apps/desktop/src/renderer/x.tsx'), ['code']);
   });
 
-  test('the main process is packaging', () => {
-    assert.deepEqual(kinds('apps/desktop/src/main/print.ts'), ['packaging']);
+  test('the main process is code: the nightly run finds what differs by platform there', () => {
+    assert.deepEqual(kinds('apps/desktop/src/main/print.ts'), ['code']);
   });
 
   test('the scripts that install on Windows are packaging, which only Windows runs', () => {
@@ -80,25 +80,25 @@ describe('the jobs each kind runs', () => {
   test('docs runs only what always runs', () => {
     assert.deepEqual(run('docs'), {
       tests: false,
-      installers: false,
+      platforms: false,
       scan: false,
       lint: false,
     });
   });
 
-  test('code runs the tests and the Linux package, nothing else', () => {
+  test('code runs the tests and the package on Linux, nothing else', () => {
     assert.deepEqual(run('code'), {
       tests: true,
-      installers: false,
+      platforms: false,
       scan: false,
       lint: false,
     });
   });
 
-  test('packaging runs everything code does, and every installer', () => {
+  test('packaging runs everything code does, and Windows and macOS', () => {
     assert.deepEqual(run('packaging'), {
       tests: true,
-      installers: true,
+      platforms: true,
       scan: false,
       lint: false,
     });
@@ -107,7 +107,7 @@ describe('the jobs each kind runs', () => {
   test('deps adds the scan', () => {
     assert.deepEqual(run('deps'), {
       tests: true,
-      installers: true,
+      platforms: true,
       scan: true,
       lint: false,
     });
@@ -116,7 +116,7 @@ describe('the jobs each kind runs', () => {
   test('workflows adds the linters', () => {
     assert.deepEqual(run('workflows'), {
       tests: true,
-      installers: true,
+      platforms: true,
       scan: false,
       lint: true,
     });
