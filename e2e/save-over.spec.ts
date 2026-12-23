@@ -112,3 +112,30 @@ test('saving a project over its own file asks nothing', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a save dialog starts beside the project, on a name a file can have', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-save-over-'));
+  const file = join(dir, 'wallet.lcp');
+  try {
+    await withSample(async (window, app) => {
+      // No file yet: the name alone, wherever the system last was.
+      await answer(app, file);
+      await window.keyboard.press('Control+s');
+      await expect.poll(() => existsSync(file)).toBe(true);
+      expect(await asked(app)).toEqual(['Bifold wallet.lcp']);
+
+      await answer(app);
+      await window.keyboard.press('Control+Shift+s');
+      await expect.poll(() => asked(app)).toHaveLength(1);
+      await exportPdf(window);
+      await expect.poll(() => asked(app)).toHaveLength(2);
+      await window.keyboard.press('Escape');
+      await exportDrawing('svg')(window);
+      await expect.poll(() => asked(app)).toHaveLength(3);
+      const beside = (extension: string) => join(dir, `Bifold wallet.${extension}`);
+      expect(await asked(app)).toEqual([beside('lcp'), beside('pdf'), beside('svg')]);
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

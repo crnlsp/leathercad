@@ -732,7 +732,8 @@ file is written; a cancelled save changes nothing, a failed one is said in it, a
 being written its choices are disabled and closing it ends the writer (§6.2a). A PDF that no app on
 the computer opens is still written: the status bar says both. For every format it names the
 pieces that will not be there — a hidden one, usually — as Print does, and it says when a PDF's sheet
-is the scale check alone.
+is the scale check alone. A save dialog starts in the folder the project's file is in, on the
+project's name, with a dash for what no file name may hold (`shared/fileNames.ts`).
 
 **What it asks of an SVG or a DXF** (6.4): the three intents as radio buttons, each with a line saying what it holds; the layers — the
 domain's roles, `construction` aside, which no feature has — as checkboxes, ticked as the intent
@@ -871,7 +872,7 @@ of what prints:
 
 | Choice | What it does |
 |---|---|
-| Printer | One `lpstat -e` lists; the system default first |
+| Printer | One `lpstat -e` lists. Print starts on the one a job was last sent to from this computer (`lastPrinter` in `preferences.json`), or on the system default when that one is gone |
 | Paper, orientation | The project's own page setup, in the one control the paper field and Sheets have too (`ProjectPaper`, U.29): `setPageSetup`, one undo step, and the PDF is written again |
 | Which sheets | Ticked in the sheet list, which says what is on each, and counted beside the paper (*5 of 6 sheets*); sent as `-P`, so CUPS leaves the rest out of the same file |
 | Copies | 1–99, `-n` |

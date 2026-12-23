@@ -5,6 +5,7 @@ import { LCP_EXTENSION, loadProject, type MigrationNote } from '@leathercad/pers
 import type { PlatformHost, TabCamera, TemplateSave } from '@leathercad/platform';
 import { useCallback, useRef, useState } from 'react';
 
+import { besideFile, suggestedFileName } from '../../shared/fileNames.js';
 import { SOURCE_LOCALE, createI18n, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { writePdf } from './pdfWriter.js';
@@ -231,7 +232,15 @@ export function useProjectFile(
         if (target === null || forcePrompt) {
           target = await platform.showSaveDialog({
             title: t('file.saveTitle'),
-            defaultPath: `${tab.store.getState().document.project.name || UNNAMED_FILE}.${LCP_EXTENSION}`,
+            // Beside the file it has, for *Save as…*; the system's own folder for a new one.
+            defaultPath: besideFile(
+              tab.file.path,
+              suggestedFileName(
+                tab.store.getState().document.project.name,
+                LCP_EXTENSION,
+                UNNAMED_FILE,
+              ),
+            ),
             filters: [{ name: t('file.project'), extensions: [LCP_EXTENSION] }],
           });
           // A cancelled dialog is not an error; it is the user changing their
@@ -331,7 +340,7 @@ export function useProjectFile(
         const platform = host();
         const project = tab.store.getState().document.project;
 
-        const target = await exportTarget(platform, project, 'pdf', {
+        const target = await exportTarget(platform, project, tab.file.path, 'pdf', {
           title: t('file.exportTitle'),
           filter: t('file.pdf'),
           untitled: t('app.untitled'),
@@ -402,7 +411,7 @@ export function useProjectFile(
       try {
         const platform = host();
         const project = tab.store.getState().document.project;
-        const target = await exportTarget(platform, project, format, {
+        const target = await exportTarget(platform, project, tab.file.path, format, {
           title: t(format === 'svg' ? 'file.exportSvgTitle' : 'file.exportDxfTitle'),
           filter: t(format === 'svg' ? 'file.svg' : 'file.dxf'),
           untitled: t('app.untitled'),
@@ -590,20 +599,22 @@ function exported(tabs: ProjectTabs, tab: ProjectTab): void {
  * Asks where an export goes, and gives back the path it will be written to, or
  * null when the maker cancels.
  *
- * The suggestion is the project's name. Only a project extension is taken off
+ * The suggestion is the project's name, in the folder its file is in. Only a project extension is taken off
  * it: "Wallet v1.2" is a name, and cutting it at its last dot suggested
  * "Wallet v1.pdf" (Q18).
  */
 async function exportTarget(
   platform: PlatformHost,
   project: Project,
+  /** The project's own file, or null when it has none yet. */
+  projectFile: string | null,
   extension: ExportFormat,
   words: { readonly title: string; readonly filter: string; readonly untitled: string },
 ): Promise<string | null> {
-  const suggested = (project.name || words.untitled).replace(/\.lcp$/i, '');
+  const name = project.name.replace(/\.lcp$/i, '');
   return platform.showSaveDialog({
     title: words.title,
-    defaultPath: `${suggested}.${extension}`,
+    defaultPath: besideFile(projectFile, suggestedFileName(name, extension, words.untitled)),
     filters: [{ name: words.filter, extensions: [extension] }],
   });
 }

@@ -11,6 +11,7 @@
     "src/renderer/**/*.ts",
     "src/renderer/**/*.tsx",
     // The interface's words (ADR 0018), shared with the main process.
+    "src/shared/fileNames.ts",
     "src/shared/i18n.ts",
     "src/shared/catalogue.ts",
     // Lengths in the unit the maker reads (9.32), which those words are given.
