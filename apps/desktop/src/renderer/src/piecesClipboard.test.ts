@@ -167,6 +167,7 @@ describe('duplicating any set of pieces (8.8b)', () => {
   for (const name of [
     'bifold-wallet',
     'long-wallet',
+    'passport-cover',
     'card-holder',
     'belt',
     'key-fob',

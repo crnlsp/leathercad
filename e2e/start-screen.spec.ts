@@ -41,14 +41,14 @@ test('with no recent projects the start screen offers the blank project first, t
     await expect(window.getByTestId('start-card-builtin:bifold-wallet').locator('img')).toHaveCount(
       1,
     );
-    // Blank and the built-in templates, two rows of four cards at most.
+    // Blank and the built-in templates, six to a row of this window (U.34).
     const tops = await window
       .getByTestId('start-new-cards')
       .locator('li')
       .evaluateAll((items) => items.map((each) => Math.round(each.getBoundingClientRect().top)));
-    expect(tops.length).toBeGreaterThan(4);
-    expect(tops.length).toBeLessThanOrEqual(8);
-    expect(new Set(tops).size).toBeLessThanOrEqual(2);
+    expect(tops.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(tops.slice(0, 6)).size).toBe(1);
+    expect(new Set(tops).size).toBe(Math.ceil(tops.length / 6));
     // Its name on one line, beside its key.
     const heights = await window
       .getByTestId('start-new-cards')

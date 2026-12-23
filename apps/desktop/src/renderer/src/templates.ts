@@ -22,6 +22,11 @@ export const BUILT_IN_TEMPLATES: readonly {
     description: 'templates.longWallet.description',
   },
   {
+    id: 'passport-cover',
+    name: 'templates.passportCover.name',
+    description: 'templates.passportCover.description',
+  },
+  {
     id: 'card-holder',
     name: 'templates.cardHolder.name',
     description: 'templates.cardHolder.description',

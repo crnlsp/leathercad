@@ -15,6 +15,7 @@ for (const [id, name] of [
   ['card-holder', 'Card holder'],
   ['bifold-wallet', 'Bifold wallet'],
   ['long-wallet', 'Long wallet'],
+  ['passport-cover', 'Passport cover'],
   ['belt', 'Belt'],
   ['key-fob', 'Key fob'],
   ['coaster', 'Coaster'],
