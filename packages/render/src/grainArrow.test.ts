@@ -114,10 +114,11 @@ describe('the grain arrow (9.22)', () => {
   it('is drawn clear of a hole punched on its line, heads included (9.31)', () => {
     fc.assert(
       fc.property(
-        // Along the grain from the hole's rim to the arrow's middle, and off its line.
-        fc.double({ min: -20, max: 40, noNaN: true }),
-        fc.double({ min: 0.5, max: 20, noNaN: true }),
-        fc.double({ min: 0, max: 4, noNaN: true }),
+        // Along the grain from the hole's rim to the arrow's middle, and off its
+        // line. Even steps: `fc.double` would put nearly all of them by zero.
+        fc.integer({ min: -200, max: 400 }).map((n) => n / 10),
+        fc.integer({ min: 1, max: 40 }).map((n) => n / 2),
+        fc.integer({ min: 0, max: 40 }).map((n) => n / 10),
         fc.boolean(),
         (gap, radius, past, onLine) => {
           const centre = { x: 200 + radius + gap, y: 100 + (onLine ? 0 : radius + past) };

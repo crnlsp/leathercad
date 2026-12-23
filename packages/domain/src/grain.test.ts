@@ -274,8 +274,8 @@ describe('grainMark (9.22, E5)', () => {
       fc.property(
         fc.double({ min: 40, max: 400, noNaN: true }),
         fc.double({ min: 8, max: 200, noNaN: true }),
-        fc.double({ min: 0, max: 1, noNaN: true }),
-        fc.double({ min: 0.05, max: 0.95, noNaN: true }),
+        fc.integer({ min: 0, max: 100 }).map((n) => n / 100),
+        fc.integer({ min: 5, max: 95 }).map((n) => n / 100),
         (width, height, along, size) => {
           const radius = Math.min((size * height) / 2, width / 4);
           const hole = at(radius + along * (width - 2 * radius), height / 2);
