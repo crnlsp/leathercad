@@ -66,6 +66,25 @@ describe('screenDash — true, or none', () => {
   it('leaves a solid line solid', () => {
     expect(screenDash([], 4)).toEqual([]);
   });
+
+  it('breaks even a 4 mm line, on paper and on the board, so a short fold is never a cut', () => {
+    // A strap's fold beside its buckle's slot is 6.5 mm long. With the long
+    // dash first it was all dash: solid, as only a cut may be.
+    const lineMm = 4;
+    for (const [role, { dashMm }] of Object.entries(ROLE_STYLES)) {
+      if (dashMm.length === 0) continue;
+      const legibleAt = DASH_LEGIBLE_PX / Math.min(...dashMm);
+      const onBoard = screenDash(dashMm, Math.max(legibleAt, CANVAS.bands.solidDashBelowPxPerMm));
+      for (const rhythm of [dashMm, onBoard]) {
+        expect(rhythm[0], `${role} is drawn dashed`).toBeGreaterThan(0);
+        // Every backend starts a line at the start of its rhythm.
+        expect(
+          rhythm[0]! + rhythm[1]!,
+          `${role}: its first gap ends inside the line`,
+        ).toBeLessThanOrEqual(lineMm);
+      }
+    }
+  });
 });
 
 describe('cssVariables', () => {
