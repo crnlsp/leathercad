@@ -63,6 +63,8 @@
   "start": {
     "title": "New project",
     "fromTemplate": "All templates…",
+    "allTemplates_one": "{{count}} template…",
+    "allTemplates_other": "All {{count}} templates…",
     "open": "Open existing project",
     "lede": "Start a new pattern, open one from disk, or pick up where you left off.",
     "pin": "Pin {{name}}",
@@ -161,6 +163,10 @@
     "settings": "Settings…",
     "recentGone": "That project is no longer there",
     "recentGoneDetail": "It was moved, renamed or deleted, so it is off the list now.",
+    "projectsGone_one": "{{count}} project is no longer there",
+    "projectsGone_other": "{{count}} projects are no longer there",
+    "tabsGone_one": "It was moved, renamed or deleted, so its tab wasn’t opened.",
+    "tabsGone_other": "They were moved, renamed or deleted, so their tabs weren’t opened.",
     "newFromTemplate": "New project from template…",
     "saveAsTemplate": "Save as template…",
     "importSvg": "Import SVG pattern…",
@@ -245,6 +251,7 @@
     "announceFeatures_other": "{{count}} features selected in {{names}}",
     "saved": "Saved {{name}}",
     "exported": "Exported {{name}}",
+    "exportedUnopened": "Exported {{name}}. No app on this computer opened it.",
     "savedTemplate": "Saved as a template. Find it under All templates › Mine"
   },
   "view": {
@@ -632,11 +639,13 @@
       "freezable": "will be deleted, unless you keep it as it is",
       "holes": "will be deleted: holes need their line",
       "indirect": "will be deleted, unless you keep what it follows",
-      "seam": "Removed if either hole set is deleted; kept if both survive.",
+      "seamGone": "will be deleted: a seam needs the holes on both sides",
+      "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows"
     },
     "seams": "Seams",
     "seam": "{{a}} · {{b}}",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Missing piece"
   },
   "failure": {
@@ -714,6 +723,11 @@
     "failedNotPrinted_other": "{{count}} features with problems aren't printed.",
     "paper": "Paper",
     "partNotPrinted": "{{name}} isn't printed.",
+    "namedNotPrinted": "{{names}} aren't printed.",
+    "partNotInFile": "{{name}} isn't in the file.",
+    "namedNotInFile": "{{names}} aren't in the file.",
+    "partsNotInFile_one": "{{count}} part isn't in the file.",
+    "partsNotInFile_other": "{{count}} parts aren't in the file.",
     "partsNotPrinted_one": "{{count}} part isn't printed.",
     "partsNotPrinted_other": "{{count}} parts aren't printed.",
     "physical": "{{paper}}, {{width}} × {{height}} mm. Prints up to {{printWidth}} × {{printHeight}} mm per sheet: the rest is margins and the scale check. Printed at 1:1, never scaled to fit.",
@@ -803,6 +817,7 @@
     "noScalingCorrectedDetail": "Printer scaling is off, and only this printer’s correction is applied, so the sheets measure true.",
     "paperMissing": "{{printer}} has no {{paper}} paper. Choose another paper or printer.",
     "portrait": "Portrait",
+    "someSheets": "{{chosen}} of {{sheets}}",
     "printCopies": "{{print}} × {{copies}}",
     "printSheets_one": "Print {{count}} sheet",
     "printSheets_other": "Print {{count}} sheets",
@@ -1633,9 +1648,10 @@
       "stacked": "Laser-cutting two pieces stacked face to face? Choose Inverse on one of them, so their slits do not cross.",
       "standard": "Standard"
     },
+    "belowSmallest": "The smallest this takes is {{size}}. {{enter}} uses it.",
     "lengthError": {
       "beyondLimit": "More than a project holds: up to {{limit}} either way",
-      "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3.5in",
+      "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3 1/2in",
       "notALength": "That isn’t a length. Put a unit on each number once, and don’t multiply or divide two lengths",
       "notFinite": "That doesn’t come to a number",
       "syntax": "Not a size this reads. Try 95, 95-2*3.5 or 3.75in",

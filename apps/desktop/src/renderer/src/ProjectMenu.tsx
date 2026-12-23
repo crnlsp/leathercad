@@ -1,11 +1,9 @@
-import type { RecentFile, RecentOutcome } from '@leathercad/platform';
-import { useState, type RefObject } from 'react';
+import type { RecentFile } from '@leathercad/platform';
+import type { RefObject } from 'react';
 
-import { AreaBoundary } from './Failure.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { MenuButton } from './Menu.js';
-import { MessageDialog } from './MessageDialog.js';
 import { newTabMenu, projectMenu } from './menus.js';
 import type { Press } from './PanelFold.js';
 
@@ -56,68 +54,46 @@ export function ProjectMenu({
   onSaveAsTemplate: () => void;
   /** *Rename…*: the active tab's name becomes a field. */
   onRename: (how: Press) => void;
-  /** One that is gone is taken off the list, and this menu says why (U.20). */
-  onOpenRecent: (path: string) => Promise<RecentOutcome>;
+  onOpenRecent: (path: string) => void;
   /** *Settings…*, the menu's last item (MS.3). */
   onSettings: () => void;
   /** A newer LeatherCAD is out (8.9): the button wears the mark and the menu says so. */
   updateAvailable: boolean;
 }) {
   const { t } = useI18n();
-  // A recent project that is no longer there: said in the app's own dialog,
-  // where the main process used to raise a native message box (U.20).
-  const [gone, setGone] = useState<string | null>(null);
-
   return (
-    <>
-      <MenuButton
-        label={updateAvailable ? t('tabs.menuUpdate') : t('tabs.menu')}
-        tooltip={t('tabs.menuTooltip')}
-        testId="project-menu"
-        className="tool quiet icon-only project-menu-button"
-        triggerRef={triggerRef}
-        entries={projectMenu(
-          {
-            newProject: onNew,
-            newFromTemplate: onNewFromTemplate,
-            open: onOpen,
-            importSvg: onImportSvg,
-            insertPieces: onInsertPieces,
-            save: onSave,
-            saveAs: onSaveAs,
-            saveAsTemplate: onSaveAsTemplate,
-            settings: onSettings,
-            // A keyboard's choice gives focus back to the menu once the name
-            // is set; the pointer's leaves it with the page (U.4).
-            rename: (how) => onRename(how ?? 'keyboard'),
-            openRecent: (path) =>
-              void onOpenRecent(path)
-                .then((outcome) => {
-                  if (outcome === 'gone') setGone(path);
-                })
-                .catch(() => undefined),
-          },
-          recent,
-          t,
-          hasProject ? undefined : t('tabs.noProject'),
-          updateAvailable,
-        )}
-        onOpen={onMenuOpen}
-      >
-        <Icon of="menu" />
-        {updateAvailable && <span className="update-mark" data-testid="update-mark" />}
-      </MenuButton>
-      {gone !== null && (
-        <AreaBoundary
-          area="dialog"
-          testArea="recent-gone"
-          retryOn={[]}
-          onClose={() => setGone(null)}
-        >
-          <GoneDialog path={gone} onClose={() => setGone(null)} />
-        </AreaBoundary>
+    <MenuButton
+      label={updateAvailable ? t('tabs.menuUpdate') : t('tabs.menu')}
+      tooltip={t('tabs.menuTooltip')}
+      testId="project-menu"
+      className="tool quiet icon-only project-menu-button"
+      triggerRef={triggerRef}
+      entries={projectMenu(
+        {
+          newProject: onNew,
+          newFromTemplate: onNewFromTemplate,
+          open: onOpen,
+          importSvg: onImportSvg,
+          insertPieces: onInsertPieces,
+          save: onSave,
+          saveAs: onSaveAs,
+          saveAsTemplate: onSaveAsTemplate,
+          settings: onSettings,
+          // A keyboard's choice gives focus back to the menu once the name
+          // is set; the pointer's leaves it with the page (U.4).
+          rename: (how) => onRename(how ?? 'keyboard'),
+          openRecent: onOpenRecent,
+        },
+        recent,
+        t,
+        hasProject ? undefined : t('tabs.noProject'),
+        updateAvailable,
       )}
-    </>
+      onOpen={onMenuOpen}
+    >
+      <Icon of="menu" />
+      {updateAvailable && <span className="update-mark" data-testid="update-mark" />}
+    </MenuButton>
   );
 }
 
@@ -140,48 +116,28 @@ export function NewTabMenu({
   onNew: () => void;
   onNewFromTemplate: () => void;
   onOpen: () => void;
-  onOpenRecent: (path: string) => Promise<RecentOutcome>;
+  onOpenRecent: (path: string) => void;
 }) {
   const { t } = useI18n();
-  const [gone, setGone] = useState<string | null>(null);
   return (
-    <>
-      <MenuButton
-        label={t('tabs.add')}
-        tooltip={t('tabs.addTooltip')}
-        testId="new-tab"
-        className="tool quiet icon-only tab-new"
-        entries={newTabMenu(
-          {
-            newProject: onNew,
-            newFromTemplate: onNewFromTemplate,
-            open: onOpen,
-            openRecent: (path) =>
-              void onOpenRecent(path)
-                .then((outcome) => {
-                  if (outcome === 'gone') setGone(path);
-                })
-                .catch(() => undefined),
-          },
-          recent,
-          t,
-        )}
-        onOpen={onMenuOpen}
-      >
-        <Icon of="plus" size={14} />
-      </MenuButton>
-      {gone !== null && <GoneDialog path={gone} onClose={() => setGone(null)} />}
-    </>
-  );
-}
-
-/** A recent project that is no longer there, said in the app's own dialog (U.20). */
-function GoneDialog({ path, onClose }: { path: string; onClose: () => void }) {
-  const { t } = useI18n();
-  return (
-    <MessageDialog title={t('menu.recentGone')} testId="recent-gone" onClose={onClose}>
-      <p className="dialog-part">{path}</p>
-      <p>{t('menu.recentGoneDetail')}</p>
-    </MessageDialog>
+    <MenuButton
+      label={t('tabs.add')}
+      tooltip={t('tabs.addTooltip')}
+      testId="new-tab"
+      className="tool quiet icon-only tab-new"
+      entries={newTabMenu(
+        {
+          newProject: onNew,
+          newFromTemplate: onNewFromTemplate,
+          open: onOpen,
+          openRecent: onOpenRecent,
+        },
+        recent,
+        t,
+      )}
+      onOpen={onMenuOpen}
+    >
+      <Icon of="plus" size={14} />
+    </MenuButton>
   );
 }

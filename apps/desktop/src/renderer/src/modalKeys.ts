@@ -13,6 +13,30 @@ export function wrapTab(index: number, count: number, back: boolean): number | n
   return index === count - 1 ? 0 : null;
 }
 
+/**
+ * Where Tab goes when nothing in the dialog has the focus, `last` having had
+ * it among the stops `before`: on from there. Enter in a field lets the focus
+ * go, and a control can go with what it did; starting again from the ✕ lost
+ * the maker their place. A `last` that is gone gives way to what stood beside
+ * it. Null for a dialog with nothing to stop on.
+ */
+export function resumeTab<T>(
+  before: readonly T[],
+  last: T | null,
+  now: readonly T[],
+  back: boolean,
+): T | null {
+  const step = back ? -1 : 1;
+  const round = now.at(back ? -1 : 0) ?? null;
+  if (last === null) return round;
+  const at = now.indexOf(last);
+  if (at !== -1) return now[at + step] ?? round;
+  for (let i = before.indexOf(last) + step; i >= 0 && i < before.length; i += step) {
+    if (now.includes(before[i]!)) return before[i]!;
+  }
+  return round;
+}
+
 const STOPS = 'a[href], button, input, textarea, [tabindex]';
 
 /** A dialog's tab stops, in order: enabled, shown, and not taken out of Tab's way. */
@@ -30,6 +54,17 @@ export function stopsIn(dialog: Element): HTMLElement[] {
  * once, for every dialog. A menu open in it keeps its own Tab, which closes it.
  */
 export function keepTabInDialogs(document: Document): void {
+  // The last stop to have the focus, and the stops there were then (`resumeTab`).
+  let held: { dialog: Element; stop: HTMLElement; stops: HTMLElement[] } | null = null;
+  document.addEventListener(
+    'focusin',
+    ({ target }) => {
+      const dialog = target instanceof HTMLElement ? target.closest('[aria-modal="true"]') : null;
+      if (dialog === null) return;
+      held = { dialog, stop: target as HTMLElement, stops: stopsIn(dialog) };
+    },
+    true,
+  );
   document.addEventListener(
     'keydown',
     (event) => {
@@ -40,6 +75,11 @@ export function keepTabInDialogs(document: Document): void {
       const active = document.activeElement;
       if (active?.closest('[role="menu"], [role="listbox"]')) return;
       const stops = stopsIn(dialog);
+      if (held?.dialog === dialog && (active === null || active === document.body)) {
+        event.preventDefault();
+        resumeTab(held.stops, held.stop, stops, event.shiftKey)?.focus();
+        return;
+      }
       const next = wrapTab(stops.indexOf(active as HTMLElement), stops.length, event.shiftKey);
       if (next === null) return;
       event.preventDefault();
@@ -74,6 +114,8 @@ export function keepKeysInDialogs(window: Window): void {
       if (target !== null && (dialog.contains(target) || target.closest('[role="menu"]') !== null))
         return;
       event.stopImmediatePropagation();
+      // A modifier alone asks for nothing yet: Shift before Tab must leave Tab its place.
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
       // Never the report's button beside the ✕: a second Enter would press it.
       const stop = stopsIn(dialog).find((each) => each.dataset['aside'] === undefined);
       stop?.focus();

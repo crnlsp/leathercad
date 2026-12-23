@@ -29,20 +29,13 @@ export class PathGrants {
   /**
    * Records a path a dialog returned, and returns it as granted — the file's
    * real path (`realPath`), which is the one to hand the renderer — or null
-   * for a relative path, never granted. `extensions` are the dialog's filter
-   * extensions: Save and Export append one when the name typed has none, so
-   * that name is granted too.
+   * for a relative path, never granted. A save dialog's path already has its
+   * extension (`savePath.ts`), so the path granted is the one written.
    */
-  grant(path: string, extensions: readonly string[] = []): string | null {
+  grant(path: string): string | null {
     if (!isAbsolute(path)) return null;
     const chosen = realPath(resolve(path));
     this.granted.add(chosen);
-    for (const extension of extensions) {
-      // The filters come from the renderer too: an extension is letters and
-      // digits, never a separator or a `..` that would name another file.
-      const bare = extension.replace(/^\./, '');
-      if (/^[a-z0-9]+$/i.test(bare)) this.granted.add(`${chosen}.${bare}`);
-    }
     return chosen;
   }
 

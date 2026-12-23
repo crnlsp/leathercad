@@ -170,16 +170,8 @@ export function SheetsParts({
               <span>{t('sheetsView.notPrintedHeading')}</span>
             </h3>
             <ul className="sheets-pieces">
-              {notPrinted.map((part) => {
-                const status = printStatus.get(part.id)!;
-                return row(
-                  part.id,
-                  `${part.id}-none`,
-                  <span className="part-print-note">
-                    {t(`print.reason.${status.notPrinted!}`)}
-                  </span>,
-                );
-              })}
+              {/* Why is the row's own note, under the name. */}
+              {notPrinted.map((part) => row(part.id, `${part.id}-none`, null))}
             </ul>
           </section>
         )}

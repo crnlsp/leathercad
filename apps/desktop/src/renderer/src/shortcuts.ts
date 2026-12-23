@@ -81,6 +81,22 @@ export function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Whether a key press is what the maker is typing in (`isTyping`), and so not
+ * the window's. A field has its own Ctrl keys — undo, copy, select all — but
+ * the app's select has none: a choice leaves the focus on it, and Ctrl+Z next
+ * is meant for the choice.
+ */
+export function typesInto(event: {
+  readonly target: EventTarget | null;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+}): boolean {
+  if (!isTyping(event.target)) return false;
+  const isSelect = (event.target as { readonly tagName?: string }).tagName === 'BUTTON';
+  return !(isSelect && (event.ctrlKey || event.metaKey));
+}
+
 /** The roles a focused control is pressed by Space in, as a button is. */
 const PRESSED_BY_SPACE = new Set([
   'button',

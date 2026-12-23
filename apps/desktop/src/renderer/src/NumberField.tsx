@@ -7,9 +7,17 @@ import {
 } from '@leathercad/core';
 import { useId, useRef, useState } from 'react';
 
-import { fieldErrorText, fieldUnit, steppedFrom, typedOver } from './fieldText.js';
+import {
+  arrowStep,
+  belowSmallest,
+  fieldErrorText,
+  fieldUnit,
+  steppedFrom,
+  typedOver,
+} from './fieldText.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
+import { useKeysInSentences } from './keyCaps.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import type { Refusal } from './outlineSizes.js';
 
@@ -37,7 +45,8 @@ import type { Refusal } from './outlineSizes.js';
  * **A value the field's owner refuses** (`refuse`) — a corner larger than the
  * rectangle draws (U.14) — is kept on Enter with the reason and a warning
  * glyph beneath, which names what a second Enter applies instead; the arrow
- * keys stop there. Leaving the field drops it, as unread text is dropped.
+ * keys stop there. Leaving the field drops it, as unread text is dropped. A
+ * value below `min` is said the same way on Enter; leaving the field takes `min`.
  *
  * **An empty field is an answer only when the caller says so.** Pass `onClear`
  * and a `null` value renders blank with the `placeholder`, and clearing the
@@ -66,7 +75,7 @@ export function NumberField({
   onClear?: () => void;
   placeholder?: string;
   min?: number;
-  /** What an arrow key adds: millimetres, for a length, whatever it is shown in. */
+  /** What an arrow key adds: millimetres, for a length; shown in inches, a round step instead (`arrowStep`). */
   step?: number;
   /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
   suffix?: string | undefined;
@@ -91,6 +100,7 @@ export function NumberField({
   // the old value. That produced two identical commands and so two history
   // entries, which made the first press of Undo appear to do nothing.
   const { t, units } = useI18n();
+  const keys = useKeysInSentences();
   const reasonId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
@@ -140,7 +150,11 @@ export function NumberField({
 
     const clamped = min !== undefined ? Math.max(min, parsed.value) : parsed.value;
     const snapped = quantise(clamped);
-    const refusal = refuse?.(snapped) ?? null;
+    const refusal =
+      refuse?.(snapped) ??
+      (holdUnread && min !== undefined
+        ? belowSmallest(parsed.value, min, unit, { t, enter: keys['enter'] ?? '' })
+        : null);
     if (refusal !== null && holdUnread && refused === null) {
       // Said once; Enter again takes what it offers.
       setRefused(refusal);
@@ -190,8 +204,8 @@ export function NumberField({
               event.currentTarget.blur();
             } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
-              const delta =
-                (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? step * 10 : step);
+              const by = arrowStep(step, unit) * (event.shiftKey ? 10 : 1);
+              const delta = event.key === 'ArrowUp' ? by : -by;
               // A blank field steps from its minimum, or from zero: there is no
               // current number to step from, and inventing one would be worse.
               const current = value ?? min ?? 0;

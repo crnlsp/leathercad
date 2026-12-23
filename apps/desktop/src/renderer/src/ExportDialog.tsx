@@ -7,6 +7,7 @@ import {
   STITCH_HOLE_MARKER_DIAMETER_MM,
   drawingBoundsOf,
   intentOf,
+  isScaleCheckOnly,
   type ExportRole,
 } from '@leathercad/export';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -16,9 +17,11 @@ import { Dialog } from './Dialog.js';
 import { overlappingExportParts, withRole } from './exportChoice.js';
 import { fileErrorText } from './fileErrorText.js';
 import { useI18n } from './i18n.js';
+import { NotPrinted } from './NotPrinted.js';
 import { ProjectPaper } from './PaperFields.js';
 import { Select } from './Select.js';
-import { drawingSceneFor, resolvedFor } from './sheets.js';
+import { drawingSceneFor, resolvedFor, sheetPlanFor } from './sheets.js';
+import { describeSheets } from './sheetWords.js';
 import { Spinner } from './Spinner.js';
 import type { ExportFormat, ExportOutcome, ExportReport } from './useProjectFile.js';
 
@@ -68,6 +71,7 @@ export function ExportDialog({
   const ids = useId();
   const [format, setFormat] = useState(initialFormat);
   const drawing = format !== 'pdf';
+  const plan = sheetPlanFor(project);
 
   const page = useMemo(
     () => (drawing ? drawingBoundsOf(drawingSceneFor(project, roles)) : null),
@@ -232,8 +236,17 @@ export function ExportDialog({
           <>
             <p>{t('exportDialog.pdfIntro')}</p>
             <ProjectPaper project={project} store={store} testPrefix="export-" />
+            {isScaleCheckOnly(plan) && (
+              <div className="field">
+                <span className="field-label">{t('printPreview.sheets')}</span>
+                <span className="field-value" data-testid="export-sheets">
+                  {describeSheets(plan, t)}
+                </span>
+              </div>
+            )}
           </>
         )}
+        <NotPrinted project={project} on={drawing ? 'file' : 'paper'} />
       </fieldset>
 
       {failure !== null && (

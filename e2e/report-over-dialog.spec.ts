@@ -157,7 +157,7 @@ test('from a dialog over another, each closes on its own', async () => {
 
     // A key pressed with the focus lost still goes to the ✕, not to the report.
     await window.evaluate(() => (document.activeElement as HTMLElement).blur());
-    await window.keyboard.press('Shift');
+    await window.keyboard.press('ArrowDown');
     await expect(window.getByTestId('about-dialog-x')).toBeFocused();
   });
 });

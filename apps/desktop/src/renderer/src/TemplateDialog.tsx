@@ -32,7 +32,8 @@ export interface TemplateActions {
     id: string,
     name: string,
   ) => Promise<{ readonly renamed: string } | { readonly problem: string }>;
-  readonly duplicate: (id: string, name: string) => Promise<void>;
+  /** The copy's id, or null when none was made. */
+  readonly duplicate: (id: string, name: string) => Promise<string | null>;
   readonly describe: (id: string, description: string, tags: readonly string[]) => Promise<void>;
   readonly pin: (id: string, pinned: boolean) => Promise<void>;
   readonly edit: (id: string) => void;
@@ -60,6 +61,12 @@ const SORT_WORDS = {
 
 /** How long a removed template can be brought back, before its file goes. */
 const UNDO_MS = 6000;
+
+/** The maker's words about a template, as they type them: kept when they say so. */
+interface Words {
+  readonly description: string;
+  readonly tags: string;
+}
 
 /** One row of the list, with what the picker reads about it. */
 interface Row extends TemplateChoice {
@@ -187,10 +194,13 @@ export function TemplateDialog({
   }, [rows, show, query, sort]);
 
   // The pinned first, in their fold, then the rest: the one order chosen runs
-  // through both, searched or not. Folded, the arrows pass the pinned by.
+  // through both, searched or not. Folded, the arrows pass the pinned by; but a
+  // search looks in the fold too, or what it found would be nowhere to be seen.
   const pinned = useMemo(() => shown.filter((row) => row.entry.pinned), [shown]);
   const others = useMemo(() => shown.filter((row) => !row.entry.pinned), [shown]);
-  const ordered = pinnedFolded ? others : [...pinned, ...others];
+  const searching = query.trim() !== '';
+  const folded = pinnedFolded && !searching;
+  const ordered = folded ? others : [...pinned, ...others];
 
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = ordered.find((row) => row.entry.id === picked) ?? ordered[0] ?? null;
@@ -219,12 +229,44 @@ export function TemplateDialog({
         setImportProblem(outcome.problem);
         return;
       }
-      setQuery('');
-      if (show === 'builtin') onOrder(sort, 'all');
       if (pinnedFolded) onFoldPinned(false);
-      pick(outcome.imported);
+      reveal(outcome.imported);
     });
   };
+  /** Chooses one of the maker's just made, in view whatever the list showed. */
+  const reveal = (id: string): void => {
+    setQuery('');
+    if (show === 'builtin') onOrder(sort, 'all');
+    pick(id);
+  };
+  const detail = useRef<HTMLDivElement>(null);
+  const duplicate = (row: Row): void => {
+    void actions.duplicate(row.entry.id, t('templates.copyName', { name: row.name })).then((id) => {
+      if (id === null) return;
+      arriving.current = id;
+      reveal(id);
+    });
+  };
+  // The button pressed went with the details it was in: on to the copy's, once
+  // they are drawn.
+  const arriving = useRef<string | null>(null);
+  const chosenId = chosen?.entry.id;
+  useEffect(() => {
+    if (arriving.current === null || arriving.current !== chosenId) return;
+    arriving.current = null;
+    detail.current?.querySelector<HTMLElement>('.template-detail-body')?.focus();
+  }, [chosenId]);
+
+  // Words begun about a template and not yet kept, so that a look at another
+  // one does not lose them. They last as long as the picker.
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, Words>>(new Map());
+  const draft = (id: string, words: Words | null): void =>
+    setDrafts((all) => {
+      const next = new Map(all);
+      if (words === null) next.delete(id);
+      else next.set(id, words);
+      return next;
+    });
   // Sort and Show earn their weight once the maker has templates of their
   // own; until then they are quiet (X11).
   const ownCount = rows.filter((row) => row.entry.kind === 'mine').length;
@@ -265,7 +307,11 @@ export function TemplateDialog({
     window.clearTimeout(timer.current);
     pending.current = null;
     setRemoved(null);
+    toList();
   };
+  /** The focus to the list, where a button that had it goes with what it did. */
+  const toList = (): void =>
+    list.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
 
   const option = (row: Row) => {
     const selected = row === chosen;
@@ -463,7 +509,13 @@ export function TemplateDialog({
           </label>
           {/* The fold's toggle heads the scroll, outside the listbox, which holds only options. */}
           <div ref={list} className="template-lists">
-            {pinned.length > 0 && (
+            {/* Opened by a search: a heading then, as the fold itself has not changed. */}
+            {pinned.length > 0 && pinnedFolded && searching && (
+              <h3 className="template-heading" aria-hidden="true">
+                {t('templates.group.pinned')}
+              </h3>
+            )}
+            {pinned.length > 0 && !(pinnedFolded && searching) && (
               <button
                 type="button"
                 className="template-fold"
@@ -504,7 +556,7 @@ export function TemplateDialog({
                 </div>
               ) : (
                 <>
-                  {pinned.length > 0 && !pinnedFolded && (
+                  {pinned.length > 0 && !folded && (
                     <div
                       id="template-pinned"
                       role="group"
@@ -534,7 +586,7 @@ export function TemplateDialog({
           </div>
         </div>
 
-        <div className="template-detail" data-testid="template-detail">
+        <div ref={detail} className="template-detail" data-testid="template-detail">
           {chosen === null ? (
             <p className="template-note">{t('templates.nothingChosen')}</p>
           ) : (
@@ -543,9 +595,19 @@ export function TemplateDialog({
               row={chosen}
               dates={dates}
               actions={actions}
-              onRemove={remove}
-              // Renamed, it has a new id: still the one chosen, not the first row.
-              onRenamed={setPicked}
+              onRemove={(row) => {
+                remove(row);
+                toList();
+              }}
+              // Renamed, it has a new id: still the one chosen, not the first
+              // row, and with the words begun about it.
+              onRenamed={(id) => {
+                setPicked(id);
+                draft(id, drafts.get(chosen.entry.id) ?? null);
+              }}
+              onDuplicate={duplicate}
+              words={drafts.get(chosen.entry.id) ?? null}
+              onWords={(words) => draft(chosen.entry.id, words)}
               pieces={
                 insert === undefined
                   ? undefined
@@ -585,6 +647,9 @@ function Detail({
   actions,
   onRemove,
   onRenamed,
+  onDuplicate,
+  words,
+  onWords,
   pieces,
 }: {
   row: Row;
@@ -592,16 +657,23 @@ function Detail({
   actions: TemplateActions;
   onRemove: (row: Row) => void;
   onRenamed: (id: string) => void;
+  onDuplicate: (row: Row) => void;
+  /** The words being typed about it, its form open; null while it is shut. */
+  words: Words | null;
+  onWords: (words: Words | null) => void;
   /** Inserting (9.7): the pieces to insert, chosen here. */
   pieces?:
     { readonly kept: readonly string[]; readonly toggle: (partId: string) => void } | undefined;
 }) {
-  const { t } = useI18n();
+  const { t, units } = useI18n();
   const mine = row.entry.kind === 'mine';
   const id = row.entry.id;
   const preview = useMemo(
-    () => (row.project === null ? null : templatePreview(row.project, 360, 200, 'full')),
-    [row.project],
+    () =>
+      row.project === null
+        ? null
+        : templatePreview(row.project, 360, 200, { dimensionsIn: units.length }),
+    [row.project, units.length],
   );
   const overall = row.project === null ? null : overallOf(row.project);
   // One date for the maker's own: when it last changed, or was saved if it never has.
@@ -609,12 +681,20 @@ function Detail({
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(row.name);
   const [problem, setProblem] = useState<string | null>(null);
-  const [description, setDescription] = useState(row.entry.description);
-  const [tags, setTags] = useState(row.entry.tags.join(', '));
 
   // The maker's words about it, read until *Edit details…* opens them as a
-  // form: kept only when they say so, put back as kept on *Cancel*.
-  const [editing, setEditing] = useState(false);
+  // form: kept only when they say so, put back as kept on *Cancel*. The picker
+  // holds them (`words`), so they are here again after a look at another.
+  const editing = words !== null;
+  const saved: Words = { description: row.entry.description, tags: row.entry.tags.join(', ') };
+  const { description, tags } = words ?? saved;
+  const descriptionField = useRef<HTMLTextAreaElement>(null);
+  const edit = (): void => {
+    onWords(saved);
+    // Asked for here, and not as the field appears: the arrows passing a
+    // template with words begun stay with the list.
+    requestAnimationFrame(() => descriptionField.current?.focus());
+  };
   const tagList = (text: string): string[] =>
     text
       .split(',')
@@ -628,14 +708,10 @@ function Detail({
     setSaving(true);
     void actions
       .describe(id, description, tagList(tags))
-      .then(() => setEditing(false))
+      .then(() => onWords(null))
       .finally(() => setSaving(false));
   };
-  const discardWords = (): void => {
-    setDescription(row.entry.description);
-    setTags(row.entry.tags.join(', '));
-    setEditing(false);
-  };
+  const discardWords = (): void => onWords(null);
 
   // One action to hand beside the name — the maker's own are edited, a
   // built-in one is made theirs first — and the rest as a row of icons under
@@ -735,9 +811,7 @@ function Detail({
               type="button"
               className="tool"
               data-testid="template-duplicate"
-              onClick={() =>
-                void actions.duplicate(id, t('templates.copyName', { name: row.name }))
-              }
+              onClick={() => onDuplicate(row)}
             >
               <Icon of="duplicate" size={14} />
               {t('templates.duplicateMine')}
@@ -763,11 +837,8 @@ function Detail({
           {mine &&
             iconAction('template-rename', t('templates.rename'), 'rename', () => setRenaming(true))}
           {mine &&
-            iconAction(
-              'template-duplicate',
-              t('templates.duplicate'),
-              'duplicate',
-              () => void actions.duplicate(id, t('templates.copyName', { name: row.name })),
+            iconAction('template-duplicate', t('templates.duplicate'), 'duplicate', () =>
+              onDuplicate(row),
             )}
           {iconAction(
             'template-export',
@@ -835,13 +906,13 @@ function Detail({
               <label className="template-field">
                 <span className="template-field-label">{t('templates.description')}</span>
                 <textarea
+                  ref={descriptionField}
                   id="template-description"
-                  autoFocus
                   data-testid="template-description"
                   rows={2}
                   placeholder={t('templates.descriptionPlaceholder')}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={(event) => onWords({ description: event.target.value, tags })}
                 />
               </label>
               <label className="template-field">
@@ -851,7 +922,7 @@ function Detail({
                   data-testid="template-tags"
                   placeholder={t('templates.tagsPlaceholder')}
                   value={tags}
-                  onChange={(event) => setTags(event.target.value)}
+                  onChange={(event) => onWords({ description, tags: event.target.value })}
                 />
               </label>
               <div className="template-words-actions">
@@ -894,7 +965,7 @@ function Detail({
                   type="button"
                   className="tool quiet template-edit-details"
                   data-testid="template-edit-details"
-                  onClick={() => setEditing(true)}
+                  onClick={edit}
                 >
                   <Icon of="rename" size={14} />
                   {t('templates.editDetails')}

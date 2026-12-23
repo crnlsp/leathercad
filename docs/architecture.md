@@ -351,8 +351,8 @@ numbers must be ones a person could have chosen. It then runs `lp` through `exec
 shell ([ADR 0019](adr/0019-print-from-the-app.md), [printing.md](printing.md) §13).
 
 The main process reads, writes and opens only paths the user chose in one of the app's own dialogs
-during the session — the path returned, or that path with one of the dialog's filter extensions
-appended — and opens only a PDF in the external viewer (`apps/desktop/src/main/pathGrants.ts`). A
+during the session — a save dialog's with its extension added where the name typed has none, and
+asked about again if that names a file (`savePath.ts`) — and opens only a PDF in the external viewer (`apps/desktop/src/main/pathGrants.ts`). A
 project the operating system hands over (a launch, a second launch, macOS's `open-file`), one on
 the recent list or the last session's tabs — each chosen in a dialog once — is granted the same
 way. A renderer that runs something it should not still cannot reach any other file, with one

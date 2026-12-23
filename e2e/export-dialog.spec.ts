@@ -6,7 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
-import { openApp } from './launchApp.js';
+import { exportPdf } from './exportDialog.js';
+import { openApp, withApp, withSample } from './launchApp.js';
 import { openPrintTest } from './printTest.js';
 import { readDxf, readSvg } from './vectorFiles.js';
 
@@ -180,4 +181,102 @@ test('the dialog works from the keyboard and has no accessibility violations', a
     await closeApp(app);
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a PDF no app here can open is exported all the same, and the bar says so', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-viewer-'));
+  const pdf = join(dir, 'wallet.pdf');
+  try {
+    await withSample(async (window, app) => {
+      await app.evaluate(({ dialog, shell }, path) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+        shell.openPath = async () => 'No application knows how to open it';
+      }, pdf);
+      await exportPdf(window);
+      await expect(window.getByTestId('written-note')).toHaveText(
+        'Exported wallet.pdf. No app on this computer opened it.',
+      );
+      await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+      expect(existsSync(pdf)).toBe(true);
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Export PDF and Print say which piece will not be on the paper', async () => {
+  await withSample(async (window) => {
+    await window.getByTestId('export-pdf').click();
+    await expect(window.getByTestId('not-printed')).toHaveCount(0);
+    await window.keyboard.press('Escape');
+
+    const hide = window.getByTestId('parts-list').locator('[data-testid^="part-visible-"]');
+    await hide.nth(1).click();
+    await window.getByTestId('export-pdf').click();
+    await expect(window.getByTestId('not-printed')).toHaveText("Lining isn't printed.");
+    await expect(window.getByTestId('export-sheets')).toHaveCount(0);
+    await window.keyboard.press('Escape');
+    await window.getByTestId('print').click();
+    await expect(window.getByTestId('not-printed')).toHaveText("Lining isn't printed.");
+    await window.keyboard.press('Escape');
+
+    await hide.nth(0).click();
+    await hide.nth(2).click();
+    await window.getByTestId('export-pdf').click();
+    await expect(window.getByTestId('not-printed')).toHaveText(
+      "Outer, Lining, and Card pocket aren't printed.",
+    );
+    await expect(window.getByTestId('export-sheets')).toHaveText(/scale check only/);
+  });
+});
+
+for (const format of ['svg', 'dxf'] as const) {
+  test(`Export ${format.toUpperCase()} says which piece will not be in the file, and it is not`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-hidden-'));
+    const all = join(dir, `all.${format}`);
+    const hidden = join(dir, `hidden.${format}`);
+    const cuts = (file: string) =>
+      (format === 'svg' ? readSvg(file) : readDxf(file)).primitives.filter(
+        (each) => each.layer === 'cut',
+      ).length;
+    try {
+      await withSample(async (window, app) => {
+        await app.evaluate(
+          ({ dialog }, paths) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.shift()! });
+          },
+          [all, hidden],
+        );
+        const open = async () => {
+          await window.getByTestId('export-more').click();
+          await window.getByTestId(`export-${format}`).click();
+        };
+        await open();
+        await expect(window.getByTestId('not-printed')).toHaveCount(0);
+        await window.getByTestId('export-go').click();
+        await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+
+        const hide = window.getByTestId('parts-list').locator('[data-testid^="part-visible-"]');
+        await hide.nth(2).click();
+        await open();
+        await expect(window.getByTestId('not-printed')).toHaveText(
+          "Card pocket isn't in the file.",
+        );
+        await window.getByTestId('export-go').click();
+        await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+      });
+      expect(cuts(hidden)).toBeGreaterThan(0);
+      expect(cuts(hidden)).toBeLessThan(cuts(all));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+test('an empty project’s PDF is said to be the scale check alone', async () => {
+  await withApp(async (window) => {
+    await window.getByTestId('export-pdf').click();
+    await expect(window.getByTestId('export-sheets')).toHaveText(/scale check only/);
+    await expect(window.getByTestId('not-printed')).toHaveCount(0);
+  });
 });

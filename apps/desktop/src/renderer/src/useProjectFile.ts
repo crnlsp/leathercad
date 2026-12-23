@@ -26,6 +26,8 @@ const UNNAMED_FILE = createI18n(SOURCE_LOCALE).t('app.untitled');
 export interface Written {
   readonly kind: 'save' | 'export' | 'template';
   readonly path: string;
+  /** A PDF no app on this computer opened: written all the same. */
+  readonly unopened?: boolean;
   /** Counts writes, so writing the same file twice is acknowledged twice. */
   readonly serial: number;
 }
@@ -189,9 +191,9 @@ export function useProjectFile(
   // The file last written, in whichever tab: said once in the status bar.
   const [written, setWritten] = useState<Written | null>(null);
   const writes = useRef(0);
-  const wrote = useCallback((kind: Written['kind'], path: string) => {
+  const wrote = useCallback((kind: Written['kind'], path: string, unopened = false) => {
     writes.current += 1;
-    setWritten({ kind, path, serial: writes.current });
+    setWritten({ kind, path, unopened, serial: writes.current });
   }, []);
 
   /**
@@ -235,7 +237,6 @@ export function useProjectFile(
           // A cancelled dialog is not an error; it is the user changing their
           // mind, and must not leave a message on screen.
           if (target === null) return false;
-          if (!target.endsWith(`.${LCP_EXTENSION}`)) target = `${target}.${LCP_EXTENSION}`;
         }
 
         // A project with no name is named after the file it is first saved as
@@ -351,7 +352,9 @@ export function useProjectFile(
         exported(tabs, tab);
         wrote('export', target);
 
-        await platform.openInExternalViewer(target);
+        // The file is on disk: a computer with nothing to show it in has not
+        // failed to export it, so the maker is told that and no more.
+        await platform.openInExternalViewer(target).catch(() => wrote('export', target, true));
 
         // Reported *after* the file is written: export warns, and never blocks (§5).
         return { kind: 'written', report: exportReportFor(project) };
@@ -584,9 +587,8 @@ function exported(tabs: ProjectTabs, tab: ProjectTab): void {
 }
 
 /**
- * Asks where an export goes, and gives back the path it will be written to:
- * the one chosen, with the format's extension if the name typed has none. Null
- * when the maker cancels.
+ * Asks where an export goes, and gives back the path it will be written to, or
+ * null when the maker cancels.
  *
  * The suggestion is the project's name. Only a project extension is taken off
  * it: "Wallet v1.2" is a name, and cutting it at its last dot suggested
@@ -599,13 +601,11 @@ async function exportTarget(
   words: { readonly title: string; readonly filter: string; readonly untitled: string },
 ): Promise<string | null> {
   const suggested = (project.name || words.untitled).replace(/\.lcp$/i, '');
-  const target = await platform.showSaveDialog({
+  return platform.showSaveDialog({
     title: words.title,
     defaultPath: `${suggested}.${extension}`,
     filters: [{ name: words.filter, extensions: [extension] }],
   });
-  if (target === null) return null;
-  return target.endsWith(`.${extension}`) ? target : `${target}.${extension}`;
 }
 
 /**

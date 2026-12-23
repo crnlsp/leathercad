@@ -116,10 +116,10 @@ export function SvgImportDialog({
 
 function Preview({ reading }: { reading: Extract<SvgReading, { kind: 'read' }> }) {
   const i18n = useI18n();
-  const { t } = i18n;
+  const { t, units } = i18n;
   const drawing = useMemo(
-    () => templatePreview(reading.project, 360, 200, 'full'),
-    [reading.project],
+    () => templatePreview(reading.project, 360, 200, { dimensionsIn: units.length }),
+    [reading.project, units.length],
   );
   const overall = overallOf(reading.project);
   const contents = contentsText(reading.pieces, i18n);

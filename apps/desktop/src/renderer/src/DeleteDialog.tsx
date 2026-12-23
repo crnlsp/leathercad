@@ -77,15 +77,12 @@ export function DeleteDialog({
         <section className="dialog-group">
           <div className="dialog-part">{t('deleteDialog.seams')}</div>
           <ul>
-            {plan.seams.map((seam) => (
-              <li key={seam.seamId}>
-                <b>
-                  {t('deleteDialog.seam', {
-                    a: seam.aPartName ?? t('deleteDialog.missingSide'),
-                    b: seam.bPartName ?? t('deleteDialog.missingSide'),
-                  })}
-                </b>{' '}
-                <span className="dialog-note">{t('deleteDialog.note.seam')}</span>
+            {alikeSeams(plan.seams, t).map(({ words, stays, times }) => (
+              <li key={`${words} ${String(stays)}`}>
+                <b>{times === 1 ? words : t('deleteDialog.seamTimes', { seam: words, times })}</b>{' '}
+                <span className="dialog-note">
+                  {t(stays ? 'deleteDialog.note.seamIfKept' : 'deleteDialog.note.seamGone')}
+                </span>
               </li>
             ))}
           </ul>
@@ -102,6 +99,25 @@ function noteFor(dependent: PlannedDependent, t: Translate): string {
   if (dependent.direct && isHolesAlongALine(dependent.kind)) return t('deleteDialog.note.holes');
   if (dependent.direct) return t('deleteDialog.note.direct');
   return t('deleteDialog.note.withSource');
+}
+
+/** The seams as the maker can tell them apart: two pieces sewn in three places read as one, ×3. */
+function alikeSeams(
+  seams: DeletePlan['seams'],
+  t: Translate,
+): { words: string; stays: boolean; times: number }[] {
+  const lines: { words: string; stays: boolean; times: number }[] = [];
+  for (const seam of seams) {
+    const words = t('deleteDialog.seam', {
+      a: seam.aPartName ?? t('deleteDialog.missingSide'),
+      b: seam.bPartName ?? t('deleteDialog.missingSide'),
+    });
+    const stays = seam.staysIfKept;
+    const line = lines.find((each) => each.words === words && each.stays === stays);
+    if (line === undefined) lines.push({ words, stays, times: 1 });
+    else line.times += 1;
+  }
+  return lines;
 }
 
 function groupByPart(

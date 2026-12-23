@@ -1,4 +1,4 @@
-import { MM_PER_INCH } from '@leathercad/core';
+import { EPS_RATIO, MM_PER_INCH } from '@leathercad/core';
 import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, type ProductionSummary } from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
@@ -19,22 +19,29 @@ const MM_PER_YARD = 36 * MM_PER_INCH;
 
 const roundTo = (value: number, places: number) => Number(value.toFixed(places));
 
+/** Yards of thread are shown to a tenth. */
+const YARD_STEP = 0.1;
+
 /**
  * Thread, by the unit lengths are read in (9.32): metres, or yards with
- * inches. The one place that says so.
+ * inches. The one place that says so. The estimate is a whole number of tenths
+ * of a metre and not of a yard, so yards round up: never less than it.
  */
 function threadOf(summary: ProductionSummary, { units }: I18n) {
+  const tenths = Math.ceil(summary.threadMm / (MM_PER_YARD * YARD_STEP) - EPS_RATIO);
   return units.length === 'in'
-    ? ({ in: 'Yards', length: roundTo(summary.threadMm / MM_PER_YARD, 1) } as const)
+    ? ({ in: 'Yards', length: roundTo(tenths * YARD_STEP, 1) } as const)
     : ({ in: '', length: roundTo(summary.threadMm / MM_PER_M, 1) } as const);
 }
 
-function threadRule(summary: ProductionSummary, { t, length, units }: I18n): string {
+function threadRule(summary: ProductionSummary, { t, units }: I18n): string {
   return t('production.threadRule', {
     factor: THREAD_STITCH_FACTOR,
     stitching: written(Math.round(summary.stitchingMm), 0),
     round:
-      units.length === 'mm' ? `${String(THREAD_ROUND_MM / 10)} cm` : length(typed(THREAD_ROUND_MM)),
+      units.length === 'mm'
+        ? `${String(THREAD_ROUND_MM / 10)} cm`
+        : t('production.figureThreadYards', { length: YARD_STEP }),
   });
 }
 
