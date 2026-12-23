@@ -1633,6 +1633,7 @@
       "stacked": "Laser-cutting two pieces stacked face to face? Choose Inverse on one of them, so their slits do not cross.",
       "standard": "Standard"
     },
+    "belowSmallest": "The smallest this takes is {{size}}. {{enter}} uses it.",
     "lengthError": {
       "beyondLimit": "More than a project holds: up to {{limit}} either way",
       "mixed": "Give every number in a sum its unit, as in 10cm + 5mm. For 3½ inches, type 3 1/2in",

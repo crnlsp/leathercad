@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n.js';
 import {
   arrowStep,
+  belowSmallest,
   beyondLimitRefusal,
   farthestMove,
   fieldErrorText,
@@ -235,5 +236,23 @@ describe('a field in inches (9.32)', () => {
       'More than a project holds: up to 3,937.008 in either way',
     );
     expect(beyondLimitRefusal(25.4, { t, enter: 'Enter' }).reason).toContain('Enter uses 1.');
+  });
+
+  it('names the smallest size a field takes, in its unit, and typing that is taken', () => {
+    const said = (min: number, unit: 'mm' | 'in' | null) =>
+      belowSmallest(-2, min, unit, { t: english, enter: 'Enter' });
+    expect(said(0.01, 'mm')).toEqual({
+      reason: 'The smallest this takes is 0.01 mm. Enter uses it.',
+      use: 0.01,
+    });
+    expect(said(0.01, 'in')?.reason).toContain('is 0.0004 in.');
+    expect(said(0, 'in')?.reason).toContain('is 0 in.');
+    expect(said(1, null)?.reason).toContain('is 1.');
+    for (const min of [0, 0.01, 0.05, 0.1, 0.5]) {
+      expect(belowSmallest(min, min, 'in', { t: english, enter: 'Enter' })).toBeNull();
+      const shown = /is ([\d.]+) in/.exec(said(min, 'in')!.reason)![1]!;
+      const back = unwrap(readField(shown, 'in'));
+      expect(belowSmallest(back, min, 'in', { t: english, enter: 'Enter' }), shown).toBeNull();
+    }
   });
 });

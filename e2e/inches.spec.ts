@@ -63,6 +63,17 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
       await expect(width).toHaveValue('3.5');
     }
 
+    // Below the least a size can be, Enter says so and changes nothing yet.
+    const thin = panel.getByLabel('Leather thickness');
+    await thin.fill('-2');
+    await thin.press('Enter');
+    await expect(thin).toHaveAccessibleDescription(
+      /smallest this takes is 0\.1 mm\. Enter uses it/,
+    );
+    await expect(thin).toHaveValue('-2');
+    await thin.press('Enter');
+    await expect(thin).toHaveValue('0.1');
+
     // Leather's thickness, and an iron's sizes, are in millimetres, and say so.
     const thickness = panel.getByLabel(/thick/i).first();
     await expect(thickness.locator('..')).toContainText('mm');

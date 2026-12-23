@@ -1,8 +1,10 @@
 import {
   COORDINATE_LIMIT_MM,
+  EPS_RATIO,
   MINUS,
   MM_PER_INCH,
   approxEq,
+  approxGte,
   err,
   ok,
   parseLength,
@@ -94,6 +96,30 @@ const FINE_INCH_STEP = 0.01;
 export function arrowStep(stepMm: number, unit: LengthUnit | null): number {
   if (unit !== 'in') return stepMm;
   return (stepMm < 1 ? FINE_INCH_STEP : INCH_STEP) * MM_PER_INCH;
+}
+
+/** Decimals of an inch that tell a field's smallest size, 0.01 mm at the least, from nothing. */
+const SMALLEST_INCH_PLACES = 4;
+
+/**
+ * What is typed below the least a field takes, `min`: the least it takes, and
+ * that Enter uses it. Null at or above it. In inches the size is rounded up,
+ * so that typing it is taken too.
+ */
+export function belowSmallest(
+  value: number,
+  min: number,
+  unit: LengthUnit | null,
+  { t, enter }: RefusalWords,
+): Refusal | null {
+  if (approxGte(value, min)) return null;
+  const perInch = 10 ** SMALLEST_INCH_PLACES;
+  const shown =
+    unit === 'in'
+      ? (Math.ceil((min / MM_PER_INCH) * perInch - EPS_RATIO) / perInch) * MM_PER_INCH
+      : min;
+  const size = unit === null ? min : { ...typed(shown, SMALLEST_INCH_PLACES - 1), always: unit };
+  return { reason: t('editor.belowSmallest', { size, enter }), use: min };
 }
 
 /** Why a field's text was not taken, in the interface's words (ADR 0018). */
