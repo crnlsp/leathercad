@@ -4,7 +4,7 @@ import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { IS_MAC, KeyCap, useKeyLabel, useKeymap, useLayout, useShownKeys } from './keyCaps.js';
-import { keyNames, type CommandId } from './keymap.js';
+import { keyNames, searchedKeys, type CommandId } from './keymap.js';
 import { isChangeable } from './rebind.js';
 import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
@@ -45,7 +45,10 @@ export function ShortcutSheet({
       reads(shortcut),
       typed,
       locale,
-      shown(shortcut).map((binding) => keyNames(binding, IS_MAC, layout, t)),
+      (shortcut.id === undefined
+        ? shortcut.keys
+        : searchedKeys(shortcut.id, layout, IS_MAC, keymap)
+      ).map((binding) => keyNames(binding, IS_MAC, layout, t)),
     ),
   );
 

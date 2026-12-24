@@ -862,6 +862,24 @@ export function shownKeys(
 }
 
 /**
+ * The keys the shortcut list's search finds a command by (U.32): those it
+ * shows, and a character this layout types only with Shift, which works all
+ * the same — zoom's `+`, where `=` is shown.
+ */
+export function searchedKeys(
+  id: CommandId,
+  layout: KeyboardLayout | null,
+  isMac: boolean,
+  keymap = current,
+): readonly Binding[] {
+  const keys = keymap.find((entry) => entry.id === id)?.keys ?? [];
+  return [
+    ...shownKeys(id, layout, isMac, keymap),
+    ...keys.filter((key) => 'char' in key && pressOn(key, layout, isMac) === null),
+  ];
+}
+
+/**
  * A binding pressed on a layout — a US one when it is not known — as a maker
  * would; null for a character it types only with Shift.
  */

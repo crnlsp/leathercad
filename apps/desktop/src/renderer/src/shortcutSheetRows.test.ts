@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { keyNames, KEYMAP, type Binding } from './keymap.js';
+import { keyLabel, keyNames, KEYMAP, searchedKeys, shownKeys, type Binding } from './keymap.js';
+import { CZECH, GERMAN, US } from './layouts.fixture.js';
 import { matchesFilter, narrowedTo, sheetAreas } from './shortcutSheetRows.js';
 import { shortcutGroups, type Shortcut } from './shortcuts.js';
 
@@ -102,6 +103,25 @@ describe('the sheet’s filter', () => {
       );
       expect(finds('escape', 'Cancel Esc', [{ code: 'Escape' }])).toBe(true);
       expect(finds('option', 'Move ⌥←', [{ code: 'ArrowLeft', alt: true }], true)).toBe(true);
+    });
+
+    it('finds zoom in by its +, where the row shows ⌘= (U.32)', () => {
+      const row = (id: 'zoomIn' | 'zoomOut' | 'keyboardShortcuts', typed: string, layout = US) =>
+        matchesFilter(
+          [id, ...shownKeys(id, layout, true).map((key) => keyLabel(key, true, layout, t))].join(
+            ' ',
+          ),
+          typed,
+          'en',
+          searchedKeys(id, layout, true).map((key) => keyNames(key, true, layout, t)),
+        );
+      expect(row('zoomIn', 'zoom +')).toBe(true);
+      expect(row('zoomIn', 'zoom =')).toBe(true);
+      expect(row('zoomOut', 'zoom +')).toBe(false);
+      // Not by a key that runs another command on this keyboard.
+      expect(row('zoomIn', 'zoom +', CZECH)).toBe(false);
+      expect(row('keyboardShortcuts', '/')).toBe(true);
+      expect(row('keyboardShortcuts', '/', GERMAN)).toBe(false);
     });
 
     it('still finds a name beside a modifier, and does not take a word for a key too soon', () => {
