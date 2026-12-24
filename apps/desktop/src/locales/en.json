@@ -618,6 +618,12 @@
       "reload": "Reloading opens the file as last saved, and your changes are lost."
     }
   },
+  "overwrite": {
+    "title": "Replace the newer “{{file}}”?",
+    "consequence": "Another program has changed this file since you opened or last saved it here. Replacing it loses those changes.",
+    "replace": "Replace it",
+    "saveAs": "Save as…"
+  },
   "unsavedProjects": {
     "title_one": "Save changes to {{count}} project?",
     "title_other": "Save changes to {{count}} projects?",
@@ -675,6 +681,9 @@
     "schema": "This project file is damaged and can’t be opened: its {{entry}} doesn’t follow the project format.",
     "schemaAt": "This project file is damaged and can’t be opened: its {{entry}} doesn’t follow the project format, at {{where}}.",
     "unexpected": "Something went wrong that LeatherCAD didn’t expect ({{reason}}).",
+    "openElsewhere": "“{{name}}” is open in another tab, so nothing was saved over it. Choose another name, or close that tab first.",
+    "keptUnreadable": "Unsaved work kept from last time can’t be read, so it wasn’t opened.",
+    "keptUnreadableOf": "The unsaved work kept for “{{name}}” can’t be read, so the project is open as it was last saved.",
     "unsavable": "This project wasn’t saved, because it wouldn’t open again. Nothing was written.",
     "unsavableAt": "This project wasn’t saved, because it wouldn’t open again: the value at {{where}} is one a project file can’t hold. Nothing was written.",
     "system": {

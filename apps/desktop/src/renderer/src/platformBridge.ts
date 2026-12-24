@@ -8,6 +8,7 @@ import type {
   OpenDialogOptions,
   OpenSession,
   OutsideChange,
+  ProjectSave,
   PlatformHost,
   Preferences,
   PrintJob,
@@ -31,6 +32,7 @@ import type {
 interface PreloadBridge {
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: Uint8Array): Promise<void>;
+  writeProject(path: string, data: Uint8Array, over: boolean): Promise<ProjectSave>;
   showOpenDialog(options: OpenDialogOptions): Promise<string | null>;
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
   openInExternalViewer(path: string): Promise<void>;

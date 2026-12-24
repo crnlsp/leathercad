@@ -7,11 +7,13 @@ import { createI18n } from '../../shared/i18n.js';
 import {
   ProjectTabs,
   activeAfterClose,
+  changedOutside,
   cycled,
   isDirty,
   isPristine,
   newTab,
   nextUntitled,
+  outsideAnswered,
   tabName,
   type ProjectTab,
 } from './projectTabs.js';
@@ -52,6 +54,19 @@ describe('a tab', () => {
     expect(isDirty(tab)).toBe(true);
     tab.store.undo();
     expect(isDirty(tab)).toBe(false);
+  });
+
+  it('is unsaved once its file is gone: what is open is the only copy (QA3)', () => {
+    const tab = aTab();
+    tab.file = { path: '/p/Wallet.lcp', error: null };
+    changedOutside(tab, 'changed');
+    expect(isDirty(tab)).toBe(false);
+    changedOutside(tab, 'gone');
+    expect(isDirty(tab)).toBe(true);
+    // *Dismiss* closes the bar; the work is as unsaved as it was.
+    outsideAnswered(tab);
+    expect(tab.file.outside).toBeUndefined();
+    expect(isDirty(tab)).toBe(true);
   });
 
   it('is pristine only while untitled, untouched and empty', () => {

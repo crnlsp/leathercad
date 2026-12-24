@@ -21,6 +21,7 @@ export type {
   OpenSessionTab,
   TabCamera,
   OutsideChange,
+  ProjectSave,
   FileRename,
   OpenSession,
   PlatformHost,

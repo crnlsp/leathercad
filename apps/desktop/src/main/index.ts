@@ -283,6 +283,9 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow?.show());
   mainWindow.on('closed', () => {
     mainWindow = null;
+    // On macOS the app lives on: the next window opens what this one kept,
+    // and with none handed over it would keep an empty session over it (QA3).
+    sessionTaken = false;
   });
 
   // Nothing in this app should ever open a new window or navigate away. A
@@ -368,7 +371,15 @@ async function takeSession(): Promise<OpenSession> {
       continue;
     }
     if (index === active) front = handed.length;
-    handed.push({ path, data, view: tab.view, camera: tab.camera });
+    // Work kept of a file is of that file as it was then.
+    if (path !== null && data !== null && tab.seen !== undefined) projectWatch.took(path, tab.seen);
+    handed.push({
+      path,
+      data,
+      kept: data === null ? null : tab.kept,
+      view: tab.view,
+      camera: tab.camera,
+    });
   }
   await kept.keepOnly(new Set(tabs.flatMap((tab) => (tab.kept === null ? [] : [tab.kept]))));
   return { tabs: handed, active: front, gone };

@@ -59,10 +59,15 @@ export interface SessionTab {
   readonly kept: string | null;
   readonly view: 'design' | 'sheets';
   /** Where the board was looking, in millimetres, and at what zoom; null for a fit. */
+  /** The file's modification time as the app last knew it, for a tab with kept work (QA3). */
+  readonly seen?: number;
   readonly camera: { readonly x: number; readonly y: number; readonly percent: number } | null;
 }
 
-/** How many tabs a start opens again, at most. */
+/**
+ * How many saved projects a start opens again, at most. Work kept unsaved is
+ * always opened again, however much there is: nothing else has it (QA3).
+ */
 export const SESSION_LIMIT = 30;
 
 const NO_SESSION: Session = { tabs: [], active: null };
@@ -246,28 +251,26 @@ export function readSession(value: unknown): Session {
   if (!Array.isArray(record['tabs'])) return NO_SESSION;
   const tabs: SessionTab[] = [];
   const seen = new Set<string>();
-  for (const entry of record['tabs'].slice(0, SESSION_LIMIT)) {
+  let saved = 0;
+  let active: number | null = null;
+  for (const [index, entry] of (record['tabs'] as unknown[]).entries()) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const { path, kept, view, camera } = entry as Record<string, unknown>;
+    const { path, kept, view, camera, seen: at } = entry as Record<string, unknown>;
     const file = isProjectPath(path) && !seen.has(path) ? path : null;
     const copy = typeof kept === 'string' && ULID.test(kept) ? kept : null;
     if (file === null && copy === null) continue;
+    if (copy === null && ++saved > SESSION_LIMIT) continue;
+    if (index === record['active']) active = tabs.length;
     if (file !== null) seen.add(file);
     tabs.push({
       path: file,
       kept: copy,
       view: view === 'sheets' ? 'sheets' : 'design',
       camera: readCamera(camera),
+      ...(typeof at === 'number' && Number.isFinite(at) ? { seen: at } : {}),
     });
   }
-  const active = record['active'];
-  return {
-    tabs,
-    active:
-      typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < tabs.length
-        ? active
-        : null,
-  };
+  return { tabs, active };
 }
 
 function readCamera(value: unknown): SessionTab['camera'] {
