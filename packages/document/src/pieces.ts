@@ -31,6 +31,7 @@ import {
   repointed,
 } from './commands.js';
 import { command, type Command } from './document.js';
+import { withFitsKept } from './gussetFit.js';
 
 /**
  * Whole pieces lifted out of a project (8.8b): their parts as stored, and the
@@ -80,11 +81,21 @@ export interface PasteIds {
  *   holes alike;
  * - a **dimension** to a piece left behind measures nothing, and goes.
  *
- * Seams go with the pieces when both their hole sets do. Pure: read from the
+ * Seams go with the pieces when both their hole sets do, and a gusset fitted to
+ * one goes on being. Copied without its panel, it keeps the length it has. Pure: read from the
  * project, which is not changed.
  */
-export function copyPieces(project: Project, partIds: Iterable<PartId>): PiecesCopy {
+export function copyPieces(source: Project, partIds: Iterable<PartId>): PiecesCopy {
   const wanted = new Set(partIds);
+  // A gusset copied without the piece it is fitted to is copied as long as it
+  // is: its seam stays behind, and would leave the copy as it was drawn.
+  const taken = new Set(
+    source.parts.filter((part) => wanted.has(part.id)).flatMap((p) => p.features.map((f) => f.id)),
+  );
+  const project = withFitsKept(
+    source,
+    (seam) => taken.has(seam.a.holeSetId) && taken.has(seam.b.holeSetId),
+  );
   const parts = project.parts.filter((part) => wanted.has(part.id));
   const { kept, frozen, dropped } = resolveOut(project, allFeatures(parts));
   return {
@@ -378,7 +389,8 @@ export function pasteFeatures(
         : {
             seams: [
               ...(document.project.seams ?? []),
-              ...seams.map((seam, i): Seam => ({
+              // On one piece now, so neither side is a gusset to the other (9.1c).
+              ...seams.map(({ gusset: _, ...seam }, i): Seam => ({
                 ...seam,
                 id: ids.seams[i]!,
                 a: { ...seam.a, holeSetId: into(seam.a.holeSetId) },

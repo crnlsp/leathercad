@@ -30,7 +30,7 @@ export {
 
 export type { HistoryEvent, StoreState } from './store.js';
 export { DocumentStore } from './store.js';
-export { addSeam, setSeam, removeSeam } from './seams.js';
+export { addSeam, setSeam, removeSeam, removeSeamRefusal } from './seams.js';
 export type { Fix } from './fixes.js';
 export { fixCommand, fixRefusal, proposeFix } from './fixes.js';
 
@@ -137,6 +137,13 @@ export {
   removeFoldAllowance,
   removeFoldAllowanceRefusal,
 } from './foldAllowance.js';
+export {
+  fitGusset,
+  fitGussetRefusal,
+  removeGussetFit,
+  removeGussetFitRefusal,
+  setSeamGusset,
+} from './gussetFit.js';
 
 export type { PathPointEdit } from './pathPoints.js';
 export { editPathPoint, pathPointRefusal, pointEditingRefusal } from './pathPoints.js';
