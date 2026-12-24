@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
@@ -97,5 +98,32 @@ test('the tool in use is the pressed one, on the rail with names and without', a
     await expect(pressed).toHaveAttribute('data-testid', 'tool-select');
     await window.getByTestId('rail-toggle').click();
     await expect(pressed).toHaveAttribute('data-testid', 'tool-select');
+  });
+});
+
+test('what the status bar refuses is said, not only shown', async () => {
+  await withSample(async (window, app) => {
+    const heard = await listen(window);
+
+    // A locked piece that the arrows do not move.
+    await window.locator('[data-testid^="feature-locked-"]').first().click();
+    await window.getByTestId('feature-row-outer-outline').click();
+    await window.getByTestId('editor-canvas').focus();
+    await window.keyboard.press('ArrowRight');
+    await expect(window.getByTestId('status-bar')).toContainText(/locked/i);
+    expect((await heard()).filter((words) => /locked/i.test(words))).toHaveLength(1);
+
+    // A file that is no project.
+    const file = join(test.info().outputDir, 'not-a-project.lcp');
+    mkdirSync(test.info().outputDir, { recursive: true });
+    writeFileSync(file, 'nothing');
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+    }, file);
+    await window.keyboard.press('ControlOrMeta+o');
+    const refused = window.getByTestId('file-error');
+    await expect(refused).toBeVisible();
+    const words = await refused.textContent();
+    expect((await heard()).filter((each) => each === words)).toHaveLength(1);
   });
 });

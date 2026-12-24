@@ -2319,11 +2319,11 @@ export function App({
                     {fileErrorText(storeState.resourceLimit, t)}
                   </span>
                 ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice">
+                  <span className="status-error" data-testid="tool-notice" role="alert">
                     {describeProblem(status.notice, t)}
                   </span>
                 ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error">
+                  <span className="status-error" data-testid="file-error" role="alert">
                     {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
                   </span>
                 ) : null}
