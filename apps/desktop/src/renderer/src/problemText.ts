@@ -50,6 +50,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   SEAM_HAS_NO_LENGTH: (_, t) => t('problems.SEAM_HAS_NO_LENGTH.description'),
   SEAM_SIDE_MISSING: (_, t) => t('problems.SEAM_SIDE_MISSING.description'),
   SEAM_JOINS_ITSELF: (_, t) => t('problems.SEAM_JOINS_ITSELF.description'),
+  SEAM_PAIRS_NO_HOLES: (_, t) => t('problems.SEAM_PAIRS_NO_HOLES.description'),
   SEAM_RUNS_OFF_THE_LINE: (f, t) =>
     t('problems.SEAM_RUNS_OFF_THE_LINE.description', {
       length: reading(f.lengthMm),
@@ -265,6 +266,7 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
     t('problems.SEAM_HOLES_DRIFT.fix', { limit: reading(SEAM_DRIFT_LIMIT_MM) }),
   SEAM_SIDE_MISSING: 'problems.SEAM_SIDE_MISSING.fix',
   SEAM_JOINS_ITSELF: 'problems.SEAM_JOINS_ITSELF.fix',
+  SEAM_PAIRS_NO_HOLES: 'problems.SEAM_PAIRS_NO_HOLES.fix',
   SEAM_RUNS_OFF_THE_LINE: 'problems.SEAM_RUNS_OFF_THE_LINE.fix',
   PARAMETER_INVALID: 'problems.PARAMETER_INVALID.fix',
   OFFSET_COLLAPSED: 'problems.OFFSET_COLLAPSED.fix',

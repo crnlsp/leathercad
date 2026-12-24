@@ -2,7 +2,7 @@ import { addTextLabel } from '@leathercad/document';
 import { problem, type FeatureId, type Problem } from '@leathercad/domain';
 
 import type { Tool, ToolContext } from '../tool.js';
-import { targetPart } from './commitDrawn.js';
+import { pieceUnder, targetPart } from './commitDrawn.js';
 
 /**
  * Places a label where the user clicks.
@@ -24,7 +24,7 @@ export function createTextTool(nextId: () => string): Tool {
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;
 
-      const partId = targetPart(ctx);
+      const partId = pieceUnder(ctx, [event.at]);
       if (partId === null) return;
 
       const featureId = nextId() as FeatureId;

@@ -1536,6 +1536,11 @@
       "description": "Both sides of this seam are the same holes, so it joins nothing.",
       "fix": "Choose the other piece’s hole set for the second side, or another stretch of this one for a fold."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "Seam has no holes",
+      "description": "Neither side of this seam has a stitch hole on it, so it joins nothing.",
+      "fix": "Choose a longer stretch for each side, one with holes on it."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "Seam runs past its line",
       "description": "The seam needs {{length}}, but this side has only {{available}} in the chosen direction.",

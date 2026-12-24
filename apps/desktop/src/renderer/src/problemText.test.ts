@@ -74,6 +74,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   SEAM_HAS_NO_LENGTH: { seamId: 's-1' },
   SEAM_SIDE_MISSING: { seamId: 's-1', holeSetId: 'f-1' },
   SEAM_JOINS_ITSELF: { seamId: 's-1', holeSetId: 'f-1' },
+  SEAM_PAIRS_NO_HOLES: { seamId: 's-1' },
   SEAM_RUNS_OFF_THE_LINE: { seamId: 's-1', holeSetId: 'f-1', lengthMm: 40, availableMm: 20 },
   DUPLICATE_ID: { featureId: 'f-1' },
   SOURCE_MISSING: named,

@@ -1,7 +1,7 @@
 import { DocumentStore, emptyDocument } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
+import { ToolManager, type PointerInput, type Tool, type ToolContext } from '../tool.js';
 import { Viewport } from '../viewport.js';
 import { createArcTool } from './arcTool.js';
 import { createCircleTool } from './circleTool.js';
@@ -69,4 +69,30 @@ describe('a tool under way', () => {
       expect(tool.underway?.()).toBe(false);
     },
   );
+});
+
+describe('undo while a shape is under way (1.8 QA)', () => {
+  const manager = (make: () => Tool) => {
+    const ctx = harness();
+    const tool = make();
+    return { tool, ctx, tools: new ToolManager(ctx, tool, [tool]) };
+  };
+
+  it.each(TOOLS)('%s: takes the shape back, and says whether there was one', (_, make) => {
+    const { tool, ctx, tools } = manager(make);
+    expect(tools.takeBack()).toBe(false);
+    click(tool, ctx, 10, 10);
+    expect(tools.takeBack()).toBe(true);
+    expect(tool.underway?.()).toBe(false);
+    expect(tools.takeBack()).toBe(false);
+    expect(ctx.store.getState().canUndo).toBe(false);
+  });
+
+  it('polyline: takes back one point at a time', () => {
+    const { tool, ctx, tools } = manager(() => createPolylineTool(nextId));
+    for (const x of [10, 60, 110]) click(tool, ctx, x, 10);
+    expect([tools.takeBack(), tool.underway?.()]).toEqual([true, true]);
+    expect([tools.takeBack(), tool.underway?.()]).toEqual([true, true]);
+    expect([tools.takeBack(), tool.underway?.()]).toEqual([true, false]);
+  });
 });

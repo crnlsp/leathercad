@@ -80,6 +80,12 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-G1'],
     transition: ['SF-G11'],
   },
+  SEAM_PAIRS_NO_HOLES: {
+    positive: ['SF-G13'],
+    negative: ['SF-G1'],
+    notApplicable: ['SF-D2'],
+    transition: ['SF-G13'],
+  },
   // ——— Seam outcomes: a declared seam that cannot be walked ———
   SEAM_SIDE_MISSING: {
     positive: ['SF-G7', 'SF-X2'],

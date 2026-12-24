@@ -374,6 +374,15 @@ export function seamVerdict(project: Project, seam: Seam): Verdict {
     verdicts.set(resolved, { setOutMm, verdict: joined });
     return joined;
   }
+  if (a.holes.length === 0 && b.holes.length === 0) {
+    // As many on each side, and nothing sewn: "0 = 0" once read as a match.
+    const empty: Verdict = {
+      ok: false,
+      problem: problem('SEAM_PAIRS_NO_HOLES', { seamId: seam.id }),
+    };
+    verdicts.set(resolved, { setOutMm, verdict: empty });
+    return empty;
+  }
   // Round a bend a gusset set outside the panel has further to go between the
   // same two holes, so where a panel's hole is met on it is read on the gusset.
   const travelled = (side: 'a' | 'b', { holes }: Stretch, i: number): Mm => {
