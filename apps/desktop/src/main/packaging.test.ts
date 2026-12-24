@@ -224,6 +224,17 @@ describe('opening a project from the file manager (8.5)', () => {
     }
   });
 
+  it("names no icon but LeatherCAD's own for the type, or a theme's is drawn instead", () => {
+    // GTK looks for every name a type has in the maker's icon theme before it
+    // looks for any in hicolor, where ours is installed: `x-office-drawing`,
+    // the generic icon before, is in Adwaita, Yaru and Breeze, and so was the
+    // one Files drew. With none named, GIO adds `application-x-generic`.
+    const xml = readFileSync(join(DESKTOP, 'build/linux/io.github.crnlsp.leathercad.xml'), 'utf8');
+    const names = [...xml.matchAll(/<(icon|generic-icon) name="([^"]+)"\/>/g)];
+    expect(names.map(([, element]) => element)).toEqual(['icon', 'generic-icon']);
+    expect(names[1]?.[2]).toBe(names[0]?.[2]);
+  });
+
   it('describes that type to Linux, by name and by the mimetype entry inside the file', async () => {
     const { flatpak } = await config();
     const [source, target] = flatpak.files.find(([, to]) => to.includes('/share/mime/'))!;
