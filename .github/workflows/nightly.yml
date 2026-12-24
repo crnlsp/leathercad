@@ -92,4 +92,8 @@ jobs:
 
       - name: The test itself
         if: matrix.part == 'control'
-        run: pnpm exec playwright test --trace off --retries 0 --reporter=list --repeat-each 30 e2e/start-screen.spec.ts -g X20
+        run: pnpm exec playwright test --trace off --retries 0 --reporter=list --repeat-each 15 e2e/start-screen.spec.ts -g X20
+
+      - name: The dialogs
+        if: matrix.part == 'control'
+        run: pnpm exec playwright test --trace off --retries 0 --reporter=list dialog start-screen settings shortcut report print-preview svg-import

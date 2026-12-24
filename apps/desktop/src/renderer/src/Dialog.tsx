@@ -2,6 +2,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent,
   type ReactNode,
@@ -107,7 +108,9 @@ export function Dialog({
   // Print, while its printers are asked for — until the maker moves it.
   const waiting = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  // Before the dialog is painted, not after: a letter typed at it as it
+  // appeared went to the ✕ and was lost, up to 90 ms on a slow Mac.
+  useLayoutEffect(() => {
     const body = asking?.current ?? (bodyRef.current ? stopsIn(bodyRef.current)[0] : undefined);
     const stops: Record<FocusStop, HTMLElement | null | undefined> = {
       main: mainRef.current?.disabled === false ? mainRef.current : null,

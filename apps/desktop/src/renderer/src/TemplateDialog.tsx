@@ -1,7 +1,15 @@
 import type { Project } from '@leathercad/domain';
 import type { MigrationNote } from '@leathercad/persist';
 import type { TemplateEntry, TemplateShow, TemplateSort } from '@leathercad/platform';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { bare, toolSize, typed, written } from '../../shared/lengths.js';
 import type { MessageKey } from '../../shared/i18n.js';
@@ -1029,7 +1037,7 @@ export function SaveTemplateDialog({
   const field = useRef<HTMLInputElement>(null);
   const formId = useId();
   // Chosen whole as it opens, so a name typed replaces it; the frame focuses it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     field.current?.select();
   }, []);
 
