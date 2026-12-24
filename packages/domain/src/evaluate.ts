@@ -41,6 +41,7 @@ import type {
   Part,
   Project,
   Run,
+  SeamId,
 } from './feature.js';
 import { roleOf } from './feature.js';
 import {
@@ -51,6 +52,16 @@ import {
   type OpenedAtFold,
   type OpenedOutline,
 } from './foldOpening.js';
+import { measureGusset } from './gusset.js';
+import {
+  fitObstacle,
+  fitOutline,
+  fitsIn,
+  gussetSide,
+  type FittedOutline,
+  type FittedSeam,
+  type GussetInUse,
+} from './gussetFit.js';
 import { checkProjectSize } from './resourceSize.js';
 import { anchorsOf } from './anchors.js';
 import { mapAnchorsThroughOffset } from './derivedAnchors.js';
@@ -60,6 +71,7 @@ import type { LayerRole } from './layerRole.js';
 import {
   problem,
   type FoldAllowanceObstacle,
+  type GussetFitObstacle,
   type ParameterName,
   type Problem,
   type ProblemLocation,
@@ -110,6 +122,16 @@ export type ResolvedFeature =
        * the side that moved.
        */
       readonly opened?: { readonly allowanceMm: Mm; readonly at: OpeningLine };
+      /**
+       * Present only on a gusset's outline fitted to its seam (9.1c): how much
+       * longer it is than it was drawn, below zero when shorter, and where on
+       * the drawing, facing the end that moved.
+       */
+      readonly fitted?: {
+        readonly seamId: SeamId;
+        readonly changeMm: Mm;
+        readonly at: OpeningLine;
+      };
       /**
        * What resolving had to give up to succeed — an offset that split and kept
        * its largest piece (E2). Absent when nothing was given up.
@@ -184,7 +206,16 @@ interface Built {
   readonly notes: readonly Problem[] | undefined;
 }
 
-const cache = new WeakMap<Feature, CacheEntry>();
+type Cache = WeakMap<Feature, CacheEntry>;
+
+const cache: Cache = new WeakMap();
+
+/**
+ * The same for the drawing a gusset is fitted from (9.1c), where its stitching
+ * follows the outline as it was drawn. Its own, or the two would take turns
+ * replacing each other's entries, and every revision would build both again.
+ */
+const cacheAsDrawn: Cache = new WeakMap();
 
 /**
  * Turns the stored, parameter-only project into concrete geometry.
@@ -213,6 +244,9 @@ export function evaluate(project: Project): ResolvedProject {
     byId,
     resolved: new Map(),
     allowances: foldAllowancesIn(project),
+    fits: fitsIn(project),
+    cache,
+    drawn: null,
     holes: 0,
     segments: 0,
   };
@@ -244,6 +278,11 @@ interface Scope {
   readonly resolved: Map<Feature, ResolvedFeature>;
   /** Each allowance applied, by the id of the outline it opens and of the fold it moves. */
   readonly allowances: ReadonlyMap<FeatureId, AllowanceInUse>;
+  /** Each gusset fitted to its seam, by the id of its outline. */
+  readonly fits: ReadonlyMap<FeatureId, GussetInUse>;
+  readonly cache: Cache;
+  /** The same project with no gusset fitted, once a fit has asked for it. */
+  drawn: Scope | null;
 }
 
 /**
@@ -297,10 +336,13 @@ function resolveFeature(feature: Feature, scope: Scope, visiting: Set<FeatureId>
     // to this feature, not to whichever feature asked for this one.
     const entry = drawnEntry(feature, scope, visiting);
     const allowance = scope.allowances.get(feature.id);
+    const fit = scope.fits.get(feature.id);
     resolved =
-      allowance === undefined
-        ? hit(feature, entry)
-        : openedEntry(feature, entry, allowance, scope, visiting);
+      fit !== undefined
+        ? fittedEntry(feature, entry, fit, scope)
+        : allowance === undefined
+          ? hit(feature, entry)
+          : openedEntry(feature, entry, allowance, scope, visiting);
   } catch (error) {
     if (error instanceof CycleError) throw error;
     resolved = failed(feature, error);
@@ -323,7 +365,7 @@ function drawnEntry(feature: Feature, scope: Scope, visiting: Set<FeatureId>): C
   const referenced = referencedOf(feature, scope, visiting);
   const refsFrom = referenced.map((entry) => entry?.path);
   const holesFrom = source?.holes;
-  const cached = cache.get(feature);
+  const cached = scope.cache.get(feature);
   if (
     cached !== undefined &&
     cached.from === from &&
@@ -333,7 +375,7 @@ function drawnEntry(feature: Feature, scope: Scope, visiting: Set<FeatureId>): C
     return cached;
   }
   const built = { ...build(feature, source, referenced, scope.holes), holesFrom };
-  cache.set(feature, built);
+  scope.cache.set(feature, built);
   return built;
 }
 
@@ -452,6 +494,113 @@ function openingOf(
   const result = openAtFold(drawn, fold, side, allowanceMm);
   openings.set(outline, { drawn: drawn.path, fold, allowanceMm, result });
   return result;
+}
+
+/**
+ * A gusset's outline, fitted to its seam (9.1c).
+ *
+ * What it must be is measured on the project with no gusset fitted, so the
+ * outline's own stitching can be read before it follows the fit, and nothing
+ * goes round in a circle. One that cannot be fitted fails by name, with the
+ * drawn outline to point at.
+ */
+function fittedEntry(
+  feature: Feature,
+  entry: CacheEntry,
+  use: GussetInUse,
+  scope: Scope,
+): ResolvedFeature {
+  const drawn = (scope.drawn ??= {
+    byId: scope.byId,
+    resolved: new Map(),
+    allowances: scope.allowances,
+    fits: new Map(),
+    cache: cacheAsDrawn,
+    drawn: null,
+    holes: 0,
+    segments: 0,
+  });
+  const find = (id: FeatureId): Resolved | undefined => {
+    const wanted = drawn.byId.get(id);
+    const found = wanted === undefined ? undefined : resolveTop(wanted, drawn);
+    return found?.ok === true ? found : undefined;
+  };
+
+  const { seam } = use;
+  const measured = measureGusset(use.project, seam, find)!;
+  const obstacle = fitObstacle(use, scope.fits) ?? ('why' in measured ? measured.why : null);
+  // The line is there: `measureGusset` read it.
+  const line = find(gussetSide(seam).holeSetId)?.path;
+  const fitted =
+    obstacle ??
+    ('why' in measured || line === undefined
+      ? 'side-missing'
+      : fitOf(feature, entry, line, measured.run, seam, measured.reading.differenceMm));
+  if (typeof fitted === 'string') {
+    const panel = use.project.parts.find((part) =>
+      part.features.some((f) => f.id === (seam.gusset.side === 'a' ? seam.b : seam.a).holeSetId),
+    );
+    throw new Failure(
+      problem('GUSSET_NOT_FITTED', {
+        ...about(feature),
+        seamId: seam.id,
+        gussetName: use.part.name,
+        panelName: panel?.name ?? '',
+        why: fitted,
+      }),
+      { kind: 'path', path: entry.path },
+    );
+  }
+  return {
+    ...hit(feature, { ...entry, path: fitted.path, anchors: fitted.anchors }),
+    fitted: { seamId: seam.id, changeMm: fitted.changeMm, at: fitted.at },
+  };
+}
+
+/** What an outline was fitted from, kept as `OpeningEntry` is and for the same reason. */
+interface FitEntry {
+  readonly drawn: Path;
+  /** The line the stretch lies on, the seam that names it, and its two ends. */
+  readonly line: Path;
+  readonly seam: FittedSeam;
+  readonly startsAt: Vec2 | undefined;
+  readonly endsAt: Vec2 | undefined;
+  readonly differenceMm: Mm;
+  readonly result: FittedOutline | GussetFitObstacle;
+}
+
+const fittings = new WeakMap<Feature, FitEntry>();
+
+/** The fit, worked out once for the same outline, stretch and difference. */
+function fitOf(
+  outline: Feature,
+  drawn: CacheEntry,
+  line: Path,
+  run: Path,
+  seam: FittedSeam,
+  differenceMm: Mm,
+): FittedOutline | GussetFitObstacle {
+  const [startsAt, endsAt] = [PathOps.start(run) ?? undefined, PathOps.end(run) ?? undefined];
+  const known = fittings.get(outline);
+  if (
+    known !== undefined &&
+    known.drawn === drawn.path &&
+    known.line === line &&
+    known.seam === seam &&
+    samePoint(known.startsAt, startsAt) &&
+    samePoint(known.endsAt, endsAt) &&
+    Object.is(known.differenceMm, differenceMm)
+  ) {
+    return known.result;
+  }
+  const result = fitOutline(drawn, run, seam.gusset.fit, differenceMm);
+  fittings.set(outline, { drawn: drawn.path, line, seam, startsAt, endsAt, differenceMm, result });
+  return result;
+}
+
+/** The same point to the last bit: what a cache may reuse, not a measurement. */
+function samePoint(a: Vec2 | undefined, b: Vec2 | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : Object.is(a.x, b.x) && Object.is(a.y, b.y);
 }
 
 type Resolved = Extract<ResolvedFeature, { ok: true }>;

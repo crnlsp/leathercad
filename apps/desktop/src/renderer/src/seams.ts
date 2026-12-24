@@ -151,6 +151,12 @@ export class SeamWorkflow {
   }
 }
 
+/** A seam being edited, saying of its gusset what the previewed project does. */
+export function asPreviewed(project: Project, { gusset: _, ...seam }: Seam): Seam {
+  const gusset = project.seams?.find(({ id }) => id === seam.id)?.gusset;
+  return gusset === undefined ? seam : { ...seam, gusset };
+}
+
 export function seamStretchName(stretch: SeamSide['stretch'], t: Translate): string {
   if (stretch.kind === 'whole') return t('seams.allRound');
   const anchor = (value: SeamAnchor) =>

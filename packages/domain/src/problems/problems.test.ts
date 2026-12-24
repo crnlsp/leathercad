@@ -13,6 +13,7 @@ import {
 } from './index.js';
 
 const named = { featureId: 'f-1', featureName: 'Stitch line' };
+const pieces = { gussetName: 'Gusset', panelName: 'Front' };
 
 /**
  * One sample per code, typed over every code: a code added without a sample
@@ -139,6 +140,10 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   FOLD_ALLOWANCE_NOT_APPLIED: { ...named, foldId: 'f-2', foldName: 'Fold', why: 'not-crossed' },
   FOLD_ALLOWANCE_REFUSED: { ...named, why: 'drawn-beyond', aboutName: 'Slot' },
   FOLD_ALLOWANCE_APPLIED: named,
+  GUSSET_FIT_REFUSED: { ...pieces, why: 'drawn-beyond', aboutName: 'Slot' },
+  GUSSET_FITTED: named,
+  GUSSET_NOT_FITTED: { ...named, ...pieces, seamId: 's-1', why: 'sharp-corner' },
+  DRAWN_BEYOND_FIT: { ...named, seamId: 's-1', panelName: 'Front', changeMm: 11.7 },
   DRAWN_BEYOND_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold', allowanceMm: 3.14 },
 };
 

@@ -87,6 +87,7 @@ export function FoldNestingEditor({
           {allowanceText(allowance, i18n, longer)} <HelpTip text={t('fold.note')} />
         </p>
       )}
+      {allowance?.kind === 'reading' && <p className="panel-note">{t('leather.tryFirst')}</p>}
       {applied !== null ? (
         <ReasonedButton
           testId="remove-fold-allowance"

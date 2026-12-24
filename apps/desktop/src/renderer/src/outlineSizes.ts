@@ -9,6 +9,7 @@ import {
 } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import {
+  fitsIn,
   isOpened,
   type Derivation,
   type FeatureId,
@@ -46,7 +47,7 @@ export interface ChipSubject {
  * exactly one stitch line follows that outline in from its edge: with two,
  * which one a chip edits would be a guess. None where a fold's allowance makes
  * the outline longer than its sizes (9.1b): a chip would stand beside an edge
- * that is not the length it says.
+ * that is not the length it says. The same of a gusset fitted to its seam (9.1c).
  */
 export function chipSubject(project: Project, selection: Selection): ChipSubject | null {
   if (selection.parts.size > 0 || selection.features.size !== 1) return null;
@@ -60,6 +61,7 @@ export function chipSubject(project: Project, selection: Selection): ChipSubject
       outline.locked ||
       !outline.visible ||
       isOpened(outline) ||
+      fitsIn(project).has(outline.id) ||
       outline.source.kind !== 'shape' ||
       outline.source.shape.type !== 'rect'
     ) {

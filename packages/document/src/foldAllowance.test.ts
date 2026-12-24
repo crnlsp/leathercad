@@ -559,7 +559,14 @@ describe('deleting a fold its outline is opened at', () => {
   it('asks first, and deletes neither the outline nor what follows it', () => {
     const plan = planDelete(added.project, [FOLD]);
     expect(plan.allowances).toEqual([
-      { featureId: CUT, name: 'Outline', partId: SHELL, partName: 'Shell', freezable: true },
+      {
+        from: 'fold',
+        featureId: CUT,
+        name: 'Outline',
+        partId: SHELL,
+        partName: 'Shell',
+        freezable: true,
+      },
     ]);
     expect(plan.dependents.map((d) => d.featureId)).toEqual(['slot-2']);
     expect(run(added, deleteFeatures([FOLD]))).toBe(added);

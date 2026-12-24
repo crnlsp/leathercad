@@ -236,6 +236,14 @@ copy them or save them as a template.
 beside those paired holes on both pieces, inside the leather, on the board, the sheets, the PDF, the
 SVG and the DXF, to line the pieces up while gluing.
 
+**A gusset** — the strip round the sides and bottom of a bag — has to be as long as the stitching it
+is sewn to. In the seam, say which piece is the *Gusset* and how it is *Sewn*: its edge turned and
+flat on the panel, its cut edge standing on the panel, or round the panel's cut edge. Properties then
+says how long it must be along the seam and how far out it is, and **Fit gusset** makes a straight
+part of it that much longer or shorter. The outline you drew is kept: *Remove fit* brings it back, and
+the fit follows if you change the panel or the gusset's thickness. The figure is worked out and has not
+been checked in leather, so try it on scrap first.
+
 ## 4. Save
 
 **Ctrl+S** (**⌘S** on macOS) saves the project as a `.lcp` file, as **Save** in the project menu

@@ -424,6 +424,59 @@ steel rule of the procedure above:
 |---|---|---|---|---|---|---|
 | *pending* | | | | | | Not checked: needs the maintainer, a printer, leather and calipers |
 
+## A gusset's length along its seam — 9.1c
+
+9.1c reads how long a gusset must be along its seam, and makes its outline that long. It was built and
+finished without the checks above or this one, by the maintainer's decision of 2026-12-24, and no
+release waits for it. Until a row below carries real readings, 9.1c is not verified on paper or in
+leather, and neither is the formula ([geometry.md](geometry.md) §9b). It does not use the fold's
+formula, so 9.1a's result says nothing of this one but that leather bends about its middle.
+
+**What is checked automatically.** `gusset.test.ts` checks the reading, for each joint, against the
+strip's middle laid out from the panel's cut edge and measured; that a straight seam needs nothing;
+and that a fitted gusset's two sides are then as they should be, wherever the piece is moved, turned
+or mirrored. `packages/export/src/gussetFit.test.ts` checks that the printed and the laser-cut strip
+are that long and the panel is unchanged. None of that is the printer or leather.
+
+**The procedure**, about a quarter of an hour for the paper and an hour and a half for the leather,
+with calipers and the steel rule of the procedure above. One joint makes a row; *round the panel's cut
+edge* is the one that differs most, so do that first.
+
+1. **Measure** the gusset's leather with the calipers in three places, and take the middle one: *t*.
+   Do not skive it.
+2. **Draw** in the build under test, from a blank *New project*. A rectangle: *Width* 160, *Height* 120,
+   its bottom two corner radii 20 and its top two 0, the piece named `Front`; *Stitch line*, *Edge
+   margin* 3, *Stitched sides* *Open at the top*; *Stitch holes*, *Corners* *Continuous*. A second:
+   *Width* 360, *Height* 40, named `Gusset`, *Thickness* *t*; the same, stitched along one long edge.
+   Note the version in Help › *About LeatherCAD*.
+3. **Sew and fit.** Select both hole sets and *Sew together…*, *Start* to *End* on both. In the seam,
+   *Gusset* *Gusset bends round Front* and *Sewn* as the joint under test. Write down what it needs,
+   *N*, and press *Fit gusset*.
+4. **Print** as step 3 of the first procedure (on Windows, *Save PDF…* and print at *Actual size*).
+   Never scaled. Tape the sheets where the strip crosses from one to the next.
+5. **Measure and read** the paper, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | G | *Gusset* | Short edge to short edge | *N* |
+   | P | *Front* | Width of the outline | 160.0 mm |
+
+6. **Cut** *Front* and *Gusset* from the leather by the paper, the strip about 20 mm longer than the
+   paper at one end and that end's cut line marked on it. Set the strip round the front as the joint
+   says, glue it or clip it every 20 mm along the stitch line from the unmarked end, flush with the
+   front's top edge, down the side, round the two corners and up the other side. Do not stretch it.
+7. **Read** the leather: E, how far the marked line is from the front's top edge on the far side, to
+   the nearest half millimetre, plus when the strip came out too long and minus when too short; and
+   K, whether the strip lies against the front all the way round with no gap and no pucker.
+8. **Record** a row. The paper passes when A, B, G and P are each within 0.5 mm of expected. The
+   leather passes when E is within 1 mm and K is yes. A leather failure with the paper passing is the
+   formula's, which is then revisited, not tuned to fit.
+
+| Date | Build | Joint, leather, *t* · *N* | OS, viewer, scale setting; printer, paper | Paper A · B · G · P | Leather E · K | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs a printer, leather and calipers |
+
 ## A card holder from blank — R16
 
 R16 builds the card holder from a blank project and prints it, so it is checked in leather once:

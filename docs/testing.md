@@ -654,8 +654,9 @@ an oval, its cubics stitched through fitted arcs (9.19) — sets each stitch lin
 `packages/geometry/__golden__/`, compared with Vitest's own `toMatchFileSnapshot`: no dependency.
 `packages/export/__golden__/` holds the same kind of file for a printed mark with no other test of
 its bytes: `grain-strap.svg`, a strap's grain arrow (9.22), `skive-band-panel.svg`, a panel skived
-along one side (9.21), and `fold-allowance-bifold.svg`, a shell opened by its fold's allowance beside
-its lining (9.1b). The last holds the reading's own value, so a corrected formula changes it.
+along one side (9.21), `fold-allowance-bifold.svg`, a shell opened by its fold's allowance beside its
+lining (9.1b), and `gusset-fit-bag.svg`, a strip fitted round a front (9.1c). The last two hold a
+reading's own value, so a corrected formula changes them.
 
 **Reading one.** Each stitch line opens with what a reviewer looks at first: its `lengthMm`, then
 per iron the number of `holes` and the `spacingMm` achieved (pitch is nominal, spacing achieved —

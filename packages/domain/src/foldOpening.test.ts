@@ -28,7 +28,7 @@ import {
   type Seam,
 } from './feature.js';
 import { foldAllowance } from './foldAllowance.js';
-import { projectAsDrawn } from './foldOpening.js';
+import { projectAsDrawn } from './projectAsDrawn.js';
 import { graphProblems, dependentsOf, referencesOf } from './graph.js';
 import { seamVerdict } from './seams.js';
 

@@ -37,6 +37,39 @@ export interface Seam {
   readonly b: SeamSide;
   /** Absent: no marks, as every seam before format 13. */
   readonly marks?: SeamMarks;
+  /** Absent: neither piece is said to be a gusset, as every seam before format 20. */
+  readonly gusset?: SeamGusset;
+}
+
+/**
+ * How a gusset meets the panel it is sewn to (9.1c), which decides the line its
+ * leather runs along and so how long it must be (docs/geometry.md §9b):
+ *
+ * - `turned`: the gusset's edge is turned and lies flat on the panel, so the
+ *   two stitch lines are one line and its length is the panel's;
+ * - `on-panel`: its cut edge stands on the panel's face, its outside flush with
+ *   the panel's cut edge;
+ * - `round-panel`: it runs round the panel's cut edge, its inside against it.
+ */
+export type GussetJoint = 'turned' | 'on-panel' | 'round-panel';
+
+/**
+ * That one side of a seam is a gusset, a strip that bends round the other
+ * piece (9.1c). Only what the maker said: what length it needs is read from the
+ * stitching and the leather each time (`gussetReading`), never stored.
+ */
+export interface SeamGusset {
+  readonly side: 'a' | 'b';
+  /** Absent: not said yet. No joint is assumed, because the length depends on it. */
+  readonly joint?: GussetJoint;
+  /**
+   * Which end of its own stretch, as it is walked, moves out or in to make the
+   * gusset the length it needs. Absent: it is cut as it is drawn.
+   *
+   * A derivation, as `CutContour.foldAllowance` is: the outline's `source`
+   * stays exactly what the maker drew.
+   */
+  readonly fit?: 'start' | 'end';
 }
 
 /**

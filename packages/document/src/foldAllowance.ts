@@ -1,9 +1,7 @@
-import { EPS_ANGLE, EPS_LENGTH, approxEq, approxZero } from '@leathercad/core';
+import { EPS_ANGLE, approxZero } from '@leathercad/core';
 import {
   asDrawn,
-  cornerDistances,
   drawnBeyond,
-  evaluate,
   findFeature,
   isOpened,
   lockRefusal,
@@ -12,18 +10,15 @@ import {
   outlineOpenedAt,
   problem,
   type AppliedFoldAllowance,
-  type CutContour,
-  type Feature,
   type FeatureId,
   type OpenedOutline,
   type Problem,
   type Project,
-  type ResolvedFeature,
 } from '@leathercad/domain';
 import type { Path } from '@leathercad/geometry';
 
 import { command, type Command } from './document.js';
-import { renumberCorners } from './pathPoints.js';
+import { isOuter, resolvedIn, withFeature, withOutlineKept } from './outlineKept.js';
 
 /**
  * A fold's allowance put on the outline that crosses it, taken off, and what
@@ -185,21 +180,9 @@ export function withOpeningKept(project: Project, outline: OpenedOutline): Proje
   const fold = resolved.get(foldId);
   if (entry?.ok !== true || fold?.ok !== true || fold.feature.kind !== 'fold-line') return null;
 
-  // Each corner to its number on the drawn path, by where it is and never by
-  // which is nearest: a slanted edge parted in two has corners of its own.
-  const drawn = cornerDistances(entry.path);
-  const corners = entry.anchors.map((at) => {
-    const k = at === null ? -1 : drawn.findIndex((d) => approxEq(d, at, EPS_LENGTH));
-    return k < 0 ? null : k;
-  });
-  const kept: CutContour = {
-    ...asDrawn(outline),
-    source: { kind: 'path', path: entry.path },
-    frozenFrom: fold.feature.name,
-  };
-  const planned = renumberCorners(project, kept, corners);
-  if ('problem' in planned) return null;
-  return withFeature(planned.project, {
+  const kept = withOutlineKept(project, asDrawn(outline), entry, fold.feature.name);
+  if (kept === null) return null;
+  return withFeature(kept, {
     ...fold.feature,
     source: { kind: 'path', path: fold.path },
   });
@@ -208,28 +191,4 @@ export function withOpeningKept(project: Project, outline: OpenedOutline): Proje
 /** The project with an opened outline back as it was drawn. */
 export function withOpeningRemoved(project: Project, outline: OpenedOutline): Project {
   return withFeature(project, asDrawn(outline));
-}
-
-function isOuter(feature: Feature): feature is CutContour {
-  return feature.kind === 'cut-contour' && feature.role === 'outer';
-}
-
-function resolvedIn(project: Project): ReadonlyMap<FeatureId, ResolvedFeature> {
-  return new Map(
-    evaluate(project)
-      .parts.flatMap((part) => part.features)
-      .map((entry) => [entry.feature.id, entry] as const),
-  );
-}
-
-/** `feature` in place of the one with its id, everything else the same object. */
-function withFeature(project: Project, feature: Feature): Project {
-  return {
-    ...project,
-    parts: project.parts.map((part) =>
-      part.features.some((f) => f.id === feature.id)
-        ? { ...part, features: part.features.map((f) => (f.id === feature.id ? feature : f)) }
-        : part,
-    ),
-  };
 }
