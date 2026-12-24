@@ -133,7 +133,17 @@ export interface ResolvedProject {
  * that is the same object too. `from` is undefined for a feature that has no
  * source to drift out from under it.
  */
-interface CacheEntry {
+interface CacheEntry extends Built {
+  /**
+   * The source's holes, which a mirror reflects. The path is not enough: a
+   * hole set's path is the line under it, so a new pitch leaves that object as
+   * it was, and the mirror kept the holes of the old one.
+   */
+  readonly holesFrom: StitchHoles | undefined;
+}
+
+/** What building a feature makes, and the paths it was built from. */
+interface Built {
   readonly from: Path | undefined;
   /**
    * The geometry of everything this feature **references** but is not built
@@ -265,10 +275,16 @@ function resolveFeature(feature: Feature, scope: Scope, visiting: Set<FeatureId>
     const referenced = referencedOf(feature, scope, visiting);
     const refsFrom = referenced.map((entry) => entry?.path);
     const cached = cache.get(feature);
-    if (cached !== undefined && cached.from === from && sameRefs(cached.refsFrom, refsFrom)) {
+    const holesFrom = source?.holes;
+    if (
+      cached !== undefined &&
+      cached.from === from &&
+      cached.holesFrom === holesFrom &&
+      sameRefs(cached.refsFrom, refsFrom)
+    ) {
       resolved = hit(feature, cached);
     } else {
-      const built = build(feature, source, referenced, scope.holes);
+      const built = { ...build(feature, source, referenced, scope.holes), holesFrom };
       cache.set(feature, built);
       resolved = hit(feature, built);
     }
@@ -511,7 +527,7 @@ function build(
   resolvedSource: Extract<ResolvedFeature, { ok: true }> | undefined,
   referenced: readonly (Referenced | undefined)[],
   usedHoles: number,
-): CacheEntry {
+): Built {
   const refsFrom = referenced.map((entry) => entry?.path);
   const invalid = parameterProblem(feature);
   if (invalid !== null) throw new Failure(invalid);
