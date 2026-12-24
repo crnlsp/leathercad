@@ -1015,7 +1015,17 @@ export function CanvasHost({
       // or about to be, goes into its first chip (U.16, R-13): the key lands
       // there, and Tab, Enter and Esc are the chips'. With no corner placed the
       // shape starts at the pointer.
-      if (!onSheets && typesSize(event) && onBoard && managerRef.current?.beginSizing() === true) {
+      // Shift types the digit on some keyboards, where Shift+1 is still Fit: it
+      // starts no shape, and is a size only for one already under way.
+      const shortcut =
+        event.shiftKey && command !== null && managerRef.current?.underway() !== true;
+      if (
+        !onSheets &&
+        typesSize(event) &&
+        !shortcut &&
+        onBoard &&
+        managerRef.current?.beginSizing() === true
+      ) {
         // The chips exist and are placed before the key goes to one of them.
         flushSync(() => setDrawing(managerRef.current?.sizing() ?? null));
         frames.paintNow();

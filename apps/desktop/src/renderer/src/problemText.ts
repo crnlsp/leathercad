@@ -181,7 +181,11 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       ? t(`problems.ANCHOR_MISSING.${f.anchor}`)
       : f.available < 1
         ? t('problems.ANCHOR_MISSING.noCorners')
-        : t('problems.ANCHOR_MISSING.description', { anchor: f.anchor, available: f.available }),
+        : t('problems.ANCHOR_MISSING.description', {
+            // Named as Properties and the board number them, from 1.
+            anchor: f.anchor + 1,
+            available: f.available,
+          }),
   SOURCE_FAILED: (f, t) => t('problems.SOURCE_FAILED.description', f),
   GEOMETRY_FAILED: (f, t) => t('problems.GEOMETRY_FAILED.description', f),
 

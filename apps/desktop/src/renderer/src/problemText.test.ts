@@ -384,7 +384,7 @@ describe('the message catalogue, in English', () => {
     ],
     [
       problem('ANCHOR_MISSING', { ...named, anchor: 9, available: 4 }),
-      'That run named corner 9, and this outline has 4, so the run cannot be located. ' +
+      'That run named corner 10, and this outline has 4, so the run cannot be located. ' +
         'Choose available corners for the run in Properties, or follow the whole line.',
     ],
     [

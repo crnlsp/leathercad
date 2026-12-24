@@ -1553,7 +1553,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "Sewn hole counts differ",
       "description": "{{a}} has {{countA}} holes on this stretch; {{b}} has {{countB}}, so they can’t be sewn hole to hole.",
-      "fix": "Change the stretches or the pitch so both sides have the same number of holes."
+      "fix": "If one piece has changed size, give the other the same change. Otherwise change the stretches or the pitch so both sides have the same number of holes."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Sewn holes drift apart",
