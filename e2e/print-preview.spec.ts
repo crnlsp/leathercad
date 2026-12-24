@@ -147,7 +147,7 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     await expect(close).toBeFocused();
     // The window's keys stay behind the dialog: no new tab opens under it.
     const tabs = await window.getByTestId('project-tab').count();
-    await window.keyboard.press('Control+n');
+    await window.keyboard.press('ControlOrMeta+n');
     await expect(window.getByTestId('project-tab')).toHaveCount(tabs);
     await expect(preview).toBeVisible();
 

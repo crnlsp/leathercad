@@ -38,7 +38,7 @@ const exportTemplate = async (window: Page): Promise<void> => {
 };
 
 const WAYS: readonly [string, string, (window: Page) => Promise<void>][] = [
-  ['a project', 'lcp', (window) => window.keyboard.press('Control+Shift+s')],
+  ['a project', 'lcp', (window) => window.keyboard.press('ControlOrMeta+Shift+s')],
   ['a PDF', 'pdf', exportPdf],
   ['an SVG', 'svg', exportDrawing('svg')],
   ['a DXF', 'dxf', exportDrawing('dxf')],
@@ -107,12 +107,12 @@ test('saving a project over its own file asks nothing', async () => {
   try {
     await withSample(async (window, app) => {
       await answer(app, join(dir, 'wallet'));
-      await window.keyboard.press('Control+s');
+      await window.keyboard.press('ControlOrMeta+s');
       await expect.poll(() => existsSync(file)).toBe(true);
       const first = readFileSync(file);
-      await window.keyboard.press('Control+2');
+      await window.keyboard.press('ControlOrMeta+2');
       await window.getByTestId('sheets-paper-landscape').click();
-      await window.keyboard.press('Control+s');
+      await window.keyboard.press('ControlOrMeta+s');
       await expect.poll(() => readFileSync(file).equals(first)).toBe(false);
       expect(await asked(app)).toHaveLength(1);
     });
@@ -128,12 +128,12 @@ test('a save dialog starts beside the project, on a name a file can have', async
     await withSample(async (window, app) => {
       // No file yet: the name alone, wherever the system last was.
       await answer(app, file);
-      await window.keyboard.press('Control+s');
+      await window.keyboard.press('ControlOrMeta+s');
       await expect.poll(() => existsSync(file)).toBe(true);
       expect(await asked(app)).toEqual(['Bifold wallet.lcp']);
 
       await answer(app);
-      await window.keyboard.press('Control+Shift+s');
+      await window.keyboard.press('ControlOrMeta+Shift+s');
       await expect.poll(() => asked(app)).toHaveLength(1);
       await exportPdf(window);
       await expect.poll(() => asked(app)).toHaveLength(2);

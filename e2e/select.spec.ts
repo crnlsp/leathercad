@@ -88,33 +88,33 @@ test('Ctrl+Z takes back a choice at once, with the select still focused', async 
     const onSheets = window.getByTestId('sheets-paper');
     await choose(onSheets, 'A3');
     await expect(onSheets).toBeFocused();
-    await window.keyboard.press('Control+z');
+    await window.keyboard.press('ControlOrMeta+z');
     await expectChosen(onSheets, 'A4');
     // The window's other Ctrl keys are heard there as well.
-    await window.keyboard.press('Control+1');
+    await window.keyboard.press('ControlOrMeta+1');
     await expect(onSheets).toHaveCount(0);
 
     // An open list keeps every key: the choice under it is not undone behind it.
-    await window.keyboard.press('Control+2');
+    await window.keyboard.press('ControlOrMeta+2');
     await choose(onSheets, 'A3');
     await openSelect(onSheets);
-    await window.keyboard.press('Control+z');
-    await window.keyboard.press('Control+1');
+    await window.keyboard.press('ControlOrMeta+z');
+    await window.keyboard.press('ControlOrMeta+1');
     await expect(window.getByRole('listbox')).toBeVisible();
     await expectChosen(onSheets, 'A3');
     await window.keyboard.press('Escape');
-    await window.keyboard.press('Control+z');
+    await window.keyboard.press('ControlOrMeta+z');
     await expectChosen(onSheets, 'A4');
 
     // In the paper button's popover too, which stays open, and hears no other.
     await window.getByTestId('paper-button').click();
     const paper = window.getByTestId('paper-popover').getByTestId('paper');
     await choose(paper, 'A3');
-    await window.keyboard.press('Control+z');
+    await window.keyboard.press('ControlOrMeta+z');
     await expectChosen(paper, 'A4');
-    await window.keyboard.press('Control+Shift+z');
+    await window.keyboard.press('ControlOrMeta+Shift+z');
     await expectChosen(paper, 'A3');
-    await window.keyboard.press('Control+e');
+    await window.keyboard.press('ControlOrMeta+e');
     await expect(window.getByTestId('export-dialog')).toHaveCount(0);
     await expect(window.getByTestId('paper-popover')).toBeVisible();
   } finally {
