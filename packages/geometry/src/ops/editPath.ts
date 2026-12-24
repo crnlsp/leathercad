@@ -7,7 +7,8 @@ import {
   EPS_POINT,
 } from '@leathercad/core';
 
-import { path as makePath, type Path } from '../path/index.js';
+import { apply, applyDirection, isSimilarity, type Mat2x3 } from '../mat2x3.js';
+import { path as makePath, transform, type Path } from '../path/index.js';
 import {
   FULL_TURN,
   arc,
@@ -17,6 +18,7 @@ import {
   line,
   split,
   start,
+  tangentAt,
   type ArcSegment,
   type Segment,
 } from '../segment/index.js';
@@ -377,6 +379,83 @@ export function sharpenPathArc(p: Path, segmentIndex: number): PathEdit | null {
     segmentMap: identity(n).map((i) => (i > n - 2 ? null : i)),
     reshaped: { kind: 'sharpened', fromSegment: n - 1, toVertex: 0 },
   };
+}
+
+/**
+ * The path under `m`, with every rounded corner still round and to its own
+ * radius when `m` stretches one way more than another: a rounding is made to a
+ * size, as a rounded rectangle's is, and a stretched one is no circle. So a
+ * corner stays a corner, at the same segment.
+ *
+ * A rounding is an arc between two straight sides and tangent to both. Any
+ * other arc stretches with the drawing, and so does every arc when a rounding
+ * no longer fits between its sides. A transform that keeps circles round is
+ * `transform`, roundings included.
+ */
+export function transformKeepingRoundings(p: Path, m: Mat2x3): Path {
+  const plain = transform(p, m);
+  if (isSimilarity(m)) return plain;
+
+  const n = p.segments.length;
+  const roundings = p.segments.map((_, i) => roundingUnder(p, i, m));
+  if (roundings.every((rounding) => rounding === null)) return plain;
+
+  const segments: Segment[] = [];
+  for (let i = 0; i < n; i++) {
+    const rounding = roundings[i]!;
+    const image = plain.segments[i]!;
+    if (rounding !== null) {
+      segments.push(rounding);
+      continue;
+    }
+    const before = roundings[i > 0 ? i - 1 : p.closed ? n - 1 : 0] ?? null;
+    const after = roundings[i < n - 1 ? i + 1 : p.closed ? 0 : n - 1] ?? null;
+    if (image.kind !== 'line' || (before === null && after === null)) {
+      segments.push(image);
+      continue;
+    }
+    const side = line(
+      before === null ? image.a : end(before),
+      after === null ? image.b : start(after),
+    );
+    // Run together or past each other: the roundings no longer fit this side.
+    const onward = sub(side.b, side.a);
+    const along = sub(image.b, image.a);
+    if (tooShort(side) || onward.x * along.x + onward.y * along.y <= 0) return plain;
+    segments.push(side);
+  }
+  return makePath(segments, p.closed);
+}
+
+/** The rounding at segment `index`, to the same radius between its two sides under `m`. */
+function roundingUnder(p: Path, index: number, m: Mat2x3): ArcSegment | null {
+  const rounding = p.segments[index]!;
+  // Half a turn or more rounds no corner: its sides never meet ahead of it.
+  if (rounding.kind !== 'arc' || Math.abs(rounding.sweepAngle) >= Math.PI - EPS_ANGLE) return null;
+  const sharpened = sharpenPathArc(p, index);
+  if (sharpened?.reshaped?.kind !== 'sharpened') return null;
+  const corner = start(sharpened.path.segments[sharpened.reshaped.toVertex]!);
+
+  const n = p.segments.length;
+  const incoming = unit(sub(corner, start(p.segments[index > 0 ? index - 1 : n - 1]!)));
+  const outgoing = unit(sub(end(p.segments[index < n - 1 ? index + 1 : 0]!), corner));
+  const tangent = (t: 0 | 1, side: Vec2): boolean => {
+    const along = tangentAt(rounding, t);
+    return approxZero(along.x * side.y - along.y * side.x, EPS_ANGLE);
+  };
+  if (!tangent(0, incoming) || !tangent(1, outgoing)) return null;
+
+  const u = unit(applyDirection(m, incoming));
+  const v = unit(applyDirection(m, outgoing));
+  const turn = Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y);
+  if (Math.abs(turn) <= EPS_ANGLE || Math.abs(turn) >= Math.PI - EPS_ANGLE) return null;
+  const setBack = rounding.radius * Math.tan(Math.abs(turn) / 2);
+  const at = apply(m, corner);
+  return arcFromChord(sub(at, scale(u, setBack)), add(at, scale(v, setBack)), turn);
+}
+
+function unit(v: Vec2): Vec2 {
+  return scale(v, 1 / Math.hypot(v.x, v.y));
 }
 
 function vertexCount(p: Path): number {

@@ -32,6 +32,8 @@ import {
   pathPart,
   rectanglePart,
   rectShape,
+  scaleFeatures,
+  scaleRefusal,
   setFeatureLocked,
 } from './commands.js';
 import type { Document } from './document.js';
@@ -491,6 +493,53 @@ describe('every point edit, on any drawn outline', () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe('stretching a drawn outline one way (1.8 QA)', () => {
+  const stretch = (x: number, y: number) => ({ pivot: vec(50, 25), factors: vec(x, y) });
+  const rounded = (at: readonly number[]): Path =>
+    at.reduceRight((p, i) => roundPathVertex(p, i, 8)!.path, box());
+  const stitchedSide = (project: Project) => {
+    const [stitch] = evaluate(project)
+      .parts.flatMap((part) => part.features)
+      .filter((f) => f.feature.id === STITCH);
+    return stitch?.ok === true ? PathOps.bbox(stitch.path)! : null;
+  };
+
+  it('keeps every run and dimension on the corners it was on, roundings the size they were', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray([1, 2, 3]),
+        fc.double({ min: 0.5, max: 3, noNaN: true }),
+        fc.double({ min: 0.5, max: 3, noNaN: true }),
+        (at, x, y) => {
+          const before = wallet(rounded(at));
+          const after = scaleFeatures([OUTLINE], stretch(x, y)).apply(before);
+          for (const id of [STITCH, DIMENSION, ON_STITCH]) {
+            expect(refs(after.project, id)).toEqual(refs(before.project, id));
+          }
+          const [was, is] = [stitchedSide(before.project)!, stitchedSide(after.project)!];
+          // Along the top and down the left, 3 mm in from the outline.
+          expect(was.minX).toBeCloseTo(3, 6);
+          expect(is.minX).toBeCloseTo(50 - 50 * x + 3, 6);
+          expect(is.maxY).toBeCloseTo(25 + 25 * y - 3, 6);
+          expect(is.maxX - is.minX).toBeGreaterThan(100 * x - 20);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('refuses, saying what is in the way, when a corner in use cannot stay one', () => {
+    // 50 mm high goes to 5: the 8 mm roundings either end of the left side do not fit.
+    const before = wallet(rounded([1, 2, 3]));
+    const flat = stretch(1, 0.1);
+    expect(scaleFeatures([OUTLINE], flat).apply(before)).toBe(before);
+    expect(scaleRefusal(before.project, [OUTLINE], flat)).toMatchObject({
+      code: 'CORNER_IN_USE',
+      facts: { featureId: OUTLINE },
+    });
   });
 });
 
