@@ -422,6 +422,24 @@ open, whatever its fold reads. The version increases because the field changes w
 rule 2): a format-18 build would keep the field, not know it, and cut the piece short.
 `fixtures/format/v19.lcp` opens the v18 shell at its fold.
 
+### 4.1l Version 20 — a gusset fitted to its seam
+
+A seam may carry `"gusset"`: `{ "side": "a" | "b", "joint"?, "fit"? }` (9.1c). `side` is the strip,
+sewn round the piece on the other side. `joint` is how the two are joined: `"turned"`, `"on-panel"` or
+`"round-panel"`; absent, it is not said yet. `fit`, `"start"` or `"end"`, says that the strip's outline
+is made the length the seam needs, and which end of its stretch moves; absent, it is cut as drawn. **No
+length is in the file** (§3.3): what the strip needs is read on open, from the two pieces' stitching
+and the strip's thickness ([geometry.md](geometry.md) §9b). So a corrected formula changes what a file
+draws and not the file.
+
+A side, joint or end that is not one of these is refused. A seam whose gusset cannot be read or fitted
+opens, and the outline says so.
+
+The v19→v20 migration changes nothing: no older seam says it has a gusset, and no piece changes length
+on open. The version increases because `fit` changes what is cut (§4.5 rule 2): a format-19 build would
+keep the field, not know it, and cut the strip as it was drawn. `fixtures/format/v20.lcp` adds to v19 a
+front with round corners and a 360 mm strip fitted round it.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.

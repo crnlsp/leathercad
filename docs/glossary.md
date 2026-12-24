@@ -102,12 +102,15 @@ and transferred to the leather, never cut: a notch in an edge that will be finis
 leather pieces; compare **registration mark**, which is about paper. Drawn by hand as a marking
 line whose purpose is *Alignment*, or derived from a seam's paired holes (9.13).
 
-**Gusset** — A side panel that gives a bag or case its depth. The classic source of thickness-math
-errors, because its length must account for the material thickness it wraps around.
+**Gusset** — A side panel that gives a bag or case its depth: a strip bent round the panel it is sewn
+to. The classic source of thickness-math errors, because it must be as long as the panel's
+*stitching*, not its cut edge, and longer again where its own leather runs outside that line round a
+corner ([geometry.md](geometry.md) §9b). A **seam** says which side is one, and how it is joined.
+*Fit gusset* makes its outline that long and leaves the drawn one as it was (9.1c).
 
 **Grain direction** — Leather is anisotropic; it stretches more across the backbone than along it.
-Parts will carry a grain direction — an arrow printed on the template, which turns with the piece
-on paper — so it can be oriented correctly on the hide. Not modelled yet (roadmap 9.22).
+A piece may carry a grain direction — an arrow printed on the template, which turns with the piece
+on paper — so it can be oriented correctly on the hide (9.22).
 
 **Skiving** — Thinning leather at an edge or fold. Marked today with a marking line whose purpose is
 *Skive* — drawn by hand, or, since 9.21, a **skive band**: derived inward from an outline at a

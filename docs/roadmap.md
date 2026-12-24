@@ -91,12 +91,14 @@ at the release candidate, and on 2026-12-01 the two parts of R17's hand checks n
 Moved from *Later* whole. A pattern drawn flat comes out short wherever leather wraps or folds
 over leather.
 
-- ☐ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
-  leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
-  checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
-  what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
-  length along its seam (9.6). Thickness belongs to the piece (E1). The reading (9.1a) and the length
-  applied (9.1b) are built; neither has been checked in leather.
+- ✅ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
+  leathercraft forum, and the fold-line model already carries the fields for it. In steps: the length
+  a fold needs, as a reading from its thickness and what lies inside it (9.1a); then that length
+  applied to the outline, as a derivation (9.1b); then a gusset's length along its seam (9.6), read and
+  fitted (9.1c). Thickness belongs to the piece (E1). **Built, and not checked in leather**, by the
+  maintainer's decision of 2026-12-24: there is no way to test in leather for this release. The app
+  says so beside each figure, and the checks are **R20**, in [*Collected from makers, and
+  decided*](#collected-from-makers-and-decided).
 - ✅ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
@@ -108,7 +110,9 @@ over leather.
 
 **Done when:**
 - a fold reports the allowance it needs; applied, the outline grows by that, and undo removes it;
-- a bifold cut from such a pattern closes flat — a physical check, recorded as a print check is;
+- a seam says how long its gusset must be; fitted, the gusset is that long, and undo restores it;
+- a bifold cut from such a pattern closes flat, and a bag its gusset fits — physical checks, which no
+  release waits for since 2026-12-24 (R20);
 - the grain arrow prints, and turns with its piece.
 
 **Not in it:** folding or draping simulation; stretch; anything 3D.
@@ -164,6 +168,7 @@ decision changes them.
 |---|---|---|
 | — **R8** | R1's other platforms: no platform but Linux has a full A–H row in [`print-verification-log.md`](print-verification-log.md) | **A level-3 item, collected from makers** (2026-10-31). It was monitored by decision on 2026-10-18: moved out of 1.5 unverified, as it had moved out of 1.3.5's R1 on 2026-10-09. The maintainer measures prints on Arch only, so a row for another platform comes from a maker with that system and a printer, through the print-report form (until the form exists, an issue with the readings A–H): through *Print* on macOS, and on Windows from the default viewer at *Actual size*. Until one arrives the log says neither platform is verified. It never holds a release; to make one wait, the maintainer would have to mark it planned, which is a decision of its own ([`release-checklist.md`](release-checklist.md), *What a failure holds, by level*) |
 | — **R10** | U.7's window edited flag is unverified on macOS, the one platform that shows it: it was checked on Linux, where Electron ignores it, and through the test host and a mock of `setDocumentEdited` | **A level-3 item, collected from makers** (2026-10-31). It was monitored by decision on 2026-10-18: moved out of 1.5 unverified, since no Mac is at hand. A maker with a Mac reports it through the print-report form (until the form exists, an issue): check 12 of [`release-checklist.md`](release-checklist.md) on a real Mac, with the packaged dmg: an edit sets the window's edited dot, *Save* clears it. Tick this only then, saying the macOS version and the date — never from Linux, the test host or a mock. Check 13, ⌘A outside a field ([#97](https://github.com/crnlsp/leathercad/issues/97)), fits the same session |
+| — **R20** | 9.1's leather checks: no row of [`print-verification-log.md`](print-verification-log.md) says that a fold's allowance (9.1a), the outline opened by it (9.1b) or a gusset's length (9.1c) came out right in leather, or on paper | **Collected from makers** (2026-12-24). It was the maintainer's to cut before 9.1 could be done, and was moved out of 1.8 by decision, since there is no way to test in leather for this release. The formulas and what they assume are in [`geometry.md`](geometry.md) §9a and §9b, with the figures makers publish. A maker with calipers, a printer and an hour follows one of the three procedures in the log and reports its row through the print-report form (until the form exists, an issue with the readings). Until one arrives the app says beside each figure that it is not checked in leather and to try it on scrap first, and nothing says it was verified. It never holds a release. A row that fails sends that formula back to be revisited |
 | — | Code signing | **Not done, by decision** (2026-09-24). LeatherCAD is free and open source and signing costs money every year, so installers ship unsigned; [`getting-started.md`](getting-started.md) says how to open them and how to check a download against its build provenance. If it is ever wanted, a certificate comes first: since 2023 its key must live in hardware or a cloud signing service, so a `.pfx` in CI secrets no longer serves. Candidates: SignPath Foundation (free for open source), Azure Trusted Signing (`azureSignOptions` in electron-builder), a Certum open-source certificate. Signing would also give `enableEmbeddedAsarIntegrityValidation` its point ([ADR 0014](adr/0014-electron-builder-and-release-please.md#consequences)) |
 
 **What the QA pass could not test,** kept here until someone does: physical 1:1 prints on real

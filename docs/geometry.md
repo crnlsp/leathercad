@@ -707,6 +707,86 @@ bend, so each half's stitching is half the allowance further from the crease tha
 and the two pair hole for hole. A counterpart mirrored about the fold lands on the half that moved,
 the allowance counted once.
 
+## 9b. A gusset's length along its seam
+
+How long a gusset must be to be sewn round a panel (9.1c). As §9a it is a formula, so it lives in
+`domain` (`gusset.ts`), over two operations here. **It has not been checked in leather or on paper**:
+the procedure and an empty table are in the
+[print-verification log](print-verification-log.md#a-gussets-length-along-its-seam--91c).
+
+**What is measured.** Each side's length is measured along its **stitch line**, between the two
+places its seam names, and never along the cut edge. The two pieces are held together hole by hole
+there, so it is the only line whose length they share.
+
+**The construction.** The panel lies flat. The gusset is a straight strip, stitched parallel to its
+long edge, and bent round the panel. It bends about its middle, as §9a's layers do, so the strip's
+flat length is the length of the line its middle follows. That line keeps one distance, *d*, outside
+the panel's stitch line, and where the panel turns by an angle, a line *d* further out is longer by
+*d* times it:
+
+```
+needed = L + θ · d
+```
+
+*L* is the panel's length along its stitch line. *θ* is all the turning it does there, in radians: a
+corner turned outward counts for it and a hollow against it. *d* depends on how the two are joined:
+
+| Joint | The strip | *d* |
+|---|---|---|
+| **Edge turned** (`turned`) | A flange of it lies flat on the panel, its stitch line on the panel's | 0 |
+| **On the panel's face** (`on-panel`) | Its cut edge stands on the panel, its outside flush with the panel's cut edge | *m* − *t*/2 |
+| **Round the cut edge** (`round-panel`) | Its inside lies against the panel's cut edge | *m* + *t*/2 |
+
+*m* is the panel's stitch margin and *t* the gusset's thickness. The three differ by whole
+millimetres on an ordinary bag and nothing drawn tells them apart, so the maker is asked, as §9a asks
+what is nested, and there is no length until it is said.
+
+- **A straight seam needs nothing.** *θ* is 0, and so is the difference, whatever the joint.
+- **With the edge turned, no thickness enters.** One stitch line lies on the other. The flange must
+  be snipped or eased round a corner, which changes the flange and not the stitch line.
+- **The panel's thickness never enters.** The panel is flat, so its thickness moves the strip across
+  the seam and not along it: it changes how *wide* the gusset must be.
+
+By hand, for a panel 160 × 120 mm with 20 mm bottom corners, stitched 3 mm in down one side, along the
+bottom and up the other, and a 1.6 mm gusset: *L* is 100 + 120 + 100 mm and two quarter circles of
+17 mm, 373.41 mm, and *θ* is π. Turned, the gusset needs 373.41 mm; on the face, 2.2π more, 380.32 mm;
+round the edge, 3.8π more, 385.35 mm. The property test does not use the formula: it lays the strip's
+middle out from the panel's cut edge with `offsetPath`, and measures it.
+
+**Against what makers publish.** These were read as excerpts in search results on 2026-12-23; the
+pages themselves could not be opened, so each is worth reading again.
+
+| Source | What it says | Here |
+|---|---|---|
+| A [leatherworker.net thread](https://leatherworker.net/forum/topic/59149-how-to-find-gusset-length-on-bag) on gusset length | Measure the stitch line, not the cut line | The same, and it is all there is with the edge turned |
+| The same thread: a 30 × 20 cm bag with square corners takes a 70 cm gusset | Length plus twice the height | *L* along the cut edge with no margin; square corners are only for a turned edge |
+| [RA Workshop](https://raworkshop.squarespace.com/leatherwork/banded-gusset-bag), a banded gusset bag | The band is sized from the stitch line; a layer laid round the cut edge is a few millimetres longer | `turned`, and `round-panel`: 11.9 mm above, over two corners |
+| A second [leatherworker.net thread](https://leatherworker.net/forum/topic/131922-gusset-length) | Measure the curves on the stitch line, and cut a little long | The same; what is over is for what is left out below |
+
+None gives thickness and margin beside a length, so they agree with which line is measured and that
+the outside is longer, and prove no figure.
+
+**What it leaves out.** Compression and stretch round the bend, the stitching's pull, and the turn of a
+flange. Edge to edge, a seam's two sides are then of different lengths, while holes are spaced evenly
+along each: round a corner they do not meet one for one, and DR7 goes on saying by how much.
+
+**What has no answer is refused by name.** For the two edge-to-edge joints: a sharp corner on the
+panel (a strip on its edge can be bent, folded or cut there, and each is another length), a corner
+tighter than the strip can turn, stitching on the gusset that is not straight, a panel whose margin
+nothing says, and a panel's stitching with a cubic in it, whose turning is not read.
+
+### Making the strip that long
+
+`turning(path)` gives a path's total turn, its turn up to any distance along it, and its sharpest
+bends. `closeAcross(path, { through, towards }, distanceMm)` is the inverse of `openAcross` (§9a): it
+takes out the band of that width past the line, and moves the rest back over it. Every corner outside
+the band keeps its shape, and closing what was opened gives the outline back. Besides `openAcross`'s
+refusals it has two: `too-short`, where the band holds a corner or an end, and `not-square`, where an
+edge crosses it at a slant, so the two cuts would not meet.
+
+`domain` opens or closes the gusset's outline across the middle of its seam's longest straight part
+(`gussetFit.ts`), so no curve or end is reshaped, and the stitching and holes are built again from it.
+
 ## 10. Separation from rendering
 
 Restating the boundary, because it is the one most likely to erode:
@@ -759,6 +839,8 @@ packages/geometry/src/
     ├── distribute.ts
     ├── subPath.ts
     ├── openAcross.ts        # an outline opened along a line (§9a)
+    ├── closeAcross.ts       # a band taken out of an outline (§9b)
+    ├── turning.ts           # how far a path has turned, and how tightly (§9b)
     └── editPath.ts          # a drawn path's points (§4.7)
 ```
 

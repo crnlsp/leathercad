@@ -1968,7 +1968,7 @@
     "shorter": "{{gusset}} needs {{needed}} along this seam and has {{own}}, so it is {{difference}} too long. {{panel}} is {{along}} along its stitching.",
     "right": "{{gusset}} needs {{needed}} along this seam, and is that long. {{panel}} is {{along}} along its stitching.",
     "fitted": "{{gusset}} is fitted: {{needed}} along this seam. {{panel}} is {{along}} along its stitching.",
-    "note": "Measured hole to hole, along the stitching. A gusset bends round its middle, so round each corner it needs more or less than the panel by its own thickness and where its leather runs. On a straight seam the two are the same. The panel’s thickness makes the gusset wider, not longer. Fitting changes a straight part; the outline you drew is kept, and it follows if a thickness or the panel changes. Unsewing the seam takes the fit off.",
+    "note": "Measured hole to hole, along the stitching. A gusset bends round its middle, so round each corner it needs more or less than the panel by its own thickness and where its leather runs. On a straight seam the two are the same. The panel’s thickness makes the gusset wider, not longer. The holes are spaced evenly along each piece, so round a corner they may still not meet one for one. Fitting changes a straight part; the outline you drew is kept, and it follows if a thickness or the panel changes. Unsewing the seam takes the fit off.",
     "fit": "Fit gusset",
     "remove": "Remove fit",
     "asDrawnLonger": "These are the sizes you drew. Fitting it to {{panel}} makes the piece {{change}} longer than them.",

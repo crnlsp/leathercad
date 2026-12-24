@@ -466,8 +466,9 @@ reason, and the loader refuses files that break them, naming the feature:
 | Skive band (a marking, purpose *skive*) | skive band: offset inward at its width | Cut contour (outer or cut-out) | Whole run or partial run — built 9.21 |
 | The same kind | mirror | The same kind | A cut contour keeps its role — built 4.8a |
 | Outer cut contour | opened at a fold, by its allowance | Fold line | Both drawn, in the same part; one fold an outline — built 9.1b |
+| Outer cut contour | fitted to a seam as its gusset | The seam's two hole sets | Drawn; its stitching derived from it; one seam an outline — built 9.1c |
 
-The last row is an outline that is *drawn* and also follows something, so it is recorded beside its
+The last two rows are outlines that are *drawn* and also follow something. The first is recorded beside its
 `source` (`foldAllowance`) and not in place of it: the piece keeps its one outer contour (S5) and the
 sizes its maker typed. **What it does** (`foldOpening.ts`, [geometry.md](geometry.md) §9a):
 
@@ -487,6 +488,23 @@ sizes its maker typed. **What it does** (`foldOpening.ts`, [geometry.md](geometr
   until the allowance is removed (`FOLD_ALLOWANCE_APPLIED`). A mirroring turns `side` over.
 - **Deleting the fold** asks, as for anything that follows it: the outline goes back to the size it
   was drawn, or is kept as long as it is, as a drawn path (*freeze*, §4.5). It is never deleted.
+
+The second is recorded on the seam (§7), which is what says how long the piece must be. **What it
+does** (`gussetFit.ts`, [geometry.md](geometry.md) §9b) is the same in every point above, with these
+differences:
+
+- `evaluate` reads the length from the project **as it was drawn** (`projectAsDrawn`), then opens the
+  outline, or closes it, across the middle of the seam's longest straight part. A gusset whose panel
+  is itself fitted is refused, since its length would be read before the panel had its own.
+- **It fails by name** (`GUSSET_NOT_FITTED`), with the reason the button gives.
+- **What was drawn on the end that moved** says so (`DRAWN_BEYOND_FIT`, DR9). *Fit gusset* moves the
+  end with nothing drawn on it, the right or the top first, and is refused when both have something:
+  the rings and rivets at a strip's two ends, unless one follows the outline.
+- **Edits to the drawing's points, and a scale, are refused** until the fit is removed
+  (`GUSSET_FITTED`). A mirroring keeps the same end of the leather moving.
+- **Deleting a side of the seam** asks as deleting a fold does. A rectangle kept as long as it is
+  stays a rectangle. **A copy without its panel**, duplicated or pasted, is as long as the original
+  is: it has no seam to follow.
 
 A representative card-holder panel:
 
@@ -886,6 +904,12 @@ interface Seam {
   readonly a: SeamSide;
   readonly b: SeamSide;
   readonly marks?: SeamMarks;          // 9.13, format 13
+  readonly gusset?: SeamGusset;        // 9.1c, format 20
+}
+interface SeamGusset {
+  readonly side: 'a' | 'b';
+  readonly joint?: 'turned' | 'on-panel' | 'round-panel';
+  readonly fit?: 'start' | 'end';
 }
 type SeamMarks = { readonly kind: 'ends' } | { readonly kind: 'every'; readonly n: number };
 type SeamAnchor = number | 'start' | 'end';
@@ -942,6 +966,14 @@ the SVG and the DXF alike — never a notch in the cut edge, and not the paper's
 crosses. Marks print, so they bumped the format to 13 (file-format §4.1e). `setSeam` replaces
 them with the edit's: an edit without marks unmarks the seam.
 
+**A gusset (9.1c).** `gusset` says that one side is a strip bent round the other piece, and how the two
+are joined; neither is guessed from what is drawn. `gussetReading` gives the length along the
+stitching that the strip needs, the length it has and the difference, or the one thing it needs first
+([geometry.md](geometry.md) §9b). `fit` makes the strip's outline that long (§4.2) and names the end
+of its stretch that moves. None of the lengths is stored. `setSeam` keeps what is said, unless the
+side it was said of becomes another piece; unsewing takes the fit off, and is refused while the
+gusset's outline is locked, whose length it would change.
+
 **Open-line endpoints (D17, approved).** A seam reference is an existing corner index, or
 `'start'` / `'end'` for the geometric boundaries of an open stitch line. It follows the current
 line boundary through edits, independently of the first and last distributed holes and their
@@ -958,7 +990,8 @@ not change `Run`. Whole stretches on open lines are refused as `SEAM_REQUIRES_CL
 
 **Pairing (DR7).** `seamVerdict` pairs holes in walked order and compares their travelled distances
 from the first hole. Different counts are an error; otherwise a maximum drift above
-`SEAM_DRIFT_LIMIT_MM` (0.5 mm, D4) is a warning. The limit uses the shared length epsilon. Smaller
+`SEAM_DRIFT_LIMIT_MM` (0.5 mm, D4) is a warning. A gusset joined edge to edge runs further than its
+panel round a corner, so each of its holes is compared with where its panel's hole puts it. The limit uses the shared length epsilon. Smaller
 drift is information shown in Properties and the selection bar, without a Problems row. The
 one-based worst pair is null when there are no pairs. Diagnostics carry both pieces, stretches,
 counts and lengths, drift and worst pair; navigation frames both pieces. Verdicts and diagnostics
@@ -1022,7 +1055,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR6 | A part disappears only when someone deletes it |
 | DR7 | Sewn stretches have paired holes whose travelled distances stay within 0.5 mm |
 | DR8 | A pocket holds what the maker says it is for |
-| DR9 | What is drawn past a fold with an allowance is where the longer piece needs it |
+| DR9 | What is drawn past a fold with an allowance, or on the end of a gusset that was fitted, is where the changed piece needs it |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -1276,7 +1309,7 @@ reuse.
 | Templates as copies | Built 9.7, through templates and paste | Parameterised: *Exploring* |
 | `Seam` and assembly | Model, checks, creation, editing and deletion (9.6a–b); alignment marks (9.13); fixes (9.17) | |
 | The iron's tooth, a mirrored pair | Built: 9.26, Q21 | |
-| Material thickness compensation | A fold's allowance as a reading (9.1a), applied to the outline (9.1b); neither checked in leather | A gusset's length 9.1c |
+| Material thickness compensation | A fold's allowance as a reading (9.1a), applied to the outline (9.1b); a gusset's length along its seam, read and fitted (9.1c). None checked in leather | |
 | Hardware library | `hardwareType` only | 9.3 |
 
 ### Stitch dimensions (9.14a)
@@ -1339,8 +1372,8 @@ decisions still open. No schema is fixed here before its slice.
   adds no warning or error. A fix whose problem has gone, or whose pattern changed since it was
   offered, is refused with `FIX_NO_LONGER_APPLIES` (X1).
 - **Thickness (9.1).** It belongs to the part (E1), and a fold says what it folds round (§3.4), so its
-  allowance is read (9.1a) and opens the outline as a derivation (9.1b, §4.2). Next: a gusset's
-  length along its seam (9.1c). A skive band's thickness left is not read at a fold yet.
+  allowance is read (9.1a) and opens the outline as a derivation (9.1b, §4.2). A gusset's length is
+  read along its seam and fitted the same way (9.1c). None of the three is checked in leather. A skive band's thickness left is not read at a fold yet.
 - **Pieces placed as they are stacked** (*Exploring*). Each part placed where it sits in the
   assembled good, still flat, would let holes through several layers and hardware across them be
   checked. It would be the first per-part placement the model holds (§2), so it is weighed only
