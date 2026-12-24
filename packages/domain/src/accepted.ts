@@ -8,6 +8,7 @@ import {
   type Part,
   type Project,
 } from './feature.js';
+import { outlineOpenedAt } from './foldOpening.js';
 import { problemKey, subjectOf, type Diagnostic, type Problem } from './problems/index.js';
 
 /**
@@ -23,6 +24,9 @@ import { problemKey, subjectOf, type Diagnostic, type Problem } from './problems
  *   or depth — reshaping the pocket is the maker's answer to the warning, not
  *   a new one.
  * - **DR7** (a seam): each side's hole set, its iron's pitch and its stretch.
+ * - **DR9** (drawn past a fold with an allowance): the stored parameters below,
+ *   and everything the allowance is read from, since a new allowance is what
+ *   puts the drawn feature in the wrong place.
  * - **Anything else**: the stored parameters it was found from — the source
  *   of the feature it names and of each feature that one follows, and the
  *   piece's cut outlines. Never a measured fact (invariant 4: nothing computed
@@ -81,6 +85,20 @@ function causeOf(project: Project, p: Problem): Cause {
             : null;
         return { holeSetId: side.holeSetId, pitchMm, stretch: asCause(side.stretch) };
       });
+    }
+    case 'DRAWN_BEYOND_FOLD': {
+      const applied = outlineOpenedAt(project, p.facts.foldId);
+      const fold = findFeature(project, p.facts.foldId)?.feature;
+      const nesting = fold?.kind === 'fold-line' ? fold.nesting : undefined;
+      const other = project.parts.find((part) => part.id === nesting?.otherPartId);
+      return [
+        inputsOf(project, p),
+        asCause(fold?.source),
+        asCause(applied?.outline.foldAllowance.side),
+        asCause(applied?.part.leatherThicknessMm),
+        asCause(other?.leatherThicknessMm),
+        asCause(nesting?.betweenMm),
+      ];
     }
     default:
       return inputsOf(project, p);

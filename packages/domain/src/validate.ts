@@ -13,7 +13,8 @@ import {
 import { FONT, missingGlyphs } from '@leathercad/typography';
 
 import type { Feature, FeatureId, PartId, Tooth } from './feature.js';
-import type { ResolvedFeature, ResolvedProject } from './evaluate.js';
+import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
+import { drawnBeyond, isOpened } from './foldOpening.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
 import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
@@ -182,9 +183,33 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
 
       found.push(...ofFeatures[i]!.ownShape);
     });
+
+    found.push(...beyondFold(resolvedPart));
   }
 
   return found;
+}
+
+/**
+ * DR9: what was drawn past a fold with an allowance, on the side that moves
+ * (9.1b). The outline is longer by the allowance there, and this is where it
+ * was put: right until a thickness changes, and then out by the difference,
+ * with nothing on the board to show it.
+ */
+function beyondFold({ part, features }: ResolvedPart): Diagnostic[] {
+  const outline = features.find((entry) => entry.ok && entry.opened !== undefined);
+  if (outline?.ok !== true || outline.opened === undefined || !isOpened(outline.feature)) return [];
+  const { allowanceMm, at } = outline.opened;
+  const { foldId } = outline.feature.foldAllowance;
+  const foldName = part.features.find((feature) => feature.id === foldId)?.name ?? '';
+
+  return features.flatMap((entry) => {
+    if (!entry.ok || !drawnBeyond(entry, foldId, at)) return [];
+    const { id: featureId, name: featureName } = entry.feature;
+    const facts = { featureId, featureName, foldId, foldName, allowanceMm };
+    const where: ProblemLocation = { kind: 'path', path: entry.path };
+    return [placed(problem('DRAWN_BEYOND_FOLD', facts), part.id, featureId, where)];
+  });
 }
 
 /**

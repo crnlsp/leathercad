@@ -38,6 +38,7 @@ import {
   DEFAULT_SETTINGS,
   additionRefusal,
   anchorsOf,
+  asDrawn,
   cornerDistances,
   dependentsOf,
   endOffsetsClearOfTheEdge,
@@ -47,6 +48,7 @@ import {
   findFeature,
   followRefusal,
   isHolesAlongALine,
+  isOpened,
   keepsItsSize,
   lockRefusal,
   motionBetween,
@@ -70,6 +72,7 @@ import {
 } from '@leathercad/geometry';
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
+import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { keptCentred } from './keptCentred.js';
 import { renumberCorners } from './pathPoints.js';
 
@@ -154,7 +157,7 @@ export function deleteFeatures(ids: Iterable<FeatureId>, resolution?: DeleteReso
       if (requested.length === 0) return document;
       const outcome = resolveDelete(document.project, requested, resolution);
       if (outcome === null || outcome.gone.size === 0) return document;
-      return { project: applyOutcome(document.project, outcome) };
+      return { project: applyOutcome(outcome.project, outcome) };
     },
   };
 }
@@ -936,6 +939,13 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
         continue;
       }
 
+      // Scale reads its sizes off the board, where the outline is longer than
+      // it was drawn, and scales the drawing: it would land on neither (9.1b).
+      if (isOpened(feature) && !MatOps.isIsometry(matrix)) {
+        refused.push({ featureId: feature.id, problem: allowanceApplied(feature) });
+        continue;
+      }
+
       if (feature.source.kind !== 'shape') continue;
 
       const result = transformShape(feature.source.shape, matrix);
@@ -946,6 +956,13 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
   }
 
   return refused;
+}
+
+function allowanceApplied(feature: Feature): Problem {
+  return problem('FOLD_ALLOWANCE_APPLIED', {
+    featureId: feature.id,
+    featureName: feature.name,
+  });
 }
 
 /**
@@ -978,6 +995,16 @@ function carriedMirror(
 }
 
 function transformFeature(feature: Feature, matrix: Mat2x3, withSource = false): Feature {
+  const moved = transformSource(feature, matrix, withSource);
+  // A side is left or right of the way the fold runs, which turning the piece
+  // over swaps (9.1b): the same half of the leather still moves out.
+  if (!isOpened(moved) || !MatOps.isMirrored(matrix)) return moved;
+  const { foldAllowance } = moved;
+  const side = foldAllowance.side === 'left' ? 'right' : 'left';
+  return { ...moved, foldAllowance: { ...foldAllowance, side } };
+}
+
+function transformSource(feature: Feature, matrix: Mat2x3, withSource: boolean): Feature {
   // A label transforms through its parameters, exactly as a parametric shape
   // does: it stays a label you can retype, rather than becoming outlines.
   if (feature.kind === 'text-label') {
@@ -2126,9 +2153,24 @@ export interface PlannedDependent {
   readonly staysIfKept: boolean;
 }
 
+/** An outline made longer by the allowance of a fold being deleted (9.1b). */
+export interface PlannedAllowance {
+  readonly featureId: FeatureId;
+  readonly name: string;
+  readonly partId: PartId;
+  readonly partName: string;
+  /** Could be kept as long as it is now, as drawn geometry; if not, it goes back as drawn. */
+  readonly freezable: boolean;
+}
+
 export interface DeletePlan {
   /** The requested features that exist, in document order. */
   readonly requested: readonly FeatureId[];
+  /**
+   * The outlines that lose their fold. Neither choice deletes one, nor what
+   * follows it: it is drawn without its fold, and only its length is at stake.
+   */
+  readonly allowances: readonly PlannedAllowance[];
   readonly dependents: readonly PlannedDependent[];
   readonly seams: readonly {
     readonly seamId: string;
@@ -2145,6 +2187,46 @@ export interface DeletePlan {
  */
 export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePlan {
   const wanted = new Set(ids);
+  const allowances = openedAtAny(project, wanted).map((outline): PlannedAllowance => {
+    const { part } = findFeature(project, outline.id)!;
+    return {
+      featureId: outline.id,
+      name: outline.name,
+      partId: part.id,
+      partName: part.name,
+      freezable: withOpeningKept(project, outline) !== null,
+    };
+  });
+  return { ...planWithoutAllowances(settled(project, wanted, 'keep'), wanted), allowances };
+}
+
+/** Whether a delete changes nothing beyond what was asked for, so there is nothing to ask. */
+export function takesNothingElse(plan: DeletePlan): boolean {
+  return plan.allowances.length + plan.dependents.length + plan.seams.length === 0;
+}
+
+/**
+ * The project with every outline opened at a fold being deleted settled, so
+ * that nothing depends on the fold through one: kept as long as it is where
+ * that can be done and is asked for, and otherwise back as it was drawn.
+ */
+function settled(
+  project: Project,
+  ids: ReadonlySet<FeatureId>,
+  allowance: 'keep' | 'remove',
+): Project {
+  return openedAtAny(project, ids).reduce(
+    (from, outline) =>
+      (allowance === 'keep' ? withOpeningKept(from, outline) : null) ??
+      withOpeningRemoved(from, outline),
+    project,
+  );
+}
+
+function planWithoutAllowances(
+  project: Project,
+  wanted: ReadonlySet<FeatureId>,
+): Omit<DeletePlan, 'allowances'> {
   const entries = project.parts.flatMap((part) =>
     part.features.map((feature) => ({ part, feature })),
   );
@@ -2217,7 +2299,11 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
  */
 export function deleteRefusal(project: Project, ids: Iterable<FeatureId>): Problem | null {
   const plan = planDelete(project, ids);
-  return lockRefusal(project, [...plan.requested, ...plan.dependents.map((d) => d.featureId)]);
+  return lockRefusal(project, [
+    ...plan.requested,
+    ...plan.allowances.map((a) => a.featureId),
+    ...plan.dependents.map((d) => d.featureId),
+  ]);
 }
 
 /**
@@ -2246,7 +2332,7 @@ export function deletePart(partId: PartId, resolution?: DeleteResolution): Comma
       );
       if (outcome === null) return document;
 
-      const project = applyOutcome(document.project, outcome);
+      const project = applyOutcome(outcome.project, outcome);
       return { project: { ...project, parts: project.parts.filter((p) => p.id !== partId) } };
     },
   };
@@ -2383,6 +2469,12 @@ export function repointed(
         b: { ...b, featureId: into(b.featureId) },
       },
     };
+  }
+
+  if (isOpened(feature)) {
+    const { foldAllowance } = feature;
+    const foldId = into(foldAllowance.foldId);
+    return { ...feature, id, foldAllowance: { ...foldAllowance, foldId } };
   }
 
   if (feature.source.kind !== 'derived') return { ...feature, id };
@@ -2864,7 +2956,9 @@ function counterpartOf(
   };
 
   return {
-    ...feature,
+    // Its original's fold allowance comes through the geometry it mirrors, and
+    // must not be added a second time (9.1b).
+    ...(isOpened(feature) ? asDrawn(feature) : feature),
     id,
     name: `${feature.name} mirrored`,
     // A counterpart's own, not its original's: it starts visible and free
@@ -2908,6 +3002,10 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
 }
 
 interface DeleteOutcome {
+  /** What it is done to: the project, with the outlines that lose their fold settled. */
+  readonly project: Project;
+  /** Outlines kept as long as their deleted fold's allowance made them. */
+  readonly allowancesKept: number;
   /** Every feature that goes, requested or not. */
   readonly gone: ReadonlySet<FeatureId>;
   /** Features kept as drawn geometry, by id. */
@@ -2932,23 +3030,27 @@ function resolveDelete(
   const gone = new Set(plan.requested);
   const frozen = new Map<FeatureId, Feature>();
 
-  if (plan.dependents.length === 0 && plan.seams.length === 0)
-    return { gone, frozen, requestedCount: plan.requested.length };
+  const requestedCount = plan.requested.length;
+  if (takesNothingElse(plan)) return { project, gone, frozen, requestedCount, allowancesKept: 0 };
   if (resolution === undefined) return null;
 
   if (resolution === 'delete-dependents') {
     for (const dependent of plan.dependents) gone.add(dependent.featureId);
-    return { gone, frozen, requestedCount: plan.requested.length };
+    const without = settled(project, new Set(ids), 'remove');
+    return { project: without, gone, frozen, requestedCount, allowancesKept: 0 };
   }
 
+  const kept = settled(project, new Set(ids), 'keep');
   const resolved = new Map(
-    evaluate(project)
+    evaluate(kept)
       .parts.flatMap((part) => part.features)
       .map((entry) => [entry.feature.id, entry] as const),
   );
   return {
-    ...keepDependents(project, plan.requested, plan.dependents, resolved),
-    requestedCount: plan.requested.length,
+    project: kept,
+    ...keepDependents(kept, plan.requested, plan.dependents, resolved),
+    requestedCount,
+    allowancesKept: plan.allowances.filter((a) => a.freezable).length,
   };
 }
 
@@ -3013,14 +3115,14 @@ function keepDependents(
 
   // Whatever still follows something that is going — and not through a frozen
   // feature, which no longer follows anything — goes with it.
-  const afterFreeze = applyOutcome(project, { gone: new Set(), frozen, requestedCount: 0 });
+  const afterFreeze = applyOutcome(project, { gone: new Set(), frozen });
   for (const id of dependentsOf(afterFreeze, gone)) gone.add(id);
 
   return { gone, frozen };
 }
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */
-function applyOutcome(project: Project, outcome: DeleteOutcome): Project {
+function applyOutcome(project: Project, outcome: Pick<DeleteOutcome, 'gone' | 'frozen'>): Project {
   const removed = new Set(seamsDependingOn(project, outcome.gone));
   return {
     ...project,
@@ -3058,7 +3160,7 @@ function deleteLabel(
     ...what,
     dependents:
       outcome.gone.size - outcome.requestedCount + seamsDependingOn(project, outcome.gone).length,
-    frozen: outcome.frozen.size,
+    frozen: outcome.frozen.size + outcome.allowancesKept,
   };
 }
 

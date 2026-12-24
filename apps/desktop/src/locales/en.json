@@ -641,12 +641,15 @@
       "indirect": "will be deleted, unless you keep what it follows",
       "seamGone": "will be deleted: a seam needs the holes on both sides",
       "seamIfKept": "will be deleted, unless you keep what its holes follow",
-      "withSource": "will be deleted along with what it follows"
+      "withSource": "will be deleted along with what it follows",
+      "allowance": "will go back to the size it was drawn, without this fold’s allowance",
+      "allowanceIfKept": "will go back to the size it was drawn, unless you keep it as it is"
     },
     "seams": "Seams",
     "seam": "{{a}} · {{b}}",
     "seamTimes": "{{seam}} ×{{times}}",
-    "missingSide": "Missing piece"
+    "missingSide": "Missing piece",
+    "deleteOnly": "Delete"
   },
   "failure": {
     "board": "The board couldn’t be drawn. Your work is unchanged: undo the last change, or save it.",
@@ -1198,7 +1201,12 @@
         "inset-needs-outline": "A stitch line can only be inset from an outline or a cut-out.",
         "inset-needs-stitch-line": "Only a stitch line can be inset from an outline.",
         "mirror-keeps-kind": "A counterpart is the same kind of thing as what it mirrors.",
-        "mirror-keeps-role": "A mirrored cut contour stays what it was: an outline mirrors to an outline, a cut-out to a cut-out."
+        "mirror-keeps-role": "A mirrored cut contour stays what it was: an outline mirrors to an outline, a cut-out to a cut-out.",
+        "fold-allowance-needs-outer": "Only a piece’s outer outline can have a fold’s allowance.",
+        "fold-allowance-needs-drawn-outline": "A fold’s allowance goes on the outline you drew, not on one that follows another.",
+        "fold-allowance-needs-fold": "An outline can only be opened at a fold line.",
+        "fold-allowance-needs-own-fold": "An outline can only be opened at a fold in its own piece.",
+        "fold-allowance-needs-drawn-fold": "An outline can only be opened at a fold you drew, not at one that follows another."
       }
     },
     "PART_ALREADY_HAS_OUTER": {
@@ -1543,6 +1551,39 @@
       "title": "Sewn holes drift apart",
       "description": "{{a}} and {{b}} drift {{drift}} at pair {{pair}}, measured along the stitching from the first hole.",
       "fix": "Change the stretch lengths or the pitch so paired holes stay within {{limit}}."
+    },
+    "FOLD_ALLOWANCE_REFUSED": {
+      "title": "Cannot add the allowance",
+      "reason": {
+        "not-said": "{{fold}} does not say which piece it folds with, so there is no allowance to read.",
+        "other-piece-gone": "The piece {{fold}} folded with is not in this project, so there is no allowance to read.",
+        "thickness-not-said": "The leather’s thickness is not set on both pieces, so there is no allowance to read.",
+        "inner-layer": "{{fold}} says this piece is the inner layer. The outer one is the piece to make longer, at its own fold.",
+        "fold-bent": "{{fold}} bends, and an outline can only be opened along one straight line.",
+        "not-crossed": "{{fold}} does not cross its piece’s outline.",
+        "curve-crossed": "{{fold}} crosses its piece’s outline on a curve. Both edges it crosses must be straight there.",
+        "crossed-again": "{{fold}} crosses its piece’s outline more than twice, so there is no one place to open it.",
+        "no-outline": "This piece has no outline to make longer.",
+        "outline-not-drawn": "This piece’s outline follows another. Add the allowance to the one it follows.",
+        "fold-not-drawn": "{{fold}} follows another fold. Add the allowance at the one it follows.",
+        "drawn-beyond": "{{about}} was drawn by hand and would be left behind when the outline moves, and there is something drawn on the other side of {{fold}} too. Mirror one side across the fold, or have it follow the outline.",
+        "would-break": "{{about}} could not be made from the longer outline.",
+        "already": "The outline already has the allowance of {{about}}, and it can have only one."
+      }
+    },
+    "FOLD_ALLOWANCE_APPLIED": {
+      "title": "Shown with an allowance",
+      "description": "{{featureName}} is shown with a fold’s allowance, which is not part of the drawing. Remove the allowance at the fold, make this change, and add it again."
+    },
+    "FOLD_ALLOWANCE_NOT_APPLIED": {
+      "title": "The fold’s allowance is not added",
+      "description": "{{featureName}} cannot be made longer for its fold. {{reason}}",
+      "fix": "Put that right, or remove the allowance at the fold."
+    },
+    "DRAWN_BEYOND_FOLD": {
+      "title": "Left behind by an allowance",
+      "description": "{{featureName}} was drawn past {{foldName}}, where the fold’s allowance moved the outline {{allowance}} out. It stayed where it was drawn.",
+      "fix": "Check it is where you want it on the longer piece, and move it or accept this."
     }
   },
   "pieces": {
@@ -1697,6 +1738,8 @@
     "add-seam-allowance": "Add seam allowance",
     "change-fold-direction": "Change fold direction",
     "change-fold-nesting": "Change what a fold folds with",
+    "add-fold-allowance": "Add a fold’s allowance",
+    "remove-fold-allowance": "Remove a fold’s allowance",
     "change-pocket-requirement": "Change what the pocket holds",
     "change-hardware-type": "Change hardware type",
     "change-marking-purpose": "Change marking purpose",
@@ -1852,7 +1895,12 @@
     "thicknessNotSaid_one": "Set the leather’s thickness on {{pieces}} to read the allowance.",
     "thicknessNotSaid_other": "Set the leather’s thickness on {{pieces}} to read the allowance.",
     "reading": "Allowance: {{allowance}}. {{outer}} must be this much longer than {{inner}} to fold round it and lie flat.",
-    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is what it must close round, such as notes or cards. Compression at the bend and the stitching’s pull are not counted. The drawing is not changed."
+    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is what it must close round, such as notes or cards. Compression at the bend and the stitching’s pull are not counted. The outline you drew is kept: adding the allowance opens it at the fold, and it follows if a thickness changes.",
+    "applied": "Allowance: {{allowance}}, added at this fold. {{outer}} is this much longer than it was drawn, and its fold is in the middle of what was added.",
+    "add": "Add allowance",
+    "remove": "Remove allowance",
+    "asDrawn": "These are the sizes you drew. The allowance of {{fold}} makes the piece {{allowance}} longer than them.",
+    "asDrawnFailed": "These are the sizes you drew. The allowance of {{fold}} could not be added."
   },
   "selectionBar": {
     "title": "Stitching of {{piece}}",

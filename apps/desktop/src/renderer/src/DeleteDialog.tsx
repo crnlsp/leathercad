@@ -1,4 +1,9 @@
-import type { DeletePlan, DeleteResolution, PlannedDependent } from '@leathercad/document';
+import type {
+  DeletePlan,
+  DeleteResolution,
+  PlannedAllowance,
+  PlannedDependent,
+} from '@leathercad/document';
 import { isHolesAlongALine } from '@leathercad/domain';
 
 import type { Translate } from '../../shared/i18n.js';
@@ -29,7 +34,13 @@ export function DeleteDialog({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
-  const freezable = plan.dependents.filter((dependent) => dependent.freezable).length;
+  const following = [
+    // An outline losing its fold's allowance is never deleted itself (9.1b).
+    ...plan.allowances.map((outline) => ({ ...outline, note: noteForAllowance(outline, t) })),
+    ...plan.dependents.map((dependent) => ({ ...dependent, note: noteFor(dependent, t) })),
+  ];
+  const freezable = following.filter((each) => each.freezable).length;
+  const takesMore = plan.dependents.length + plan.seams.length > 0;
 
   return (
     <Dialog
@@ -52,7 +63,7 @@ export function DeleteDialog({
         </Tooltip>
       }
       main={{
-        label: t('deleteDialog.deleteAll'),
+        label: t(takesMore ? 'deleteDialog.deleteAll' : 'deleteDialog.deleteOnly'),
         danger: true,
         testId: 'delete-all',
         onClick: () => onResolve('delete-dependents'),
@@ -60,13 +71,13 @@ export function DeleteDialog({
     >
       <p>{t('deleteDialog.follow')}</p>
 
-      {groupByPart(plan.dependents).map((group) => (
+      {groupByPart(following).map((group) => (
         <section className="dialog-group" key={group.partId}>
           <div className="dialog-part">{group.partName}</div>
           <ul>
-            {group.dependents.map((dependent) => (
-              <li key={dependent.featureId}>
-                <b>{dependent.name}</b> <span className="dialog-note">{noteFor(dependent, t)}</span>
+            {group.following.map((each) => (
+              <li key={each.featureId}>
+                <b>{each.name}</b> <span className="dialog-note">{each.note}</span>
               </li>
             ))}
           </ul>
@@ -120,17 +131,26 @@ function alikeSeams(
   return lines;
 }
 
+/** What happens to an outline whose fold's allowance goes with the fold. */
+function noteForAllowance(outline: PlannedAllowance, t: Translate): string {
+  return t(outline.freezable ? 'deleteDialog.note.allowanceIfKept' : 'deleteDialog.note.allowance');
+}
+
+type Following = Pick<PlannedDependent, 'featureId' | 'name' | 'partId' | 'partName'> & {
+  readonly note: string;
+};
+
 function groupByPart(
-  dependents: readonly PlannedDependent[],
-): { partId: string; partName: string; dependents: PlannedDependent[] }[] {
-  const groups: { partId: string; partName: string; dependents: PlannedDependent[] }[] = [];
-  for (const dependent of dependents) {
-    let group = groups.find((g) => g.partId === dependent.partId);
+  all: readonly Following[],
+): { partId: string; partName: string; following: Following[] }[] {
+  const groups: { partId: string; partName: string; following: Following[] }[] = [];
+  for (const each of all) {
+    let group = groups.find((g) => g.partId === each.partId);
     if (group === undefined) {
-      group = { partId: dependent.partId, partName: dependent.partName, dependents: [] };
+      group = { partId: each.partId, partName: each.partName, following: [] };
       groups.push(group);
     }
-    group.dependents.push(dependent);
+    group.following.push(each);
   }
   return groups;
 }

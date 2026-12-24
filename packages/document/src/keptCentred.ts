@@ -2,6 +2,7 @@ import { QUANTUM_MM, approxZero, type Mm } from '@leathercad/core';
 import {
   evaluate,
   keepsItsSize,
+  projectAsDrawn,
   type FeatureId,
   type ParametricShape,
   type Project,
@@ -54,7 +55,9 @@ export function keptCentred(
   const moves = new Map<FeatureId, Mat2x3>();
   // Turned and resized at once is no one field's doing, and has no one frame.
   if (before.rotation !== after.rotation) return moves;
-  const part = evaluate(project).parts.find((each) =>
+  // As drawn: a typed size is the drawn outline's, and a fold drawn in its
+  // middle is still on it, whatever an allowance adds to one side (9.1b).
+  const part = evaluate(projectAsDrawn(project)).parts.find((each) =>
     each.features.some(({ feature }) => feature.id === outlineId),
   );
   if (part === undefined) return moves;

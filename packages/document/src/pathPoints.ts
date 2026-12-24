@@ -1,8 +1,11 @@
 import { quantise } from '@leathercad/core';
 import {
   cornersThroughEdit,
+  evaluate,
   findFeature,
+  isOpened,
   lockRefusal,
+  outlineOpenedAt,
   problem,
   type Feature,
   type FeatureId,
@@ -86,7 +89,27 @@ export function pointEditingRefusal(project: Project, featureId: FeatureId): Pro
   if (feature.kind === 'text-label' || feature.source.kind !== 'path') {
     return problem('NOT_A_DRAWN_PATH', { featureId: feature.id, featureName: feature.name });
   }
-  return null;
+  return isShownElsewhere(project, feature)
+    ? problem('FOLD_ALLOWANCE_APPLIED', { featureId: feature.id, featureName: feature.name })
+    : null;
+}
+
+/**
+ * Whether a fold's allowance shows this outline or fold where it was not drawn
+ * (9.1b), so that a point pressed on the board is not the point stored. One
+ * whose allowance could not be applied is shown as drawn, and its points are
+ * how to put that right.
+ */
+function isShownElsewhere(project: Project, feature: Feature): boolean {
+  const outline = isOpened(feature)
+    ? feature
+    : feature.kind === 'fold-line'
+      ? outlineOpenedAt(project, feature.id)?.outline
+      : undefined;
+  if (outline === undefined) return false;
+  return evaluate(project).parts.some((part) =>
+    part.features.some((entry) => entry.feature === outline && entry.ok),
+  );
 }
 
 /**

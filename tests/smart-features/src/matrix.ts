@@ -93,6 +93,13 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-D2'],
     transition: { gap: 'lengthening the line it follows until the seam fits' },
   },
+  // ——— DR9: what is drawn past a fold moves with its allowance ———
+  DRAWN_BEYOND_FOLD: {
+    positive: ['SF-N2', 'SF-N3'],
+    negative: ['SF-N1', 'SF-N2'],
+    notApplicable: ['SF-N2'],
+    transition: ['SF-N2', 'SF-N3'],
+  },
   // ——— DR2: everything in a part lies on its material ———
   HOLE_TOO_CLOSE_TO_EDGE: {
     positive: ['SF-A4', 'SF-A5', 'SF-K7'],

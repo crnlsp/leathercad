@@ -994,6 +994,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR6 | A part disappears only when someone deletes it |
 | DR7 | Sewn stretches have paired holes whose travelled distances stay within 0.5 mm |
 | DR8 | A pocket holds what the maker says it is for |
+| DR9 | What is drawn past a fold with an allowance is where the longer piece needs it |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -1118,6 +1119,8 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `NOT_A_DRAWN_PATH` | interaction | X1 | Point-editing commands |
 | `NOT_A_SHAPE` | interaction | X1 | *Convert to drawn path* (3.12) |
 | `HOLE_STAYS_ROUND` | interaction | X1 | *Convert to drawn path* (3.12) |
+| `FOLD_ALLOWANCE_REFUSED` | interaction | X1 | *Add allowance* (9.1b) |
+| `FOLD_ALLOWANCE_APPLIED` | interaction | X1 | Point-editing commands; Scale (9.1b) |
 | `POINT_EDIT_DEGENERATE` | interaction | X1 | Point-editing commands |
 | `ROUNDING_DOES_NOT_FIT` | interaction | X1 | Point-editing commands |
 | `NOT_A_ROUNDED_CORNER` | interaction | X1 | Point-editing commands |
@@ -1153,6 +1156,7 @@ The diagnostics themselves:
 | `SEAM_HOLES_DRIFT` | warning (above 0.5 mm) | rule | DR7 | built 9.6b |
 | `SEAM_JOINS_ITSELF` | error | rule | DR7 | built QA5 — both sides walk the same holes of one hole set, so nothing pairs; a fold sews two other stretches of it |
 | `FOLD_NOT_STRAIGHT` | error | outcome | E1 | built 4.8b — a mirror can only be folded about a straight line |
+| `FOLD_ALLOWANCE_NOT_APPLIED` | error | outcome | E1 | built 9.1b — an outline its fold's allowance cannot open, with the reason |
 | `ANCHOR_MISSING` | error | outcome | E4 | built 4.12a for runs; through derivations 4.4b |
 | `TEXT_GLYPH_MISSING` | warning | outcome | E2 | built 4.11a for part names; labels 4.11b |
 | `CONTOUR_SELF_INTERSECTS` | error | rule | DR3 | built 4.12a |
@@ -1170,6 +1174,7 @@ The diagnostics themselves:
 | `POCKET_TOO_NARROW` | warning (width between stitch lines under the content's width plus the ease) | rule | DR8 | built 9.14b |
 | `POCKET_TOO_SHALLOW` | warning (with *Holds it fully*: depth below the opening under the content's height; no ease, D22) | rule | DR8 | built 9.14b |
 | `POCKET_NOT_MEASURABLE` | warning (a requirement on stitching with no pocket reading, or held fully with no opening found) | rule | DR8 | built 9.14b |
+| `DRAWN_BEYOND_FOLD` | warning (drawn past the fold, on the side its allowance moved out) | rule | DR9 | built 9.1b |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2

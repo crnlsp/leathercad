@@ -19,6 +19,7 @@ export type {
   CompatibilityRule,
   Diagnostic,
   DrawnContour,
+  FoldAllowanceObstacle,
   ParameterName,
   PlacedThing,
   Problem,
