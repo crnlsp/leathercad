@@ -8,6 +8,7 @@ import {
   alignmentMarks,
   evaluate,
   foldAllowance,
+  gussetReading,
   type Feature,
   type Project,
 } from '@leathercad/domain';
@@ -35,6 +36,7 @@ import {
   fixtureProjectV17,
   fixtureProjectV18,
   fixtureProjectV19,
+  fixtureProjectV20,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -61,6 +63,7 @@ const FIXTURE_V17_FOLDS = resolve(
 );
 const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.lcp');
 const FIXTURE_V19 = resolve(import.meta.dirname, '../../../fixtures/format/v19.lcp');
+const FIXTURE_V20 = resolve(import.meta.dirname, '../../../fixtures/format/v20.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -87,9 +90,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V19), { recursive: true });
-      writeFileSync(FIXTURE_V19, saveProject(fixtureProjectV19(), OPTIONS));
-      expect(existsSync(FIXTURE_V19)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V20), { recursive: true });
+      writeFileSync(FIXTURE_V20, saveProject(fixtureProjectV20(), OPTIONS));
+      expect(existsSync(FIXTURE_V20)).toBe(true);
     });
   }
 
@@ -597,7 +600,10 @@ it('holds a thickness and what a fold folds round in the version 18 fixture, nev
 });
 
 it('opens an outline at its fold in the version 19 fixture, and stores it only as drawn', () => {
-  expect(readManifest(readFileSync(FIXTURE_V19)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v19 stopped being current when a gusset could be fitted to its seam (9.1c).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V19)).formatVersion).toBe(19);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(19);
   const { project, notes } = loadProject(readFileSync(FIXTURE_V19));
   expect(project).toEqual(fixtureProjectV19());
   expect(notes).toEqual([]);
@@ -625,6 +631,35 @@ it('opens an outline at its fold in the version 19 fixture, and stores it only a
     foldAllowance: { foldId: 'shell-fold', side: 'right' },
   });
   expect(raw).not.toMatch(/allowanceMm|"opened"/);
+});
+
+it('fits a gusset to its seam in the version 20 fixture, and stores it only as drawn', () => {
+  expect(readManifest(readFileSync(FIXTURE_V20)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V20));
+  expect(project).toEqual(fixtureProjectV20());
+  expect(notes).toEqual([]);
+
+  const seam = project.seams!.find(({ id }) => id === 'seam-gusset')!;
+  // By hand (docs/geometry.md §9b): down one side, along the bottom and up the
+  // other of the stitch line, two quarters of 17 mm, and the strip's middle
+  // 3.8 mm further out round them.
+  expect(gussetReading(project, seam)).toMatchObject({
+    kind: 'reading',
+    panelMm: expect.closeTo(320 + 17 * Math.PI, 9),
+    neededMm: expect.closeTo(320 + 20.8 * Math.PI, 9),
+    differenceMm: expect.closeTo(0, 9),
+  });
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V20)))['document.json']!);
+  const stored = JSON.parse(raw) as { parts: { features: { id: string }[] }[]; seams: object[] };
+  expect(stored.seams.at(-1)).toMatchObject({
+    gusset: { side: 'a', joint: 'round-panel', fit: 'end' },
+  });
+  expect(stored.parts.flatMap((p) => p.features).find((f) => f.id === 'strip-cut')).toMatchObject({
+    source: { kind: 'shape', shape: { width: 360 } },
+  });
+  // Neither a length nor how far it moved is in the file (§3.3).
+  expect(raw).not.toMatch(/changeMm|neededMm|differenceMm|385\.3/);
 });
 
 it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {
