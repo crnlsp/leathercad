@@ -2,7 +2,7 @@ import { posix, resolve, win32 } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { projectPathFromArgs } from './launchFile.js';
+import { projectPathsFromArgs } from './launchFile.js';
 
 /**
  * Double-click a project to open it (slice 8.5): which argument is the project.
@@ -10,40 +10,66 @@ import { projectPathFromArgs } from './launchFile.js';
  * Each case names the path rules it is written in, so every case passes on
  * every platform, and Windows paths are checked on Linux too.
  */
-describe('the project a launch opens', () => {
+describe('the projects a launch opens', () => {
   describe('on Linux and macOS', () => {
     it('is the argument naming a .lcp, as a double-click passes it', () => {
       expect(
-        projectPathFromArgs(['/opt/LeatherCAD/leathercad', '/home/m/Wallet.lcp'], '/', posix),
-      ).toBe('/home/m/Wallet.lcp');
+        projectPathsFromArgs(['/opt/LeatherCAD/leathercad', '/home/m/Wallet.lcp'], '/', posix),
+      ).toEqual(['/home/m/Wallet.lcp']);
     });
 
     it('skips Electron’s own arguments and switches, in development too', () => {
       expect(
-        projectPathFromArgs(
+        projectPathsFromArgs(
           ['/usr/bin/electron', '.', '--no-sandbox', 'Patterns/Belt.LCP'],
           '/home/m',
           posix,
         ),
-      ).toBe('/home/m/Patterns/Belt.LCP');
+      ).toEqual(['/home/m/Patterns/Belt.LCP']);
     });
 
     it('is nothing when no argument names a project', () => {
       expect(
-        projectPathFromArgs(['/opt/LeatherCAD/leathercad', 'notes.txt', '.'], '/', posix),
-      ).toBeNull();
-      expect(projectPathFromArgs([], '/', posix)).toBeNull();
+        projectPathsFromArgs(['/opt/LeatherCAD/leathercad', 'notes.txt', '.'], '/', posix),
+      ).toEqual([]);
+      expect(projectPathsFromArgs([], '/', posix)).toEqual([]);
     });
 
-    it('takes the first project named, since there is one window', () => {
-      expect(projectPathFromArgs(['/a/one.lcp', '/a/two.lcp'], '/', posix)).toBe('/a/one.lcp');
+    it('is every project named, in order, as several selected and opened together are', () => {
+      expect(projectPathsFromArgs(['/a/two.lcp', 'notes.txt', '/a/one.lcp'], '/', posix)).toEqual([
+        '/a/two.lcp',
+        '/a/one.lcp',
+      ]);
+    });
+
+    it('is the file a file:// address names, as PCManFM and a Flatpak pass it', () => {
+      // The desktop entry's `%U` is a list of URLs: a launcher may give either.
+      expect(
+        projectPathsFromArgs(
+          ['file:///home/m/Moja%20sk%C3%B3ra/Portfel%20100%25%20%231.lcp'],
+          '/',
+          posix,
+        ),
+      ).toEqual(['/home/m/Moja skóra/Portfel 100% #1.lcp']);
+    });
+
+    it('reads a percent sign in a plain path as itself', () => {
+      expect(projectPathsFromArgs(['/home/m/100%25.lcp'], '/', posix)).toEqual([
+        '/home/m/100%25.lcp',
+      ]);
+    });
+
+    it('keeps an address of no file here, for opening it to say so', () => {
+      for (const address of ['file://nas/share/Belt.lcp', 'smb://nas/Belt.lcp']) {
+        expect(projectPathsFromArgs([address], '/', posix)).toHaveLength(1);
+      }
     });
   });
 
   describe('on Windows', () => {
     it('is the argument naming a .lcp, as the installer’s file association passes it', () => {
       expect(
-        projectPathFromArgs(
+        projectPathsFromArgs(
           [
             'C:\\Users\\m\\AppData\\Local\\Programs\\LeatherCAD\\LeatherCAD.exe',
             'C:\\Users\\m\\Documents\\Wallet.lcp',
@@ -51,12 +77,12 @@ describe('the project a launch opens', () => {
           'C:\\Windows\\System32',
           win32,
         ),
-      ).toBe('C:\\Users\\m\\Documents\\Wallet.lcp');
+      ).toEqual(['C:\\Users\\m\\Documents\\Wallet.lcp']);
     });
 
     it('is read from a second launch’s line too, Chromium’s switches and all (8.11)', () => {
       expect(
-        projectPathFromArgs(
+        projectPathsFromArgs(
           [
             'C:\\Program Files\\LeatherCAD\\LeatherCAD.exe',
             '--allow-file-access-from-files',
@@ -66,22 +92,28 @@ describe('the project a launch opens', () => {
           'C:\\Users\\m\\Documents',
           win32,
         ),
-      ).toBe('C:\\Users\\m\\Documents\\Wallet.lcp');
+      ).toEqual(['C:\\Users\\m\\Documents\\Wallet.lcp']);
     });
 
     it('resolves a relative name against the directory the launch came from', () => {
       expect(
-        projectPathFromArgs(
+        projectPathsFromArgs(
           ['electron.exe', '.', '--inspect', 'Patterns\\Belt.LCP'],
           'D:\\Leather',
           win32,
         ),
-      ).toBe('D:\\Leather\\Patterns\\Belt.LCP');
+      ).toEqual(['D:\\Leather\\Patterns\\Belt.LCP']);
     });
+  });
+
+  it('reads a file:// address by the rules it is given on Windows too', () => {
+    expect(projectPathsFromArgs(['file:///C:/Leather/My%20Belt.lcp'], 'C:\\', win32)).toEqual([
+      'C:\\Leather\\My Belt.lcp',
+    ]);
   });
 
   it('reads the running platform’s paths when given no rules, as the app does', () => {
     const cwd = process.cwd();
-    expect(projectPathFromArgs(['Wallet.lcp'], cwd)).toBe(resolve(cwd, 'Wallet.lcp'));
+    expect(projectPathsFromArgs(['Wallet.lcp'], cwd)).toEqual([resolve(cwd, 'Wallet.lcp')]);
   });
 });

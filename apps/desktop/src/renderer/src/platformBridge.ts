@@ -67,7 +67,7 @@ interface PreloadBridge {
   sendReport(report: ProblemReport): Promise<ReportOutcome>;
   readNotices(): Promise<string | null>;
   onOpenFile(listener: (path: string) => void): () => void;
-  takeLaunchFile(): Promise<string | null>;
+  takeLaunchFiles(): Promise<readonly string[]>;
   getUpdateStatus(): Promise<UpdateStatus>;
   checkForUpdates(): Promise<UpdateStatus>;
   takeSession(): Promise<OpenSession>;

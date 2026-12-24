@@ -1037,7 +1037,7 @@ export function App({
   }, [settings, refreshRecent]);
 
   // The start (8.12): the tabs open when the app last closed, in their order,
-  // the one that was showing in front — then a project double-clicked in the
+  // the one that was showing in front — then the projects double-clicked in the
   // file manager (8.5), in front of them. Asked for once the app is ready to
   // open them; the main process hands each over once, so a second run of this
   // effect (React's development double run) waits on the first.
@@ -1069,8 +1069,7 @@ export function App({
         // A start without its tabs is better than a start that fails over them.
       }
       try {
-        const path = await host.takeLaunchFile();
-        if (path !== null) await openPath(path);
+        for (const path of await host.takeLaunchFiles()) await openPath(path);
       } catch {
         // As above: the window opens all the same.
       }
@@ -1166,8 +1165,19 @@ export function App({
   }, [active]);
 
   // A recent project (8.2, 8.7), a second launch's (8.11), macOS's open-file:
-  // the main process chose and granted the path, and it opens in a tab.
-  useEffect(() => getPlatformHost().onOpenFile((path) => void openPath(path)), [openPath]);
+  // the main process chose and granted the path, and it opens in a tab. One
+  // after another, after the start's own: in the order they were handed over,
+  // and one handed over twice at once finds its tab rather than open two.
+  const handedOver = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(
+    () =>
+      getPlatformHost().onOpenFile((path) => {
+        handedOver.current = Promise.all([starting.current, handedOver.current]).then(() =>
+          openPath(path),
+        );
+      }),
+    [openPath],
+  );
 
   // Projects dropped on the window (8.12), each into a tab, as Open does. Only
   // files: a tab dragged along the strip is the strip's own.

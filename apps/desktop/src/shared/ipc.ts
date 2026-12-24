@@ -28,7 +28,7 @@ export const IPC = {
   setPreferences: 'platform:setPreferences',
   getSystemLanguages: 'platform:getSystemLanguages',
   noteRecentFile: 'platform:noteRecentFile',
-  takeLaunchFile: 'platform:takeLaunchFile',
+  takeLaunchFiles: 'platform:takeLaunchFiles',
   takeSession: 'platform:takeSession',
   keepSession: 'platform:keepSession',
   keepUnsaved: 'platform:keepUnsaved',

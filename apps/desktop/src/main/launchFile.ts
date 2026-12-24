@@ -1,17 +1,22 @@
-import { extname, isAbsolute, resolve, type PlatformPath } from 'node:path';
+import { extname, isAbsolute, resolve, sep, type PlatformPath } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** The path rules an argument is read by: the running platform's, or either in a test. */
-type PathRules = Pick<PlatformPath, 'extname' | 'isAbsolute' | 'resolve'>;
+type PathRules = Pick<PlatformPath, 'extname' | 'isAbsolute' | 'resolve' | 'sep'>;
 
 /**
- * The project a launch was asked to open, from its command line (slice 8.5).
+ * The projects a launch was asked to open, from its command line (slice 8.5).
  *
  * Double-clicking a `.lcp` starts the app with the file's path as an
  * argument, on Linux and Windows alike. Everything else on the line is
  * Electron's or Chromium's — `.`, the app's own directory in development, and
  * switches — so only an argument naming a project counts: a path ending in
- * `.lcp`, resolved against the directory the launch came from. The first
- * wins; the app has one window.
+ * `.lcp`, resolved against the directory the launch came from. Several files
+ * selected and opened together are one launch naming them all, and each gets
+ * a tab, in the line's order.
+ *
+ * On Linux an argument may be the file's `file://` address instead: the
+ * desktop entry's `%U` is a list of URLs, and a launcher may give either.
  *
  * A second launch while the app runs (8.11) is read the same way: the running
  * app is given that launch's whole command line and its directory.
@@ -22,15 +27,28 @@ type PathRules = Pick<PlatformPath, 'extname' | 'isAbsolute' | 'resolve'>;
  * `path` is the running platform's rules. Tests pass `posix` and `win32`, so
  * both are checked on every platform rather than each only on its own.
  */
-export function projectPathFromArgs(
+export function projectPathsFromArgs(
   args: readonly string[],
   cwd: string,
-  path: PathRules = { extname, isAbsolute, resolve },
-): string | null {
-  for (const arg of args) {
-    if (arg.startsWith('-')) continue;
-    if (path.extname(arg).toLowerCase() !== '.lcp') continue;
-    return path.isAbsolute(arg) ? path.resolve(arg) : path.resolve(cwd, arg);
+  path: PathRules = { extname, isAbsolute, resolve, sep },
+): string[] {
+  return args
+    .filter((arg) => !arg.startsWith('-') && path.extname(arg).toLowerCase() === '.lcp')
+    .map((arg) => {
+      const file = localPath(arg, path);
+      return path.isAbsolute(file) ? path.resolve(file) : path.resolve(cwd, file);
+    });
+}
+
+/**
+ * The file a `file://` address names, or the argument as it is: a path, or an
+ * address of no file here — another machine's — which opening it reports.
+ */
+function localPath(arg: string, path: PathRules): string {
+  if (!/^file:/i.test(arg)) return arg;
+  try {
+    return fileURLToPath(arg, { windows: path.sep === '\\' });
+  } catch {
+    return arg;
   }
-  return null;
 }
