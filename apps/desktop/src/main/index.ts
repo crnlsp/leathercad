@@ -13,6 +13,7 @@ import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
 import longWalletTemplate from '../../../../fixtures/projects/long-wallet.lcp?asset';
 import passportCoverTemplate from '../../../../fixtures/projects/passport-cover.lcp?asset';
+import sheathTemplate from '../../../../fixtures/projects/sheath.lcp?asset';
 import watchStrapTemplate from '../../../../fixtures/projects/watch-strap.lcp?asset';
 import windowIcon from '../../build/icon.png?asset';
 import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
@@ -107,6 +108,7 @@ const templates = new Templates(
     'card-holder': cardHolderTemplate,
     'watch-strap': watchStrapTemplate,
     belt: beltTemplate,
+    sheath: sheathTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,
   },
