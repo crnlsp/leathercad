@@ -1,7 +1,6 @@
 import {
   cloneElement,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,7 +10,7 @@ import { createPortal } from 'react-dom';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
-import { KeyCap } from './keyCaps.js';
+import { KeyCap, useKeyLabel } from './keyCaps.js';
 import type { CommandId } from './keymap.js';
 import { HOMES } from './selectList.js';
 import { placeTooltip } from './tooltipPlacement.js';
@@ -31,8 +30,9 @@ const DELAY_MS = 500;
  * Hover waits 500 ms so sweeping across the rail does not flicker; focus shows
  * at once, because someone tabbing has asked; Escape hides it wherever focus
  * is (R-10, WCAG 1.4.13). The text — and the control's key, as a cap after it,
- * from the keymap — is tied to the control with `aria-describedby`, so a
- * screen reader gets it too. Positioned against the window rather than the
+ * from the keymap — is the control's `aria-description` all along, so a screen
+ * reader says it once, with the name; tied to the bubble, which has its words
+ * only while shown, Orca said it again as they arrived. Positioned against the window rather than the
  * control, so a panel that clips its overflow cannot cut it off: one line up
  * to 360 px, measured at that before it is placed, then turned above or
  * shifted to stay inside the window (`placeTooltip`).
@@ -46,9 +46,9 @@ export function Tooltip({
   text: string | null;
   /** The command whose key the tooltip shows, as a cap after the text. */
   keys?: CommandId;
-  children: ReactElement<{ 'aria-describedby'?: string }>;
+  children: ReactElement<{ 'aria-label'?: string; 'aria-description'?: string }>;
 }) {
-  const id = useId();
+  const keyLabel = useKeyLabel();
   const anchor = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -98,8 +98,7 @@ export function Tooltip({
     if (!node.matches(':hover') && node.querySelector(':focus-visible') === null) return;
     // A tooltip inside a tree row is text the row shows and its name lacks
     // (label-content-name-mismatch), so it is moved out to the dialog or
-    // landmark holding the tree: still above what it was above, and described
-    // by the same id.
+    // landmark holding the tree: still above what it was above.
     const out = node.closest('[role="treeitem"]')?.closest(HOMES) ?? null;
     setShown({ at: node.getBoundingClientRect(), out });
   };
@@ -108,9 +107,10 @@ export function Tooltip({
     setShown(null);
   };
 
+  const description = keys === undefined ? text : `${text} ${keyLabel(keys)}`.trim();
+
   const tip = (
     <span
-      id={id}
       ref={bubble}
       role="tooltip"
       className="tooltip"
@@ -118,8 +118,7 @@ export function Tooltip({
       hidden={at === null}
     >
       {/* Only while shown: hidden text would still match text queries and be
-          read as page content. Focus shows it at once, so a screen reader
-          gets the description when the control is reached. */}
+          read as page content. */}
       {at === null ? null : (
         <>
           {text}
@@ -150,7 +149,10 @@ export function Tooltip({
       }}
       onBlur={hide}
     >
-      {cloneElement(children, { 'aria-describedby': id })}
+      {/* An icon's tooltip that repeats its name describes nothing more. */}
+      {description === children.props['aria-label']
+        ? children
+        : cloneElement(children, { 'aria-description': description })}
       {shown === null || shown.out === null ? tip : createPortal(tip, shown.out)}
     </span>
   );

@@ -1418,7 +1418,7 @@ test('a tool says how it is used, on hover and on focus (F.1)', async () => {
     await polyline.hover();
     const tip = window.getByRole('tooltip', { name: /Enter finishes/ });
     await expect(tip).toBeVisible();
-    await expect(polyline).toHaveAttribute('aria-describedby', /.+/);
+    await expect(polyline).toHaveAccessibleDescription(/Enter finishes/);
 
     await window.mouse.move(600, 600);
     await expect(tip).toBeHidden();
