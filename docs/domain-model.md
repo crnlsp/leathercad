@@ -186,7 +186,7 @@ interface FoldLine extends GeometricFeature {
 interface FoldNesting {
   layer: 'outer' | 'inner';           // which of the two layers the fold's own piece is
   otherPartId: PartId;
-  betweenMm: Mm;                      // what the fold must close round: 0, notes, a card stack
+  betweenMm: Mm;                      // what lies between the two layers, flat: 0, or notes
 }
 ```
 

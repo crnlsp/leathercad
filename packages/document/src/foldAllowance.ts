@@ -154,15 +154,29 @@ function sidesFrom(
   return (level ? right.y : right.x) > 0 ? ['right', 'left'] : ['left', 'right'];
 }
 
-/** The outlines opened at one of these folds that are not among them. */
+/**
+ * The outlines among the rest that lose their allowance with these features:
+ * opened at one of these folds, or at one that folds with a piece of which
+ * nothing is left, whose thickness decided how much.
+ */
 export function openedAtAny(
   project: Project,
   ids: ReadonlySet<FeatureId>,
 ): readonly OpenedOutline[] {
+  const gone = new Set(
+    project.parts
+      .filter(({ features }) => features.length > 0 && features.every((f) => ids.has(f.id)))
+      .map((part) => part.id),
+  );
+  const losesFold = (foldId: FeatureId): boolean => {
+    const fold = findFeature(project, foldId)?.feature;
+    const partner = fold?.kind === 'fold-line' ? fold.nesting?.otherPartId : undefined;
+    return ids.has(foldId) || (partner !== undefined && gone.has(partner));
+  };
   return project.parts
     .flatMap((part) => part.features)
     .filter(isOpened)
-    .filter((outline) => ids.has(outline.foldAllowance.foldId) && !ids.has(outline.id));
+    .filter((outline) => !ids.has(outline.id) && losesFold(outline.foldAllowance.foldId));
 }
 
 /**

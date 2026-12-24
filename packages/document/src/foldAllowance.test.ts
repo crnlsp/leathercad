@@ -70,6 +70,11 @@ const CUT = 'shell-cut' as FeatureId;
 const run = (document: Document, ...steps: Command[]): Document =>
   steps.reduce((d, step) => step.apply(d), document);
 
+/** The document without a piece, however it went. */
+const without = ({ project }: Document, id: PartId): Document => ({
+  project: { ...project, parts: project.parts.filter((part) => part.id !== id) },
+});
+
 const lineOf = (...points: [number, number][]) => ({
   kind: 'path' as const,
   path: PathOps.polyline(
@@ -274,7 +279,7 @@ describe('an answer kept from before an edit', () => {
 
   it('gives way to the other piece going, and to it coming back', () => {
     const before = seen(project.project);
-    const gone = run(project, deletePart(LINING));
+    const gone = without(project, LINING);
     expect(seen(gone.project)).toContain('other-piece-gone');
     expect(seen(gone.project)).toBe(seen(afresh(gone.project)));
     expect(seen(project.project)).toBe(before);
@@ -631,6 +636,21 @@ describe('deleting a fold its outline is opened at', () => {
       ).allowances,
     ).toEqual([]);
     expect(run(added, deletePart(SHELL)).project.parts.map((p) => p.id)).toEqual([LINING]);
+  });
+
+  it('asks the same of the piece it folds with, whose thickness decides the length', () => {
+    const lining = added.project.parts[1]!.features.map((f) => f.id);
+    expect(planDelete(added.project, lining).allowances).toMatchObject([
+      { from: 'fold', featureId: CUT, partId: SHELL, freezable: true },
+    ]);
+    expect(run(added, deletePart(LINING))).toBe(added);
+
+    const removed = run(added, deletePart(LINING, 'delete-dependents'));
+    expect(removed.project.parts.map((p) => p.id)).toEqual([SHELL]);
+    expect(widthOf(removed, CUT)).toBeCloseTo(200, 9);
+    const kept = run(added, deletePart(LINING, 'freeze-dependents'));
+    expect(widthOf(kept, CUT)).toBeCloseTo(widthOf(added, CUT), 9);
+    for (const { project } of [removed, kept]) expect(graphProblems(project)).toEqual([]);
   });
 
   it('is refused with the outline locked', () => {

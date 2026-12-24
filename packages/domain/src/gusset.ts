@@ -11,7 +11,7 @@ import {
   type Seam,
   type SeamSide,
 } from './feature.js';
-import type { GussetReadingObstacle } from './problems/index.js';
+import type { GussetFitObstacle, GussetReadingObstacle } from './problems/index.js';
 import {
   distanceInto,
   stretchBounds,
@@ -83,7 +83,8 @@ export type GussetReading =
     }
   | {
       readonly kind: 'not-read';
-      readonly why: GussetReadingObstacle;
+      /** What stops the reading, or, of a gusset to be fitted, what stops the fit. */
+      readonly why: GussetFitObstacle;
       /** The two pieces, where they are still in the project. */
       readonly gusset: Part | undefined;
       readonly panel: Part | undefined;
@@ -165,9 +166,11 @@ export function measureGusset(
   // Round an outward corner the strip is outside the bend, whichever way the
   // line is walked.
   const outward = margin.materialOnLeft !== other.at.backward ? 1 : -1;
-  if (turned.corners.some((rad) => isSharp(rad, outMm))) return not('sharp-corner');
   const faces =
     joint === 'on-panel' ? [margin.mm - gussetMm, margin.mm] : [margin.mm, margin.mm + gussetMm];
+  // By its faces, not its middle, which can run on the stitch line itself.
+  const reachMm = Math.max(...faces.map(Math.abs));
+  if (turned.corners.some((rad) => isSharp(rad, reachMm))) return not('sharp-corner');
   for (const { radius, left } of turned.bends) {
     const away = left === outward > 0 ? 1 : -1;
     if (faces.some((face) => !approxGte(radius + away * face, 0, EPS_LENGTH))) {
@@ -178,14 +181,15 @@ export function measureGusset(
 }
 
 /**
- * Whether a corner is one a strip can only be folded or cut round. Taken as an
- * arc its length differs from the mitre's by `d·(2·tan(φ/2) − φ)`; under a
+ * Whether a corner is one a strip can only be folded or cut round, for leather
+ * `awayMm` from it. Taken as an arc its length differs from the mitre's by
+ * `d·(2·tan(φ/2) − φ)`; under a
  * quantum the two are one answer, as they are for the hair's turn an outline's
  * rounded points leave between an edge and its corner arc.
  */
-function isSharp(rad: number, outMm: Mm): boolean {
+function isSharp(rad: number, awayMm: Mm): boolean {
   const turn = Math.abs(rad);
-  return !approxLte(Math.abs(outMm) * (2 * Math.tan(turn / 2) - turn), QUANTUM_MM);
+  return !approxLte(awayMm * (2 * Math.tan(turn / 2) - turn), QUANTUM_MM);
 }
 
 /** Whether a run lies on the straight line between its ends. */

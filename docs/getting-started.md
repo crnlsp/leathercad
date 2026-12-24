@@ -237,12 +237,21 @@ beside those paired holes on both pieces, inside the leather, on the board, the 
 SVG and the DXF, to line the pieces up while gluing.
 
 **A gusset** — the strip round the sides and bottom of a bag — has to be as long as the stitching it
-is sewn to. In the seam, say which piece is the *Gusset* and how it is *Sewn*: its edge turned and
-flat on the panel, its cut edge standing on the panel, or round the panel's cut edge. Properties then
+is sewn to. In the seam, say which piece is the *Gusset* and how it is *Sewn*: its edge turned **out** and
+flat on the panel; its cut edge standing on the panel, or its edge turned **in**, which needs a longer
+strip; or round the panel's cut edge. Properties then
 says how long it must be along the seam and how far out it is, and **Fit gusset** makes a straight
 part of it that much longer or shorter. The outline you drew is kept: *Remove fit* brings it back, and
 the fit follows if you change the panel or the gusset's thickness. The figure is worked out and has not
 been checked in leather, so try it on scrap first.
+
+**A fold's allowance** — where one piece folds round another, as a wallet's outer round its lining, it
+has to be a little longer to lie flat. Give both pieces a *Thickness*, select the fold line, and choose
+the piece it *Folds with*. *Between* is the thickness of what lies between those two pieces, measured flat
+with the wallet open: notes behind the lining count, cards in the lining's own pockets do not. Properties
+says how much longer the outer one must be, and **Add allowance** opens its outline by that much at the
+fold; *Remove allowance* takes it out again. This figure is worked out too, and not yet checked in leather:
+try it on scrap first.
 
 ## 4. Save
 
@@ -411,8 +420,8 @@ not cut through both: move them apart, or *Export anyway*.
 - **Settings** (**Ctrl+,**): clear the recent projects, and choose how the legend and the tool
   rail start. They stay as you left them.
 - **Settings › My tools:** the pricking irons you own, by your own names, and the one a new hole
-  set takes; and the stitch margin and leather thickness new stitch lines, seam allowances and
-  folds start with. Each new thing keeps its own numbers, so a pattern sent to someone with other
+  set takes; the stitch margin new stitch lines and seam allowances start with; and the leather
+  thickness each new piece starts with. Each new thing keeps its own numbers, so a pattern sent to someone with other
   irons opens the same.
 - **Logs:** *Help → About LeatherCAD → Show log folder*. Nothing is ever uploaded; attach the log
   to a bug report.

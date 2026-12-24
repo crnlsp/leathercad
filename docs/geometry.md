@@ -662,7 +662,9 @@ allowance = π · (t_o/2 + t_i/2 + s)
 ```
 
 *t_o* and *t_i* are the outer and inner layers' thicknesses, and *s* is what lies between them: 0 for
-a slim wallet, or the notes or cards it must close round. A layer bends about its neutral axis,
+a slim wallet, or a stack of notes in the pocket between the outer and the lining. It is measured flat, with
+the work open: a stack folded with the wallet is twice as thick, and is counted once. What lies inside the
+inner layer, such as cards in its pockets, moves both layers alike and does not count. A layer bends about its neutral axis,
 taken at half its thickness. The two axes round one bend are concentric half circles
 `t_o/2 + t_i/2 + s` apart, so their lengths differ by π times that. The radius of the bend cancels
 out, so the maker is never asked for it. The property test checks the formula against the measured
@@ -733,8 +735,8 @@ corner turned outward counts for it and a hollow against it. *d* depends on how 
 
 | Joint | The strip | *d* |
 |---|---|---|
-| **Edge turned** (`turned`) | A flange of it lies flat on the panel, its stitch line on the panel's | 0 |
-| **On the panel's face** (`on-panel`) | Its cut edge stands on the panel, its outside flush with the panel's cut edge | *m* − *t*/2 |
+| **Edge turned out** (`turned`) | A flange of it lies flat on the panel, its stitch line on the panel's | 0 |
+| **On the panel's face** (`on-panel`) | Its cut edge stands on the panel, or its edge is turned in, and its outside is flush with the panel's cut edge | *m* − *t*/2 |
 | **Round the cut edge** (`round-panel`) | Its inside lies against the panel's cut edge | *m* + *t*/2 |
 
 *m* is the panel's stitch margin and *t* the gusset's thickness. The three differ by whole
@@ -742,10 +744,17 @@ millimetres on an ordinary bag and nothing drawn tells them apart, so the maker 
 what is nested, and there is no length until it is said.
 
 - **A straight seam needs nothing.** *θ* is 0, and so is the difference, whatever the joint.
-- **With the edge turned, no thickness enters.** One stitch line lies on the other. The flange must
-  be snipped or eased round a corner, which changes the flange and not the stitch line.
+- **With the edge turned out, no thickness enters.** One stitch line lies on the other. The flange
+  stretches round a corner and the wall inside it is eased, and neither changes the stitch line. The
+  same holds for a strip sewn on its fold line, inside out, and then turned, within half its thickness
+  a radian.
+- **With the edge turned in, the wall governs.** It runs round outside the stitching, where a cut edge
+  standing on the face runs, so its length is that joint's. On the bag of the
+  [template audit](template-audit.md#bag-with-a-gusset--931) that is 513.31 mm against 503.10: a strip
+  cut to the stitch line would be 10.2 mm short. The app's words send an edge turned in to `on-panel`
+  (QA, 2026-12-24).
 - **The panel's thickness never enters.** The panel is flat, so its thickness moves the strip across
-  the seam and not along it: it changes how *wide* the gusset must be.
+  the seam and not along it: it changes, at most, how *wide* the gusset must be.
 
 By hand, for a panel 160 × 120 mm with 20 mm bottom corners, stitched 3 mm in down one side, along the
 bottom and up the other, and a 1.6 mm gusset: *L* is 100 + 120 + 100 mm and two quarter circles of
@@ -759,7 +768,7 @@ pages themselves could not be opened, so each is worth reading again.
 | Source | What it says | Here |
 |---|---|---|
 | A [leatherworker.net thread](https://leatherworker.net/forum/topic/59149-how-to-find-gusset-length-on-bag) on gusset length | Measure the stitch line, not the cut line | The same, and it is all there is with the edge turned |
-| The same thread: a 30 × 20 cm bag with square corners takes a 70 cm gusset | Length plus twice the height | *L* along the cut edge with no margin; square corners are only for a turned edge |
+| The same thread: a 30 × 20 cm bag with square corners takes a 70 cm gusset | Length plus twice the height | *L* along the cut edge with no margin, 688 mm at a 3 mm one; square corners are only for a turned edge |
 | [RA Workshop](https://raworkshop.squarespace.com/leatherwork/banded-gusset-bag), a banded gusset bag | The band is sized from the stitch line; a layer laid round the cut edge is a few millimetres longer | `turned`, and `round-panel`: 11.9 mm above, over two corners |
 | A second [leatherworker.net thread](https://leatherworker.net/forum/topic/131922-gusset-length) | Measure the curves on the stitch line, and cut a little long | The same; what is over is for what is left out below |
 
