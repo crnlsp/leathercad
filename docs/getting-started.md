@@ -381,9 +381,9 @@ not cut through both: move them apart, or *Export anyway*.
   by** takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each
   move is one Undo step.
-- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select; **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo, and half-way
-  through a shape Ctrl+Z takes back what you have drawn of it;
-  **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
+- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select;
+  **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo, and half-way through a shape Ctrl+Z takes back
+  what you have drawn of it; **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
   and **Ctrl+Shift+S** make, open, save and save as; **Ctrl+E** exports the PDF and **Ctrl+P**
   prints; **Ctrl+C**, **Ctrl+V** and **Ctrl+D** copy, paste and duplicate on the board; **F8** and
   **Shift+F8** go through the problems; **F6** reaches the selection bar; **Delete** deletes;
