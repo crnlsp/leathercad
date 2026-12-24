@@ -4,6 +4,7 @@
 **Date:** 2026-09-30
 **Amended:** 2026-11-04 — U.26: production languages and non-blocking coverage
 **Amended:** 2026-12-23 — Q51, E9: an unfinished language is offered as a preview
+**Amended:** 2026-12-24 — Q51: Portuguese (Brazil), and a system in another region of a language offered
 
 ## Context
 
@@ -16,7 +17,8 @@ pure were quietly one language.
 
 The interface is to be translatable by the people who use it — Polish, German, Spanish and Russian
 are the first asked for — without another rewrite, and without a contributor having to understand the
-code. U.26 registers English, Polish, German, Russian, French and Spanish for production.
+code. U.26 registers English, Polish, German, Russian, French and Spanish for production; Q51 adds
+Portuguese (Brazil).
 
 ## Decision
 
@@ -85,7 +87,9 @@ them:
 supported tag), applied at once from Settings → Language. *Follow system* follows Electron's
 `app.getPreferredSystemLanguages()`, read in the main process and handed to the renderer, so the two
 resolve the same language. The resolved locale keeps the system's region when the system speaks
-that language — English on a British system writes dates as `en-GB` does. The main process has its
+that language — English on a British system writes dates as `en-GB` does. A system that speaks another
+region's form of an offered language gets that language, not English: `pt` and `pt-PT` read
+`pt-BR`, with Portugal's dates. The main process has its
 own translator for macOS's menu and its dialogs, and rebuilds the menu when the language changes.
 
 **English is the single source of truth.** Feature pull requests need only update `en.json`;
@@ -100,7 +104,8 @@ families require `_one`, `_few`, `_many`, `_other`; German and English require `
 French requires `_one`, `_many`, `_other`: zero and fractions below two use `one`, while exact
 integer multiples of one million use `many` with the runtime's standard notation.
 Spanish also requires `_one`, `_many`, `_other`, with `one` only for 1 and `many` for exact
-integer multiples of one million; zero and other fractions use `other`.
+integer multiples of one million; zero and other fractions use `other`. Portuguese requires the
+same three, with `one` as French has it.
 `count` may be implicit in a plural form, as in “one hole”; other placeholders must be retained.
 Missing entire messages are tested as valid. The registry must still name real, valid catalogues.
 

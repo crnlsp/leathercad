@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { LCP_EXTENSION, LCP_MIME } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
 
-import { SUPPORTED_LANGUAGES } from '../shared/i18n.js';
+import { SUPPORTED_LANGUAGES, catalogueFor } from '../shared/i18n.js';
 import { APP_USER_MODEL_ID } from './appUserModelId.js';
 
 /**
@@ -121,7 +121,7 @@ describe('desktop integration', () => {
   it("speaks the app's languages in the Windows installer, for which installer.nsh has words", async () => {
     const { nsis } = await config();
     const nsh = readFileSync(join(DESKTOP, 'build/installer.nsh'), 'utf8');
-    expect(nsis.installerLanguages.map((lang) => lang.split('_')[0])).toEqual(
+    expect(nsis.installerLanguages.map((lang) => catalogueFor(lang.replace('_', '-')))).toEqual(
       SUPPORTED_LANGUAGES.map(({ tag }) => tag),
     );
     expect(nsh.match(/^LangString leathercadFolderRule /gm)).toHaveLength(
@@ -170,7 +170,7 @@ describe('the Microsoft Store package (B5)', () => {
 
   it("speaks the app's languages", async () => {
     const { appx } = await config();
-    expect(appx.languages.map((lang) => lang.split('-')[0])).toEqual(
+    expect(appx.languages.map((lang) => catalogueFor(lang))).toEqual(
       SUPPORTED_LANGUAGES.map(({ tag }) => tag),
     );
   });

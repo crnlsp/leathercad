@@ -999,7 +999,7 @@
     "mirroredPairNote": "Die Hälfte wird mit gewendeter Schablone zugeschnitten, für linke und rechte Teile. Auf dem gedruckten Bogen steht das unter dem Teil.",
     "grain": "Faserrichtung",
     "grainName": "Faserrichtung in Grad",
-    "grainNotSaid": "Nicht angegeben",
+    "grainNotSaid": "Keine Angabe",
     "thicknessName": "Lederstärke",
     "drawing": "Rechteck wird gezeichnet",
     "flipLabel": "Spiegeln",
@@ -1874,7 +1874,7 @@
   },
   "fold": {
     "with": "Gefaltet mit",
-    "none": "Nicht angegeben",
+    "none": "Keine Angabe",
     "gone": "Gelöschtes Teil",
     "layer": "Dieses Teil ist",
     "outer": "Die äußere Lage",

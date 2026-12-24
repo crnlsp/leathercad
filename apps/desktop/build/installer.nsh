@@ -36,6 +36,7 @@ LangString leathercadFolderRule 1031 "LeatherCAD wird in den folgenden Ordner in
 LangString leathercadFolderRule 1049 "LeatherCAD будет установлен в указанную ниже папку. Выберите новую или пустую папку либо папку с прежней установкой LeatherCAD: при удалении программы папка удаляется вместе со всем содержимым."
 LangString leathercadFolderRule 1036 "LeatherCAD sera installé dans le dossier ci-dessous. Choisissez un dossier nouveau, vide ou contenant déjà LeatherCAD : la désinstallation supprime le dossier et tout son contenu."
 LangString leathercadFolderRule 3082 "LeatherCAD se instalará en la carpeta siguiente. Elija una carpeta nueva, vacía o que ya contenga LeatherCAD: al desinstalar se elimina la carpeta con todo su contenido."
+LangString leathercadFolderRule 1046 "O LeatherCAD será instalado na pasta abaixo. Escolha uma pasta nova, vazia ou que já contenha o LeatherCAD: a desinstalação remove a pasta e tudo o que há nela."
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(leathercadFolderRule)"
 
 # Guard 2: no install into a folder that holds anything else. Every upgrade

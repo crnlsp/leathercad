@@ -354,3 +354,68 @@ no behavior changed.
 | A fractional number in a message took the language's decimal comma, so German read *3.92 mm, Nennabstand 3.85 mm* beside *um 1,8 % vergrößert* | `t()` groups whole numbers as the language does and writes fractions in the house format, as ADR 0018 says |
 
 Coverage figures are unchanged: these were corrections, not new translations.
+
+## Q51: the offered languages complete — 2026-12-24
+
+German, Spanish, French, Polish and Russian brought from about 64 % to 95 % or more, and
+Portuguese (Brazil) written from nothing. All of it was **prepared with AI assistance** and checked
+as below. **No native speaker and no leatherworker has reviewed any language**; corrections are
+welcome.
+
+| Locale | Before | After | Uncounted, the same as English |
+|---|---:|---:|---:|
+| de | 63.5 % | **96.2 %** (1,627 / 1,692) | 65 |
+| es | 64.6 % | **96.9 %** (1,639) | 53 |
+| fr | 63.7 % | **95.6 %** (1,617) | 75 |
+| pl | 64.2 % | **96.5 %** (1,633) | 59 |
+| ru | 64.4 % | **96.7 %** (1,637) | 55 |
+| pt-BR | — | **96.5 %** (1,633) | 59 |
+
+The uncounted ones are layouts of placeholders, key caps, *PDF*, *SVG*, *DXF*, units, and words that
+are the same in the language: *Position*, *Version*, *Horizontal*. None was reworded to count.
+
+### What was run on every language
+
+| Check | How | Found, and what became of it |
+|---|---|---|
+| Structure | `pnpm test locales i18n untranslated`; `pnpm locales:report` | No structural errors |
+| Stale English | Each message's English when it was last translated, from the history, against today's | **134 messages** in each of the five said what an earlier app did. All redone. Coverage does not see this |
+| Spelling | Hunspell dictionaries (npm `dictionary-de`, `-es`, `-fr`, `-pl`, `-ru`, `-pt`), read by `spylls`, over whole sentences | Unknown words: de 108, es 66, fr 32, pl 29, ru 58, pt-BR 33. All read one by one: product names, units, key caps, literals, compounds, verbs with their pronoun, craft words. No misspelling |
+| Grammar | LanguageTool 6.8, run locally, with example values in the placeholders | Matches: de 109, es 124, fr 164, pl 192, ru 114, pt-BR 159 after the fixes. What is left comes from the example values, `…`, *100 %* and the decimal point, which are house style. Fixed: *die PDF* → *das PDF*, a comma, ambiguous *ou … ou*, and Russian prepositions straight before a name |
+| Terminology | Seamly2D's translations in all six languages; shops' own words by web search | *Schnittmuster, Nahtzugabe, patrón, molde, peça, margem de costura* agree; *garfo de costura* and *chanfrar* are what Brazilian shops write. Terms only, no text taken. Searches for *Keder*, *vira* and the other sheath words found **nothing to confirm them** |
+| Sense | A second AI-assisted reader per language, not the translator: it read the translation, said what it meant in English, and only then saw the English | Entries reported: de 56, es 60, fr 39, pl 43, ru 58, pt-BR 23. All acted on, some in other words than proposed. The worst are below |
+| In the app | `e2e/localization.spec.ts`, and a scratch walk of 30 screens at 860 × 600 and 1440 × 900 with a detector for cut and overlapping text, the pictures looked at | Layout faults, below |
+| Pseudo-locale | The same walk with every word lengthened by 40 % | No text cut in the 1.8 dialogs; the quantity's suffix ran past its field, which no real language's does |
+| Typefaces | fontTools, against the three interface weights | Every letter of every catalogue is there. Paper's outlines have *ã* and *õ*, now pinned by `coverage.test.ts` |
+
+### The faults that mattered
+
+- **A warning that said the reverse.** *Not now deletes the saved copy*, with the button's name
+  bare, read in Portuguese and Spanish as “now it does not delete the copy”, and could be misread
+  in German, French and Polish. All quote the button now.
+- **The text menu's *Cut*** said “cut out of leather” in German and Russian. Both were older.
+- **Consequences dropped:** *so the outline is missing*, *so there is nothing to cut or print*, in
+  the older translations of three diagnostics. Restored.
+- **Russian *Cut 2 off*** read “cut 2 outside”. It says *шт.*
+- **Russian plurals** left the number out of `_one`, which also covers 21 and 31.
+- **The recovery date** was introduced as a time of day in German, Spanish and Russian.
+- **Advice named the wrong button:** Russian said *Flip* where it meant the linked *Mirror*.
+- **Layout:** *Unsew* past the panel's edge (de, es, fr, ru, pt-BR); the SVG import dialog's buttons
+  over each other (the same five); an iron's style broken inside a word and a name cut in *My
+  tools*; *not set* cut there. Fixed in the layout, not by shortening words, but for Spanish *uds.*,
+  Russian *Ном. шаг* and *Основной*, and German *Keine Angabe*.
+- **The installer and the Store package** did not list Portuguese. They do.
+
+### Limits
+
+- The readers and the translator are both AI. They catch each other's slips, not a word both
+  believe in. A native speaker should look first at the craft words with no source: *Keder* and
+  *Schärfstreifen* (de), *vira* (es, pt-BR), *trépointe* (fr), *przekładka* and *wybijak* (pl),
+  *пробойник* for both the iron and the round punch (ru), and at the recovery, delete and print
+  messages.
+- Names inside a sentence are not inflected or given a gender, so French, Polish and Russian can
+  still disagree with a feminine or plural name.
+- Checked on Linux only. The Windows installer's Portuguese was not seen on Windows, and no
+  physical print was made: no print accuracy is claimed.
+- Windows and macOS dialogs' own buttons, a screen reader's reading and right-to-left layouts are
+  outside this check.

@@ -1030,7 +1030,7 @@
     },
     "cut": "Cortar",
     "cutName": "Cortar, número de piezas",
-    "cutSuffix": "unidades",
+    "cutSuffix": "uds.",
     "mirroredPair": "Cortar como par simétrico",
     "mirroredPairNote": "La mitad se corta con la plantilla de papel volteada, para izquierdas y derechas. La hoja impresa lo indica debajo de la pieza.",
     "grain": "Fibra",

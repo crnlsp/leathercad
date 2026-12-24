@@ -707,6 +707,9 @@ Unit tests cover Polish and Russian 0, 1, 2, 5, 11, 21, 22 and fractional counts
 missing and incomplete families. French tests also cover zero, fractions below two, exact millions,
 one million plus one, and a fractional million, with whole-English fallback if `_many` is absent.
 Spanish tests cover those counts too, with singular only for 1, and require the `_many` form.
+Brazilian Portuguese tests cover them with French's rule for `one`, and any Portuguese system
+resolving to it. In every translation, a seam's buttons stay inside Properties and the SVG import
+dialog's buttons do not overlap at 860 × 600.
 The template-picker regressions exercise Enter/Delete in the focusable details region, Escape,
 list shortcuts, row padding selection/double-click and independent pin buttons. Localization
 scenarios check translated sort punctuation and all drawing modes at 860, 1024, 1280 and 1440 px

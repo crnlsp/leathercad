@@ -28,6 +28,7 @@ import { expectWorkRowFits } from './workRow.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
 import { choose, expectChosen, openSelect } from './select.js';
+import { chooseSvg } from './svgPatterns.js';
 
 const CATALOGUES = { en, pl, de, ru, fr, es, 'pt-BR': ptBR };
 const LANGUAGES = ['en', 'pl', 'de', 'ru', 'fr', 'es', 'pt-BR'] as const;
@@ -516,6 +517,40 @@ for (const tag of TRANSLATED) {
       await capture(window, `${tag}-unsaved`);
       await window.getByTestId('unsaved-cancel').click();
       expect(loadProject(readFileSync(project)).project).toEqual(loadProject(original).project);
+    } finally {
+      await closeApp(app);
+    }
+  });
+
+  test(`${tag} keeps a seam's buttons and the import dialog's in view and apart`, async () => {
+    const { app, window } = await openApp({
+      args: [resolve('fixtures/projects/card-holder.lcp')],
+      size: [1440, 900],
+      env: ENGLISH_SYSTEM,
+    });
+    try {
+      await switchLanguage(window, tag);
+      await window.getByTestId('feature-row-pocket-holes').click();
+      // Unsew was past the panel's edge in five languages (Q51).
+      const unsew = window.getByTestId('seam-unsew').first();
+      await unsew.scrollIntoViewIfNeeded();
+      await expect(unsew).toBeInViewport({ ratio: 1 });
+      await resizeWindow(app, window, 860, 600);
+      await chooseSvg(app, 'cardHolder');
+      await window.getByTestId('project-menu').click();
+      await window.getByTestId('import-svg').click();
+      await expect(window.getByTestId('svg-import-dialog')).toBeVisible();
+      // Its first button's label ran under Cancel in five languages.
+      const over = await window
+        .getByTestId('svg-import-dialog')
+        .locator('.dialog-actions button')
+        .evaluateAll((buttons) =>
+          buttons
+            .filter((button) => button.scrollWidth > button.clientWidth + 1)
+            .map((button) => button.textContent),
+        );
+      expect(over).toEqual([]);
+      await capture(window, `${tag}-import-860`);
     } finally {
       await closeApp(app);
     }
