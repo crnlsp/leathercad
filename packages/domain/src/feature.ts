@@ -497,7 +497,7 @@ export interface FoldNesting {
   readonly layer: 'outer' | 'inner';
   /** A piece since deleted is kept, and reported, as a seam's holes are (D2). */
   readonly otherPartId: PartId;
-  /** What the fold must close round: notes, a card stack, or 0 for nothing. */
+  /** What lies between the two layers, measured flat: notes, or 0 for nothing. */
   readonly betweenMm: Mm;
 }
 

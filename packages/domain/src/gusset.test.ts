@@ -473,6 +473,33 @@ describe('what a gusset’s length is not read from (9.1c)', () => {
     expect(whyNot(bag({ radius: 4, gussetMm: 4.1 }))).toBe('reading');
   });
 
+  it('refuses a sharp corner whatever the thickness, twice the margin included', () => {
+    // There the strip's middle runs on the stitch line itself, and only its faces turn wide or tight.
+    for (const joint of ['on-panel', 'round-panel'] as const) {
+      fc.assert(
+        fc.property(
+          fc.integer({ min: 20, max: 60 }),
+          fc.integer({ min: 4, max: 120 }),
+          fc.integer({ min: 0, max: 10 }),
+          (margin, thick, under) => {
+            const marginMm = margin / 10;
+            // No rounder than the margin, so the stitch line inside it has a corner.
+            const radius = (marginMm * under) / 10;
+            const project = bag({ marginMm, radius, gussetMm: thick / 10, ...joined(joint) });
+            expect(whyNot(project)).toBe('sharp-corner');
+          },
+        ),
+        {
+          numRuns: 60,
+          examples: [
+            [30, 60, 0],
+            [20, 40, 5],
+          ],
+        },
+      );
+    }
+  });
+
   it('refuses a panel whose stitching and outline were not made from each other', () => {
     const line = polyline([at(3, 120), at(3, 3), at(100, 3)], false);
     const panel: Feature[] = [
@@ -699,6 +726,21 @@ describe('a gusset that cannot be fitted (9.1c)', () => {
     expect(find(fitting(bag({ radius: 0 })), 'strip-cut')).toMatchObject({
       problem: { facts: { gussetName: 'strip', panelName: 'front', seamId: 'seam' } },
     });
+  });
+
+  it('is read by its seam as what stops it, not as stitching that is missing', () => {
+    // Its own stitching follows the outline that could not be fitted, so it is not there to measure.
+    const read = (project: Project) => {
+      const reading = gussetReading(project, seamOf(project));
+      return reading?.kind === 'not-read' ? reading.why : reading?.kind;
+    };
+    expect(read(fitting(bag({ gussetMm: null })))).toBe('thickness-not-said');
+    expect(read(fitting(bag({ radius: 0 })))).toBe('sharp-corner');
+    expect(read(fitting(bag({ gussetMm: null, panelFirst: true })))).toBe('thickness-not-said');
+    const project = fitting(bag());
+    const gone = { holeSetId: 'gone', stretch: END_TO_END };
+    const orphan = { ...project, seams: [{ ...seamOf(project), b: gone }] };
+    expect(read(orphan)).toBe('side-missing');
   });
 
   it('fails when more must come off than the strip has straight', () => {

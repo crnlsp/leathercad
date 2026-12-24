@@ -114,7 +114,7 @@ on paper — so it can be oriented correctly on the hide (9.22).
 
 **Skiving** — Thinning leather at an edge or fold. Marked today with a marking line whose purpose is
 *Skive* — drawn by hand, or, since 9.21, a **skive band**: derived inward from an outline at a
-width, so it follows the edge, printed hatched, with the thickness the skiving leaves. Never
+width, so it follows the edge, printed hatched. It keeps the thickness the skiving leaves, which is not printed. Never
 geometry to cut.
 
 **Burnishing / edge finishing** — Not modelled geometrically. Mentioned only because "edge

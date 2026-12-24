@@ -3,7 +3,14 @@ import { EPS_LENGTH, approxGte, approxLte, type Mm } from '@leathercad/core';
 import { evaluate, type ResolvedFeature } from './evaluate.js';
 import type { FeatureId, Part, Project, Seam, SeamSide } from './feature.js';
 import { measureGusset, type GussetMeasure, type GussetReading } from './gusset.js';
-import { problem, problemKey, type Diagnostic, type Problem } from './problems/index.js';
+import { gussetSide, isFitted } from './gussetFit.js';
+import {
+  problem,
+  problemKey,
+  type Diagnostic,
+  type GussetFitObstacle,
+  type Problem,
+} from './problems/index.js';
 import { distanceInto, stretchBounds } from './seamStretch.js';
 import type { StitchHole } from './stitch.js';
 
@@ -219,7 +226,26 @@ function walk(seam: Seam, side: SeamSide, entry: HoleLine, otherLength?: Mm): St
  */
 export function gussetReading(project: Project, seam: Seam): GussetReading | null {
   const measured = measuredIn(project, seam);
-  return measured === null || 'why' in measured ? measured : measured.reading;
+  if (measured === null) return null;
+  if (!('why' in measured)) return measured.reading;
+  return { ...measured, why: fitFailure(project, seam) ?? measured.why };
+}
+
+/**
+ * Why a gusset could not be fitted to this seam, or null. Its stitching follows
+ * the outline that failed, so on its own it reads as missing, which it is not.
+ */
+function fitFailure(project: Project, seam: Seam): GussetFitObstacle | null {
+  if (!isFitted(seam)) return null;
+  const own = gussetSide(seam).holeSetId;
+  const part = project.parts.find((each) => each.features.some((f) => f.id === own));
+  for (const { id } of part?.features ?? []) {
+    const entry = index(project).get(id);
+    if (entry?.ok === false && entry.problem.code === 'GUSSET_NOT_FITTED') {
+      return entry.problem.facts.why;
+    }
+  }
+  return null;
 }
 
 function measuredIn(project: Project, seam: Seam): ReturnType<typeof measureGusset> {

@@ -8,7 +8,7 @@ export interface NestedLayers {
   readonly outerMm: Mm;
   /** The inner layer's thickness. */
   readonly innerMm: Mm;
-  /** What the fold must close round, between them: notes, cards, or 0 for nothing. */
+  /** What lies between them, measured flat: notes, or 0 for nothing. */
   readonly betweenMm: Mm;
 }
 
