@@ -72,25 +72,37 @@ export function openAtFold(
   if (!opened.ok) return opened.error;
 
   const { path, partedAt } = opened.value;
-  const lengthMm = PathOps.length(outline.path);
   const half = Vec2Ops.scale(at.towards, allowanceMm / 2);
   return {
     allowanceMm,
     path,
-    // A corner on the fold is now at both ends of the strip, so neither end is
-    // the corner a run or a dimension meant: missing by name (ADR 0010).
-    anchors: outline.anchors.map((s) => {
-      if (s === null) return null;
-      // A corner where the path starts is kept as its end (`cornerDistances`).
-      const isEnd = approxEq(s, lengthMm, EPS_LENGTH);
-      const onFold = partedAt.some(
-        (parted) => approxEq(parted, s, EPS_LENGTH) || (isEnd && approxZero(parted, EPS_LENGTH)),
-      );
-      return onFold ? null : s + allowanceMm * partedAt.filter((parted) => parted < s).length;
-    }),
+    anchors: anchorsPastOpening(outline, partedAt, allowanceMm),
     foldPath: PathOps.transform(foldPath, MatOps.fromTranslation(half)),
     at,
   };
+}
+
+/**
+ * An outline's anchors after it was opened by `distanceMm` at `partedAt`.
+ *
+ * A corner on the line is now at both ends of the strip, so neither end is the
+ * corner a run or a dimension meant: missing by name (ADR 0010).
+ */
+export function anchorsPastOpening(
+  outline: DrawnOutline,
+  partedAt: readonly Mm[],
+  distanceMm: Mm,
+): readonly (Mm | null)[] {
+  const lengthMm = PathOps.length(outline.path);
+  return outline.anchors.map((s) => {
+    if (s === null) return null;
+    // A corner where the path starts is kept as its end (`cornerDistances`).
+    const isEnd = approxEq(s, lengthMm, EPS_LENGTH);
+    const onLine = partedAt.some(
+      (parted) => approxEq(parted, s, EPS_LENGTH) || (isEnd && approxZero(parted, EPS_LENGTH)),
+    );
+    return onLine ? null : s + distanceMm * partedAt.filter((parted) => parted < s).length;
+  });
 }
 
 /** The line a fold lies on, facing one of its sides; null when it is not straight. */
@@ -181,22 +193,6 @@ export function asDrawn(outline: CutContour): CutContour {
 }
 
 /**
- * The project as it was drawn: every outline without its fold's allowance.
- * What an edit works on, since it is the drawing an edit changes.
- */
-export function projectAsDrawn(project: Project): Project {
-  if (!project.parts.some((part) => part.features.some(isOpened))) return project;
-  return {
-    ...project,
-    parts: project.parts.map((part) =>
-      part.features.some(isOpened)
-        ? { ...part, features: part.features.map((f) => (isOpened(f) ? asDrawn(f) : f)) }
-        : part,
-    ),
-  };
-}
-
-/**
  * Whether a feature was drawn past a fold, on the side `at` faces, and so
  * stays behind when that side of the outline moves (DR9).
  *
@@ -204,7 +200,11 @@ export function projectAsDrawn(project: Project): Project {
  * the fold itself; what follows something drawn is judged by that. A dimension
  * reads the drawing wherever it is, and where words sit cuts nothing.
  */
-export function drawnBeyond(entry: ResolvedDrawing, foldId: FeatureId, at: OpeningLine): boolean {
+export function drawnBeyond(
+  entry: ResolvedDrawing,
+  foldId: FeatureId | null,
+  at: OpeningLine,
+): boolean {
   const { feature, path } = entry;
   // The outline is what opens, whether or not it has yet.
   if (feature.id === foldId || (feature.kind === 'cut-contour' && feature.role === 'outer')) {

@@ -1,9 +1,10 @@
-import { EPS_LENGTH, approxEq, approxGte, approxLte, type Mm } from '@leathercad/core';
-import { PathOps } from '@leathercad/geometry';
+import { EPS_LENGTH, approxGte, approxLte, type Mm } from '@leathercad/core';
 
 import { evaluate, type ResolvedFeature } from './evaluate.js';
-import type { FeatureId, Part, Project, Seam, SeamAnchor, SeamSide } from './feature.js';
+import type { FeatureId, Part, Project, Seam, SeamSide } from './feature.js';
+import { measureGusset, type GussetMeasure, type GussetReading } from './gusset.js';
 import { problem, problemKey, type Diagnostic, type Problem } from './problems/index.js';
+import { distanceInto, stretchBounds } from './seamStretch.js';
 import type { StitchHole } from './stitch.js';
 
 type HoleLine = Extract<ResolvedFeature, { ok: true }>;
@@ -175,38 +176,17 @@ function resolve(project: Project, seam: Seam): Resolution {
 }
 
 function walk(seam: Seam, side: SeamSide, entry: HoleLine, otherLength?: Mm): Stretch | Problem {
-  const stretch = side.stretch;
-  const total = PathOps.length(entry.path);
-  const anchor =
-    stretch.kind === 'whole' ? 0 : stretch.kind === 'between' ? stretch.fromAnchor : stretch.anchor;
-  const start = stretch.kind === 'whole' ? 0 : anchorDistance(entry, anchor, total);
-  const endAnchor = stretch.kind === 'between' ? stretch.toAnchor : anchor;
-  const end = stretch.kind === 'whole' ? total : anchorDistance(entry, endAnchor, total);
-  if (start === null || end === null) {
+  const bounds = stretchBounds(entry, side.stretch, otherLength);
+  if ('missing' in bounds) {
     return problem('ANCHOR_MISSING', {
       seamId: seam.id,
       featureId: entry.feature.id,
       featureName: entry.feature.name,
-      anchor: start === null ? anchor : endAnchor,
+      anchor: bounds.missing,
       available: entry.anchors.length,
     });
   }
-  const backward =
-    stretch.kind === 'from'
-      ? stretch.toward === 'previous'
-      : !entry.path.closed && !approxGte(end, start, EPS_LENGTH);
-  const direction = backward ? -1 : 1;
-  const lengthMm =
-    stretch.kind === 'from'
-      ? (otherLength ?? 0)
-      : stretch.kind === 'whole'
-        ? total
-        : entry.path.closed
-          ? approxEq(start, end, EPS_LENGTH)
-            ? total
-            : wrap(end - start, total)
-          : Math.abs(end - start);
-  const availableMm = entry.path.closed ? total : backward ? start : total - start;
+  const { lengthMm, availableMm } = bounds;
   if (!approxGte(lengthMm, 0, EPS_LENGTH) || !approxLte(lengthMm, availableMm, EPS_LENGTH))
     return problem('SEAM_RUNS_OFF_THE_LINE', {
       seamId: seam.id,
@@ -215,15 +195,11 @@ function walk(seam: Seam, side: SeamSide, entry: HoleLine, otherLength?: Mm): St
       availableMm,
     });
   const holes = (entry.holes?.holes ?? [])
-    .map((hole, ordinal) => {
-      const raw = direction * (hole.alongMm - start);
-      const along = entry.path.closed ? wrap(raw, total) : raw;
-      return {
-        ordinal,
-        distanceMm: approxEq(along, total, EPS_LENGTH) && entry.path.closed ? 0 : along,
-        hole,
-      };
-    })
+    .map((hole, ordinal) => ({
+      ordinal,
+      distanceMm: distanceInto(bounds, entry.path.closed, hole.alongMm),
+      hole,
+    }))
     .filter(
       (hole) =>
         approxGte(hole.distanceMm, 0, EPS_LENGTH) &&
@@ -237,16 +213,28 @@ function walk(seam: Seam, side: SeamSide, entry: HoleLine, otherLength?: Mm): St
   };
 }
 
-/** Endpoints follow the current line boundaries; they never add or renumber corners. */
-function anchorDistance(entry: HoleLine, anchor: SeamAnchor, total: Mm): Mm | null {
-  if (typeof anchor === 'number') return entry.anchors[anchor] ?? null;
-  if (entry.path.closed) return null;
-  return anchor === 'start' ? 0 : total;
+/**
+ * How long a seam's gusset must be, and is (9.1c): what Properties shows beside
+ * the seam. A reading only, stored nowhere. Null when the seam names no gusset.
+ */
+export function gussetReading(project: Project, seam: Seam): GussetReading | null {
+  const measured = measuredIn(project, seam);
+  return measured === null || 'why' in measured ? measured : measured.reading;
 }
 
-function wrap(distance: Mm, total: Mm): Mm {
-  if (approxEq(total, 0, EPS_LENGTH)) return 0;
-  return ((distance % total) + total) % total;
+function measuredIn(project: Project, seam: Seam): ReturnType<typeof measureGusset> {
+  return measureGusset(project, seam, (id) => {
+    const entry = index(project).get(id);
+    return entry?.ok === true ? entry : undefined;
+  });
+}
+
+/** A gusset measured edge to edge, or null where the two lines are walked alike. */
+function stripRoundPanel(project: Project, seam: Seam): GussetMeasure | null {
+  const joint = seam.gusset?.joint;
+  if (joint === undefined || joint === 'turned') return null;
+  const measured = measuredIn(project, seam);
+  return measured === null || 'why' in measured ? null : measured;
 }
 
 const diagnosticResults = new WeakMap<
@@ -339,14 +327,16 @@ type Verdict =
       readonly driftMm: Mm;
       readonly severity: 'info' | 'warning' | 'error';
     };
-const verdicts = new WeakMap<Resolution, Verdict>();
+const verdicts = new WeakMap<Resolution, { readonly setOutMm: Mm; readonly verdict: Verdict }>();
 
 /** Pair by sewing order, measuring from the first hole on each stretch. */
 export function seamVerdict(project: Project, seam: Seam): Verdict {
   const resolved = resolveSeam(project, seam);
-  const cached = verdicts.get(resolved);
-  if (cached !== undefined) return cached;
   if (!resolved.ok) return resolved;
+  const strip = stripRoundPanel(project, seam);
+  const setOutMm = strip?.setOutMm ?? 0;
+  const cached = verdicts.get(resolved);
+  if (cached !== undefined && Object.is(cached.setOutMm, setOutMm)) return cached.verdict;
   const { a, b } = resolved;
   if (seam.a.holeSetId === seam.b.holeSetId && sameHoles(a, b)) {
     // Walked, so stretch choices can measure a run against itself, but pairing
@@ -355,16 +345,20 @@ export function seamVerdict(project: Project, seam: Seam): Verdict {
       ok: false,
       problem: problem('SEAM_JOINS_ITSELF', { seamId: seam.id, holeSetId: seam.a.holeSetId }),
     };
-    verdicts.set(resolved, joined);
+    verdicts.set(resolved, { setOutMm, verdict: joined });
     return joined;
   }
+  // Round a bend a gusset set outside the panel has further to go between the
+  // same two holes, so where a panel's hole is met on it is read on the gusset.
+  const travelled = (side: 'a' | 'b', { holes }: Stretch, i: number): Mm => {
+    const { distanceMm, hole } = holes[i]!;
+    if (strip === null || seam.gusset?.side === side) return distanceMm;
+    return distanceMm + strip.aheadAt(hole.alongMm) - strip.aheadAt(holes[0]!.hole.alongMm);
+  };
   let driftMm = 0;
   let worstPair: number | null = a.holes.length > 0 && b.holes.length > 0 ? 1 : null;
   for (let i = 0; i < Math.min(a.holes.length, b.holes.length); i++) {
-    const first = a.holes[i];
-    const second = b.holes[i];
-    if (first === undefined || second === undefined) continue;
-    const drift = Math.abs(first.distanceMm - second.distanceMm);
+    const drift = Math.abs(travelled('a', a, i) - travelled('b', b, i));
     if (!approxLte(drift, driftMm, EPS_LENGTH)) {
       worstPair = i + 1;
     }
@@ -385,6 +379,6 @@ export function seamVerdict(project: Project, seam: Seam): Verdict {
           ? 'info'
           : 'warning',
   };
-  verdicts.set(resolved, verdict);
+  verdicts.set(resolved, { setOutMm, verdict });
   return verdict;
 }

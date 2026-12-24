@@ -1149,6 +1149,8 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `HOLE_STAYS_ROUND` | interaction | X1 | *Convert to drawn path* (3.12) |
 | `FOLD_ALLOWANCE_REFUSED` | interaction | X1 | *Add allowance* (9.1b) |
 | `FOLD_ALLOWANCE_APPLIED` | interaction | X1 | Point-editing commands; Scale (9.1b) |
+| `GUSSET_FIT_REFUSED` | interaction | X1 | *Fit gusset* (9.1c) |
+| `GUSSET_FITTED` | interaction | X1 | Point-editing commands; Scale (9.1c) |
 | `POINT_EDIT_DEGENERATE` | interaction | X1 | Point-editing commands |
 | `ROUNDING_DOES_NOT_FIT` | interaction | X1 | Point-editing commands |
 | `NOT_A_ROUNDED_CORNER` | interaction | X1 | Point-editing commands |
@@ -1185,6 +1187,7 @@ The diagnostics themselves:
 | `SEAM_JOINS_ITSELF` | error | rule | DR7 | built QA5 — both sides walk the same holes of one hole set, so nothing pairs; a fold sews two other stretches of it |
 | `FOLD_NOT_STRAIGHT` | error | outcome | E1 | built 4.8b — a mirror can only be folded about a straight line |
 | `FOLD_ALLOWANCE_NOT_APPLIED` | error | outcome | E1 | built 9.1b — an outline its fold's allowance cannot open, with the reason |
+| `GUSSET_NOT_FITTED` | error | outcome | E1 | built 9.1c — a gusset's outline its seam's length cannot fit, with the reason |
 | `ANCHOR_MISSING` | error | outcome | E4 | built 4.12a for runs; through derivations 4.4b |
 | `TEXT_GLYPH_MISSING` | warning | outcome | E2 | built 4.11a for part names; labels 4.11b |
 | `CONTOUR_SELF_INTERSECTS` | error | rule | DR3 | built 4.12a |
@@ -1203,6 +1206,7 @@ The diagnostics themselves:
 | `POCKET_TOO_SHALLOW` | warning (with *Holds it fully*: depth below the opening under the content's height; no ease, D22) | rule | DR8 | built 9.14b |
 | `POCKET_NOT_MEASURABLE` | warning (a requirement on stitching with no pocket reading, or held fully with no opening found) | rule | DR8 | built 9.14b |
 | `DRAWN_BEYOND_FOLD` | warning (drawn past the fold, on the side its allowance moved out) | rule | DR9 | built 9.1b |
+| `DRAWN_BEYOND_FIT` | warning (drawn on the end of a fitted gusset that moved) | rule | DR9 | built 9.1c |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2

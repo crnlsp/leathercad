@@ -29,12 +29,14 @@ export type {
   FeatureId,
   Seam,
   SeamAnchor,
+  SeamGusset,
   SeamId,
   SeamMarks,
   SeamSide,
   FeatureKind,
   FoldLine,
   FoldNesting,
+  GussetJoint,
   GeometrySource,
   Guide,
   HardwareHole,
@@ -101,6 +103,7 @@ export { acceptance } from './accepted.js';
 export type { AlignmentMark } from './alignmentMarks.js';
 export { alignmentMarks } from './alignmentMarks.js';
 export {
+  gussetReading,
   seamVerdict,
   SEAM_DRIFT_LIMIT_MM,
   seamChangeRefusal,
@@ -133,8 +136,12 @@ export {
   openingLine,
   openingMm,
   outlineOpenedAt,
-  projectAsDrawn,
 } from './foldOpening.js';
+export { projectAsDrawn, unfitted } from './projectAsDrawn.js';
+export type { GussetReading } from './gusset.js';
+export { gussetSetOutMm } from './gusset.js';
+export type { FittedSeam } from './gussetFit.js';
+export { drawnBeyondFit, fitsIn, gussetSide, isFitted } from './gussetFit.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,
@@ -175,6 +182,8 @@ export type {
   Diagnostic,
   DrawnContour,
   FoldAllowanceObstacle,
+  GussetFitObstacle,
+  GussetReadingObstacle,
   InvariantId,
   ParameterName,
   Problem,
