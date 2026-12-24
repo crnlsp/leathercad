@@ -15,8 +15,15 @@ import { withApp, withSample } from './launchApp.js';
 async function listen(window: Page): Promise<() => Promise<string[]>> {
   await window.evaluate(() => {
     const said: string[] = [];
+    const last = new Map<Element, string>();
+    const wordsOf = (region: Element): string => {
+      const read = region.cloneNode(true) as Element;
+      for (const hidden of read.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      return (read.textContent ?? '').trim();
+    };
     (globalThis as { said?: string[] }).said = said;
     const LIVE = '[aria-live], [role="status"], [role="alert"]';
+    for (const region of document.querySelectorAll(LIVE)) last.set(region, wordsOf(region));
     new MutationObserver((records) => {
       const regions = new Set<Element>();
       for (const { target } of records) {
@@ -30,7 +37,10 @@ async function listen(window: Page): Promise<() => Promise<string[]>> {
         }
       }
       for (const region of regions) {
-        const words = (region.textContent ?? '').trim();
+        const words = wordsOf(region);
+        // The same words again, in new nodes or not, are no change to be said.
+        if (last.get(region) === words) continue;
+        last.set(region, words);
         if (region.getAttribute('aria-live') !== 'off' && words !== '') said.push(words);
       }
     }).observe(document.body, { childList: true, characterData: true, subtree: true });
@@ -78,6 +88,9 @@ test('a save is said once, and so is an undo back to what was saved', async () =
     await expect(window.getByTestId('announce-save')).toHaveText('Saved');
     await expect(window.getByTestId('written-note')).toHaveText('Saved Belt.lcp');
     expect(await saves()).toEqual(['Unsaved changes', 'Saved Belt.lcp']);
+    // Never switched off: Chromium says nothing for words that arrive as a region
+    // turns polite again, and the next edit's *Unsaved changes* went unheard.
+    await expect(window.getByTestId('announce-save')).toHaveAttribute('aria-live', 'polite');
 
     // No file is written here, so the bar's own word is the only one.
     await window.keyboard.press('ArrowRight');

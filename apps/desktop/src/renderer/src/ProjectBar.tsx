@@ -204,8 +204,10 @@ export function ProjectBar({
           of its own: as one, Orca read all three at every change, run
           together ("SavedProblems: 1 warning", R17). */}
         <div className="visually-hidden" data-testid="announcer">
-          <span aria-live={saidByNote ? 'off' : 'polite'} data-testid="announce-save">
-            {saveWords}
+          <span aria-live="polite" data-testid="announce-save">
+            {/* Hidden, not switched off: words that arrive as a region turns
+              polite again are not said, and *Unsaved changes* came next. */}
+            {saidByNote ? <span aria-hidden="true">{saveWords}</span> : saveWords}
           </span>{' '}
           <span aria-live="polite" data-testid="announce-problems">
             <Settled
