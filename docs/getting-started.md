@@ -55,10 +55,11 @@ provenance, with the [GitHub CLI](https://cli.github.com/):
 When a project was saved by a newer LeatherCAD than yours, the app says so and names the version:
 update, and it opens.
 
-**To see a finished pattern first,** choose *Bifold wallet* on the start screen, or *New project from
-template…* in the Project menu or under *+*: the wallet this page draws, with its lining and
-card pocket. It opens untitled, so saving it asks where, and nothing you change reaches the copy inside
-the app.
+**To see a finished pattern first,** choose a template on the start screen, or *New project from
+template…* in the Project menu or under *+*. *Bifold wallet* is the wallet this page draws, with its
+lining and card pocket; the others are a long wallet, a passport cover, a card holder, a watch strap,
+a belt, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
+reaches the copy inside the app.
 
 ### Supported systems
 
@@ -68,7 +69,7 @@ a release.
 | Level | Systems | What it promises |
 |---|---|---|
 | **1 · measured** | Arch Linux; Ubuntu LTS (22.04, 24.04 and 26.04 today) | Everything works, including a printed sheet that measures true. A bug found here holds back the whole release. |
-| **2 · tested** | Windows 10 (22H2) and Windows 11, 64-bit | Its installer is built, and the packaged app tested, on every change. A confirmed bug here holds back the Windows files, not the release. |
+| **2 · tested** | Windows 10 (22H2) and Windows 11, 64-bit | Its installer is built, and the packaged app tested, every night and before every release. A confirmed bug here holds back the Windows files, not the release. |
 | **3 · shipped** | Other Linux distributions; macOS 12 or newer, on Apple silicon and Intel | The files are built and shipped. A bug here is listed as a known issue in the release notes; only a drawing that does not print at 1:1, or lost work, holds back that platform's file. |
 
 The versions:
