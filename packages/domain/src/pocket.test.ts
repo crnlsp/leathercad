@@ -95,6 +95,17 @@ describe('pocketSize', () => {
       }),
     );
   });
+  it("reads no pocket in a knife sheath's stitching, one curve from tip to throat", () => {
+    const round = PathOps.polyline([
+      { x: 5, y: 4 },
+      { x: 28.5, y: 21.6 },
+      { x: 44.4, y: 50.9 },
+      { x: 48.8, y: 117 },
+      { x: 49, y: 165 },
+    ]);
+    expect(pocketSize(round)).toBeNull();
+    expect(pocketSize(PathOps.reverse(round))).toBeNull();
+  });
   it('takes the narrower end of tapered side runs', () => {
     const path = PathOps.polyline([
       { x: 0, y: 0 },

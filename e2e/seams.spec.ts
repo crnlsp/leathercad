@@ -123,7 +123,10 @@ test('Sew together from one hole set starts its second side on another piece (QA
     await expect(sides.nth(0).getByTestId('seam-holes')).toBeFocused();
     await expectChosen(sides.nth(0).getByTestId('seam-holes'), 'pocket-holes');
     await expectChosen(sides.nth(1).getByTestId('seam-holes'), 'outer-holes');
-    // Its stretch is still the maker's: the outer's left side, up from its bottom corner.
+    // Each starts on all of its line; the stretch is still the maker's. The pocket's
+    // left side, and the outer's, up from its bottom corner.
+    await expectChosen(sides.nth(0).getByTestId('seam-where'), '0');
+    await choose(sides.nth(0).getByTestId('seam-where'), '1');
     await choose(sides.nth(1).getByTestId('seam-where'), 'from');
     await choose(sides.nth(1).getByLabel('From', { exact: true }), '3');
     await choose(sides.nth(1).getByLabel('Direction', { exact: true }), 'previous');

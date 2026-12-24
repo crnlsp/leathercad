@@ -60,6 +60,7 @@ export {
   removePathVertex,
   roundPathVertex,
   sharpenPathArc,
+  transformKeepingRoundings,
 } from './ops/editPath.js';
 
 export type { OffsetOptions, OffsetPiece, OffsetRange } from './ops/offset.js';

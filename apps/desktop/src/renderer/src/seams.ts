@@ -1,3 +1,4 @@
+import { EPS_LENGTH, approxEq, type Mm } from '@leathercad/core';
 import { addSeam, setSeam, type DocumentStore } from '@leathercad/document';
 import {
   evaluate,
@@ -10,6 +11,7 @@ import {
   type SeamAnchor,
   type SeamSide,
 } from '@leathercad/domain';
+import { PathOps } from '@leathercad/geometry';
 
 import type { Translate } from '../../shared/i18n.js';
 
@@ -29,27 +31,57 @@ export function holeSets(project: Project): { part: Part; feature: Feature }[] {
   );
 }
 
+/** Where a seam's stretch can start and end on a hole set's line, in the order it is walked. */
 export function seamAnchors(project: Project, id: string): SeamAnchor[] {
-  const entry = evaluate(project)
-    .parts.flatMap((p) => p.features)
-    .find((f) => f.feature.id === id);
-  if (entry?.ok !== true) return [];
-  const corners = entry.anchors.flatMap((distance, i) => (distance === null ? [] : [i]));
-  return entry.path.closed ? corners : ['start', ...corners, 'end'];
+  return placesAlong(project, id).map(({ anchor }) => anchor);
 }
 
-export function stretchChoices(project: Project, id: string) {
+interface Place {
+  readonly anchor: SeamAnchor;
+  readonly atMm: Mm;
+}
+
+function lineOf(project: Project, id: string) {
   const entry = evaluate(project)
     .parts.flatMap((p) => p.features)
     .find((f) => f.feature.id === id);
-  const anchors = seamAnchors(project, id);
+  return entry?.ok === true ? entry : undefined;
+}
+
+/**
+ * A run's own corners keep their outline's numbers, which need not rise along
+ * it: a pocket stitched *Open at the top* meets corner 3, then 4, then 1.
+ */
+function placesAlong(project: Project, id: string): Place[] {
+  const entry = lineOf(project, id);
+  if (entry === undefined) return [];
+  const corners = entry.anchors
+    .flatMap((atMm, anchor) => (atMm === null ? [] : [{ anchor, atMm }]))
+    .sort((a, b) => a.atMm - b.atMm);
+  if (entry.path.closed) return corners;
+  const end = { anchor: 'end' as const, atMm: PathOps.length(entry.path) };
+  return [{ anchor: 'start', atMm: 0 }, ...corners, end];
+}
+
+/**
+ * The stretches a maker is offered: the whole line first, then each part of it
+ * from one corner to the next. None is empty, though a run that begins at a
+ * corner has both that corner and its start in one place.
+ */
+export function stretchChoices(project: Project, id: string) {
+  const closed = lineOf(project, id)?.path.closed === true;
+  const places = placesAlong(project, id);
   const stretches: SeamSide['stretch'][] = [];
-  if (entry?.ok === true && entry.path.closed) stretches.push({ kind: 'whole' });
-  anchors.forEach((fromAnchor, i) => {
-    const toAnchor =
-      anchors[i + 1] ?? (entry?.ok === true && entry.path.closed ? anchors[0] : undefined);
-    if (toAnchor !== undefined) stretches.push({ kind: 'between', fromAnchor, toAnchor });
+  if (closed) stretches.push({ kind: 'whole' });
+  const parts = places.flatMap((from, i) => {
+    const to = places[i + 1] ?? (closed ? places[0] : undefined);
+    if (to === undefined || (to !== from && approxEq(from.atMm, to.atMm, EPS_LENGTH))) return [];
+    return [{ kind: 'between' as const, fromAnchor: from.anchor, toAnchor: to.anchor }];
   });
+  if (!closed && parts.length > 1) {
+    stretches.push({ kind: 'between', fromAnchor: 'start', toAnchor: 'end' });
+  }
+  stretches.push(...parts);
   return stretches.map((stretch) => {
     const side = { holeSetId: id, stretch };
     const result = resolveSeam(project, { id: 'preview', a: side, b: side });
@@ -61,6 +93,7 @@ export function stretchChoices(project: Project, id: string) {
   });
 }
 
+/** The first of `stretchChoices`: all of the line, closed or open. */
 export function defaultSide(project: Project, id: string): SeamSide {
   return {
     holeSetId: id,

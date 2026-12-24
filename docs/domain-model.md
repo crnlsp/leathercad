@@ -347,7 +347,8 @@ type MeasureRef =
 - **Never freezable.** Deleting what it measures offers no "keep it": a frozen dimension is a number
   that no longer means anything, which is the stale label this feature exists to replace.
 - **Durability.** An anchor on a parametric shape survives every ordinary edit. An anchor on a *drawn
-  path* survives move, rotate and scale, and since 3.9b **point editing** too: moving, adding or
+  path* survives move, rotate and scale — a rounding stays round under an uneven one, at its own
+  radius, and a corner in use that cannot is refused as below — and since 3.9b **point editing** too: moving, adding or
   removing a point renumbers the path's corners, and the edit renumbers every run and dimension
   attached to them — on the path or on anything derived from it — in the same undoable step. An edit
   that would take an attached corner away (removing its point, splitting its rounding, straightening
@@ -715,7 +716,7 @@ that names it fails with `ANCHOR_MISSING`.
   | Marking with purpose *logo* | Keeps its size; its centre moves | It locates a stamp of a fixed size |
   | Cut-out typed as a shape (rectangle, circle) | Keeps its width, height, corners or radius | Made for something — a card slot for an 86 × 54 card, a hole for a snap's post |
   | Cut-out drawn as a path | Scales | It has no size of its own to keep; *Convert to path* is how a typed one joins it |
-  | Outline, stitch line drawn by hand, fold line, other marking line | Scales | The piece's own drawing |
+  | Outline, stitch line drawn by hand, fold line, other marking line | Scales, a rounded corner keeping its radius when one way is stretched more | The piece's own drawing; a rounding is made to a size, as a rectangle's is |
   | Stitch line, hole set, allowance (derived) | Re-derive from the scaled outline | The margin and the iron's pitch are parameters no scale touches |
   | Row of holes | Re-derives along its scaled line, at the same pitch and diameter | Its line is drawing; its holes are a punch and a spacing |
   | Counterpart | Follows its original, its axis carried by the scale | It owns only its placement |
@@ -937,7 +938,8 @@ an anchor evaluation has swallowed is still missing. A missing or failed hole se
 `SEAM_SIDE_MISSING`, and a following stretch longer than its available line is
 `SEAM_RUNS_OFF_THE_LINE`. A seam whose two sides walk the same holes of one hole set is
 `SEAM_JOINS_ITSELF`, listed rather than refused, so a file holding one still opens and an edit
-never bounces on it. Missing sides deliberately load: 1.6 preserves the unknown seam metadata
+never bounces on it; and one with no hole on either side is `SEAM_PAIRS_NO_HOLES`, never a match
+of 0 and 0. Missing sides deliberately load: 1.6 preserves the unknown seam metadata
 but may delete its source. Seams kept format 12 (file-format §4.5 rule 3, approved D2); their marks
 print, and arrived with format 13.
 
@@ -1218,6 +1220,7 @@ The diagnostics themselves:
 | `SEAM_HOLE_COUNT_MISMATCH` | error | rule | DR7 | built 9.6b |
 | `SEAM_HOLES_DRIFT` | warning (above 0.5 mm) | rule | DR7 | built 9.6b |
 | `SEAM_JOINS_ITSELF` | error | rule | DR7 | built QA5 — both sides walk the same holes of one hole set, so nothing pairs; a fold sews two other stretches of it |
+| `SEAM_PAIRS_NO_HOLES` | error | rule | DR7 | built in 1.8's QA — neither side has a hole on its stretch, so nothing is sewn |
 | `FOLD_NOT_STRAIGHT` | error | outcome | E1 | built 4.8b — a mirror can only be folded about a straight line |
 | `FOLD_ALLOWANCE_NOT_APPLIED` | error | outcome | E1 | built 9.1b — an outline its fold's allowance cannot open, with the reason |
 | `GUSSET_NOT_FITTED` | error | outcome | E1 | built 9.1c — a gusset's outline its seam's length cannot fit, with the reason |

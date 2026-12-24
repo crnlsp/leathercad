@@ -40,6 +40,7 @@ import {
   anchorsOf,
   asDrawn,
   cornerDistances,
+  cornersThroughEdit,
   dependentsOf,
   endOffsetsClearOfTheEdge,
   seamsDependingOn,
@@ -66,6 +67,7 @@ import {
   Vec2Ops,
   decomposeGlide,
   glideMatrix,
+  transformKeepingRoundings,
   type Mat2x3,
   type Path,
   type Rect,
@@ -473,8 +475,47 @@ function transformEach(document: Document, moves: Moves): Document {
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
   return movedAnything(document.project, next.project)
-    ? { project: withFitsTurnedOver(document.project, next.project, moves) }
+    ? {
+        project: withFitsTurnedOver(
+          document.project,
+          cornersKept(document.project, next.project, moves),
+          moves,
+        ),
+      }
     : document;
+}
+
+/**
+ * Where each corner of a drawn path went under `matrix`, or null when all are
+ * where they were. An uneven scale keeps a rounding round
+ * (`transformKeepingRoundings`); one it cannot keep is a corner no longer, and
+ * the corners after it are numbered anew.
+ */
+function cornersUnder(feature: Feature, matrix: Mat2x3): readonly (number | null)[] | null {
+  if (feature.kind === 'text-label' || feature.source.kind !== 'path') return null;
+  if (MatOps.isSimilarity(matrix)) return null;
+  const before = feature.source.path;
+  const itself = (_: unknown, i: number) => i;
+  const corners = cornersThroughEdit(before, {
+    path: transformKeepingRoundings(before, matrix),
+    vertexMap: PathOps.vertices(before).map(itself),
+    segmentMap: before.segments.map(itself),
+  });
+  return corners.every((corner, i) => corner === i) ? null : corners;
+}
+
+/** What is attached to a stretched path's corners, still attached to the same ones (ADR 0010). */
+function cornersKept(before: Project, after: Project, moves: Moves): Project {
+  let project = after;
+  for (const feature of before.parts.flatMap((part) => part.features)) {
+    const matrix = moves.get(feature.id);
+    const corners = matrix === undefined ? null : cornersUnder(feature, matrix);
+    if (corners === null) continue;
+    // Refused before it came here if a corner in use were lost: `refusedEach`.
+    const kept = renumberCorners(project, findFeature(project, feature.id)!.feature, corners);
+    if ('project' in kept) project = kept.project;
+  }
+  return project;
 }
 
 /**
@@ -956,6 +997,13 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
         continue;
       }
 
+      const corners = cornersUnder(feature, matrix);
+      if (corners !== null) {
+        const kept = renumberCorners(project, feature, corners);
+        if ('problem' in kept) refused.push({ featureId: feature.id, problem: kept.problem });
+        continue;
+      }
+
       if (feature.source.kind !== 'shape') continue;
 
       const result = transformShape(feature.source.shape, matrix);
@@ -1032,7 +1080,10 @@ function transformSource(feature: Feature, matrix: Mat2x3, withSource: boolean):
       ...feature,
       // The source is kept and its path replaced: a moved path is new geometry,
       // but the source around it is the same one (file-format.md §4.3).
-      source: { ...feature.source, path: PathOps.transform(feature.source.path, matrix) },
+      source: {
+        ...feature.source,
+        path: transformKeepingRoundings(feature.source.path, matrix),
+      },
     };
   }
 

@@ -1486,17 +1486,23 @@ export function App({
     navigateProblems,
   ]);
 
+  // A shape under way is taken back before a finished step is; the board knows.
+  const undo = useCallback(() => {
+    if (canvasRef.current === null) store.undo();
+    else canvasRef.current.undo();
+  }, [store]);
+
   // macOS's native menu (8.7) sends what the platform keeps there; each runs
   // the handler its key and its button run.
   useEffect(
     () =>
       getPlatformHost().onMenuAction((action) => {
-        if (action === 'undo') store.undo();
+        if (action === 'undo') undo();
         else if (action === 'redo') store.redo();
         else if (action === 'about') setAboutOpen(true);
         else openSettings();
       }),
-    [store, openSettings],
+    [store, undo, openSettings],
   );
 
   const handleStatus = useCallback((next: CanvasStatus) => setStatus(next), []);
@@ -1864,7 +1870,7 @@ export function App({
               label: there is nothing to undo. */}
                 <Tooltip
                   text={
-                    storeState.undoLabel === null
+                    storeState.undoLabel === null || status?.underway === true
                       ? null
                       : t('work.undoTooltip', { action: historyText(storeState.undoLabel, t) })
                   }
@@ -1875,8 +1881,8 @@ export function App({
                     className="tool quiet icon-only"
                     data-testid="undo"
                     aria-label={t('work.undo')}
-                    disabled={!storeState.canUndo}
-                    onClick={() => store.undo()}
+                    disabled={!storeState.canUndo && status?.underway !== true}
+                    onClick={undo}
                   >
                     <Icon of="undo" />
                   </button>

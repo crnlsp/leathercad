@@ -1,4 +1,11 @@
-import { checkResourceLimit, EPS_LENGTH, approxGte, approxZero, type Mm } from '@leathercad/core';
+import {
+  checkResourceLimit,
+  EPS_LENGTH,
+  approxGte,
+  approxLte,
+  approxZero,
+  type Mm,
+} from '@leathercad/core';
 import {
   PathOps,
   distributeAlongPath,
@@ -157,14 +164,20 @@ export function distributeHoles(line: Path, op: Distribution, usedHoles = 0): St
     const lengthMm = measure.totalLength();
     if (approxZero(lengthMm, EPS_LENGTH)) continue;
 
-    // The offsets move the line's own end holes in (Q47): the first run's
-    // start and the last run's end. Given to every run, they took the hole off
-    // every corner too. A ring cut at its corners has no ends; one not cut,
-    // continuous, takes the start offset as its phase.
-    const first = run === runs[0];
-    const last = run === runs.at(-1);
-    const startOffsetMm = first && (!line.closed || run.closed) ? op.startOffsetMm : undefined;
-    const endOffsetMm = last && !line.closed ? op.endOffsetMm : undefined;
+    // The offsets move the line's own end holes in (Q47): each run gives up
+    // what of them reaches into it, which is the first run's start and the last
+    // run's end unless an offset is longer than that side. Given whole to every
+    // run, they took the hole off every corner too. A ring cut at its corners
+    // has no ends; one not cut, continuous, takes the start offset as its phase.
+    const { startMm } = sections[runIndex]!;
+    const into = (offsetMm: Mm | undefined, beforeMm: Mm): Mm | undefined =>
+      offsetMm === undefined || (beforeMm > 0 && approxLte(offsetMm, beforeMm, EPS_LENGTH))
+        ? undefined
+        : offsetMm - beforeMm;
+    const startOffsetMm = !line.closed || run.closed ? into(op.startOffsetMm, startMm) : undefined;
+    const endOffsetMm = line.closed
+      ? undefined
+      : into(op.endOffsetMm, run === runs.at(-1) ? 0 : totalLength - startMm - lengthMm);
     const distribution = distributeAlongPath(measure, {
       mode: op.mode,
       pitchMm: op.pitchMm,
