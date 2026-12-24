@@ -43,8 +43,8 @@ on:
       everywhere:
         description: >-
           Every platform and the Flatpak, as a release needs. False builds and
-          smoke-tests Linux alone, without the Flatpak: a pull request whose
-          change cannot differ between the platforms (A4).
+          smoke-tests Linux alone, without the Flatpak: a pull request into
+          develop, whose other platforms the nightly run builds.
         type: boolean
         required: false
         default: true

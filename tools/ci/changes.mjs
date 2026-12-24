@@ -24,13 +24,6 @@ const DEPS = [
   /^osv-scanner\.toml$/,
   /^\.node-version$/,
 ];
-const PACKAGING = [
-  /^apps\/desktop\/electron-builder\.config\.mjs$/,
-  /^apps\/desktop\/build\//,
-  /^assets\/fonts\//,
-  // What installers.yml installs on Windows with, which only Windows runs.
-  /^tools\/ci\/windows-[^/]+\.ps1$/,
-];
 // Documents a test reads, so an edit to one can turn a check red:
 // packages/domain/src/problems/audit.test.ts holds the problem codes to
 // docs/domain-model.md §8, and apps/desktop/src/bench-discovery.test.ts the
@@ -41,7 +34,6 @@ const READ_BY_TESTS = new Set(['docs/domain-model.md', 'docs/testing.md']);
 function kindOf(path) {
   if (path.startsWith('.github/')) return 'workflows';
   if (DEPS.some((pattern) => pattern.test(path))) return 'deps';
-  if (PACKAGING.some((pattern) => pattern.test(path))) return 'packaging';
   if (READ_BY_TESTS.has(path)) return 'code';
   // An AUR recipe nothing in CI builds (B3).
   if (path.startsWith('docs/') || path.startsWith('packaging/aur/')) return 'docs';
@@ -67,17 +59,16 @@ export function classify(files) {
 }
 
 /**
- * Which gated jobs a change runs. Static checks always run, so they are not
- * here. `platforms` is Windows and macOS, their unit tests and installers: a
- * workflow, a dependency or packaging can break one alone, so a pull request
- * waits for them. What else can differ there, nightly.yml finds on develop. The
+ * Which gated jobs a change runs, all on Linux. Static checks always run, so
+ * they are not here. Nor are Windows, macOS and the Flatpak: no pull request
+ * into develop waits for them, whatever it changes. nightly.yml runs them on
+ * develop, and a pull request into main runs everything (ci.yml `changes`). The
  * scan answers only for the lockfile, and the linters only for workflows.
  */
 export function gates(kinds) {
   const any = (...names) => names.some((name) => kinds.has(name));
   return {
-    tests: any('code', 'packaging', 'deps', 'workflows'),
-    platforms: any('packaging', 'deps', 'workflows'),
+    tests: any('code', 'deps', 'workflows'),
     scan: any('deps'),
     lint: any('workflows'),
   };
