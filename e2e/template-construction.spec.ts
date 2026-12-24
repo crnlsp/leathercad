@@ -18,6 +18,7 @@ for (const [id, name] of [
   ['passport-cover', 'Passport cover'],
   ['watch-strap', 'Watch strap'],
   ['belt', 'Belt'],
+  ['sheath', 'Knife sheath'],
   ['key-fob', 'Key fob'],
   ['coaster', 'Coaster'],
 ]) {

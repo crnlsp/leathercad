@@ -15,6 +15,7 @@ import {
   addStitchHoles,
   addStitchLine,
   addTextLabel,
+  editPathPoint,
   emptyDocument,
   mirrorAcrossFold,
   pathPart,
@@ -50,7 +51,9 @@ import fc from 'fast-check';
 import {
   MatOps,
   PathOps,
+  SegmentOps,
   intersectPaths,
+  offsetPath,
   type Path,
   type Segment,
   type Vec2,
@@ -786,6 +789,202 @@ export function belt(): Project {
   ]);
 }
 
+/** The sheath's sizes in millimetres; docs/template-audit.md says why each is what it is. */
+const SHEATH = {
+  /** The knife it is drawn round. */
+  knife: {
+    blade: { length: 100, width: 25, spine: 4 },
+    handle: { width: 28, thickness: 20 },
+  },
+  /** One half's edge, from the fold: the foot, the turn, where the handle starts, and the mouth. */
+  foot: 8,
+  turn: { x: 48, y: 30, radius: 45 },
+  shoulder: { x: 54, y: 120, radius: 100 },
+  mouth: 165,
+  thickness: 3.2,
+  inset: 5,
+  pitch: 5,
+  /** The first and last stitches, clear of the mouth's edge and of the bend. */
+  stitchStart: 4,
+  stitchEnd: 3,
+  welt: 13,
+  /** How far the welt stops short of the fold line, where the leather bends round it. */
+  weltShort: 3.5,
+  /** From the foot to the blade's tip, and so to the handle at 120. */
+  tip: 20,
+  loop: { width: 30, length: 144, skive: 10, skivedTo: 1.6 },
+  /** The loop's stitching: a box, the same on both its ends and on the back. */
+  box: { width: 20, height: 15, fromFold: 17, up: 130 },
+} as const;
+
+/**
+ * A knife sheath: one piece folded along the blade's spine and sewn down its
+ * edge over a welt, with a folded belt loop sewn to its back. Drawn grain side
+ * up, so the back is the half right of the fold and the sheath is right-handed.
+ * Audited in docs/template-audit.md.
+ */
+export function sheath(): Project {
+  const { foot, turn, shoulder, mouth, inset, welt, weltShort, loop, box } = SHEATH;
+  const beside = { loop: 70, welt: 107 };
+
+  /** Drawn corner to corner, then its turns rounded, as a maker draws it. */
+  const piece = (id: string, name: string, corners: Vec2[], rounded: [number, number][]) => [
+    addPart(pathPart(id, `${id}-outline`, name, PathOps.polyline(corners, true))),
+    setPartThickness(id, SHEATH.thickness),
+    // The last first, so rounding one does not renumber the next.
+    ...rounded.map(([vertex, radiusMm]) =>
+      editPathPoint({ kind: 'round', featureId: `${id}-outline`, vertex, radiusMm }),
+    ),
+  ];
+  /** The blade edge's stitching: from the foot up to the mouth, or down to it. */
+  const sewnEdge = (id: string, on: string, from: number, to: number, up: boolean) => [
+    addStitchLine(on, `${id}-stitch`, `${on}-outline`, inset, {
+      kind: 'between',
+      fromAnchor: from,
+      toAnchor: to,
+    }),
+    addStitchHoles(on, `${id}-holes`, `${id}-stitch`, {
+      pitchMm: SHEATH.pitch,
+      // Evenly along the row, which has no corner in it.
+      corners: 'continuous',
+      startOffsetMm: up ? SHEATH.stitchEnd : SHEATH.stitchStart,
+      endOffsetMm: up ? SHEATH.stitchStart : SHEATH.stitchEnd,
+    }),
+  ];
+  const boxed = (id: string, on: string, x: number, y: number) => [
+    addDrawnStitchLine(on, `${id}-stitch`, {
+      kind: 'shape',
+      shape: rectShape(at(x, y), box.width, box.height),
+    }),
+    addStitchHoles(on, `${id}-holes`, `${id}-stitch`, { pitchMm: SHEATH.pitch }),
+  ];
+  /** Two rows from end to end, or two boxes right round. */
+  const sewn = (id: string, a: string, b: string, stretch: SeamSide['stretch']) =>
+    addSeam({
+      id,
+      a: { holeSetId: `${a}-holes`, stretch },
+      b: { holeSetId: `${b}-holes`, stretch },
+    });
+  const along = { kind: 'between', fromAnchor: 'start', toAnchor: 'end' } as const;
+  const round = { kind: 'whole' } as const;
+
+  /** The blade's edge of the back half, before its turns are rounded. */
+  const edge = [
+    at(foot, 0),
+    at(turn.x, turn.y),
+    at(shoulder.x, shoulder.y),
+    at(shoulder.x, mouth),
+  ] as const;
+  // The welt's inner edge is that one, a welt's width in, run on to stop short of the fold.
+  const [inner] = offsetPath(line([...edge]), welt, { join: 'round' });
+  if (inner === undefined) throw new Error('the blade’s edge has a welt’s width beside it');
+  const [low, bend, ...upper] = [
+    SegmentOps.start(inner.segments[0]!),
+    ...inner.segments.map(SegmentOps.end),
+  ] as [Vec2, Vec2, ...Vec2[]];
+  const slope = (bend.y - low.y) / (bend.x - low.x);
+  const end = at(weltShort, low.y + slope * (weltShort - low.x));
+
+  const loopAt = (box.width - loop.width) / 2;
+  const loopEnds = [
+    ['loop-lower-skive', 3, 0],
+    ['loop-upper-skive', 1, 2],
+  ] as const;
+
+  return build('template-sheath', [
+    setProjectName('Knife sheath'),
+
+    ...piece(
+      'body',
+      'Sheath, grain side up',
+      [at(-foot, 0), ...edge, ...edge.map(({ x, y }) => at(-x, y)).reverse()].slice(0, -1),
+      [
+        [7, turn.radius],
+        [6, shoulder.radius],
+        [3, shoulder.radius],
+        [2, turn.radius],
+      ],
+    ),
+    setPartGrain('body', 90),
+    // Away from the side drawn, which is the grain: it ends up outside.
+    addFoldLine(
+      'body',
+      'body-fold',
+      { kind: 'path', path: line([at(0, 0), at(0, mouth)]) },
+      'mountain',
+    ),
+    renameFeature('body-fold', 'Fold along the spine'),
+    ...sewnEdge('back', 'body', 0, 3, true),
+    renameFeature('back-stitch', 'Stitch line, back'),
+    ...sewnEdge('front', 'body', 4, 7, false),
+    renameFeature('front-stitch', 'Stitch line, front'),
+    ...boxed('back-box', 'body', box.fromFold, box.up),
+    renameFeature('back-box-stitch', 'Belt loop is sewn here'),
+
+    ...piece(
+      'welt',
+      'Welt',
+      [at(weltShort, 0), ...edge, ...upper.reverse(), bend, end].map(({ x, y }) =>
+        at(quantise(beside.welt + x), quantise(y)),
+      ),
+      [
+        [7, turn.radius - welt],
+        [6, shoulder.radius - welt],
+        [3, shoulder.radius],
+        [2, turn.radius],
+      ],
+    ),
+    ...sewnEdge('welt', 'welt', 0, 3, true),
+
+    addPart(
+      shapePart(
+        'loop',
+        'loop-outline',
+        'Belt loop',
+        rectShape(at(beside.loop, 0), loop.width, loop.length),
+      ),
+    ),
+    setPartGrain('loop', 90),
+    setPartThickness('loop', SHEATH.thickness),
+    addFoldLine(
+      'loop',
+      'loop-fold',
+      {
+        kind: 'path',
+        path: line([
+          at(beside.loop, loop.length / 2),
+          at(beside.loop + loop.width, loop.length / 2),
+        ]),
+      },
+      'mountain',
+    ),
+    renameFeature('loop-fold', 'Fold over the belt'),
+    ...boxed('loop-box', 'loop', beside.loop - loopAt, inset),
+    mirrorAcrossFold(
+      ['loop-box-stitch', 'loop-box-holes'],
+      ['loop-box-upper-stitch', 'loop-box-upper-holes'],
+      'loop-fold',
+    ),
+    ...loopEnds.flatMap(([id, fromAnchor, toAnchor]) => {
+      const run: Run = { kind: 'between', fromAnchor, toAnchor };
+      return [
+        addSkiveBand('loop', id, 'loop-outline', run),
+        setDerivation(id, {
+          type: 'skive-band',
+          widthMm: loop.skive,
+          thicknessLeftMm: loop.skivedTo,
+          run,
+        }),
+      ];
+    }),
+
+    sewn('front-seam', 'front', 'welt', along),
+    sewn('back-seam', 'back', 'welt', along),
+    sewn('loop-seam', 'loop-box', 'back-box', round),
+    sewn('loop-upper-seam', 'loop-box-upper', 'back-box', round),
+  ]);
+}
+
 /** A key fob: a strap with round ends, folded through a ring and closed with a rivet. */
 export function keyFob(): Project {
   return build('template-key-fob', [
@@ -814,6 +1013,7 @@ const RECIPES: Readonly<Record<string, () => Project>> = {
   'card-holder': cardHolder,
   'watch-strap': watchStrap,
   belt,
+  sheath,
   'key-fob': keyFob,
   coaster,
 };
@@ -862,8 +1062,18 @@ describe('an imported template’s name (X29)', () => {
   });
 });
 
-/** The long wallet's dividers: nothing derives a line from a piece's middle. */
-const DRAWN_STITCHING = new Set(['front-divider', 'back-divider']);
+/**
+ * Stitching across a piece rather than along its edge, which nothing derives
+ * from the outline: the long wallet's dividers and the sheath's belt loop,
+ * whose second end mirrors its first.
+ */
+const DRAWN_STITCHING = new Set([
+  'front-divider',
+  'back-divider',
+  'back-box-stitch',
+  'loop-box-stitch',
+  'loop-box-upper-stitch',
+]);
 
 describe('the long wallet, checked as leatherwork (9.31)', () => {
   const resolved = (id: string) => {
@@ -1279,6 +1489,176 @@ describe('the belt, checked as leatherwork (9.31)', () => {
       ['Letter portrait', 6, 1],
       ['Letter landscape', 8, 1],
     ]);
+  });
+});
+
+describe('the sheath, checked as leatherwork (9.31)', () => {
+  const { knife, box, loop, thickness, tip, welt, inset } = SHEATH;
+  const entryOf = (id: string, project = sheath()) => {
+    const entry = evaluate(project)
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    if (entry?.ok !== true) throw new Error(`${id} must resolve`);
+    return entry;
+  };
+  const boxOf = (id: string, project = sheath()) => {
+    const found = PathOps.bbox(entryOf(id, project).path);
+    if (found === null) throw new Error(`${id} has extent`);
+    return found;
+  };
+  const pointsOf = (id: string) => (entryOf(id).holes?.holes ?? []).map((hole) => hole.point);
+  /** How far the welt is drawn from where it goes, on the back half. */
+  const weltAt = boxOf('welt-outline').maxX - boxOf('body-outline').maxX;
+
+  it('pairs both halves’ holes with the welt’s, and both ends of the loop’s with the back’s', () => {
+    const project = sheath();
+    const verdicts = (project.seams ?? []).map((seam) => {
+      const verdict = seamVerdict(project, seam);
+      if (!verdict.ok) throw new Error(verdict.problem.code);
+      expect(verdict.driftMm).toBeLessThan(0.01);
+      return [seam.id, verdict.countA, verdict.countB];
+    });
+    expect(verdicts).toEqual([
+      ['front-seam', 35, 35],
+      ['back-seam', 35, 35],
+      ['loop-seam', 14, 14],
+      ['loop-upper-seam', 14, 14],
+    ]);
+  });
+
+  it('puts the three rows one over another once it is folded, by place and not only by count', () => {
+    const back = pointsOf('back-holes');
+    const front = pointsOf('front-holes').reverse();
+    const between = pointsOf('welt-holes');
+    expect([front.length, between.length]).toEqual([back.length, back.length]);
+    back.forEach((point, i) => {
+      expect(front[i]!.x).toBeCloseTo(-point.x, 6);
+      expect(front[i]!.y).toBeCloseTo(point.y, 6);
+      expect(between[i]!.x - weltAt).toBeCloseTo(point.x, 6);
+      expect(between[i]!.y).toBeCloseTo(point.y, 6);
+    });
+  });
+
+  /** Leather from the fold to a blade's edge: half its spine, the turn round it, and its width. */
+  const toEdge = (deep: number) => knife.blade.spine / 2 + (Math.PI * thickness) / 4 + deep;
+
+  it('keeps the blade’s edge off the welt, and 8 mm of welt between it and the thread', () => {
+    const { length, width } = knife.blade;
+    const outline = entryOf('welt-outline').path;
+    const thread = entryOf('welt-stitch').path;
+    // A straight back and a blunt belly, a quarter of an ellipse over its last 40 mm.
+    const belly = 40;
+    for (let up = 0; up <= length; up += 0.5) {
+      const deep = up < belly ? width * Math.sqrt(1 - ((belly - up) / belly) ** 2) : width;
+      const edge = at(weltAt + toEdge(deep), tip + up);
+      expect(PathOps.containsPoint(outline, edge), String(up)).toBe(false);
+      expect(PathOps.distanceToPath(outline, edge), String(up)).toBeGreaterThan(1.6);
+      expect(PathOps.distanceToPath(thread, edge), String(up)).toBeGreaterThan(8);
+    }
+    expect(welt - inset).toBe(8);
+  });
+
+  it('goes round the handle, leaving about 3 mm between it and the welt', () => {
+    const { width, thickness: across } = knife.handle;
+    const [a, b, half] = [width / 2, across / 2, thickness / 2];
+    /**
+     * The leather from the fold to the welt, at the middle of its thickness:
+     * round an oval handle until it runs straight to the welt's face.
+     */
+    const round = (gapMm: number) => {
+      const end = at(width + gapMm, thickness);
+      let length = 0;
+      let last = at(-half, 0);
+      for (let i = 1; i <= 2000; i++) {
+        const angle = (Math.PI * i) / 2000;
+        const normal = at(-Math.cos(angle) * b, Math.sin(angle) * a);
+        const long = Math.hypot(normal.x, normal.y);
+        const next = at(
+          a - a * Math.cos(angle) + (half * normal.x) / long,
+          b * Math.sin(angle) + (half * normal.y) / long,
+        );
+        const step = at(next.x - last.x, next.y - last.y);
+        length += Math.hypot(step.x, step.y);
+        last = next;
+        if (step.y < 0 && step.x * (end.y - next.y) >= step.y * (end.x - next.x)) break;
+      }
+      return length + Math.hypot(end.x - last.x, end.y - last.y);
+    };
+    const leather = SHEATH.shoulder.x - welt;
+    expect(round(2)).toBeLessThan(leather);
+    expect(round(3)).toBeCloseTo(leather, 0);
+  });
+
+  it('ends its stitching past the bend at the fold, and its welt where the bend begins', () => {
+    // Half a turn round the welt, shared by the two halves.
+    const bend = (Math.PI * thickness) / 2;
+    const nearest = Math.min(...pointsOf('back-holes').map((point) => point.x));
+    expect(nearest).toBeGreaterThan(bend + 2);
+    expect(boxOf('welt-outline').minX - weltAt).toBeCloseTo(bend - thickness / 2, 0);
+  });
+
+  it('sews the loop where the handle lies, never the blade, and clear of the welt', () => {
+    const sewn = boxOf('back-box-stitch');
+    expect(sewn.minY).toBeGreaterThanOrEqual(tip + knife.blade.length + 10);
+    expect(sewn.maxX).toBeLessThan(SHEATH.shoulder.x - welt);
+    expect(boxOf('body-outline').maxY - sewn.maxY).toBe(20);
+  });
+
+  /**
+   * What the loop leaves below a belt 4 mm thick: both its layers lie flat at
+   * the box, one goes round the belt, and the two meet again under it.
+   */
+  const underBelt = (beltMm: number, lengthMm: number) => {
+    const clear = lengthMm / 2 - inset - box.height;
+    const left = 2 * (clear - beltMm) - (4 + (Math.PI * thickness) / 2);
+    return (left ** 2 - 4 ** 2) / (2 * left);
+  };
+
+  it('takes a 40 mm belt with 7 mm to spare, and a 45 mm one only just', () => {
+    expect(underBelt(40, loop.length)).toBeCloseTo(7, 0);
+    expect(underBelt(45, loop.length)).toBeCloseTo(1, 0);
+  });
+
+  it('takes a wider belt by the loop’s height alone: its fold and its far end follow', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 60 }), (by) => {
+        const project = sheath();
+        const outline = project.parts
+          .flatMap((p) => p.features)
+          .find((f) => f.id === 'loop-outline');
+        if (outline?.source.kind !== 'shape' || outline.source.shape.type !== 'rect')
+          throw new Error('the loop is a rectangle');
+        const { shape } = outline.source;
+        const longer = setShape(outline.id, { ...shape, height: loop.length + by });
+        const next = longer.apply({ project }).project;
+        expect(diagnose(next)).toEqual([]);
+        expect(boxOf('loop-fold', next).minY).toBeCloseTo((loop.length + by) / 2, 3);
+        expect(loop.length + by - boxOf('loop-box-upper-stitch', next).maxY).toBeCloseTo(inset, 3);
+      }),
+      { numRuns: 20 },
+    );
+  });
+
+  it('is drawn grain side up: each fold turns the grain out, and grain is said where it matters', () => {
+    const { parts } = sheath();
+    const folds = parts.flatMap((p) => p.features).filter((f) => f.kind === 'fold-line');
+    expect(folds.map((fold) => fold.direction)).toEqual(['mountain', 'mountain']);
+    for (const part of parts) expect(part.leatherThicknessMm, part.name).toBe(thickness);
+    // The welt is cut from what is left, whichever way that runs.
+    expect(parts.map((part) => part.grainDeg)).toEqual([90, undefined, 90]);
+    expect(boxOf('loop-lower-skive').maxY).toBe(loop.skive);
+    expect(boxOf('loop-upper-skive').minY).toBe(loop.length - loop.skive);
+  });
+
+  it('prints on one sheet, nothing taped, on A4 and Letter either way', () => {
+    const plans = paperOptionsFor(sheath()).filter(
+      ({ paper }) => paper === 'A4' || paper === 'Letter',
+    );
+    expect(plans).toHaveLength(4);
+    for (const { plan } of plans) {
+      expect(plan.sheets).toHaveLength(1);
+      expect(plan.pagination.tiled).toHaveLength(0);
+    }
   });
 });
 

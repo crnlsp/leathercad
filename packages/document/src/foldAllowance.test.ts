@@ -211,6 +211,101 @@ describe('adding a fold’s allowance (9.1b)', () => {
   });
 });
 
+/**
+ * Evaluation keeps what it built, and the allowance is read from features other
+ * than the outline it opens and from other pieces: the outline is the same
+ * object through every edit here. A kept answer has to give way to each one.
+ */
+describe('an answer kept from before an edit', () => {
+  const OTHER = 'other' as PartId;
+  const project = run(
+    wallet(),
+    addPart(rectanglePart(OTHER, 'other-cut', 'Other', rectShape({ x: 0, y: 400 }, 200, 95))),
+    setPartThickness(OTHER, 1.7),
+    ...stitching,
+    addCutOut(SHELL, 'slot', circleAt(40, 40)),
+    addDrawnStitchLine(SHELL, 'half', lineOf([90, 10], [10, 10], [10, 85])),
+    addStitchHoles(SHELL, 'half-holes', 'half'),
+    mirrorAcrossFold(['slot', 'half', 'half-holes'], ['slot-2', 'half-2', 'half-holes-2'], FOLD),
+    mirrorFeatures(
+      [CUT, FOLD, 'stitch', 'holes'],
+      ['cut-3', 'fold-3', 'stitch-3', 'holes-3'],
+      { origin: { x: 260, y: 0 }, angleRad: Math.PI / 2 },
+      ['mirrored' as PartId],
+    ),
+    addFoldAllowance(FOLD),
+  );
+  const nested = (otherPartId: PartId, betweenMm: number) =>
+    setFoldNesting(FOLD, { layer: 'outer', otherPartId, betweenMm });
+  const partnerThickness = setPartThickness(LINING, 2.4);
+
+  /** Each feature's outcome and geometry, and every problem listed: what a maker sees. */
+  const seen = (of: Project) =>
+    JSON.stringify([
+      evaluate(of).parts.map((part) =>
+        part.features.map((entry) =>
+          entry.ok
+            ? [entry.feature.id, entry.path, entry.anchors, entry.holes, entry.opened]
+            : [entry.feature.id, entry.problem],
+        ),
+      ),
+      diagnose(of),
+    ]);
+  /** The same project in objects never seen before, so nothing kept can answer for it. */
+  const afresh = (of: Project): Project => JSON.parse(JSON.stringify(of)) as Project;
+
+  it.each([
+    ['this piece’s thickness', setPartThickness(SHELL, 2)],
+    ['the other piece’s thickness', partnerThickness],
+    ['Between', nested(LINING, 3)],
+    ['which piece it folds with', nested(OTHER, 0)],
+  ])('gives way to %s alone', (_what, edit) => {
+    const before = seen(project.project);
+    const after = run(project, edit);
+    expect(featureOf(after, CUT)).toBe(featureOf(project, CUT));
+    expect(seen(after.project)).not.toBe(before);
+    for (const id of [CUT, 'cut-3']) {
+      expect(widthOf(after, id)).toBeCloseTo(200 + allowanceOf(after.project), 6);
+    }
+    expect(seen(after.project)).toBe(seen(afresh(after.project)));
+    // And back: undo's document answers as it did.
+    expect(seen(project.project)).toBe(before);
+  });
+
+  it('gives way to the other piece going, and to it coming back', () => {
+    const before = seen(project.project);
+    const gone = run(project, deletePart(LINING));
+    expect(seen(gone.project)).toContain('other-piece-gone');
+    expect(seen(gone.project)).toBe(seen(afresh(gone.project)));
+    expect(seen(project.project)).toBe(before);
+  });
+
+  it('gives way to every edit of a run of them, in any order', () => {
+    const mm = (min: number) => fc.integer({ min, max: 400 }).map((n) => n / 100);
+    const edit: fc.Arbitrary<Command> = fc.oneof(
+      fc
+        .tuple(fc.constantFrom(SHELL, LINING, OTHER), mm(50))
+        .map(([p, t]) => setPartThickness(p, t)),
+      fc.constantFrom(SHELL, LINING).map((p) => setPartThickness(p, null)),
+      fc.tuple(fc.constantFrom(LINING, OTHER), mm(0)).map(([p, s]) => nested(p, s)),
+      fc.integer({ min: 60, max: 140 }).map((x) => translateFeatures([FOLD], { x: x - 100, y: 0 })),
+      fc.constant(setFoldNesting(FOLD, undefined)),
+      fc.constant(removeFoldAllowance(FOLD)),
+      fc.constant(addFoldAllowance(FOLD)),
+    );
+    fc.assert(
+      fc.property(fc.array(edit, { minLength: 1, maxLength: 6 }), (edits) => {
+        let document = project;
+        for (const step of edits) {
+          document = step.apply(document);
+          expect(seen(document.project)).toBe(seen(afresh(document.project)));
+        }
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
+
 describe('what an allowance is refused for', () => {
   const why = (document: Document, foldId: FeatureId = FOLD) => {
     const refusal = addFoldAllowanceRefusal(document.project, foldId);

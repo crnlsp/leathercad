@@ -259,6 +259,45 @@ describe('a mirrored hole set', () => {
     expect(image.tooth).toEqual(tooth);
   });
 
+  it('follows its source to another pitch, though the line under both is the same', () => {
+    // Only the hole set's record changes, as the document changes it: the line
+    // and the mirror are the same objects, and the mirror kept its old holes.
+    fc.assert(
+      fc.property(
+        fc.double({ min: 2, max: 8, noNaN: true }),
+        fc.double({ min: 2, max: 8, noNaN: true }),
+        (first, second) => {
+          const [outline, line] = [panel(), stitchLine()];
+          const image = mirrored('holes-1', 'holes-m', 'stitch-hole-set');
+          const twice = mirrored('holes-m', 'holes-mm', 'stitch-hole-set', 250);
+          const at = (pitchMm: number) =>
+            project(
+              outline,
+              line,
+              {
+                ...holes(),
+                source: {
+                  kind: 'derived',
+                  sourceId: 'stitch-1',
+                  op: { type: 'stitch-holes', pitchMm, mode: 'fit-whole', corners: 'continuous' },
+                },
+              } as Feature,
+              image,
+              twice,
+            );
+          for (const pitchMm of [first, second]) {
+            const p = at(pitchMm);
+            const source = okEntry(p, 'holes-1').holes!;
+            for (const id of ['holes-m', 'holes-mm']) {
+              expect(okEntry(p, id).holes!.count).toBe(source.count);
+              expect(okEntry(p, id).holes!.pitchMm).toBe(pitchMm);
+            }
+          }
+        },
+      ),
+    );
+  });
+
   it('turns every hole’s tangent with the reflection, so it lies along the mirrored line', () => {
     // A disc mirrored about any axis: the image's stitch line is the circle
     // about the reflected centre, so a hole's tangent there is square to the

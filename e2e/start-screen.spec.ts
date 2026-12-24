@@ -85,7 +85,7 @@ test('a project opened from the start screen by the keys leaves the focus on its
   await onStartScreen(async (window) => {
     const board = window.getByTestId('editor-canvas');
     // A card, by Enter.
-    await window.getByTestId('start-card-builtin:key-fob').focus();
+    await window.getByTestId('start-card-builtin:belt').focus();
     await window.keyboard.press('Enter');
     await expect(board).toBeFocused();
     await window.keyboard.press('ControlOrMeta+w');
