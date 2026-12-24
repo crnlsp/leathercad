@@ -41,6 +41,7 @@
     "trashBody": "{{file}} vai para a Lixeira, de onde você pode restaurá-lo. A aba dele será fechada.",
     "trashBodyUnsaved": "{{file}} vai para a Lixeira, de onde você pode restaurá-lo. A aba dele será fechada e as alterações não salvas serão perdidas.",
     "trashConfirm": "Mover para a Lixeira",
+    "trashFailedTitle": "“{{name}}” não foi movido para a Lixeira",
     "trashFailed": "Não foi possível mover o arquivo para a Lixeira. {{reason}}"
   },
   "outside": {
@@ -500,7 +501,7 @@
       "delete": "Excluir",
       "deleteNote": "Os conjuntos de furos feitos com ele mantêm o passo",
       "forNewPieces": "Para novas peças",
-      "intro": "Seus garfos e os valores com que cada nova linha de costura, margem de costura e dobra começa. Mudar um valor aqui não altera o que já está desenhado.",
+      "intro": "Seus garfos e os valores com que cada nova peça, linha de costura e margem de costura começa. Mudar um valor aqui não altera o que já está desenhado.",
       "ironActions": "Ações de {{name}}",
       "irons": "Garfos",
       "makeDefault": "Tornar {{name}} o padrão",
@@ -600,6 +601,12 @@
       "reload": "Recarregar abre o arquivo como foi salvo pela última vez, e suas alterações serão perdidas."
     }
   },
+  "overwrite": {
+    "title": "Substituir a versão mais recente de “{{file}}”?",
+    "consequence": "Outro programa alterou este arquivo desde que você o abriu ou o salvou aqui pela última vez. Se você o substituir, essas alterações serão perdidas.",
+    "replace": "Substituir",
+    "saveAs": "Salvar como…"
+  },
   "unsavedProjects": {
     "title_one": "Salvar as alterações em {{count}} projeto?",
     "title_other": "Salvar as alterações em {{count}} projetos?",
@@ -658,6 +665,9 @@
     "schema": "Este arquivo de projeto está danificado e não pode ser aberto: {{entry}} não segue o formato de projeto.",
     "schemaAt": "Este arquivo de projeto está danificado e não pode ser aberto: {{entry}} não segue o formato de projeto, em {{where}}.",
     "unexpected": "Aconteceu um erro que o LeatherCAD não esperava ({{reason}}).",
+    "openElsewhere": "“{{name}}” está aberto em outra aba, então nada foi salvo por cima dele. Escolha outro nome ou feche essa aba primeiro.",
+    "keptUnreadable": "Não é possível ler o trabalho não salvo que foi guardado da última vez, então ele não foi aberto.",
+    "keptUnreadableOf": "Não é possível ler o trabalho não salvo que foi guardado de “{{name}}”, então o projeto foi aberto como foi salvo pela última vez.",
     "unsavable": "Este projeto não foi salvo porque não poderia ser aberto de novo. Nada foi gravado.",
     "unsavableAt": "Este projeto não foi salvo porque não poderia ser aberto de novo: um arquivo de projeto não comporta o valor em {{where}}. Nada foi gravado.",
     "system": {
@@ -743,6 +753,7 @@
     "noPieces": "Nenhuma peça",
     "assembly": "Mapa de montagem de {{name}}",
     "pieceTurned": "{{names}}, com giro de 90°",
+    "tapeJoin": "Emenda das folhas",
     "turnedMark": "Giro de 90°",
     "tapedMark": "Para emendar",
     "turnedLegend": "marca uma peça girada para caber na folha.",
@@ -902,6 +913,7 @@
     "tiled_other": "“{{name}}” mede {{size}}, maior que {{paper}} em {{orientation}}: impressa em {{count}} folhas, {{rows}} × {{columns}}.",
     "tiled_many": "“{{name}}” mede {{size}}, maior que {{paper}} em {{orientation}}: impressa em {{count}} de folhas, {{rows}} × {{columns}}.",
     "tiledAcross": "na escala 1:1, com sobreposição de {{overlap}}. Corte uma folha em uma linha tracejada, coloque-a sobre a seguinte e faça as cruzes coincidirem.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} com o que está desenhado em volta)",
     "tiledFits": "{{printed}} Cabe inteira em {{paper}} em {{orientation}}.",
     "tiledLead_one": "{{count}} peça é impressa em várias folhas",
     "tiledLead_other": "Estas {{count}} peças são impressas em várias folhas",
@@ -1540,6 +1552,11 @@
       "description": "Os dois lados desta costura são os mesmos furos, então ela não une nada.",
       "fix": "Escolha o conjunto de furos da outra peça para o segundo lado ou, em uma dobra, outro trecho desta."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "A costura não tem furos",
+      "description": "Nenhum lado desta costura tem furos de costura, então ela não une nada.",
+      "fix": "Escolha para cada lado um trecho mais longo, que tenha furos."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "A costura passa do fim da linha",
       "description": "A costura precisa de {{length}}, mas este lado só tem {{available}} no sentido escolhido.",
@@ -1552,7 +1569,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "Os números de furos costurados diferem",
       "description": "{{a}} tem {{countA}} furos neste trecho e {{b}} tem {{countB}}, então não podem ser costurados furo a furo.",
-      "fix": "Mude os trechos ou o passo para que os dois lados tenham o mesmo número de furos."
+      "fix": "Se uma peça mudou de tamanho, faça a mesma mudança na outra. Caso contrário, mude os trechos ou o passo para que os dois lados tenham o mesmo número de furos."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Os furos costurados se desencontram",
@@ -1603,7 +1620,7 @@
         "gusset-not-straight": "A linha de costura de {{gusset}} não é reta. Só uma tira reta pode ser medida assim.",
         "margin-not-known": "A linha de costura de {{panel}} não segue o contorno da peça, então não se sabe a que distância da borda ela é costurada.",
         "curve-not-read": "A linha de costura de {{panel}} tem uma curva desenhada à mão, e só trechos retos e cantos arredondados podem ser medidos.",
-        "sharp-corner": "{{panel}} tem um canto vivo nesta costura, e uma tira em pé, apoiada na própria borda, não consegue contorná-lo. Arredonde o canto ou dobre a borda do fole em ângulo reto.",
+        "sharp-corner": "A linha de costura de {{panel}} tem um canto vivo nesta costura, e uma tira em pé, apoiada na própria borda, não consegue contorná-lo. Arredonde o canto de {{panel}} com um raio maior que o recuo da costura dessa peça, ou dobre a borda do fole em ângulo reto para fora.",
         "bend-too-tight": "{{panel}} faz nesta costura uma curva mais fechada do que a espessura de {{gusset}} permite.",
         "outline-not-drawn": "O contorno de {{gusset}} segue outro. Ajuste aquele que ele segue.",
         "opened-at-fold": "{{gusset}} já tem a margem de uma dobra, e um contorno só pode ser alterado em um lugar.",
@@ -1975,7 +1992,7 @@
     "thicknessNotSaid_other": "Defina a espessura do couro em {{pieces}} para calcular a margem.",
     "thicknessNotSaid_many": "Defina a espessura do couro em {{pieces}} para calcular a margem.",
     "reading": "Margem: {{allowance}}. {{outer}} precisa ter essa medida a mais de comprimento do que {{inner}} para dobrar em volta dela e ficar plana.",
-    "note": "Para uma dobra de meia-volta: π × a distância entre os centros das duas camadas. “Entre as duas” é o que precisa ficar dentro quando ela se fecha, como notas ou cartões. A compressão na dobra e a tensão da costura não são contadas. O contorno que você desenhou é mantido: a margem o abre na dobra e acompanha qualquer mudança de espessura.",
+    "note": "Para uma dobra de meia-volta: π × a distância entre os centros das duas camadas. “Entre as duas” é a espessura do que fica entre estas duas peças, como notas, medida no plano, com o trabalho aberto: um maço dobrado tem o dobro dessa espessura. O que fica dentro da peça interna, como cartões nos bolsos dela, não conta. A compressão na dobra, a tensão da costura e um chanfro que atravesse a dobra não são contados. O contorno que você desenhou é mantido: a margem o abre na dobra e acompanha qualquer mudança de espessura.",
     "applied": "Margem: {{allowance}}, adicionada nesta dobra. {{outer}} tem essa medida a mais de comprimento do que foi desenhado, e a dobra fica no meio do que foi adicionado.",
     "add": "Adicionar margem",
     "remove": "Remover margem",
@@ -1992,15 +2009,15 @@
     "joint": "União",
     "notSaid": "Não informado",
     "joints": {
-      "turned": "Borda dobrada em ângulo reto, plana sobre a outra peça",
-      "on-panel": "Borda de corte apoiada na face da outra peça",
+      "turned": "Borda dobrada em ângulo reto para fora, plana sobre a outra peça",
+      "on-panel": "Borda de corte em pé sobre a face da outra peça, ou borda dobrada em ângulo reto para dentro",
       "round-panel": "Em volta da borda de corte da outra peça"
     },
     "longer": "{{gusset}} precisa de {{needed}} nesta costura e tem {{own}}, ou seja, {{difference}} a menos. {{panel}} mede {{along}} ao longo da linha de costura.",
     "shorter": "{{gusset}} precisa de {{needed}} nesta costura e tem {{own}}, ou seja, {{difference}} a mais. {{panel}} mede {{along}} ao longo da linha de costura.",
     "right": "{{gusset}} precisa de {{needed}} nesta costura e tem exatamente isso. {{panel}} mede {{along}} ao longo da linha de costura.",
     "fitted": "{{gusset}} está com o ajuste feito: {{needed}} nesta costura. {{panel}} mede {{along}} ao longo da linha de costura.",
-    "note": "Medido de furo a furo, ao longo da linha de costura. Um fole se curva pela sua linha média, então em cada canto arredondado precisa de um comprimento maior ou menor que o da outra peça, conforme a própria espessura e por onde passa o couro dele. Em uma costura reta, os dois comprimentos são iguais. A espessura da outra peça deixa o fole mais largo, não mais longo. Os furos são distribuídos por igual em cada peça, então em um canto arredondado ainda podem não coincidir um a um. O ajuste altera um trecho reto; o contorno que você desenhou é mantido, e o ajuste acompanha se uma espessura ou a outra peça mudar. Descosturar a costura remove o ajuste.",
+    "note": "Medido ao longo da linha de costura, de uma ponta à outra. Um fole se curva pela sua linha média, então em cada canto arredondado precisa de um comprimento maior ou menor que o da outra peça, conforme a própria espessura e por onde passa o couro dele. Com a borda dobrada em ângulo reto para fora, ou costurado na própria dobra, a linha de costura dele fica sobre a da outra peça e tem o mesmo comprimento. Com a borda dobrada em ângulo reto para dentro, a parede dele passa por fora da costura e precisa de mais comprimento. Em uma costura reta, os dois comprimentos são iguais. A espessura da outra peça nunca deixa o fole mais longo. Os furos são distribuídos por igual em cada peça, então em um canto arredondado ainda podem não coincidir um a um. O ajuste altera um trecho reto; o contorno que você desenhou é mantido, e o ajuste acompanha se uma espessura ou a outra peça mudar. Descosturar a costura remove o ajuste.",
     "fit": "Ajustar fole",
     "remove": "Remover ajuste",
     "asDrawnLonger": "Estas são as medidas que você desenhou. O ajuste a {{panel}} deixa a peça {{change}} mais longa.",

@@ -43,6 +43,7 @@
     "trashBody": "{{file}} se moverá a la papelera, desde donde lo puedes restaurar. Su pestaña se cerrará.",
     "trashBodyUnsaved": "{{file}} se moverá a la papelera, desde donde lo puedes restaurar. Su pestaña se cerrará y se perderán los cambios sin guardar.",
     "trashConfirm": "Mover a la papelera",
+    "trashFailedTitle": "«{{name}}» no se ha movido a la papelera",
     "trashFailed": "No se pudo mover el archivo a la papelera. {{reason}}"
   },
   "outside": {
@@ -527,7 +528,7 @@
       "delete": "Eliminar",
       "deleteNote": "Los conjuntos de agujeros hechos con él conservan su paso nominal",
       "forNewPieces": "Para piezas nuevas",
-      "intro": "Tus tenedores y los valores con los que empieza cada nueva línea de puntadas, margen de costura y pliegue. Cambiar un valor aquí no cambia lo que ya está dibujado.",
+      "intro": "Tus tenedores y los valores con los que empieza cada nueva pieza, línea de puntadas y margen de costura. Cambiar un valor aquí no cambia lo que ya está dibujado.",
       "ironActions": "Acciones de {{name}}",
       "irons": "Tenedores",
       "makeDefault": "Usar {{name}} por defecto",
@@ -628,6 +629,12 @@
       "reload": "Volver a cargar abre el archivo tal como se guardó por última vez, y se pierden tus cambios."
     }
   },
+  "overwrite": {
+    "title": "¿Reemplazar la versión más reciente de «{{file}}»?",
+    "consequence": "Otro programa ha cambiado este archivo desde que lo abriste o lo guardaste aquí por última vez. Si lo reemplazas, se perderán esos cambios.",
+    "replace": "Reemplazar",
+    "saveAs": "Guardar como…"
+  },
   "unsavedProjects": {
     "title_one": "¿Guardar los cambios de {{count}} proyecto?",
     "title_other": "¿Guardar los cambios de {{count}} proyectos?",
@@ -686,6 +693,9 @@
     "schema": "Este archivo de proyecto está dañado y no se puede abrir: su {{entry}} no sigue el formato de proyecto.",
     "schemaAt": "Este archivo de proyecto está dañado y no se puede abrir: su {{entry}} no sigue el formato de proyecto en {{where}}.",
     "unexpected": "Ha ocurrido un error que LeatherCAD no esperaba ({{reason}}).",
+    "openElsewhere": "«{{name}}» está abierto en otra pestaña, así que no se ha guardado nada encima. Elige otro nombre o cierra antes esa pestaña.",
+    "keptUnreadable": "El trabajo sin guardar que se conservó de la última vez no se puede leer, así que no se ha abierto.",
+    "keptUnreadableOf": "El trabajo sin guardar que se conservó de «{{name}}» no se puede leer, así que el proyecto se ha abierto tal como se guardó por última vez.",
     "unsavable": "Este proyecto no se guardó porque no se podría volver a abrir. No se escribió nada.",
     "unsavableAt": "Este proyecto no se guardó porque no se podría volver a abrir: un archivo de proyecto no admite el valor de {{where}}. No se escribió nada.",
     "system": {
@@ -777,6 +787,7 @@
     "noPieces": "Sin piezas",
     "assembly": "Mapa de montaje de {{name}}",
     "pieceTurned": "{{names}}, giro de 90°",
+    "tapeJoin": "Unión de hojas",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Girada 90°",
     "tapedMark": "Unida con cinta",
@@ -939,6 +950,7 @@
     "tiled_other": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} hojas, {{rows}} × {{columns}}.",
     "tiled_many": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} de hojas, {{rows}} × {{columns}}.",
     "tiledAcross": "a escala 1:1, con un solapamiento de {{overlap}}. Corta una hoja por la línea discontinua, colócala sobre la siguiente y alinea las cruces.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} con lo que está dibujado alrededor)",
     "tiledFits": "{{printed}} Cabe entera en {{paper}} {{orientation}}.",
     "tiledLead_one": "Esta pieza se imprime en varias hojas",
     "tiledLead_other": "Estas {{count}} piezas se imprimen en varias hojas",
@@ -1580,6 +1592,11 @@
       "description": "Los dos lados de esta costura son los mismos agujeros, así que no une nada.",
       "fix": "Elige el conjunto de agujeros de la otra pieza para el segundo lado, u otro tramo de esta si es un pliegue."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "La costura no tiene agujeros",
+      "description": "Ningún lado de esta costura tiene agujeros de puntadas, así que no une nada.",
+      "fix": "Elige para cada lado un tramo más largo, que tenga agujeros."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "La costura se sale de su línea",
       "description": "La costura necesita {{length}}, pero este lado solo tiene {{available}} en la dirección elegida.",
@@ -1592,7 +1609,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "El número de agujeros cosidos no coincide",
       "description": "{{a}} tiene {{countA}} agujeros en este tramo y {{b}} tiene {{countB}}, así que no se pueden coser agujero con agujero.",
-      "fix": "Cambia los tramos o el paso nominal para que los dos lados tengan el mismo número de agujeros."
+      "fix": "Si una pieza ha cambiado de tamaño, haz el mismo cambio en la otra. Si no, cambia los tramos o el paso nominal para que los dos lados tengan el mismo número de agujeros."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Los agujeros cosidos se desfasan",
@@ -1643,7 +1660,7 @@
         "gusset-not-straight": "Las puntadas de {{gusset}} no van en línea recta. Así solo se puede medir una tira recta.",
         "margin-not-known": "Las puntadas de {{panel}} no siguen su contorno, así que no se sabe a qué distancia del borde se cose.",
         "curve-not-read": "Las puntadas de {{panel}} tienen una curva dibujada a mano, y solo se pueden medir tramos rectos y esquinas redondeadas.",
-        "sharp-corner": "{{panel}} tiene una esquina viva en esta costura, y una tira puesta de canto no puede doblarse a su alrededor. Redondéala o dobla en ángulo recto el borde del fuelle.",
+        "sharp-corner": "Las puntadas de {{panel}} tienen una esquina viva en esta costura, y una tira puesta de canto no puede doblarse a su alrededor. Redondea la esquina de {{panel}} con un radio mayor que su retiro de puntadas, o dobla en ángulo recto hacia fuera el borde del fuelle.",
         "bend-too-tight": "{{panel}} gira en esta costura con una curva más cerrada de lo que permite el grosor de {{gusset}}.",
         "outline-not-drawn": "El contorno de {{gusset}} depende de otro. Ajusta ese otro contorno.",
         "opened-at-fold": "{{gusset}} ya tiene el margen de un pliegue, y un contorno solo se puede cambiar en un lugar.",
@@ -2016,7 +2033,7 @@
     "thicknessNotSaid_other": "Define el grosor del cuero en {{pieces}} para calcular el margen.",
     "thicknessNotSaid_many": "Define el grosor del cuero en {{pieces}} para calcular el margen.",
     "reading": "Margen: {{allowance}}. {{outer}} debe ser esa medida más larga que {{inner}} para plegarse a su alrededor y quedar plana.",
-    "note": "Para un pliegue de media vuelta: π × la distancia entre los centros de las dos capas. «Entre ambas» es lo que debe quedar dentro al cerrar, como billetes o tarjetas. No se cuentan la compresión en la curva ni la tensión de la costura. El contorno que dibujaste se conserva: al añadir el margen se abre por el pliegue, y se actualiza si cambia un grosor.",
+    "note": "Para un pliegue de media vuelta: π × la distancia entre los centros de las dos capas. «Entre ambas» es el grosor de lo que queda entre estas dos piezas, como billetes, medido en plano con el trabajo abierto: un fajo doblado mide el doble. Lo que va dentro de la pieza interior, como las tarjetas en sus bolsillos, no cuenta. No se cuentan la compresión en la curva, la tensión de la costura ni un rebajado que cruce el pliegue. El contorno que dibujaste se conserva: al añadir el margen se abre por el pliegue, y se actualiza si cambia un grosor.",
     "applied": "Margen: {{allowance}}, añadido en este pliegue. {{outer}} es esa medida más larga de lo que se dibujó, y su pliegue está en el centro de lo añadido.",
     "add": "Añadir margen",
     "remove": "Quitar margen",
@@ -2033,15 +2050,15 @@
     "joint": "Unión",
     "notSaid": "Sin indicar",
     "joints": {
-      "turned": "Borde doblado en ángulo recto, plano sobre la otra pieza",
-      "on-panel": "Borde de corte apoyado sobre la cara de la otra pieza",
+      "turned": "Borde doblado en ángulo recto hacia fuera, plano sobre la otra pieza",
+      "on-panel": "Borde de corte apoyado de canto sobre la cara de la otra pieza, o borde doblado en ángulo recto hacia dentro",
       "round-panel": "Alrededor del borde de corte de la otra pieza"
     },
     "longer": "{{gusset}} necesita {{needed}} en esta costura y tiene {{own}}, es decir, {{difference}} de menos. {{panel}} mide {{along}} a lo largo de sus puntadas.",
     "shorter": "{{gusset}} necesita {{needed}} en esta costura y tiene {{own}}, es decir, {{difference}} de más. {{panel}} mide {{along}} a lo largo de sus puntadas.",
     "right": "{{gusset}} necesita {{needed}} en esta costura, y eso es lo que mide. {{panel}} mide {{along}} a lo largo de sus puntadas.",
     "fitted": "{{gusset}} ya tiene su ajuste: {{needed}} en esta costura. {{panel}} mide {{along}} a lo largo de sus puntadas.",
-    "note": "Medido de agujero a agujero, a lo largo de las puntadas. Un fuelle se curva por su línea media, así que en cada esquina redondeada necesita una longitud mayor o menor que la de la otra pieza, según su propio grosor y por dónde pasa su cuero. En una costura recta las dos miden lo mismo. El grosor de la otra pieza hace el fuelle más ancho, no más largo. Los agujeros se reparten por igual en cada pieza, así que en una esquina redondeada puede que aun así no coincidan uno a uno. El ajuste cambia un tramo recto; el contorno que dibujaste se conserva, y el ajuste se actualiza si cambia un grosor o la otra pieza. Al descoser la costura se quita el ajuste.",
+    "note": "Medido a lo largo de la línea de puntadas, de un extremo al otro. Un fuelle se curva por su línea media, así que en cada esquina redondeada necesita una longitud mayor o menor que la de la otra pieza, según su propio grosor y por dónde pasa su cuero. Con el borde doblado en ángulo recto hacia fuera, o cosido por su pliegue, su línea de puntadas queda sobre la de la otra pieza y mide lo mismo. Con el borde doblado en ángulo recto hacia dentro, su pared pasa por fuera de las puntadas y necesita más. En una costura recta las dos miden lo mismo. El grosor de la otra pieza nunca hace el fuelle más largo. Los agujeros se reparten por igual en cada pieza, así que en una esquina redondeada puede que aun así no coincidan uno a uno. El ajuste cambia un tramo recto; el contorno que dibujaste se conserva, y el ajuste se actualiza si cambia un grosor o la otra pieza. Al descoser la costura se quita el ajuste.",
     "fit": "Ajustar el fuelle",
     "remove": "Quitar el ajuste",
     "asDrawnLonger": "Estas son las medidas que dibujaste. El ajuste a {{panel}} hace la pieza {{change}} más larga.",
