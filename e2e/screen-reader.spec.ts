@@ -86,3 +86,16 @@ test('a save is said once, and so is an undo back to what was saved', async () =
     expect((await saves()).slice(2)).toEqual(['Unsaved changes', 'Saved']);
   });
 });
+
+test('the tool in use is the pressed one, on the rail with names and without', async () => {
+  await withApp(async (window) => {
+    const rail = window.getByTestId('tool-rail');
+    const pressed = rail.locator('[data-testid^="tool-"][aria-pressed="true"]');
+    await expect(pressed).toHaveAttribute('data-testid', 'tool-rectangle');
+    await window.getByTestId('editor-canvas').focus();
+    await window.keyboard.press('v');
+    await expect(pressed).toHaveAttribute('data-testid', 'tool-select');
+    await window.getByTestId('rail-toggle').click();
+    await expect(pressed).toHaveAttribute('data-testid', 'tool-select');
+  });
+});
