@@ -410,7 +410,7 @@ test('print is green only while nothing needs fixing (MS.1)', async () => {
 
     // One warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     const indicator = window.getByTestId('print-problems');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
@@ -435,7 +435,7 @@ test('Print’s second half shows the problems, opens the drawer, and Print list
 
     // A warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
     await expect(indicator).toHaveText('1');
