@@ -172,6 +172,10 @@ export function TemplateDialog({
                 beltSize: typed(950),
                 beltWidth: typed(38),
                 beltTip: typed(150),
+                bladeLength: typed(100),
+                bladeWidth: typed(25),
+                bladeSpine: typed(4),
+                sheathBelt: typed(40),
               });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };

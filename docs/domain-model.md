@@ -734,7 +734,9 @@ that names it fails with `ANCHOR_MISSING`.
 - **A piece's grain is the piece's, not a feature's** (9.22, E5). `Part.grainDeg`, in degrees in the
   piece's own frame folded onto `[0, 180)`, absent when not said. `grainMark` places its arrow at the
   outline's centre of area (`PathOps.centreOfArea`), or, when that is off the leather — a U, or a
-  cut-out over the middle — at the middle of the widest stretch of leather at that height. Where a
+  cut-out over the middle — at the middle of the widest stretch of leather at that height. Where the
+  centre is on the leather but too near an edge for the arrow to be read, as on a curved strip, it moves
+  to the middle of the leather across it (9.31). Where a
   fold runs along the arrow there, each would hide the other, so it sits in the middle of the wider
   side of the fold instead. Where a hardware hole or a row's hole is punched on it, or stitching that
   does not follow an edge crosses it (a pocket's divider), it slides along

@@ -113,6 +113,34 @@ describe('grainMark (9.22, E5)', () => {
     expect(mark.roomMm).toBeGreaterThan(EPS_POINT);
   });
 
+  it('moves to the middle of a curved strip whose centre is beside its edge, however it is turned (9.31)', () => {
+    // A knife sheath's welt: its centre of area was 1.2 mm inside its inner
+    // edge, and the arrow drawn there was a 1.5 mm speck.
+    fc.assert(
+      fc.property(
+        fc.double({ min: 8, max: 40, noNaN: true }),
+        fc.double({ min: 40, max: 200, noNaN: true }),
+        fc.double({ min: 0.4, max: 2.6, noNaN: true }),
+        fc.double({ min: 0, max: 180, maxExcluded: true, noNaN: true }),
+        (width, inner, sweep, turnDeg) => {
+          const turn = (turnDeg * Math.PI) / 180;
+          const arc = (radius: number) =>
+            Array.from({ length: 41 }, (_, i) => {
+              const angle = turn + sweep * (i / 40 - 0.5);
+              return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
+            });
+          const strip = polyline([...arc(inner + width), ...arc(inner).reverse()], true);
+          fc.pre(PathOps.containsPoint(strip, PathOps.centreOfArea(strip)!));
+          fc.pre(sweep * inner > 2 * width);
+          // Its grain along the strip, at its middle.
+          const mark = grainMark(resolved([drawn(strip)], (turnDeg + 90) % 180))!;
+          // Within what 40 straight sides leave of each arc.
+          expect(mark.roomMm).toBeGreaterThan(Math.min(6, width / 2) - 0.25);
+        },
+      ),
+    );
+  });
+
   it('moves off a cut-out that covers the centre', () => {
     const ring = drawn(rectPath());
     const hole = drawn(circlePath(60, 40, 30), 'inner', 'hole-1');
