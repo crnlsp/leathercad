@@ -9,7 +9,8 @@ dialog and the paper — and whether the workflow makes sense to a leatherworker
 gets there. A release of only fixes elsewhere needs checks 1 and 3 on one platform. How a release
 is cut is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#changelog-and-releases).
 
-**Last updated:** 2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
+**Last updated:** 2026-12-24, for check 11's short run on Linux and check 17, Orca by ear. Before that
+2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
 check 16.7, a display-density change on a real monitor (PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
 label and *The build*: what CI's packaged smoke test does not run; before that 2026-10-18, for
 check 14, recovery after a renderer dies on macOS; before that for check 13, ⌘A on macOS (U.20),
@@ -271,6 +272,24 @@ beside it — and right-clicking the pin lists the project under *Recent*. The i
 exact 1:1 scale*, not *Electron shell for LeatherCAD* (a shortcut kept from an earlier version
 keeps the earlier tooltip).
 
+**On Linux, by hand, in about five minutes.** Install the `.deb` or the Flatpak. Save three projects
+into a folder with a space in its name, one of them named with an accent, and quit LeatherCAD.
+
+1. Open the folder in Files. All three files wear the card-pocket sheet, and *Properties* calls each
+   a *LeatherCAD project*.
+2. Double-click the first. LeatherCAD starts with it open. Move a piece and press Ctrl+S: it saves
+   without asking where.
+3. Double-click the second: a second tab, in the same window. Double-click the first again: its tab
+   comes forward, and there are still two.
+4. Minimise the window and double-click the second. The window comes back with it in front. If the
+   desktop only says that LeatherCAD is ready, write that down: some decide this for themselves.
+5. Drag the third file from Files onto the window: it opens in a tab (15.12).
+6. Quit. Select the first two files in Files and press Enter: LeatherCAD starts with both open.
+
+| Date | Desktop, and X11 or Wayland | File installed | Result, by step |
+|---|---|---|---|
+| | | | |
+
 ### 12. The window's edited flag, on macOS
 
 Since 1.5 (U.7). On a **real Mac**, with the packaged dmg. Not Linux, where Electron ignores the
@@ -385,6 +404,37 @@ Linux, Windows and macOS. Open `fixtures/perf/strap-5800.lcp`, the 5.8 m strap o
    the zoom do not move; a click lands where the pointer is. CI tests this in emulation only.
 
 Note each platform's result beside its row in the log, or say which check could not be run there.
+
+### 17. Orca by ear, on Linux
+
+For a release that changes what a screen reader is told. `e2e/screen-reader.spec.ts` and
+`e2e/dialogs.spec.ts` hold the names, descriptions and live regions; only a person hears whether
+they make sense. About ten minutes, with the packaged app and Orca installed. The words below are
+what LeatherCAD gives Orca; Orca adds its own, such as *push button* and *opens menu*. Listen for
+anything said twice, and for a stop that says only *push button*.
+
+1. Turn Orca on (Super+Alt+S on GNOME), then start LeatherCAD. Press Tab round the start screen:
+   *Project menu*, *New tab*, *All 9 templates…*, *Open existing project*, a card for each template,
+   *Report a problem*, *Help*.
+2. Press Ctrl+N and draw a rectangle with the mouse: *Panel selected* and *Unsaved changes*.
+3. Press V, then the right arrow: *Moved 1.0 mm right.* Press Ctrl+S and save it as *Belt*: *Saved
+   Belt.lcp*, once. Press the right arrow: *Unsaved changes*, and the move again. Press Ctrl+Z:
+   *Saved*.
+4. Press Shift+F10, go down to *Lock* and press Enter. Press the right arrow: *Outline is locked, so
+   it can’t be changed or deleted. Unlock it in Parts first.* Press Ctrl+Z.
+5. Press Tab from the board all the way round. Each stop says its name, then what it does, once. In
+   Tools, *Select* is *pressed* and the others are *not pressed*.
+6. Press the right arrow on the board, so that there is unsaved work. Open each of these and close it
+   with Escape: *Export PDF* (Ctrl+E), *Print* (Ctrl+P; do not print) and the closing question
+   (Ctrl+W). Each says its title and where the focus is; the last also says *If you close without
+   saving, your changes are lost.* Orca may say nothing as one closes: press Tab, and it goes on from
+   where you were.
+7. Press Ctrl+comma, then Tab to *Show lengths in*: its name, *combo box* and *Millimetres (mm)*.
+   Press Enter, then the down arrow: *Inches (in)*. Press Escape: nothing has changed.
+
+| Date | Desktop, and Orca's version | Result, by step |
+|---|---|---|
+| | | |
 
 ## After it passes
 
