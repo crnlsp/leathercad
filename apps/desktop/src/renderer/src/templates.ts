@@ -47,6 +47,11 @@ export const BUILT_IN_TEMPLATES: readonly {
     description: 'templates.sheath.description',
   },
   {
+    id: 'bag',
+    name: 'templates.bag.name',
+    description: 'templates.bag.description',
+  },
+  {
     id: 'key-fob',
     name: 'templates.keyFob.name',
     description: 'templates.keyFob.description',
