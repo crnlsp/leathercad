@@ -376,6 +376,54 @@ that is leather, which compresses at a bend.
 |---|---|---|---|---|---|---|
 | *pending* | | | | | | Not checked: needs the maintainer, leather and calipers |
 
+## A fold's allowance, applied — 9.1b
+
+9.1b makes the outer piece's outline longer by what its fold reads, and prints and cuts it that way.
+It was built before 9.1a's check above was done, so this is a check of two things: that the paper is
+longer by the reading, and that a bifold cut from it closes flat. Do 9.1a's first. If that sends the
+formula back, wait for the new one: nothing here states the formula, so the steps stay as they are.
+Until a row below carries real readings, 9.1b is not verified on paper or in leather.
+
+**What is checked automatically.** `openAcross.test.ts` checks, for any line across any straight-sided
+outline, that it grows by exactly the distance square to the line. `foldOpening.test.ts` checks that a
+piece grows by exactly its fold's reading at any fold, angle and thickness, and that seams stopped
+either side of the fold still pair hole for hole. `packages/export/src/foldAllowance.test.ts` checks
+that the printed and the laser-cut outline are that much longer and the other piece is unchanged. None
+of that is the printer or leather.
+
+**The procedure**, about ten minutes for the paper and an hour for the leather, with calipers and the
+steel rule of the procedure above:
+
+1. **Measure** the two leathers as in 9.1a's step 1: *t_o* and *t_i*. Do not skive either at the fold.
+2. **Set up** in the build under test: *Bifold wallet* from the templates, *Outer*'s and *Lining*'s
+   thickness set to *t_o* and *t_i*, and *Outer*'s fold folded round *Lining* with 0 between. Write
+   down the allowance it reads, *R*, and press *Add allowance*. Note the version in Help › *About
+   LeatherCAD*.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled. Tape
+   the sheets where a piece crosses from one to the next.
+4. **Measure and read** the paper, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | L | *Outer* | Short edge to short edge | 200.0 mm + *R* |
+   | N | *Lining* | Short edge to short edge | 200.0 mm |
+   | F | *Outer*'s fold | To each short edge | The same both sides |
+
+5. **Cut** *Outer* and *Lining* from the leather by the paper. Lay the lining on the outer, flesh to
+   flesh, clip both short edges flush, and fold the two in half with the outer outside, on its printed
+   fold. Press it flat.
+6. **Read** the leather: K, whether it closes flat, with no bulge in the lining and no pull on the
+   clips; and M, how far apart the two short edges are at the open side once the clips on one of them
+   are taken off, to the nearest half millimetre.
+7. **Record** a row. The paper passes when A, B, L and N are each within 0.5 mm of expected and F is
+   the same both sides within 0.5 mm. The leather passes when K is yes and M is 0.5 mm or less. A
+   leather failure with the paper passing is the formula's, and goes to 9.1a.
+
+| Date | Build | Leather (outer, inner), *t_o* · *t_i* · *R* | OS, viewer, scale setting; printer, paper | Paper A · B · L · N · F | Leather K · M | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs the maintainer, a printer, leather and calipers |
+
 ## A card holder from blank — R16
 
 R16 builds the card holder from a blank project and prints it, so it is checked in leather once:

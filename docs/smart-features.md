@@ -334,7 +334,7 @@ minimum that proves the workflows, about 10 s more:
 
 ### CI and cost
 
-The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 11 files, 129 tests
+The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 12 files, 140 tests
 and 2 todos, about 3 s with CI's 300 property runs; the
 properties take about 8 s at 1000 runs and found no counterexample. The E2E spec adds two tests,
 about 5 s, to the existing shards; it passed three repeated runs in a row.

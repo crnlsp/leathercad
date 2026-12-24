@@ -87,6 +87,7 @@ by giving them a source that is not one, rather than by removing the field.
 interface CutContour extends GeometricFeature {
   kind: 'cut-contour';
   role: 'outer' | 'inner';
+  foldAllowance?: { foldId: FeatureId; side: 'left' | 'right' };   // outer only (9.1b)
 }
 ```
 
@@ -99,6 +100,8 @@ cut-outs.
   refused, not reinterpreted.
 - **Winding is not normalised.** Reversing a path would renumber its anchors (§4.6). "Inward" and
   "outward" are resolved against the part's material instead (§4.3).
+- An outline **opened at its fold** (`foldAllowance`, 9.1b) is longer there by the fold's allowance:
+  see §4.2.
 
 ### 3.2 `StitchLine` — built
 
@@ -189,7 +192,8 @@ interface FoldNesting {
 
 `foldAllowance(project, foldId)` reads how much longer the outer piece must be (9.1a), from the two
 pieces' `leatherThicknessMm` and `betweenMm`, by the formula in [geometry.md](geometry.md) §9a. It
-is a reading: nothing it says is stored, and no outline moves for it until 9.1b. Where it cannot
+is a reading: nothing it says is stored, and no outline moves for it until the maker adds it (9.1b,
+§4.2). Where it cannot
 read, it says the one thing missing: which piece the fold folds with, a thickness, or a piece since
 deleted, which the fold goes on naming as a seam names its lost holes (D2). Nothing is inferred
 from how pieces lie on the board, which does not stack them (E3). A copy pasted with its other piece
@@ -461,6 +465,28 @@ reason, and the loader refuses files that break them, naming the feature:
 | Row of holes | hole row | Marking line | — built 4.14 |
 | Skive band (a marking, purpose *skive*) | skive band: offset inward at its width | Cut contour (outer or cut-out) | Whole run or partial run — built 9.21 |
 | The same kind | mirror | The same kind | A cut contour keeps its role — built 4.8a |
+| Outer cut contour | opened at a fold, by its allowance | Fold line | Both drawn, in the same part; one fold an outline — built 9.1b |
+
+The last row is an outline that is *drawn* and also follows something, so it is recorded beside its
+`source` (`foldAllowance`) and not in place of it: the piece keeps its one outer contour (S5) and the
+sizes its maker typed. **What it does** (`foldOpening.ts`, [geometry.md](geometry.md) §9a):
+
+- `evaluate` splits the outline at the fold, moves one side out by what `foldAllowance` reads, and
+  puts the fold in the middle of what was added. Everything that follows the outline is built from
+  the longer one: stitch lines keep their inset, holes are spaced again, a counterpart mirrored about
+  the fold lands on the half that moved, and a mirrored piece is longer once.
+- **Anchors** keep their corner. One that lies on the fold is at both ends of the strip, so it is
+  missing by name (§4.6).
+- **It fails by name** (`FOLD_ALLOWANCE_NOT_APPLIED`) where there is no reading, or the fold bends,
+  misses the outline, or crosses it on a curve or more than twice. It is never drawn as if it had
+  worked.
+- **What was drawn past the fold stays where it was drawn**, and says so (DR9). *Add allowance* moves
+  whichever side has nothing drawn on it, the right or the top first, and is refused when both have.
+- **Edits are to the drawing.** Sizes are typed as drawn. A scale, and an edit to the points of the
+  outline or its fold, read places off the board that are not the drawing's, so they are refused
+  until the allowance is removed (`FOLD_ALLOWANCE_APPLIED`). A mirroring turns `side` over.
+- **Deleting the fold** asks, as for anything that follows it: the outline goes back to the size it
+  was drawn, or is kept as long as it is, as a drawn path (*freeze*, §4.5). It is never deleted.
 
 A representative card-holder panel:
 
@@ -1244,7 +1270,7 @@ reuse.
 | Templates as copies | Built 9.7, through templates and paste | Parameterised: *Exploring* |
 | `Seam` and assembly | Model, checks, creation, editing and deletion (9.6a–b); alignment marks (9.13); fixes (9.17) | |
 | The iron's tooth, a mirrored pair | Built: 9.26, Q21 | |
-| Material thickness compensation | A fold's allowance as a reading (9.1a) | Applied to the outline 9.1b; a gusset's length 9.1c |
+| Material thickness compensation | A fold's allowance as a reading (9.1a), applied to the outline (9.1b); neither checked in leather | A gusset's length 9.1c |
 | Hardware library | `hardwareType` only | 9.3 |
 
 ### Stitch dimensions (9.14a)
@@ -1307,8 +1333,8 @@ decisions still open. No schema is fixed here before its slice.
   adds no warning or error. A fix whose problem has gone, or whose pattern changed since it was
   offered, is refused with `FIX_NO_LONGER_APPLIES` (X1).
 - **Thickness (9.1).** It belongs to the part (E1), and a fold says what it folds round (§3.4), so its
-  allowance is read (9.1a). Next: the allowance as a derivation on the outline (9.1b), then a
-  gusset's length along its seam (9.1c). A skive band's thickness left is not read at a fold yet.
+  allowance is read (9.1a) and opens the outline as a derivation (9.1b, §4.2). Next: a gusset's
+  length along its seam (9.1c). A skive band's thickness left is not read at a fold yet.
 - **Pieces placed as they are stacked** (*Exploring*). Each part placed where it sits in the
   assembled good, still flat, would let holes through several layers and hardware across them be
   checked. It would be the first per-part placement the model holds (§2), so it is weighed only

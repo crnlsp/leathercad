@@ -405,6 +405,23 @@ fold, and write files with it there. `fixtures/format/v18.lcp` gives the v17 she
 folded round the 0.8 mm panel with 3 mm between; `fixtures/format/v17-fold-thickness.lcp`, saved by
 the version 17 writer, has folds that agree, disagree, and say nothing.
 
+### 4.1k Version 19 — an outline opened at its fold
+
+An outer cut contour may carry `"foldAllowance"`: `{ "foldId", "side": "left" | "right" }` (9.1b, E4).
+The outline is opened at that fold, a fold line drawn in the same part, and the side named, facing the
+way the fold was drawn, moves out. `source` stays the outline as it was drawn. **How far is not in the
+file**, nor is the path it makes (§3.3): both are read on open, from the thickness and nesting of
+§4.1j. So a corrected formula changes what a file draws and not the file.
+
+A file whose outline names a missing feature, one that is not a drawn fold of its own part, or an
+outline that is itself derived is refused. One whose fold cannot be read, or does not cross the
+outline, opens, and the outline says so.
+
+The v18→v19 migration changes nothing: no older outline says it is opened, and none becomes longer on
+open, whatever its fold reads. The version increases because the field changes what is cut (§4.5
+rule 2): a format-18 build would keep the field, not know it, and cut the piece short.
+`fixtures/format/v19.lcp` opens the v18 shell at its fold.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.
