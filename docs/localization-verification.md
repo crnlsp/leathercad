@@ -461,6 +461,31 @@ name in Polish and Portuguese, and every language's words for the three joints a
 *Ботан* is also everyday Russian slang for a swot: right in the trade, and the first word a native
 speaker should judge.
 
+### What QA changed — 2026-12-24
+
+The 20 messages 1.8's QA reworded or added (#466–#470), in all six languages, checked the same way:
+**prepared with AI assistance, and reviewed by no native speaker and no leatherworker**. Of 1,764
+messages: de 96.3 %, es 97.0 %, fr 95.7 %, pl 96.7 %, ru 96.9 %, pt-BR 96.7 %. No message is left whose
+English changed after it was translated.
+
+- **The gusset's joints, its note, the fold's note and the sharp corner** were translated anew from
+  the new English. The reader found the stitch margin's owner unclear in German, Russian and Portuguese, where
+  the gusset has one too; each now says it is the other piece's.
+- **The tape join** read as a glue line or a seam on the leather in German and French, and could in
+  Polish, Russian, Spanish and Portuguese. Every language names the sheets.
+- **“Nothing was saved over it”** did not clearly say in German and Polish that the file was not
+  overwritten. It does.
+- **Russian `status.announcePieces_one`** left its count out, and `_one` is also 21 and 31. It was the only
+  Russian `_one` that left out a count its other forms give. French and Portuguese `_one` also covers 0,
+  which those messages are never shown for; Polish `_one` is 1 alone. **The structural test does not catch
+  this**: it lets any form leave its count out.
+- **Still wrong for 21, 31 …, and left:** Russian `menu.tabsGone_one` and the eight `pieces.*_one`
+  have no count in any language, but speak of one thing.
+- **In the app,** at 860 × 600: the overwrite question, the three joints, the gusset's note, the
+  hole count's fix and the tape join fit in every language. *Is open in another tab* is one
+  cut line of the status bar in English too, whole under the pointer. The messages for a seam with no holes, for unreadable kept work, for the
+  Trash and for an export's size were not brought up.
+
 ### Limits
 
 - The readers and the translator are both AI. They catch each other's slips, not a word both

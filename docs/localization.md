@@ -161,7 +161,8 @@ Inflections and context may change the form, not the concept.
 | Welt, between a sheath’s layers | Przekładka | Keder | Прокладка | Trépointe | Vira | Vira |
 | Gusset, of a bag | Klin | Seitenstreifen | Ботан | Soufflet | Fuelle | Fole |
 | Panel, the piece a gusset is sewn round | Druga część | Das andere Teil | Другая деталь | L’autre pièce | La otra pieza | A outra peça |
-| Edge turned, a flange at a right angle | Brzeg odgięty | Rand rechtwinklig abgewinkelt | Край отогнут | Bord plié à angle droit | Borde doblado en ángulo recto | Borda dobrada em ângulo reto |
+| Edge turned out / in, at a right angle | Brzeg odgięty na zewnątrz / do wewnątrz | Rand rechtwinklig nach außen / innen abgewinkelt | Край отогнут наружу / внутрь | Bord plié à angle droit vers l’extérieur / l’intérieur | Borde doblado en ángulo recto hacia fuera / dentro | Borda dobrada em ângulo reto para fora / dentro |
+| Tape join, where two sheets meet on the board | Sklejenie arkuszy | Bögen zusammenkleben | Склейка листов | Raccord des feuilles | Unión de hojas | Emenda das folhas |
 | Turned end, folded back on itself | Zawinięty koniec | Umgeschlagenes Ende | Подогнутый конец | Extrémité rembordée | Extremo vuelto | Ponta virada |
 | Fit a gusset / its fit | Dopasować / dopasowanie | Anpassen / Anpassung | Подогнать / подгонка | Ajuster / ajustement | Ajustar / ajuste | Ajustar / ajuste |
 | Stud, a flap’s screw stud | Guzik Sam Browne | Knopfniete | Кобурная кнопка | Bouton de col | Botón Sam Browne | Botão Sam Browne |
@@ -174,7 +175,8 @@ Inflections and context may change the form, not the concept.
 A gusset's **panel** is always “the other piece”, never the word for a panel of the window: a seam
 has two pieces, so it is exact. A gusset's **turned edge** is a flange at a right angle, and never
 takes the word for an edge folded back on itself (*rembordé*, *umgeschlagen*), which is another
-construction. A stud is not a snap.
+construction. A **tape join** always names the sheets: drawn over a piece, “join line” or “glue line”
+reads as an instruction for the leather. A stud is not a snap.
 
 *Part* and *piece* both refer to a physical leather component; English retains *Parts* as the
 panel/domain name and *piece* in craft instructions. *Pattern* is the design; *template* is a
