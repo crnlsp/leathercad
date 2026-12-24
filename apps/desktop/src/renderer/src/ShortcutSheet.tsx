@@ -78,7 +78,12 @@ export function ShortcutSheet({
         />
       </label>
       {/* Reachable by keys, to scroll it where no row left has a button. */}
-      <div className="shortcut-sheet-list" tabIndex={0}>
+      <div
+        className="shortcut-sheet-list"
+        role="region"
+        aria-label={t('menu.keyboardShortcuts')}
+        tabIndex={0}
+      >
         {/* Drawn always: a live region that arrives with its words is often not read. */}
         <p className="visually-hidden" role="status" data-testid="shortcut-none">
           {none}

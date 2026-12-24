@@ -53,6 +53,14 @@ async function expectFrame(window: Page, name: string, kind: Kind, opened: Opene
   if (kind === 'destroys' || (kind === 'tells' && opened.page !== true)) {
     await expect(dialog, `${name}: its message`).toHaveAccessibleDescription(/\S/);
   }
+  const unnamed = await dialog
+    .locator('div[tabindex="0"], pre[tabindex="0"]')
+    .evaluateAll((stops) =>
+      stops
+        .filter((stop) => stop.role === null || !stop.matches('[aria-label], [aria-labelledby]'))
+        .map((stop) => stop.className),
+    );
+  expect(unnamed, `${name}: what Tab stops on and nothing names`).toEqual([]);
   const fits = await dialog.evaluate((element: HTMLElement) => {
     const shown = element.getBoundingClientRect().height;
     const body = element.querySelector<HTMLElement>('.dialog-body');

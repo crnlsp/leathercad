@@ -95,7 +95,13 @@ export function AboutDialog({
         >
           {/* In the interface's face: no monospace is vendored, and the
             notices' rules of = and - read well enough without one. */}
-          <pre className="notices-text" data-testid="notices-text" tabIndex={0}>
+          <pre
+            className="notices-text"
+            data-testid="notices-text"
+            role="region"
+            aria-label={t('about.notices')}
+            tabIndex={0}
+          >
             {notices.text ?? t('about.noticesInDevelopment')}
           </pre>
         </MessageDialog>
