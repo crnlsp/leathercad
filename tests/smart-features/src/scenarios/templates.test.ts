@@ -21,6 +21,7 @@ const TEMPLATES = [
   'watch-strap',
   'belt',
   'sheath',
+  'bag',
   'key-fob',
   'coaster',
 ] as const;
@@ -126,5 +127,24 @@ describe('I — the built-in templates', () => {
         ],
         'held fully',
       );
+  });
+
+  it('SF-I8 · the bag made 20 mm wider asks for its flap to be too, and its gusset follows by itself', () => {
+    // Panels 250 mm: the flap's row on the back is 20 mm longer than the flap's own.
+    Bench.open('bag')
+      .do(resize('front', { width: 250 }), resize('back', { width: 250 }))
+      .expect(
+        [
+          {
+            code: 'SEAM_HOLE_COUNT_MISMATCH',
+            severity: 'error',
+            on: 'flap-holes',
+            related: ['back-flap-holes'],
+          },
+        ],
+        'the panels alone',
+      )
+      .do(resize('flap', { width: 230 }))
+      .expect([], 'and the flap');
   });
 });

@@ -176,6 +176,9 @@ export function TemplateDialog({
                 bladeWidth: typed(25),
                 bladeSpine: typed(4),
                 sheathBelt: typed(40),
+                bagWidth: typed(230),
+                bagHeight: typed(160),
+                bagDepth: typed(58),
               });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };

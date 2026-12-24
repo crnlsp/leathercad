@@ -5,8 +5,8 @@ import type { Translate } from '../../shared/i18n.js';
 import type { TemplateChoice } from './TemplateDialog.js';
 import { BUILT_IN_TEMPLATES } from './templates.js';
 
-/** The template cards beside the blank project (U.23): eight cards with it, six to a row on a wide window. */
-export const START_CARDS = 7;
+/** The template cards beside the blank project (U.23): nine cards with it, six to a row on a wide window. */
+export const START_CARDS = 8;
 
 /** A template that loaded, so it can be drawn on its card and started from. */
 export interface LoadedTemplate extends TemplateChoice {

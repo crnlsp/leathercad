@@ -17,9 +17,12 @@ import {
   addTextLabel,
   editPathPoint,
   emptyDocument,
+  fitGusset,
+  fitGussetRefusal,
   mirrorAcrossFold,
   pathPart,
   rectShape,
+  removeGussetFit,
   renameFeature,
   setDerivation,
   setPartGrain,
@@ -985,6 +988,290 @@ export function sheath(): Project {
   ]);
 }
 
+/** The bag's sizes in millimetres; docs/template-audit.md says why each is what it is. */
+const BAG = {
+  /** The front and the back, their bottom corners round and their mouth square. */
+  panel: { width: 230, height: 160, corner: 40, thickness: 2 },
+  inset: 4,
+  /** From the mouth to the first stitch. */
+  stitchStart: 4,
+  /** Between the gusset's two folds, and what is turned out beyond each. */
+  gusset: { between: 56, flange: 8, skivedTo: 1, thickness: 1.5 },
+  /** Two rows a tab, from the mouth, and the ring's tab: a strip folded round it. */
+  ring: { rows: [14, 26], holes: 4 },
+  tab: { width: 24, length: 60, thickness: 1.5 },
+  flap: { width: 210, length: 170, corner: 30, thickness: 2, skive: 10, skivedTo: 1 },
+  /** How far down the back the flap reaches. */
+  flapOnBack: 15,
+  /** From the mouth to the stud, and from the flap's tip to the hole that goes over it. */
+  stud: { below: 65, screwRadius: 2, fromTip: 20, holeRadius: 3, slit: 5 },
+} as const;
+
+/** How long the gusset's strip is: a panel's stitching, down one side, along the bottom and up the other. */
+const gussetLength = ({ width, height, corner }: Record<'width' | 'height' | 'corner', number>) =>
+  quantise(2 * (height - corner) + (width - 2 * corner) + Math.PI * (corner - BAG.inset));
+
+/**
+ * A shoulder bag: a front, a back and one gusset sewn round three sides of
+ * both, its edges turned out, with a flap and a ring at each end of the gusset.
+ * The gusset is fitted to the front (9.1c), so it follows another size. Its
+ * flanges are skive bands and its rings' stitching is inset from its own ends:
+ * all of it follows its outline. Audited in docs/template-audit.md.
+ */
+export function bag(): Project {
+  const { panel, inset, stitchStart, gusset, ring, tab, flap, flapOnBack, stud } = BAG;
+  const iron = 3.85;
+  const strip = { length: gussetLength(panel), width: gusset.between + 2 * gusset.flange };
+  // The strip stands upright: a taped piece is never turned, and upright it
+  // takes one sheet fewer on portrait paper.
+  const backAt = at(panel.width + 30, 0);
+  const flapAt = at(0, panel.height + 30);
+  const tabAt = at(backAt.x, flapAt.y);
+  const stripAt = at(backAt.x + panel.width + 30, 0);
+  const middle = panel.width / 2;
+  const flapMiddle = flapAt.x + flap.width / 2;
+  const flapHole = flapAt.y + stud.fromTip;
+  const path = (points: Vec2[]) => ({ kind: 'path', path: line(points) }) as const;
+  const along = { kind: 'between', fromAnchor: 'start', toAnchor: 'end' } as const;
+
+  const piece = (
+    id: string,
+    name: string,
+    shape: ReturnType<typeof rectShape>,
+    grainDeg: number,
+    thickness: number,
+  ) => [
+    addPart(shapePart(id, `${id}-outline`, name, shape)),
+    setPartGrain(id, grainDeg),
+    setPartThickness(id, thickness),
+  ];
+  /** Stitching inset from one run of a piece's edge, its holes this far from both its ends. */
+  const stitched = (
+    id: string,
+    on: string,
+    name: string,
+    fromEdge: number,
+    [fromAnchor, toAnchor]: readonly [number, number],
+    clear: number,
+  ) => [
+    addStitchLine(on, `${id}-stitch`, `${on}-outline`, fromEdge, {
+      kind: 'between',
+      fromAnchor,
+      toAnchor,
+    }),
+    renameFeature(`${id}-stitch`, name),
+    addStitchHoles(on, `${id}-holes`, `${id}-stitch`, {
+      // Round a corner without stopping at it, so both pieces are spaced alike.
+      corners: 'continuous',
+      startOffsetMm: clear,
+      endOffsetMm: clear,
+    }),
+  ];
+  const sewn = (a: string, b: string) => ({
+    id: `${a}-seam`,
+    a: { holeSetId: `${a}-holes`, stretch: along },
+    b: { holeSetId: `${b}-holes`, stretch: along },
+  });
+  /** Sewn round a panel with its edge turned, every tenth pair marked to hold it round the corners. */
+  const gusseted = (side: 'front' | 'back') =>
+    addSeam({
+      ...sewn(`${side}-edge`, side),
+      marks: { kind: 'every', n: 10 },
+      gusset: { side: 'a', joint: 'turned' },
+    });
+  const skived = (id: string, on: string, run: Run, widthMm: number, thicknessLeftMm: number) => [
+    addSkiveBand(on, id, `${on}-outline`, run),
+    setDerivation(id, { type: 'skive-band', widthMm, thicknessLeftMm, run }),
+  ];
+
+  const body = (id: string, name: string, origin: Vec2) => [
+    ...piece(
+      id,
+      name,
+      {
+        ...rectShape(origin, panel.width, panel.height),
+        radii: {
+          bottomLeft: panel.corner,
+          bottomRight: panel.corner,
+          topRight: 0,
+          topLeft: 0,
+        },
+      },
+      90,
+      panel.thickness,
+    ),
+    ...stitched(id, id, 'Stitch line, gusset', inset, [2, 1], stitchStart),
+  ];
+  // Centred across a strip of this width: the same four gaps of the iron.
+  const centred = (width: number) => (width - ring.holes * iron) / 2;
+  const [nearMouth, below] = ring.rows;
+  const rows = [
+    ['upper', nearMouth],
+    ['lower', below],
+  ] as const;
+  const stripEnds = [
+    ['bottom', [3, 0]],
+    ['top', [1, 2]],
+  ] as const;
+
+  return build('template-bag', [
+    setProjectName('Bag with a gusset'),
+
+    ...body('front', 'Front', at(0, 0)),
+    addHardwareHole(
+      'front',
+      'front-stud',
+      at(middle, panel.height - stud.below),
+      stud.screwRadius,
+      'screw',
+    ),
+    renameFeature('front-stud', 'Stud'),
+    // To the hole's edge, so a new height that left the stud behind reads something else.
+    addMeasurement(
+      'front-stud-height',
+      'vertical',
+      { kind: 'extent', featureId: 'front-outline', x: 'max', y: 'max' },
+      { kind: 'extent', featureId: 'front-stud', x: 'max', y: 'max' },
+      -88,
+    ),
+    renameFeature('front-stud-height', 'Mouth to the stud’s hole'),
+
+    ...body('back', 'Back', backAt),
+    // The flap's row on the back, inset from its mouth.
+    ...stitched(
+      'back-flap',
+      'back',
+      'Stitch line, flap',
+      flapOnBack - inset,
+      [1, 2],
+      (panel.width - flap.width) / 2 + inset,
+    ),
+
+    ...piece(
+      'gusset',
+      'Gusset, grain side up',
+      rectShape(stripAt, strip.width, strip.length),
+      90,
+      gusset.thickness,
+    ),
+    ...stitched('front-edge', 'gusset', 'Stitch line, front', inset, [2, 3], stitchStart),
+    ...stitched('back-edge', 'gusset', 'Stitch line, back', inset, [0, 1], stitchStart),
+    ...(
+      [
+        ['front', [2, 3]],
+        ['back', [0, 1]],
+      ] as const
+    ).flatMap(([side, [fromAnchor, toAnchor]]) => [
+      ...skived(
+        `gusset-${side}-flange`,
+        'gusset',
+        { kind: 'between', fromAnchor, toAnchor },
+        gusset.flange,
+        gusset.skivedTo,
+      ),
+      renameFeature(`gusset-${side}-flange`, `Flange, ${side}: skive and fold out`),
+    ]),
+    addTextLabel(
+      'gusset',
+      'gusset-words',
+      at(stripAt.x + gusset.flange + 5, 60),
+      'Fold both edges up, grain in',
+    ),
+    ...stripEnds.flatMap(([end, run]) =>
+      rows.flatMap(([row, fromMouth]) =>
+        stitched(
+          `ring-${end}-${row}`,
+          'gusset',
+          `Ring, ${end} end, ${row} row`,
+          fromMouth,
+          run,
+          centred(strip.width),
+        ),
+      ),
+    ),
+
+    ...piece('tab', 'Ring tab', rectShape(tabAt, tab.width, tab.length), 90, tab.thickness),
+    setPartQuantity('tab', 2),
+    addFoldLine(
+      'tab',
+      'tab-fold',
+      path([
+        at(tabAt.x, tabAt.y + tab.length / 2),
+        at(tabAt.x + tab.width, tabAt.y + tab.length / 2),
+      ]),
+      'mountain',
+    ),
+    renameFeature('tab-fold', 'Fold round the ring'),
+    ...(
+      [
+        ['outer', [3, 0]],
+        ['inner', [1, 2]],
+      ] as const
+    ).flatMap(([leg, run]) =>
+      (
+        [
+          ['lower', inset],
+          ['upper', inset + below - nearMouth],
+        ] as const
+      ).flatMap(([row, fromEnd]) =>
+        stitched(
+          `tab-${leg}-${row}`,
+          'tab',
+          `Stitch line, ${leg} leg, ${row}`,
+          fromEnd,
+          run,
+          centred(tab.width),
+        ),
+      ),
+    ),
+
+    // Drawn as it hangs in front: sewn along its top, its tip at the bottom.
+    ...piece(
+      'flap',
+      'Flap',
+      {
+        ...rectShape(flapAt, flap.width, flap.length),
+        radii: {
+          bottomLeft: flap.corner,
+          bottomRight: flap.corner,
+          topRight: 0,
+          topLeft: 0,
+        },
+      },
+      90,
+      flap.thickness,
+    ),
+    ...stitched('flap', 'flap', 'Stitch line, back', inset, [1, 2], inset),
+    ...skived(
+      'flap-skive',
+      'flap',
+      { kind: 'between', fromAnchor: 1, toAnchor: 2 },
+      flap.skive,
+      flap.skivedTo,
+    ),
+    addHardwareHole('flap', 'flap-hole', at(flapMiddle, flapHole), stud.holeRadius, 'other'),
+    renameFeature('flap-hole', 'Goes over the stud'),
+    addMarkingLine(
+      'flap',
+      'flap-slit',
+      path([
+        at(flapMiddle, flapHole + stud.holeRadius),
+        at(flapMiddle, flapHole + stud.holeRadius + stud.slit),
+      ]),
+      'other',
+    ),
+    renameFeature('flap-slit', 'Slit, cut through'),
+
+    gusseted('front'),
+    gusseted('back'),
+    fitGusset('front-edge-seam'),
+    addSeam(sewn('flap', 'back-flap')),
+    ...stripEnds.flatMap(([end]) =>
+      rows.map(([row]) => addSeam(sewn(`ring-${end}-${row}`, `tab-outer-${row}`))),
+    ),
+  ]);
+}
+
 /** A key fob: a strap with round ends, folded through a ring and closed with a rivet. */
 export function keyFob(): Project {
   return build('template-key-fob', [
@@ -1014,6 +1301,7 @@ const RECIPES: Readonly<Record<string, () => Project>> = {
   'watch-strap': watchStrap,
   belt,
   sheath,
+  bag,
   'key-fob': keyFob,
   coaster,
 };
@@ -1659,6 +1947,269 @@ describe('the sheath, checked as leatherwork (9.31)', () => {
       expect(plan.sheets).toHaveLength(1);
       expect(plan.pagination.tiled).toHaveLength(0);
     }
+  });
+});
+
+describe('the bag, checked as leatherwork (9.31)', () => {
+  const { panel, gusset, inset, tab, ring, flap, flapOnBack, stud } = BAG;
+  const resolved = (project: Project, id: string) => {
+    const entry = evaluate(project)
+      .parts.flatMap((part) => part.features)
+      .find((each) => each.feature.id === id);
+    if (entry?.ok !== true) throw new Error(`${id} must resolve`);
+    return entry;
+  };
+  const boxOf = (project: Project, id: string) => {
+    const box = PathOps.bbox(resolved(project, id).path);
+    if (box === null) throw new Error(`${id} has extent`);
+    return box;
+  };
+  const holesOf = (project: Project, id: string) =>
+    (resolved(project, `${id}-holes`).holes?.holes ?? []).map((hole) => hole.point);
+  type Rect = ReturnType<typeof rectShape>;
+  /** Sizes typed for these pieces' outlines, as Properties does. */
+  const typed = (project: Project, ids: readonly string[], change: (shape: Rect) => Rect) =>
+    ids.reduce((next, id) => {
+      const { feature } = resolved(next, `${id}-outline`);
+      if (feature.source.kind !== 'shape' || feature.source.shape.type !== 'rect')
+        throw new Error(`${id} is a rectangle`);
+      return setShape(feature.id, change(feature.source.shape)).apply({ project: next }).project;
+    }, project);
+  const PANELS = ['front', 'back'] as const;
+  const countsOf = (project: Project) =>
+    (project.seams ?? []).map((seam) => {
+      const verdict = seamVerdict(project, seam);
+      if (!verdict.ok) throw new Error(verdict.problem.code);
+      expect(verdict.driftMm, seam.id).toBeLessThan(0.01);
+      return [seam.id, verdict.countA, verdict.countB];
+    });
+
+  it('pairs the gusset with both panels, the flap with the back and both tabs with the gusset', () => {
+    expect(countsOf(bag())).toEqual([
+      ['front-edge-seam', 130, 130],
+      ['back-edge-seam', 130, 130],
+      ['flap-seam', 53, 53],
+      ['ring-bottom-upper-seam', 5, 5],
+      ['ring-bottom-lower-seam', 5, 5],
+      ['ring-top-upper-seam', 5, 5],
+      ['ring-top-lower-seam', 5, 5],
+    ]);
+  });
+
+  it('fits the gusset to the front, turned, and cuts it 503.1 mm long', () => {
+    const project = bag();
+    expect(project.seams?.map((seam) => seam.gusset)).toMatchObject([
+      { joint: 'turned', fit: 'start' },
+      { joint: 'turned' },
+      ...Array.from({ length: 5 }, () => undefined),
+    ]);
+    const { minY, maxY } = boxOf(project, 'gusset-outline');
+    expect(maxY - minY).toBeCloseTo(240 + 150 + 36 * Math.PI, 3);
+  });
+
+  it('stays clean and sewn all round at another width, height or corner of both panels', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 150, max: 330 }),
+        fc.integer({ min: 100, max: 260 }),
+        fc.integer({ min: inset, max: 60 }),
+        (width, height, corner) => {
+          const other = typed(bag(), PANELS, (shape) => ({
+            ...shape,
+            width,
+            height,
+            radii: { ...shape.radii, bottomLeft: corner, bottomRight: corner },
+          }));
+          // The flap is as much narrower than the panels as it was.
+          const next = typed(other, ['flap'], (shape) => ({ ...shape, width: width - 20 }));
+          expect(diagnose(next)).toEqual([]);
+          countsOf(next);
+          const strip = boxOf(next, 'gusset-outline');
+          expect(strip.maxY - strip.minY).toBeCloseTo(
+            2 * (height - corner) + width - 2 * corner + Math.PI * (corner - inset),
+            3,
+          );
+          // The rings' rows and the flanges went with the end that moved.
+          ring.rows.forEach((fromMouth, i) => {
+            const row = ['upper', 'lower'][i]!;
+            for (const { y } of holesOf(next, `ring-top-${row}`))
+              expect(strip.maxY - y).toBeCloseTo(fromMouth, 6);
+            for (const { y } of holesOf(next, `ring-bottom-${row}`))
+              expect(y - strip.minY).toBeCloseTo(fromMouth, 6);
+          });
+          for (const side of PANELS) {
+            const flange = boxOf(next, `gusset-${side}-flange`);
+            expect(flange.minY).toBeCloseTo(strip.minY, 6);
+            expect(flange.maxY).toBeCloseTo(strip.maxY, 6);
+          }
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('is as long whatever any piece’s thickness: with its edge turned one stitch line lies on the other', () => {
+    const thicker = ['front', 'back', 'gusset', 'flap', 'tab'].reduce(
+      (project, id) => setPartThickness(id, 3).apply({ project }).project,
+      bag(),
+    );
+    expect(diagnose(thicker)).toEqual([]);
+    expect(boxOf(thicker, 'gusset-outline')).toEqual(boxOf(bag(), 'gusset-outline'));
+  });
+
+  it('says so when only the front, or only the panels, were given another size', () => {
+    const wider = (shape: Rect) => ({ ...shape, width: 250 });
+    const said = (ids: readonly string[]) =>
+      diagnose(typed(bag(), ids, wider)).map(({ severity, featureId, problem }) => [
+        severity,
+        problem.code,
+        featureId,
+      ]);
+    const unpaired = (id: string) => ['error', 'SEAM_HOLE_COUNT_MISMATCH', id];
+    expect(said(['front'])).toEqual([unpaired('back-edge-holes')]);
+    expect(said(PANELS)).toEqual([unpaired('flap-holes')]);
+  });
+
+  it('keeps the stud and its hole in the middle of another width, and shows a stud another height left behind', () => {
+    const across = (box: { minX: number; maxX: number }) => (box.minX + box.maxX) / 2;
+    const wider = typed(bag(), [...PANELS, 'flap'], (shape) => ({
+      ...shape,
+      width: shape.width + 24,
+    }));
+    for (const [hole, on] of [
+      ['front-stud', 'front'],
+      ['flap-hole', 'flap'],
+      ['flap-slit', 'flap'],
+    ] as const)
+      expect(across(boxOf(wider, hole)), hole).toBeCloseTo(
+        across(boxOf(wider, `${on}-outline`)),
+        6,
+      );
+    // Nothing places a hole from a piece's top, and nothing warns: the printed dimension reads it.
+    const readsMm = (project: Project) =>
+      boxOf(project, 'front-outline').maxY - boxOf(project, 'front-stud').maxY;
+    expect(readsMm(bag())).toBeCloseTo(63, 9);
+    const taller = typed(bag(), PANELS, (shape) => ({ ...shape, height: 180 }));
+    expect(diagnose(taller)).toEqual([]);
+    expect(readsMm(taller)).toBeCloseTo(83, 9);
+  });
+
+  it('asks for the rings’ stitching again when the gusset is given another width', () => {
+    const deeper = typed(bag(), ['gusset'], (shape) => ({ ...shape, width: 92 }));
+    const unpaired = diagnose(deeper);
+    expect(unpaired.map(({ problem }) => problem.code)).toEqual(
+      Array.from({ length: 4 }, () => 'SEAM_HOLE_COUNT_MISMATCH'),
+    );
+    // The flanges and the long stitching followed: only the rings' rows, which are not on the edge.
+    for (const { featureId } of unpaired) expect(featureId).toMatch(/^ring-/);
+    for (const side of PANELS) {
+      const flange = boxOf(deeper, `gusset-${side}-flange`);
+      const outline = boxOf(deeper, 'gusset-outline');
+      expect(
+        Math.min(Math.abs(flange.minX - outline.minX), Math.abs(outline.maxX - flange.maxX)),
+      ).toBeCloseTo(gusset.flange, 6);
+    }
+  });
+
+  it('turns out a flange its stitching has room on, clear of the bend at its fold', () => {
+    // A square bend takes a quarter turn at the middle of the leather, half of it each side of the line.
+    const bend = (Math.PI / 4) * gusset.thickness;
+    expect(gusset.flange - bend / 2 - inset).toBeGreaterThan(3);
+  });
+
+  /** From the front's inside to the back's: the wall, less a half bend at each side, and the two bends' leather. */
+  const depthMm = gusset.between + (2 - Math.PI / 4) * gusset.thickness;
+  /** From the cut edge to the inside of the gusset's wall. */
+  const wallMm = gusset.flange - (Math.PI / 8) * gusset.thickness + gusset.thickness;
+
+  it('is 58 mm deep, 212 wide and 151 tall inside, and takes a 198 × 129 mm book clear of its corners', () => {
+    expect(depthMm).toBeCloseTo(57.8, 1);
+    const [wide, tall] = [panel.width - 2 * wallMm, panel.height - wallMm];
+    expect([wide, tall].map((mm) => mm.toFixed(1))).toEqual(['212.2', '151.1']);
+    // Standing on its long edge between the round corners, it stops where its own corners meet them.
+    const radius = panel.corner - wallMm;
+    const aside = radius - (wide - 198) / 2;
+    const stands = radius - Math.sqrt(radius ** 2 - aside ** 2);
+    expect(stands).toBeCloseTo(11.3, 1);
+    expect(tall - stands - 129).toBeGreaterThan(10);
+  });
+
+  it('brings the flap over the mouth to the stud with 5 mm to spare, its tip 90 mm down the front', () => {
+    // Round the back's edge, across and round the front's, bending at the middle of its thickness.
+    const over = depthMm + 2 * panel.thickness + (Math.PI / 2) * flap.thickness;
+    expect(over).toBeCloseTo(65, 1);
+    const hole = flap.length - stud.fromTip;
+    expect(hole - (flapOnBack + over + stud.below)).toBeCloseTo(5, 1);
+    expect(flap.length - flapOnBack - over).toBeCloseTo(90, 1);
+    // As wide as the inside, within 1.5 mm a side, so the rings come up beside it.
+    expect((panel.width - 2 * wallMm - flap.width) / 2).toBeCloseTo(1.1, 1);
+  });
+
+  it('folds each tab round its ring just under the mouth, both its legs’ holes one over another', () => {
+    const project = bag();
+    const fold = boxOf(project, 'tab-fold').minY;
+    for (const row of ['upper', 'lower']) {
+      const outer = holesOf(project, `tab-outer-${row}`);
+      // Walked the other way, so the last of one lies on the first of the other.
+      const inner = holesOf(project, `tab-inner-${row}`).reverse();
+      outer.forEach((point, i) => {
+        expect(inner[i]!.x).toBeCloseTo(point.x, 6);
+        expect(inner[i]!.y - fold).toBeCloseTo(fold - point.y, 6);
+      });
+    }
+    // Half the turn round a 4 mm ring, then straight to the row nearest the mouth.
+    const [upper, lower] = ring.rows;
+    const turn = ((4 + tab.thickness) * Math.PI) / 4;
+    const barUnderMouth = upper - (tab.length / 2 - inset - (lower - upper) - turn);
+    expect(barUnderMouth).toBeCloseTo(4.3, 1);
+    // The two legs and the ring stand no further out than the flange beside them.
+    expect(2 * tab.thickness + 4).toBeLessThan(gusset.flange - (Math.PI / 8) * gusset.thickness);
+  });
+
+  it('says every piece’s grain and thickness, and skives the flanges and the flap’s sewn end', () => {
+    const { parts } = bag();
+    expect(parts.map((part) => part.grainDeg)).toEqual([90, 90, 90, 90, 90]);
+    expect(parts.map((part) => part.leatherThicknessMm)).toEqual([2, 2, 1.5, 1.5, 2]);
+    const left = parts
+      .flatMap((part) => part.features)
+      .flatMap(({ id, source }) =>
+        source.kind === 'derived' && source.op.type === 'skive-band'
+          ? [[id, source.op.widthMm, source.op.thicknessLeftMm]]
+          : [],
+      );
+    expect(left).toEqual([
+      ['gusset-front-flange', 8, 1],
+      ['gusset-back-flange', 8, 1],
+      ['flap-skive', 10, 1],
+    ]);
+  });
+
+  it('could not be fitted with its folds drawn: a fold along the strip is on both its ends', () => {
+    // Why the flanges are skive bands, which follow the strip's edge.
+    const project = removeGussetFit('front-edge-seam').apply({ project: bag() }).project;
+    expect(fitGussetRefusal(project, 'front-edge-seam')).toBeNull();
+    const { minX, minY, maxY } = boxOf(project, 'gusset-outline');
+    const fold = line([at(minX + gusset.flange, minY), at(minX + gusset.flange, maxY)]);
+    const drawn = addFoldLine('gusset', 'drawn-fold', { kind: 'path', path: fold });
+    expect(fitGussetRefusal(drawn.apply({ project }).project, 'front-edge-seam')).toMatchObject({
+      code: 'GUSSET_FIT_REFUSED',
+      facts: { why: 'drawn-beyond', aboutName: 'Fold (valley)' },
+    });
+  });
+
+  it('takes the sheets the audit says, only the gusset taped', () => {
+    const plans = paperOptionsFor(bag())
+      .filter(({ paper }) => paper === 'A4' || paper === 'Letter')
+      .map(({ paper, orientation, plan }) => {
+        expect(plan.pagination.tiled.map((each) => each.part.id)).toEqual(['gusset']);
+        return [paper, orientation, plan.sheets.length];
+      });
+    expect(plans).toEqual([
+      ['A4', 'portrait', 5],
+      ['A4', 'landscape', 6],
+      ['Letter', 'portrait', 6],
+      ['Letter', 'landscape', 6],
+    ]);
   });
 });
 

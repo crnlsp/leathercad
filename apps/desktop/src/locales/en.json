@@ -2044,6 +2044,10 @@
       "name": "Knife sheath",
       "description": "For a blade up to {{bladeLength}} long, {{bladeWidth}} wide and {{bladeSpine}} thick, worn on a belt up to {{sheathBelt}}. Folded along the spine and sewn over a welt, which keeps the edge off the thread. Right-handed. Only its fit holds the knife: try a paper mock-up round yours, then a sewn sample."
     },
+    "bag": {
+      "name": "Bag with a gusset",
+      "description": "{{bagWidth}} wide, {{bagHeight}} tall and about {{bagDepth}} deep, with a flap, a stud and a ring at each side for a strap you add. The gusset’s edges are turned out and sewn to the front and back. It follows the front’s size: give the back the same. Check construction with a sewn sample first."
+    },
     "keyFob": {
       "name": "Key fob",
       "description": "A strap with round ends, folded through a ring and closed with one rivet. Its two rivet holes stay paired across the fold."

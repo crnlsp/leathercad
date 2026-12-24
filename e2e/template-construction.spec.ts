@@ -19,6 +19,7 @@ for (const [id, name] of [
   ['watch-strap', 'Watch strap'],
   ['belt', 'Belt'],
   ['sheath', 'Knife sheath'],
+  ['bag', 'Bag with a gusset'],
   ['key-fob', 'Key fob'],
   ['coaster', 'Coaster'],
 ]) {
@@ -45,6 +46,13 @@ for (const [id, name] of [
           .getByTestId('seam-verdict')
           .all())
           await expect(verdict).toHaveAttribute('data-severity', 'info');
+      }
+      if (id === 'bag') {
+        await window.getByTestId('feature-row-front-edge-holes').click();
+        // The board's bar says it too, so the panel's.
+        const seams = window.getByTestId('seam-panel');
+        await expect(seams.getByTestId('seam-verdict')).toHaveText('130 = 130 holes · drift 0 mm');
+        await expect(seams).toContainText('is fitted: 503.10 mm along this seam');
       }
       if (id === 'key-fob') {
         await window.getByTestId('feature-row-strap-rivet-b').click();
