@@ -3,6 +3,7 @@ import en from '../locales/en.json';
 import es from '../locales/es.json';
 import fr from '../locales/fr.json';
 import pl from '../locales/pl.json';
+import ptBR from '../locales/pt-BR.json';
 import ru from '../locales/ru.json';
 
 import { formatEditable } from '@leathercad/core';
@@ -102,6 +103,7 @@ export const SUPPORTED_LANGUAGES: readonly Language[] = [
   { tag: 'ru', name: 'Русский', messages: ru },
   { tag: 'fr', name: 'Français', messages: fr },
   { tag: 'es', name: 'Español', messages: es },
+  { tag: 'pt-BR', name: 'Português (Brasil)', messages: ptBR },
 ];
 
 /**
@@ -199,14 +201,19 @@ export function isLanguagePreference(value: unknown): value is string {
   );
 }
 
-/** The catalogue for a tag: the tag itself, or its language — `en` for `en-GB`. */
+/**
+ * The catalogue for a tag: the tag itself, or its language — `en` for `en-GB` —
+ * or the same language of another region: `pt-BR` for `pt` and `pt-PT`, which
+ * their readers follow better than English.
+ */
 export function catalogueFor(
   tag: string,
   catalogues: Readonly<Record<string, Catalogue>> = CATALOGUES,
 ): string | undefined {
   if (Object.hasOwn(catalogues, tag)) return tag;
   const language = tag.split('-')[0] ?? '';
-  return Object.hasOwn(catalogues, language) ? language : undefined;
+  if (Object.hasOwn(catalogues, language)) return language;
+  return Object.keys(catalogues).find((known) => known.startsWith(`${language}-`));
 }
 
 /**

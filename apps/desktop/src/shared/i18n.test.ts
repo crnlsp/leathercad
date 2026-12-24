@@ -6,6 +6,7 @@ import {
   SOURCE_LOCALE,
   SUPPORTED_LANGUAGES,
   SYSTEM_LANGUAGE,
+  catalogueFor,
   createI18n,
   flatten,
   isLanguagePreference,
@@ -143,6 +144,23 @@ describe('the interface language', () => {
     expect(resolve(SYSTEM_LANGUAGE, ['C', '', 'not a tag', 'pl'])).toBe('pl');
   });
 
+  it('gives Portuguese of any region the Brazilian catalogue, and keeps the region', () => {
+    for (const tag of ['pt', 'pt-PT', 'pt-BR', 'pt-AO']) {
+      expect(catalogueFor(tag)).toBe('pt-BR');
+      expect(resolveLocale(SYSTEM_LANGUAGE, [tag, 'en-GB'])).toBe(tag);
+      expect(createI18n(tag).t('file.saveTitle')).toBe('Salvar projeto');
+    }
+    // Chosen in Settings, it is itself whatever the system speaks.
+    expect(resolveLocale('pt-BR', ['de-DE'])).toBe('pt-BR');
+    expect(resolveLocale(SYSTEM_LANGUAGE, ['de-DE', 'pt-PT'])).toBe('de-DE');
+  });
+
+  it('takes no other language for one whose tag only begins alike', () => {
+    expect(catalogueFor('p')).toBeUndefined();
+    expect(catalogueFor('ptx')).toBeUndefined();
+    expect(catalogueFor('')).toBeUndefined();
+  });
+
   it('never takes an object’s own property names for a language', () => {
     expect(resolve('constructor', [])).toBe('en');
   });
@@ -190,7 +208,10 @@ describe('the languages LeatherCAD supports', () => {
       },
     ]);
     // Supported, it is the registry's: its name and its place are the project's.
-    const withPolish = [...SUPPORTED_LANGUAGES, { tag: 'pl', name: 'Polski', messages: {} }];
+    const withPolish = [
+      ...SUPPORTED_LANGUAGES.slice(0, 1),
+      { tag: 'pl', name: 'Polski', messages: {} },
+    ];
     expect(unregisteredOf(files, withPolish).map((language) => language.tag)).toEqual(['pt-BR']);
   });
 
@@ -211,8 +232,16 @@ describe('the languages LeatherCAD supports', () => {
 });
 
 describe('production languages', () => {
-  it('registers all six catalogues independently of their coverage', () => {
-    expect(SUPPORTED_LANGUAGES.map(({ tag }) => tag)).toEqual(['en', 'pl', 'de', 'ru', 'fr', 'es']);
+  it('registers all seven catalogues independently of their coverage', () => {
+    expect(SUPPORTED_LANGUAGES.map(({ tag }) => tag)).toEqual([
+      'en',
+      'pl',
+      'de',
+      'ru',
+      'fr',
+      'es',
+      'pt-BR',
+    ]);
     for (const tag of ['pl', 'de', 'ru', 'fr', 'es']) {
       expect(isLanguagePreference(tag)).toBe(true);
       expect(resolveLocale('system', [`${tag}-${tag.toUpperCase()}`])).toBe(
@@ -221,14 +250,36 @@ describe('production languages', () => {
     }
   });
 
-  it.each([0, 1, 0.5, 1.5, 2, 21, 1_000_000, 2_000_000, 1_000_001, 1_000_000.5])(
-    'uses the Spanish hole form for %s',
-    (count) => {
-      expect(createI18n('es').t('parts.rowHoles', { count })).toBe(
-        `${shown('es', count)} ${count === 1 ? 'agujero' : 'agujeros'}`,
-      );
-    },
-  );
+  it.each([
+    [0, 'furo'],
+    [1, 'furo'],
+    [0.5, 'furo'],
+    [1.5, 'furo'],
+    [2, 'furos'],
+    [21, 'furos'],
+    [1_000_000, 'de furos'],
+    [2_000_000, 'de furos'],
+    [1_000_001, 'furos'],
+  ])('uses the Brazilian singular, plural or million form for %s', (count, noun) => {
+    expect(createI18n('pt-BR').t('parts.rowHoles', { count })).toBe(
+      `${shown('pt-BR', count)} ${noun}`,
+    );
+  });
+
+  it.each([
+    [0, 'agujeros'],
+    [1, 'agujero'],
+    [0.5, 'agujeros'],
+    [1.5, 'agujeros'],
+    [2, 'agujeros'],
+    [21, 'agujeros'],
+    [1_000_000, 'de agujeros'],
+    [2_000_000, 'de agujeros'],
+    [1_000_001, 'agujeros'],
+    [1_000_000.5, 'agujeros'],
+  ])('uses the Spanish singular, plural or million form for %s', (count, noun) => {
+    expect(createI18n('es').t('parts.rowHoles', { count })).toBe(`${shown('es', count)} ${noun}`);
+  });
 
   it.each([{}, { holes_one: '{{count}} agujero', holes_other: '{{count}} agujeros' }])(
     'uses whole English families for missing Spanish plurals, including the million form',

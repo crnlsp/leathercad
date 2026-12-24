@@ -10,7 +10,9 @@ import en from '../apps/desktop/src/locales/en.json' with { type: 'json' };
 import es from '../apps/desktop/src/locales/es.json' with { type: 'json' };
 import fr from '../apps/desktop/src/locales/fr.json' with { type: 'json' };
 import pl from '../apps/desktop/src/locales/pl.json' with { type: 'json' };
+import ptBR from '../apps/desktop/src/locales/pt-BR.json' with { type: 'json' };
 import ru from '../apps/desktop/src/locales/ru.json' with { type: 'json' };
+import { belowPreviewLine, catalogueCoverage } from '../apps/desktop/src/shared/catalogue.js';
 import { closeApp, crashApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import {
@@ -27,7 +29,18 @@ import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
 import { choose, expectChosen, openSelect } from './select.js';
 
-const CATALOGUES = { en, pl, de, ru, fr, es };
+const CATALOGUES = { en, pl, de, ru, fr, es, 'pt-BR': ptBR };
+const LANGUAGES = ['en', 'pl', 'de', 'ru', 'fr', 'es', 'pt-BR'] as const;
+const TRANSLATED = ['pl', 'de', 'ru', 'fr', 'es', 'pt-BR'] as const;
+
+/** Whether the app labels it a preview (E9): coverage moves, and never fails a test. */
+const isPreview = (tag: (typeof TRANSLATED)[number]): boolean =>
+  belowPreviewLine(
+    catalogueCoverage(tag, JSON.stringify(CATALOGUES[tag]), JSON.stringify(CATALOGUES.en)),
+  );
+
+/** The regional tag a system speaking the language has: `de-DE`, `pt-BR`. */
+const regional = (tag: string): string => (tag.includes('-') ? tag : `${tag}-${tag.toUpperCase()}`);
 const ENGLISH_SYSTEM = { LANGUAGE: 'en_GB', LC_ALL: 'en_GB.UTF-8', LANG: 'en_GB.UTF-8' };
 
 async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promise<void> {
@@ -94,7 +107,7 @@ test('production switches all registered languages and returns to English in the
   const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
   try {
     await expect(window.locator('html')).toHaveAttribute('lang', /^en/);
-    for (const tag of ['pl', 'de', 'ru', 'fr', 'es', 'en'] as const) {
+    for (const tag of [...TRANSLATED, 'en'] as const) {
       await switchLanguage(window, tag);
       await expect(window.getByTestId('project-menu')).toHaveAccessibleName(
         CATALOGUES[tag].tabs.menu,
@@ -118,14 +131,33 @@ test('production switches all registered languages and returns to English in the
     await window.getByTestId('settings-tab-language').click();
     const languages = await openSelect(window.getByTestId('setting-language'));
     await expect(languages.getByRole('option')).toHaveCount(Object.keys(CATALOGUES).length + 1);
-    // E9: each unfinished language says so in its own words, and is read in it.
-    for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
+    // E9: an unfinished language says so in its own words, and is read in it; a finished one does not.
+    for (const tag of TRANSLATED) {
       const preview = CATALOGUES[tag].settings.language.preview.replace('{{language}}', '');
-      await expect(languages.locator(`[role="option"][lang="${tag}"]`)).toContainText(preview);
+      const option = languages.locator(`[role="option"][lang="${tag}"]`);
+      if (isPreview(tag)) await expect(option).toContainText(preview);
+      else await expect(option).not.toContainText(preview);
     }
     await expect(languages.locator('[role="option"][lang="en"]')).toHaveText('English');
     await window.keyboard.press('Escape');
     await expect(window.getByTestId('setting-language')).not.toContainText('expanded');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a European Portuguese system gets the Portuguese there is, not English', async () => {
+  test.skip(process.platform !== 'linux', 'the system language is set through the environment');
+  const { app, window } = await openApp({
+    env: { LANGUAGE: 'pt_PT', LC_ALL: 'pt_PT.UTF-8', LANG: 'pt_PT.UTF-8' },
+  });
+  try {
+    await expect(window.locator('html')).toHaveAttribute('lang', 'pt-PT');
+    await expect(window.getByTestId('project-menu')).toHaveAccessibleName(ptBR.tabs.menu);
+    await openSettings(window);
+    await window.getByTestId('settings-tab-language').click();
+    await expectChosen(window.getByTestId('setting-language'), 'system');
+    await expect(window.getByTestId('language-unavailable')).toHaveCount(0);
   } finally {
     await closeApp(app);
   }
@@ -146,7 +178,7 @@ test('fits Draw as in German at 1024 px', async () => {
   }
 });
 
-for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
+for (const tag of LANGUAGES) {
   test(`${tag} drawing controls fit the tool row at every width`, async () => {
     const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
     try {
@@ -223,7 +255,7 @@ async function toolNamesOutside(window: Page): Promise<string[]> {
   });
 }
 
-for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
+for (const tag of LANGUAGES) {
   test(`${tag} tool names and keys fit the rail and its head wherever they show names`, async () => {
     const { app, window } = await openApp({ size: [1920, 1080], env: ENGLISH_SYSTEM });
     try {
@@ -263,7 +295,7 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
   });
 }
 
-for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
+for (const tag of TRANSLATED) {
   test(`${tag} survives a restart and system detection resolves it`, async () => {
     const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
     const first = await openApp({ env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config } });
@@ -278,7 +310,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
     } finally {
       await closeApp(first.app);
     }
-    const system = `${tag}_${tag.toUpperCase()}`;
+    const system = regional(tag).replace('-', '_');
     const second = await openApp({
       env: {
         XDG_CONFIG_HOME: config,
@@ -293,24 +325,23 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await second.window.getByTestId('settings-tab-language').click();
       await expectChosen(second.window.getByTestId('setting-language'), tag);
       await choose(second.window.getByTestId('setting-language'), 'system');
-      // Following the system onto an unfinished language, the page says so,
-      // and still fits at the smallest window (U.31).
+      // Following the system onto an unfinished language, the page says so.
+      // Either way it fits at the smallest window (U.31).
       if (process.platform === 'linux') {
         await resizeWindow(second.app, second.window, 860, 600);
-        await expect(second.window.getByTestId('language-followed-preview')).toBeVisible();
+        await expect(second.window.getByTestId('language-followed-preview')).toHaveCount(
+          isPreview(tag) ? 1 : 0,
+        );
         expect(
           await second.window
             .getByTestId('settings-pane-language')
             .evaluate((pane) => pane.scrollHeight <= pane.clientHeight),
         ).toBe(true);
-        await expectNoViolations(second.window, `${tag} followed as a preview`);
-        await capture(second.window, `${tag}-followed-preview`);
+        await expectNoViolations(second.window, `${tag} followed from the system`);
+        await capture(second.window, `${tag}-followed`);
       }
       if (process.platform === 'linux') {
-        await expect(second.window.locator('html')).toHaveAttribute(
-          'lang',
-          `${tag}-${tag.toUpperCase()}`,
-        );
+        await expect(second.window.locator('html')).toHaveAttribute('lang', regional(tag));
       }
     } finally {
       await closeApp(second.app);

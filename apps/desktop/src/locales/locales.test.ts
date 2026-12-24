@@ -129,12 +129,15 @@ describe('non-blocking translation maintenance', () => {
     }
   });
 
-  it.each(['fr', 'es'])('requires the %s million form when a family is translated', (tag) => {
-    const own = JSON.stringify({ holes_one: '{{count}} trou', holes_other: '{{count}} trous' });
-    expect(checkCatalogue(tag, own, english).mistakes).toContain(
-      `holes_many: missing, and ${tag} has this form`,
-    );
-  });
+  it.each(['fr', 'es', 'pt-BR'])(
+    'requires the %s million form when a family is translated',
+    (tag) => {
+      const own = JSON.stringify({ holes_one: '{{count}} trou', holes_other: '{{count}} trous' });
+      expect(checkCatalogue(tag, own, english).mistakes).toContain(
+        `holes_many: missing, and ${tag} has this form`,
+      );
+    },
+  );
 
   it('accepts a missing message and an entirely missing plural family for every supported language', () => {
     for (const { tag } of SUPPORTED_LANGUAGES) {
