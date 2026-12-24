@@ -1972,6 +1972,7 @@ export function App({
               store={store}
               dirty={dirty}
               saved={tab.file.path !== null}
+              written={file.written}
               room={room}
               view={view}
               onView={showView}

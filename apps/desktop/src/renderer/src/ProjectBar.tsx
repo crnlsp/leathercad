@@ -19,6 +19,7 @@ import { selectionAnnouncement } from './selectionWords.js';
 import { describeSheets } from './sheetWords.js';
 import { sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
+import type { Written } from './useProjectFile.js';
 import { ViewSwitch } from './ViewSwitch.js';
 
 /**
@@ -42,6 +43,7 @@ export function ProjectBar({
   store,
   dirty,
   saved,
+  written,
   room,
   view,
   onView,
@@ -60,6 +62,8 @@ export function ProjectBar({
   dirty: boolean;
   /** The project has a file it was last saved to, or opened from. */
   saved: boolean;
+  /** The file last written, which the status bar says (`WrittenNote`). */
+  written: Written | null;
   /** How much room the window has (U.5): the bar's words shorten with it. */
   room: Room;
   view: CanvasView;
@@ -82,6 +86,13 @@ export function ProjectBar({
   const picked = selectedCount(project, selection.features, selection.parts);
 
   const saveWords = dirty ? t('projectBar.unsaved') : saved ? t('projectBar.saved') : '';
+  // The status bar says a save, with the file's name, and this said "Saved"
+  // beside it. Its own word is for a project that is saved again without one:
+  // an undo back to the file, another tab.
+  const lastWrite = written?.serial ?? 0;
+  const [writeWhenDirty, setWriteWhenDirty] = useState(lastWrite);
+  if (dirty && writeWhenDirty !== lastWrite) setWriteWhenDirty(lastWrite);
+  const saidByNote = !dirty && written?.kind === 'save' && writeWhenDirty !== lastWrite;
   const problems = describeCounts(counts, i18n);
   const indicator = indicatorOf(counts);
 
@@ -193,7 +204,7 @@ export function ProjectBar({
           of its own: as one, Orca read all three at every change, run
           together ("SavedProblems: 1 warning", R17). */}
         <div className="visually-hidden" data-testid="announcer">
-          <span aria-live="polite" data-testid="announce-save">
+          <span aria-live={saidByNote ? 'off' : 'polite'} data-testid="announce-save">
             {saveWords}
           </span>{' '}
           <span aria-live="polite" data-testid="announce-problems">
