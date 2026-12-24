@@ -101,6 +101,28 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       foldName: f.foldName,
       allowance: reading(f.allowanceMm),
     }),
+  GUSSET_FIT_REFUSED: (f, t) =>
+    t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+      gusset: f.gussetName,
+      panel: f.panelName,
+      about: 'aboutName' in f ? f.aboutName : '',
+    }),
+  GUSSET_FITTED: (f, t) => t('problems.GUSSET_FITTED.description', f),
+  GUSSET_NOT_FITTED: (f, t) =>
+    t('problems.GUSSET_NOT_FITTED.description', {
+      gusset: f.gussetName,
+      // The same sentence *Fit gusset* gives, so the two never differ.
+      reason: t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+        gusset: f.gussetName,
+        panel: f.panelName,
+      }),
+    }),
+  DRAWN_BEYOND_FIT: (f, t) =>
+    t(`problems.DRAWN_BEYOND_FIT.${f.changeMm > 0 ? 'out' : 'in'}`, {
+      featureName: f.featureName,
+      panel: f.panelName,
+      change: reading(Math.abs(f.changeMm)),
+    }),
 
   FEATURE_LOCKED: (f, t) => t('problems.FEATURE_LOCKED.description', f),
   FEATURE_MISSING: (_, t) => t('problems.FEATURE_MISSING.description'),
@@ -258,6 +280,8 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',
   FOLD_ALLOWANCE_NOT_APPLIED: 'problems.FOLD_ALLOWANCE_NOT_APPLIED.fix',
   DRAWN_BEYOND_FOLD: 'problems.DRAWN_BEYOND_FOLD.fix',
+  GUSSET_NOT_FITTED: 'problems.GUSSET_NOT_FITTED.fix',
+  DRAWN_BEYOND_FIT: 'problems.DRAWN_BEYOND_FIT.fix',
   TEXT_GLYPH_MISSING: (f, t) =>
     t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'fixPart' : 'fixLabel'}`),
   TEXT_TOO_SMALL_TO_PRINT: 'problems.TEXT_TOO_SMALL_TO_PRINT.fix',

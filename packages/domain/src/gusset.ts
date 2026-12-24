@@ -1,7 +1,6 @@
 import { EPS_LENGTH, QUANTUM_MM, approxGte, approxLte, type Mm } from '@leathercad/core';
 import { PathOps, Vec2Ops, reachAcross, turning, type Path } from '@leathercad/geometry';
 
-import type { ResolvedFeature } from './evaluate.js';
 import {
   findFeature,
   type Feature,
@@ -13,7 +12,13 @@ import {
   type SeamSide,
 } from './feature.js';
 import type { GussetReadingObstacle } from './problems/index.js';
-import { distanceInto, stretchBounds, stretchPath, type StretchBounds } from './seamStretch.js';
+import {
+  distanceInto,
+  stretchBounds,
+  stretchPath,
+  type StitchedLine,
+  type StretchBounds,
+} from './seamStretch.js';
 
 /**
  * How long a gusset must be along its seam (9.1c).
@@ -28,7 +33,10 @@ import { distanceInto, stretchBounds, stretchPath, type StretchBounds } from './
  * what it leaves out are in docs/geometry.md §9b.
  */
 
-export type Resolved = Extract<ResolvedFeature, { ok: true }>;
+/** A feature as it resolved, as much of it as a gusset is read from. */
+export interface Resolved extends StitchedLine {
+  readonly feature: Feature;
+}
 
 /** A feature as it resolves, or undefined when it is missing or failed. */
 export type FindResolved = (id: FeatureId) => Resolved | undefined;

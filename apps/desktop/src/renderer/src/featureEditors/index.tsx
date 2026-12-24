@@ -11,6 +11,7 @@ import {
   setMeasurement,
   setShape,
 } from '@leathercad/document';
+import { QUANTUM_MM, approxZero } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
 import {
   findFeature,
@@ -27,6 +28,7 @@ import type { JSX } from 'react';
 
 import { reading } from '../../../shared/lengths.js';
 import { openedBy } from '../foldAllowance.js';
+import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
@@ -189,6 +191,8 @@ export function FeatureEditor({
 /** Under sizes the board does not show: an outline its fold's allowance makes longer (9.1b). */
 function OpenedNote({ project, feature }: { project: Project; feature: Feature }) {
   const { t } = useI18n();
+  const fit = fittedBy(project, feature.id);
+  if (fit !== null) return <FittedNote {...fit} />;
   if (!isOpened(feature)) return null;
   const fold = findFeature(project, feature.foldAllowance.foldId)?.feature.name ?? '';
   const allowanceMm = openedBy(project, feature.id);
@@ -197,6 +201,22 @@ function OpenedNote({ project, feature }: { project: Project; feature: Feature }
       {allowanceMm === null
         ? t('fold.asDrawnFailed', { fold })
         : t('fold.asDrawn', { fold, allowance: reading(allowanceMm) })}
+    </p>
+  );
+}
+
+/** The same under a gusset fitted to its seam (9.1c). */
+function FittedNote({ panel, changeMm }: NonNullable<ReturnType<typeof fittedBy>>) {
+  const { t } = useI18n();
+  if (changeMm !== null && approxZero(changeMm, QUANTUM_MM)) return null;
+  return (
+    <p className="panel-note" data-testid="sizes-as-drawn">
+      {changeMm === null
+        ? t('gusset.asDrawnFailed', { panel })
+        : t(changeMm > 0 ? 'gusset.asDrawnLonger' : 'gusset.asDrawnShorter', {
+            panel,
+            change: reading(Math.abs(changeMm)),
+          })}
     </p>
   );
 }

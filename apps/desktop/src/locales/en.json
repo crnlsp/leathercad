@@ -643,7 +643,9 @@
       "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows",
       "allowance": "will go back to the size it was drawn, without this fold’s allowance",
-      "allowanceIfKept": "will go back to the size it was drawn, unless you keep it as it is"
+      "allowanceIfKept": "will go back to the size it was drawn, unless you keep it as it is",
+      "fit": "will go back to the length it was drawn, no longer fitted to this seam",
+      "fitIfKept": "will go back to the length it was drawn, unless you keep it as it is"
     },
     "seams": "Seams",
     "seam": "{{a}} · {{b}}",
@@ -1584,6 +1586,49 @@
       "title": "Left behind by an allowance",
       "description": "{{featureName}} was drawn past {{foldName}}, where the fold’s allowance moved the outline {{allowance}} out. It stayed where it was drawn.",
       "fix": "Check it is where you want it on the longer piece, and move it or accept this."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Cannot fit the gusset",
+      "reason": {
+        "side-missing": "The stitching on one side of this seam is missing, so there is no length to read.",
+        "same-piece": "Both sides of this seam are on one piece, so neither is a gusset to the other.",
+        "joint-not-said": "Choose how {{gusset}} is sewn to {{panel}} to read the length it needs.",
+        "length-follows": "One side of this seam takes its length from the other. Choose where both of them start and end.",
+        "thickness-not-said": "Set the leather’s thickness on {{gusset}} to read the length it needs.",
+        "gusset-not-straight": "The stitching on {{gusset}} is not straight. Only a straight strip can be measured this way.",
+        "margin-not-known": "The stitching on {{panel}} does not follow its outline, so how far in it is sewn is not known.",
+        "curve-not-read": "The stitching on {{panel}} has a hand-drawn curve, and only straight parts and round corners can be measured.",
+        "sharp-corner": "{{panel}} has a sharp corner on this seam, which a strip standing on its edge cannot bend round. Round it, or turn the gusset’s edge.",
+        "bend-too-tight": "{{panel}} turns more tightly on this seam than the thickness of {{gusset}} lets it bend.",
+        "outline-not-drawn": "The outline of {{gusset}} follows another. Fit the one it follows.",
+        "opened-at-fold": "{{gusset}} has a fold’s allowance, and an outline can be changed in one place only.",
+        "already": "{{gusset}} is already fitted to a seam, and it can be fitted to only one.",
+        "stitching-not-following": "The stitching on {{gusset}} does not follow its outline, so it would not change with it.",
+        "panel-fitted": "{{panel}} is itself fitted to another seam. Remove that fit first.",
+        "no-straight-part": "{{gusset}} has no straight part on this seam that could be made longer or shorter.",
+        "too-short": "The straight part of {{gusset}} is shorter than what must come off it.",
+        "not-square": "The edges of {{gusset}} are not parallel where it would be cut shorter.",
+        "curve-crossed": "{{gusset}} has a curved edge where it would change length. Both edges must be straight there.",
+        "crossed-again": "{{gusset}} comes back past the place where it would change length, so there is no one place to change it.",
+        "no-outline": "{{gusset}} has no outline to change.",
+        "drawn-beyond": "{{about}} was drawn by hand and would be left behind when the end of {{gusset}} moves, and there is something drawn at its other end too. Have one follow the outline, or draw it after fitting.",
+        "would-break": "{{about}} could not be made from the fitted outline."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Shown fitted to a seam",
+      "description": "{{featureName}} is shown fitted to its seam, which is not part of the drawing. Remove the fit in the seam, make this change, and fit it again."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "The gusset is not fitted",
+      "description": "{{gusset}} cannot be made the length its seam needs. {{reason}}",
+      "fix": "Put that right, or remove the fit in the seam."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Left behind by a fit",
+      "out": "{{featureName}} was drawn on the end that moved {{change}} out when the gusset was fitted to {{panel}}. It stayed where it was drawn.",
+      "in": "{{featureName}} was drawn on the end that moved {{change}} in when the gusset was fitted to {{panel}}. It stayed where it was drawn.",
+      "fix": "Check it is where you want it on the fitted piece, and move it or accept this."
     }
   },
   "pieces": {
@@ -1824,7 +1869,10 @@
     "distribute": "Distribute selection",
     "add-seam": "Sew {{name}} to {{other}}",
     "edit-seam": "Edit seam between {{name}} and {{other}}",
-    "remove-seam": "Unsew"
+    "remove-seam": "Unsew",
+    "change-gusset": "Change a seam’s gusset",
+    "fit-gusset": "Fit gusset",
+    "remove-gusset-fit": "Remove a gusset’s fit"
   },
   "fieldMenu": {
     "label": "Edit",
@@ -1901,6 +1949,31 @@
     "remove": "Remove allowance",
     "asDrawn": "These are the sizes you drew. The allowance of {{fold}} makes the piece {{allowance}} longer than them.",
     "asDrawnFailed": "These are the sizes you drew. The allowance of {{fold}} could not be added."
+  },
+  "leather": {
+    "tryFirst": "Worked out, not yet checked in leather. Try it on scrap first."
+  },
+  "gusset": {
+    "side": "Gusset",
+    "none": "Neither piece",
+    "bendsRound": "{{gusset}} bends round {{panel}}",
+    "joint": "Sewn",
+    "notSaid": "Not said",
+    "joints": {
+      "turned": "Edge turned, flat on the panel",
+      "on-panel": "Cut edge standing on the panel’s face",
+      "round-panel": "Round the panel’s cut edge"
+    },
+    "longer": "{{gusset}} needs {{needed}} along this seam and has {{own}}, so it is {{difference}} too short. {{panel}} is {{along}} along its stitching.",
+    "shorter": "{{gusset}} needs {{needed}} along this seam and has {{own}}, so it is {{difference}} too long. {{panel}} is {{along}} along its stitching.",
+    "right": "{{gusset}} needs {{needed}} along this seam, and is that long. {{panel}} is {{along}} along its stitching.",
+    "fitted": "{{gusset}} is fitted: {{needed}} along this seam. {{panel}} is {{along}} along its stitching.",
+    "note": "Measured hole to hole, along the stitching. A gusset bends round its middle, so round each corner it needs more or less than the panel by its own thickness and where its leather runs. On a straight seam the two are the same. The panel’s thickness makes the gusset wider, not longer. Fitting changes a straight part; the outline you drew is kept, and it follows if a thickness or the panel changes. Unsewing the seam takes the fit off.",
+    "fit": "Fit gusset",
+    "remove": "Remove fit",
+    "asDrawnLonger": "These are the sizes you drew. Fitting it to {{panel}} makes the piece {{change}} longer than them.",
+    "asDrawnShorter": "These are the sizes you drew. Fitting it to {{panel}} makes the piece {{change}} shorter than them.",
+    "asDrawnFailed": "These are the sizes you drew. It could not be fitted to {{panel}}."
   },
   "selectionBar": {
     "title": "Stitching of {{piece}}",

@@ -35,7 +35,7 @@ export function DeleteDialog({
 }) {
   const { t } = useI18n();
   const following = [
-    // An outline losing its fold's allowance is never deleted itself (9.1b).
+    // An outline losing its fold's allowance (9.1b) or its fit (9.1c) is never deleted itself.
     ...plan.allowances.map((outline) => ({ ...outline, note: noteForAllowance(outline, t) })),
     ...plan.dependents.map((dependent) => ({ ...dependent, note: noteFor(dependent, t) })),
   ];
@@ -132,8 +132,11 @@ function alikeSeams(
   return lines;
 }
 
-/** What happens to an outline whose fold's allowance goes with the fold. */
+/** What happens to an outline whose fold's allowance goes with the fold, or a gusset's fit with its seam. */
 function noteForAllowance(outline: PlannedAllowance, t: Translate): string {
+  if (outline.from === 'seam') {
+    return t(outline.freezable ? 'deleteDialog.note.fitIfKept' : 'deleteDialog.note.fit');
+  }
   return t(outline.freezable ? 'deleteDialog.note.allowanceIfKept' : 'deleteDialog.note.allowance');
 }
 
