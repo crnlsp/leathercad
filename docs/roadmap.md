@@ -80,11 +80,10 @@ open, in [the 1.8 plan](superpowers/plans/2026-12-09-release-1.8.md) (2026-12-09
 
 On 2026-11-29 the maintainer moved 1.7's two conditional items here, since neither condition held
 at the release candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
+Those two and 7.6c moved on to [*Later*](#also-later-each-already-decided-in-principle) on 2026-12-24;
+9.11 follows if the bag (9.31) does not need it.
 
 - ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
-- ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
-- ☐ **R17's check 11 on the desktop** — a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file dragged onto the window (15.12) ([check 11](release-checklist.md#11-opening-a-project-from-the-file-manager), five minutes). Scripted on CI for 1.7, and run in a container for 1.8; not done by hand.
-- ☐ **Orca by ear** — the project bar's announcer and U.21's stops heard through Orca on a real desktop ([check 17](release-checklist.md#17-orca-by-ear-on-linux), ten minutes). Orca's words were read in a container for 1.7 and 1.8, not heard.
 
 ### Depth — leather has thickness
 
@@ -184,7 +183,7 @@ The numbers are Phase 9's from the 1.0 record, continued from 9.12 on 2026-10-17
 that moved: DXF (9.4) into 1.1 as 6.5, Windows and macOS (9.8) into 1.0, and nesting (9.9) to *Not
 planned*. *Pieces that fit* and *Problems that explain themselves* moved into 1.7 whole on
 2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21; 9.11 and 7.6c
-went on to 1.8 on 2026-11-29.
+went on to 1.8 on 2026-11-29, and 7.6c came back on 2026-12-24.
 
 ### Start from something
 
@@ -303,6 +302,18 @@ None is in a release until it is moved into one.
   [the plan](superpowers/plans/2026-10-31-ci-cd-and-shipping.md).
 - **A general curve editor** (Béziers) on top of 3.9. An edge drawn with it can be stitched, since
   9.19, where it meets its neighbours smoothly or the stitching runs outside it.
+- **Two checks by hand on a real desktop,** moved here from 1.8 on 2026-12-24 by the maintainer. Neither
+  holds 1.8, and until one is done nothing says it was:
+  - *R17's check 11:* a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file
+    dragged onto the window (15.12) ([check 11](release-checklist.md#11-opening-a-project-from-the-file-manager),
+    five minutes). Scripted on CI, and run in a container for 1.8.
+  - *Orca by ear:* the project bar's announcer and U.21's stops
+    ([check 17](release-checklist.md#17-orca-by-ear-on-linux), ten minutes). Orca's words were read in a
+    container for 1.7 and 1.8, not heard.
+- **7.6c Printing from Windows** (conditional), moved here from 1.8 on 2026-12-24 — only with a Windows PC
+  and a printer to measure the gauge
+  ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
+  *Print* saves a PDF there.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a
