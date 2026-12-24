@@ -221,14 +221,14 @@ A pocket's holes have to meet the holes of the panel it is sewn to. Select the t
 click one, then Shift-click or Ctrl-click (⌘ on macOS) the other, on the board or in Parts — and
 choose **Sew together…** under *Seams* in Properties. With one selected, the second side starts on
 another piece's holes; for a piece folded onto itself, choose its own hole set and another stretch
-of it. Say where each side runs (*All round*, between two corners or ends, or part of a run from a
-corner), and the preview reads both at once: how many holes each side has, and how far the pairs
+of it. Each side starts on all of its line. Say where it runs otherwise (between two corners or ends,
+or part of a run from a corner), and the preview reads both at once: how many holes each side has, and how far the pairs
 **drift** apart along the line. **Sew** keeps it, one Undo step; *Edit* and *Unsew* sit beside the
 seam afterwards. The board highlights the paired holes and numbers every fifth pair, and the
 selection bar adds the seam's reading.
 
 Problems then says when the two sides have different numbers of holes (an error), when both sides
-are the same holes, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
+are the same holes or neither has any, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
 (a warning). A seam is kept in the file, and goes with its pieces when you
 copy them or save them as a template.
 
@@ -381,7 +381,8 @@ not cut through both: move them apart, or *Export anyway*.
   by** takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each
   move is one Undo step.
-- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select; **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo;
+- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select; **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo, and half-way
+  through a shape Ctrl+Z takes back what you have drawn of it;
   **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
   and **Ctrl+Shift+S** make, open, save and save as; **Ctrl+E** exports the PDF and **Ctrl+P**
   prints; **Ctrl+C**, **Ctrl+V** and **Ctrl+D** copy, paste and duplicate on the board; **F8** and
