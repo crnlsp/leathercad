@@ -101,6 +101,22 @@ test('a save is said once, and so is an undo back to what was saved', async () =
   });
 });
 
+test('two moves the same are both said', async () => {
+  // The same words again are no change to a live region, however new the node
+  // that holds them: Orca said the first nudge and not the second.
+  await withSample(async (window) => {
+    await window.getByTestId('editor-canvas').focus();
+    await window.keyboard.press('ControlOrMeta+a');
+    const heard = await listen(window);
+    const moves = async (): Promise<string[]> =>
+      (await heard()).filter((words) => words.startsWith('Moved'));
+    await window.keyboard.press('ArrowRight');
+    await expect.poll(moves).toEqual(['Moved 1.0 mm right.']);
+    await window.keyboard.press('ArrowRight');
+    await expect.poll(moves).toEqual(['Moved 1.0 mm right.', 'Moved 1.0 mm right.']);
+  });
+});
+
 test('the tool in use is the pressed one, on the rail with names and without', async () => {
   await withApp(async (window) => {
     const rail = window.getByTestId('tool-rail');
