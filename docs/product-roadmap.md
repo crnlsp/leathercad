@@ -18,7 +18,7 @@ What it is for, in the order a maker meets each problem:
 
 | The maker's problem | Today | Where it is going |
 |---|---|---|
-| **Starting** — a blank page is the hardest part | A blank project, or one of four built-in templates | Reuse your own good parts |
+| **Starting** — a blank page is the hardest part | A blank project, or one of ten built-in templates | Reuse your own good parts |
 | **Drawing exactly** — real millimetres, typed | Lines, arcs, rectangles, circles, points; sizes typed on the board; guides | Curves that can still be stitched |
 | **Knowing it will go together** — before the leather is cut | Each piece checked on its own | Pieces checked against each other, and against what they must hold |
 | **Understanding what is wrong** | Every problem listed, named and shown | Each says why it matters, and offers a fix to preview and undo |
@@ -86,7 +86,7 @@ flowchart LR
 
 | Area | What it gives the maker | The next step |
 |---|---|---|
-| **Start** | A first stitched piece in the first session, without a wizard: four templates to start from (8.14), and the empty panels say what to do | Templates for what makers make, help that leads to the guide, inches and Letter (9.31–9.33, 1.8) |
+| **Start** | A first stitched piece in the first session, without a wizard: ten templates to start from (8.14, 9.31), and the empty panels say what to do | Help that leads to the guide, inches and Letter (9.32–9.33, 1.8) |
 | **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Polyline arcs that say how they work (Q52, 1.8); a curve editor |
 | **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original | Thickness, skiving and grain (9.1, 9.21, 9.22, 1.8) |
 | **Check** | One list of what is wrong, reachable from the board, Print and the export | A pocket check that says what passed, and why (9.27) |

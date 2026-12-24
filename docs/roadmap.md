@@ -80,10 +80,8 @@ open, in [the 1.8 plan](superpowers/plans/2026-12-09-release-1.8.md) (2026-12-09
 
 On 2026-11-29 the maintainer moved 1.7's two conditional items here, since neither condition held
 at the release candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
-Those two and 7.6c moved on to [*Later*](#also-later-each-already-decided-in-principle) on 2026-12-24;
-9.11 follows if the bag (9.31) does not need it.
-
-- ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
+Those two, 7.6c and 9.11 moved on to *Later* on 2026-12-24: 9.11 to [*Robust
+shapes*](#robust-shapes), the rest to [*Also later*](#also-later-each-already-decided-in-principle).
 
 ### Depth — leather has thickness
 
@@ -118,7 +116,7 @@ over leather.
 
 ### Depth — the first day, anywhere
 
-- ☐ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
+- ✅ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
 - ✅ **9.32 Inches and Letter** — readings shown in inches when chosen, leather area in square feet, and new projects on the paper a preference sets, from the locale at first run; tool sizes, leather thickness and paper stay in millimetres ([product-spec](product-spec.md) §8).
 - ✅ **9.33 Help that leads somewhere** — Help opens the [getting started](getting-started.md) guide, and *Report a problem* opens an issue filled with the version and system; About's link styled as the app's.
 - ✅ **Q51 The offered languages, complete** — German, Spanish, French, Polish and Russian translated in full, and Portuguese (Brazil) added; a language is shown as a preview while it is short of 95 %; and the names templates give their pieces stay as written.
@@ -188,7 +186,7 @@ The numbers are Phase 9's from the 1.0 record, continued from 9.12 on 2026-10-17
 that moved: DXF (9.4) into 1.1 as 6.5, Windows and macOS (9.8) into 1.0, and nesting (9.9) to *Not
 planned*. *Pieces that fit* and *Problems that explain themselves* moved into 1.7 whole on
 2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21; 9.11 and 7.6c
-went on to 1.8 on 2026-11-29, and 7.6c came back on 2026-12-24.
+went on to 1.8 on 2026-11-29, and both came back on 2026-12-24.
 
 ### Start from something
 
@@ -248,7 +246,10 @@ layers, which needs layers (*Exploring*).
 Alongside the others: pure geometry that nothing here waits on, and that *Bring patterns in* gains
 most from.
 
-- **9.5 Boolean operations** — built together with 9.11 (in 1.8, conditional), since both have to
+- **9.11 Robust offsetting, written here** (conditional), moved here from 1.8 on 2026-12-24 — only if a
+  template or a maker's pattern needs stitching across a concave join. None of 9.31's six templates does,
+  the bag included ([template audit](template-audit.md)).
+- **9.5 Boolean operations** — built together with 9.11, since both have to
   find and remove the loops an operation creates.
 
 **Done when:** [geometry](geometry.md) §6.3's rules hold — integers at the quantum, `offsetPath`

@@ -58,7 +58,7 @@ update, and it opens.
 **To see a finished pattern first,** choose a template on the start screen, or *New project from
 template…* in the Project menu or under *+*. *Bifold wallet* is the wallet this page draws, with its
 lining and card pocket; the others are a long wallet, a passport cover, a card holder, a watch strap,
-a belt, a knife sheath, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
+a belt, a knife sheath, a bag with a gusset, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
 reaches the copy inside the app.
 
 ### Supported systems

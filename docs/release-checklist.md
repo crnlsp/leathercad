@@ -416,7 +416,7 @@ what LeatherCAD gives Orca; Orca adds its own, such as *push button* and *opens 
 anything said twice, and for a stop that says only *push button*.
 
 1. Turn Orca on (Super+Alt+S on GNOME), then start LeatherCAD. Press Tab round the start screen:
-   *Project menu*, *New tab*, *All 9 templates…*, *Open existing project*, a card for each template,
+   *Project menu*, *New tab*, *All 10 templates…*, *Open existing project*, a card for each template,
    *Report a problem*, *Help*.
 2. Press Ctrl+N and draw a rectangle with the mouse: *Panel selected* and *Unsaved changes*.
 3. Press V, then the right arrow: *Moved 1.0 mm right.* Press Ctrl+S and save it as *Belt*: *Saved
