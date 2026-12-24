@@ -61,7 +61,7 @@ export function Dialog({
   onClose,
   width = 'narrow',
   alert = false,
-  describedBy,
+  message = false,
   className,
   main,
   cancel,
@@ -77,8 +77,8 @@ export function Dialog({
   width?: DialogWidth | undefined;
   /** It interrupts to ask about the maker's work: an `alertdialog`. */
   alert?: boolean | undefined;
-  /** The id of what says what the question is about. */
-  describedBy?: string | undefined;
+  /** Its body is what it has to say, so it is said as the dialog opens, after its title. */
+  message?: boolean | undefined;
   /** Beside `dialog`, for what is laid out inside it; never its size. */
   className?: string | undefined;
   main?: DialogAction | undefined;
@@ -96,6 +96,7 @@ export function Dialog({
   const openReport = useContext(ReportContext);
   const reports = openReport !== null && !alert && kind !== 'destroys';
   const titleId = useId();
+  const bodyId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -157,7 +158,7 @@ export function Dialog({
         role={alert ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={describedBy}
+        aria-describedby={message ? bodyId : undefined}
         data-testid={testId}
         onKeyDown={(event) => {
           event.stopPropagation();
@@ -192,7 +193,7 @@ export function Dialog({
             <Icon of="close" />
           </button>
         </div>
-        <div ref={bodyRef} className="dialog-body">
+        <div ref={bodyRef} id={bodyId} className="dialog-body">
           {children}
         </div>
         {(main !== undefined || cancel !== false || secondary !== undefined) && (

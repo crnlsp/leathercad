@@ -33,7 +33,7 @@ export function RecoveryDialog({
       title={t('recovery.title')}
       kind="acts"
       alert
-      describedBy="recovery-dialog-detail"
+      message
       testId="recovery-dialog"
       onClose={onDecline}
       cancel={{ label: t('recovery.decline'), testId: 'recovery-decline' }}
@@ -44,7 +44,7 @@ export function RecoveryDialog({
         onClick: onRecover,
       }}
     >
-      <p id="recovery-dialog-detail">{t('recovery.detail', { name, when })}</p>
+      <p>{t('recovery.detail', { name, when })}</p>
       {error !== null && error !== undefined && (
         <p role="alert" className="status-error">
           {error}

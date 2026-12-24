@@ -35,6 +35,7 @@ export function DeleteDialog({
     <Dialog
       title={t('deleteDialog.title', { what })}
       kind="destroys"
+      message
       testId="delete-dialog"
       onClose={onCancel}
       cancel={{ testId: 'delete-cancel' }}

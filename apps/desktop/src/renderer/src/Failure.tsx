@@ -110,6 +110,7 @@ function AreaNotice({
         <Dialog
           title={t('failure.dialogTitle')}
           kind="tells"
+          message
           testId={testId}
           onClose={close}
           cancel={{ label: t('actions.close'), testId: `${testId}-close` }}

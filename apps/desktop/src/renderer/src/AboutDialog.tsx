@@ -87,6 +87,7 @@ export function AboutDialog({
           title={t('about.notices')}
           testId="notices"
           width="wide"
+          page
           onClose={() => {
             setNotices(null);
             noticesRef.current?.focus();
