@@ -23,7 +23,7 @@ import { APP_URL, createAppProtocolHandler } from './appProtocol.js';
 import { APP_USER_MODEL_ID } from './appUserModelId.js';
 import { startDiagnostics, stateDirectory, watchWindow } from './diagnostics.js';
 import { mayOpenExternally } from './externalLinks.js';
-import { projectPathFromArgs } from './launchFile.js';
+import { projectPathsFromArgs } from './launchFile.js';
 import { applyBindings } from '../renderer/src/keymap.js';
 import { macMenuTemplate, windowKeyFor } from './menu.js';
 import { PathGrants } from './pathGrants.js';
@@ -165,26 +165,27 @@ const projectWatch = new ProjectWatch((path, change) => {
 app.on('will-quit', () => projectWatch.close());
 
 /**
- * A project the operating system asked this launch to open (8.5): a `.lcp`
- * double-clicked on Linux or Windows arrives on the command line, one opened
- * before the app was ready on macOS arrives as *open-file*. Granted — the
- * maker chose it in their file manager, which is a dialog of its own — and
- * held, by its real path, until the renderer asks for it.
+ * The projects the operating system asked this launch to open (8.5): `.lcp`s
+ * double-clicked on Linux or Windows arrive on the command line, ones opened
+ * before the app was ready on macOS arrive as *open-file*. Granted — the
+ * maker chose them in their file manager, which is a dialog of its own — and
+ * held, by their real paths, until the renderer asks for them.
  */
-let launchFile: string | null = projectPathFromArgs(process.argv.slice(1), process.cwd());
-if (launchFile !== null) launchFile = grants.grant(launchFile);
+let launchFiles: string[] = projectPathsFromArgs(process.argv.slice(1), process.cwd())
+  .map((path) => grants.grant(path))
+  .filter((path) => path !== null);
 
 /**
  * A project the operating system handed to the running app: granted, as the
  * launch file is, and named by its real path — so one already open, by
  * another path, is found in its tab (R17). One that arrives before the window
- * is up waits with the launch file; after, it goes to the renderer, which
+ * is up waits with the launch files; after, it goes to the renderer, which
  * asks about unsaved work first, as for Open.
  */
 function openFromSystem(path: string): void {
   const granted = grants.grant(path);
   if (granted === null) return;
-  if (mainWindow === null) launchFile = granted;
+  if (mainWindow === null) launchFiles.push(granted);
   else mainWindow.webContents.send(IPC.openFile, granted);
 }
 
@@ -210,8 +211,7 @@ app.on('open-file', (event, path) => {
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
   bringForward();
-  const path = projectPathFromArgs(argv, workingDirectory);
-  if (path !== null) openFromSystem(path);
+  for (const path of projectPathsFromArgs(argv, workingDirectory)) openFromSystem(path);
 });
 
 function createWindow(): void {
@@ -419,9 +419,9 @@ app.whenReady().then(() => {
       app.addRecentDocument(path);
     },
     () => {
-      const file = launchFile;
-      launchFile = null;
-      return file;
+      const files = launchFiles;
+      launchFiles = [];
+      return files;
     },
     takeSession,
     (path) => openRecent(path),

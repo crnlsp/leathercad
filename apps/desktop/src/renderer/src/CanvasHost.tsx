@@ -1309,6 +1309,9 @@ export function CanvasHost({
    */
   const handleContextMenu = useCallback(
     (event: React.MouseEvent<HTMLCanvasElement>) => {
+      // From the keys there is no pointer to ask under: the window's own menu,
+      // about the selection, answers.
+      if (event.button === -1) return;
       event.preventDefault();
       if (viewRef.current === 'sheets' || store.inTransaction || event.altKey) return;
       const viewport = viewportRef.current;
@@ -1581,14 +1584,21 @@ function MoveChipAt({
 
 /**
  * Says a move once it is kept — a drag's or a nudge's — in the readout's words
- * (smart-guides spec §11). A fresh node for each, keyed by its count, so two
- * nudges of the same step are both said.
+ * (smart-guides spec §11). Two live regions take turns, so two nudges of the
+ * same step are both said: the same words again in one region, though in a
+ * fresh node, are no change to a screen reader.
  */
 function MoveAnnouncer({ said }: { said: PointerValue<Announcement | null> }) {
   const announcement = usePointerValue(said);
   return (
-    <div className="visually-hidden" aria-live="polite" data-testid="move-announcer">
-      {announcement !== null && <span key={announcement.count}>{announcement.words}</span>}
+    <div className="visually-hidden" data-testid="move-announcer">
+      {[0, 1].map((turn) => (
+        <div key={turn} aria-live="polite">
+          {announcement !== null && announcement.count % 2 === turn && (
+            <span>{announcement.words}</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

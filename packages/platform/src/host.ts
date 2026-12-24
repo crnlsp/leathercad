@@ -276,13 +276,14 @@ export interface PlatformHost {
   onOpenFile(listener: (path: string) => void): () => void;
 
   /**
-   * The project this launch was asked to open — a `.lcp` double-clicked in
-   * the file manager (slice 8.5) — once, or null. Already a path the app may
-   * read and write. Asked for by the renderer when it is ready, so the answer
-   * cannot arrive before anything is listening for it; a project the system
-   * hands over later (macOS's *open-file*) comes through `onOpenFile`.
+   * The projects this launch was asked to open — `.lcp`s double-clicked in
+   * the file manager (slice 8.5) — once, in order; empty after that, and when
+   * it named none. Already paths the app may read and write. Asked for by the
+   * renderer when it is ready, so the answer cannot arrive before anything is
+   * listening for it; a project the system hands over later (macOS's
+   * *open-file*) comes through `onOpenFile`.
    */
-  takeLaunchFile(): Promise<string | null>;
+  takeLaunchFiles(): Promise<readonly string[]>;
 
   /**
    * What the update check found (8.9): the last one the maker asked for,

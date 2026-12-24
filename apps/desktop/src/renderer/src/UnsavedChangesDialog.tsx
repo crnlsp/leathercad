@@ -33,7 +33,7 @@ export function UnsavedChangesDialog({
       title={t('unsaved.title', { name })}
       kind="destroys"
       alert
-      describedBy="unsaved-dialog-consequence"
+      message
       testId="unsaved-dialog"
       onClose={onCancel}
       cancel={{ testId: 'unsaved-cancel' }}
@@ -49,7 +49,7 @@ export function UnsavedChangesDialog({
       }
       main={{ label: t('actions.save'), testId: 'unsaved-save', onClick: onSave }}
     >
-      <p id="unsaved-dialog-consequence">{t(`unsaved.consequence.${action}`)}</p>
+      <p>{t(`unsaved.consequence.${action}`)}</p>
     </Dialog>
   );
 }

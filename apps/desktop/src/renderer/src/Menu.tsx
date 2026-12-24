@@ -147,8 +147,9 @@ export function ContextMenu({
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState(at);
-  // Escape gives focus back to what had it: the Parts row, when that is
-  // where the menu came from.
+  // Escape, or an item chosen by the keys, gives focus back to what had it:
+  // the Parts row, when that is where the menu came from. Before the item does
+  // its work, so what it opens takes the focus after, and gives it back here.
   const [opener] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
@@ -179,7 +180,7 @@ export function ContextMenu({
       entries={entries}
       inside={menu}
       onClose={(how) => {
-        if (how === 'escape') opener?.focus();
+        if (how !== 'away') opener?.focus();
         onClose();
       }}
     />,

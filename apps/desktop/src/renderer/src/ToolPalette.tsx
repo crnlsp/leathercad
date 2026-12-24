@@ -70,6 +70,7 @@ export function ToolPalette({
                   type="button"
                   className={tool.id === activeId ? 'tool active' : 'tool'}
                   data-testid={`tool-${tool.id}`}
+                  aria-pressed={tool.id === activeId}
                   aria-label={collapsed ? name : undefined}
                   onClick={() => onSelect(tool.id)}
                 >

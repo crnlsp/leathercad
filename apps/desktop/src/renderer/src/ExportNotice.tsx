@@ -46,6 +46,7 @@ export function ExportNotice({ report, onClose }: { report: ExportReport; onClos
     <Dialog
       title={title}
       kind="tells"
+      message
       testId="export-notice"
       onClose={onClose}
       cancel={{ label: t('actions.close'), testId: 'export-notice-close' }}

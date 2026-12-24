@@ -53,8 +53,8 @@ export function registerPlatformHandlers(
   preferences: PreferencesStore,
   /** A project joined the recent list: the operating system's list is told too. */
   onRecentChanged: (path: string) => void,
-  /** The project this launch names, already granted (8.5); handed over once. */
-  takeLaunchFile: () => string | null,
+  /** The projects this launch names, already granted (8.5); handed over once. */
+  takeLaunchFiles: () => readonly string[],
   /** The tabs open when the app last closed, their files granted (8.12); handed over once. */
   takeSession: () => Promise<OpenSession>,
   /** Opens a project from the recent list, if it is on it (8.7). */
@@ -287,7 +287,7 @@ export function registerPlatformHandlers(
     recovery.windowFailed();
   });
 
-  ipcMain.handle(IPC.takeLaunchFile, () => takeLaunchFile());
+  ipcMain.handle(IPC.takeLaunchFiles, () => takeLaunchFiles());
 
   // The open tabs (8.12), kept for the next start. Only a project the maker
   // chose this session is kept — as for the recent list — so the session can

@@ -97,7 +97,7 @@ const platformBridge = {
 
   checkForUpdates: (): Promise<unknown> => ipcRenderer.invoke(IPC.checkForUpdates),
 
-  takeLaunchFile: (): Promise<string | null> => ipcRenderer.invoke(IPC.takeLaunchFile),
+  takeLaunchFiles: (): Promise<string[]> => ipcRenderer.invoke(IPC.takeLaunchFiles),
 
   takeSession: (): Promise<unknown> => ipcRenderer.invoke(IPC.takeSession),
 

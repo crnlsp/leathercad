@@ -26,7 +26,7 @@ export function UnsavedProjectsDialog({
       title={t('unsavedProjects.title', { count: names.length })}
       kind="destroys"
       alert
-      describedBy="unsaved-projects-consequence"
+      message
       testId="unsaved-projects-dialog"
       onClose={onCancel}
       cancel={{ testId: 'unsaved-projects-cancel' }}
@@ -51,7 +51,7 @@ export function UnsavedProjectsDialog({
           <li key={`${String(index)}:${name}`}>{name}</li>
         ))}
       </ul>
-      <p id="unsaved-projects-consequence">{t('unsavedProjects.consequence')}</p>
+      <p>{t('unsavedProjects.consequence')}</p>
     </Dialog>
   );
 }

@@ -25,7 +25,8 @@ import { chooseSvg } from './svgPatterns.js';
  * choice come first, Close where there is only something to read. Each has a
  * ✕, closes on Escape, is no taller than what it holds (Print and Settings
  * keep a height of their own), and passes the axe scan; a main action not
- * destructive is drawn in one colour.
+ * destructive is drawn in one colour; and a message is its dialog's description,
+ * so a screen reader says it.
  *
  * A dialog added to the app is added here, with its kind.
  */
@@ -36,6 +37,8 @@ interface Opened {
   readonly dialog: string;
   /** What has the focus as it opens. */
   readonly focus: string;
+  /** Its body is a page to read, not a message: not said whole as it opens. */
+  readonly page?: true;
 }
 
 /** What every dialog must be, as it opens; then Escape, which closes it. */
@@ -45,6 +48,19 @@ async function expectFrame(window: Page, name: string, kind: Kind, opened: Opene
   await expect(dialog.getByTestId(`${opened.dialog}-x`), `${name}: its ✕`).toBeVisible();
   await expect(dialog.getByTestId(opened.focus), `${name} (${kind}): focus`).toBeFocused();
   await expect(dialog.getByRole('heading', { level: 2 }), `${name}: titled`).toHaveCount(1);
+  // A message is said as its dialog opens, not only its title: focus is on a
+  // button under it, and a screen reader reads on from there.
+  if (kind === 'destroys' || (kind === 'tells' && opened.page !== true)) {
+    await expect(dialog, `${name}: its message`).toHaveAccessibleDescription(/\S/);
+  }
+  const unnamed = await dialog
+    .locator('div[tabindex="0"], pre[tabindex="0"]')
+    .evaluateAll((stops) =>
+      stops
+        .filter((stop) => stop.role === null || !stop.matches('[aria-label], [aria-labelledby]'))
+        .map((stop) => stop.className),
+    );
+  expect(unnamed, `${name}: what Tab stops on and nothing names`).toEqual([]);
   const fits = await dialog.evaluate((element: HTMLElement) => {
     const shown = element.getBoundingClientRect().height;
     const body = element.querySelector<HTMLElement>('.dialog-body');
@@ -113,13 +129,18 @@ for (const [width, height] of [
 
       await window.getByTestId('help-menu').click();
       await window.getByTestId('help-about').click();
-      await expectFrame(window, 'About', 'tells', { dialog: 'about-dialog', focus: 'about-close' });
+      await expectFrame(window, 'About', 'tells', {
+        dialog: 'about-dialog',
+        focus: 'about-close',
+        page: true,
+      });
       await window.getByTestId('help-menu').click();
       await window.getByTestId('help-about').click();
       await window.getByTestId('about-notices').click();
       await expectFrame(window, 'Third-party notices', 'tells', {
         dialog: 'notices',
         focus: 'notices-close',
+        page: true,
       });
       await window.keyboard.press('Escape');
 

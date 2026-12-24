@@ -15,6 +15,7 @@ export function MessageDialog({
   title,
   testId,
   width,
+  page = false,
   onClose,
   confirm,
   children,
@@ -22,6 +23,8 @@ export function MessageDialog({
   title: string;
   testId: string;
   width?: DialogWidth;
+  /** Its text is a page to read through, too long to be said as it opens. */
+  page?: boolean;
   onClose: () => void;
   /** An action to confirm: its words, and what it does once chosen. */
   confirm?: { readonly label: string; readonly danger?: boolean; readonly onConfirm: () => void };
@@ -34,6 +37,7 @@ export function MessageDialog({
       kind={confirm === undefined ? 'tells' : confirm.danger === true ? 'destroys' : 'acts'}
       testId={testId}
       width={width}
+      message={!page}
       onClose={onClose}
       cancel={{
         label: confirm === undefined ? t('actions.close') : t('actions.cancel'),

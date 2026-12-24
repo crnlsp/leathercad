@@ -83,8 +83,8 @@ at the release candidate, and on 2026-12-01 the two parts of R17's hand checks n
 
 - ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
 - ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
-- ☐ **R17's check 11 on the desktop** — a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file dragged onto the window (15.12) ([release checklist](release-checklist.md)). Scripted on CI for 1.7; not done by hand.
-- ☐ **Orca by ear** — the project bar's announcer and U.21's stops heard through Orca on a real desktop. For 1.7 Orca's words were read in a container, not heard.
+- ☐ **R17's check 11 on the desktop** — a `.lcp` double-clicked in Files from the `.deb` or the Flatpak, its icon, and a file dragged onto the window (15.12) ([check 11](release-checklist.md#11-opening-a-project-from-the-file-manager), five minutes). Scripted on CI for 1.7, and run in a container for 1.8; not done by hand.
+- ☐ **Orca by ear** — the project bar's announcer and U.21's stops heard through Orca on a real desktop ([check 17](release-checklist.md#17-orca-by-ear-on-linux), ten minutes). Orca's words were read in a container for 1.7 and 1.8, not heard.
 
 ### Depth — leather has thickness
 

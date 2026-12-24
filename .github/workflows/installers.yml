@@ -157,7 +157,8 @@ jobs:
         run: |
           sudo apt-get remove -y leathercad
           left=0
-          for path in /usr/share/applications/leathercad.desktop /usr/share/mime/packages/leathercad.xml \
+          for path in /usr/share/applications/leathercad.desktop /usr/share/mime/packages/io.github.crnlsp.leathercad.xml \
+            /usr/share/icons/hicolor/48x48/mimetypes/io.github.crnlsp.leathercad.project.png \
             /usr/bin/leathercad /etc/apparmor.d/leathercad /opt/LeatherCAD; do
             if [ -e "$path" ] || [ -L "$path" ]; then
               echo "::error title=Uninstall::$path is still there after apt-get remove."
