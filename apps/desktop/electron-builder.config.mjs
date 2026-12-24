@@ -220,7 +220,7 @@ export default {
     deleteAppDataOnUninstall: false,
     // The app's languages (SUPPORTED_LANGUAGES), which installer.nsh's own
     // words are written in; any other system language gets English.
-    installerLanguages: ['en_US', 'pl_PL', 'de_DE', 'ru_RU', 'fr_FR', 'es_ES'],
+    installerLanguages: ['en_US', 'pl_PL', 'de_DE', 'ru_RU', 'fr_FR', 'es_ES', 'pt_BR'],
   },
   // The Microsoft Store's package (B5, ADR 0024), built by `pnpm package:msix`
   // apart from `pnpm package`: electron-builder's `appx` target, written as
@@ -242,7 +242,7 @@ export default {
     applicationId: 'LeatherCAD',
     displayName: 'LeatherCAD',
     backgroundColor: 'transparent',
-    languages: ['en-US', 'pl-PL', 'de-DE', 'ru-RU', 'fr-FR', 'es-ES'],
+    languages: ['en-US', 'pl-PL', 'de-DE', 'ru-RU', 'fr-FR', 'es-ES', 'pt-BR'],
     // Windows 10 1903, the first to read desktop6's switch; the latest tested
     // is Windows 11 24H2, so Windows 11 reads the folder exclusion.
     minVersion: '10.0.18362.0',

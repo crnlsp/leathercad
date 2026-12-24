@@ -54,6 +54,7 @@ const EUROPEAN = [
   ...'åäöøæÅÄÖØÆ', // Nordic
   ...'șțȘȚăîâĂÎÂ', // Romanian — comma-below lives past Latin Extended-A
   ...'ğışİĞŞ', // Turkish
+  ...'ãõçÃÕÇ', // Portuguese
   ...'àáâçèéêëìíîïñòóôùúûüÿ', // Latin-1
 ];
 

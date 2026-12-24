@@ -2912,7 +2912,8 @@ body {
 
 /* Arrange: a row's name in the label column, then its icon buttons. They
    wrap under the name rather than push the panel sideways. */
-.reasoned-row > .toolbar {
+.reasoned-row > .toolbar,
+.panel-group > .toolbar {
   flex-wrap: wrap;
 }
 
@@ -3736,16 +3737,26 @@ body {
   background: transparent;
 }
 
+/* A style is one or two words: the column is as wide as the widest. */
+.irons .iron-style .select {
+  min-width: max-content;
+}
+
+.irons .iron-style .select-value > span {
+  white-space: nowrap;
+}
+
 .irons .iron-pitch {
-  width: 112px;
+  width: 96px;
 }
 
 .add-iron {
   margin-top: var(--space-2);
 }
 
+/* Room for “not set” in every language. */
 .setting-number {
-  flex: 0 0 112px;
+  flex: 0 0 148px;
 }
 
 /* The keyboard shortcut map (8.2), in Settings (8.7), where a key is changed
@@ -3900,9 +3911,11 @@ body {
 
 /* The foot: what is not the main action at the left, Cancel and the main
    action at the right. It stays below the body, which scrolls (U.25). */
+/* Wraps, so a long label takes a line of its own rather than lying under the next button. */
 .dialog-actions {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
