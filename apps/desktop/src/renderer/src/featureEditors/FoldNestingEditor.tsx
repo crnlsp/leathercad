@@ -24,8 +24,7 @@ import { HelpTip } from '../Tooltip.js';
 /**
  * What a fold folds with, and how much longer its outer piece must be for it
  * (9.1a). Which piece, which layer this one is and what lies between are the
- * maker's to say; the allowance is read from them and the pieces' thickness,
- *  and
+ * maker's to say. The allowance is read from them and the pieces' thickness, and
  * changes the outline only when the maker adds it, which they can take back.
  */
 export function FoldNestingEditor({
