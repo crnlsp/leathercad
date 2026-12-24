@@ -98,8 +98,12 @@ export const PAPER_UNIT: LengthUnit = 'mm';
 /** A length on a sheet, as the sheet says it: `10 mm`. */
 export const onPaper = (length: Length): Length => ({ ...length, always: PAPER_UNIT });
 
-/** `length` in the maker's `unit`, as `locale` writes it. */
-export function writeLength(length: Length, unit: LengthUnit, locale: string): string {
+/**
+ * `length` in the maker's `unit`. The same in every language (ADR 0018): a
+ * decimal point, and no mark between thousands — "1.620 mm" for 1620 reads as
+ * a millimetre and a half beside a field that says "1.62" (QA-8).
+ */
+export function writeLength(length: Length, unit: LengthUnit): string {
   const { mm, as, places, under } = length;
   const shown = length.always ?? unit;
   let text: string;
@@ -117,7 +121,8 @@ export function writeLength(length: Length, unit: LengthUnit, locale: string): s
       text = `${formatEditableLength(mm, shown, places)} ${shown}`;
       break;
     case 'written':
-      text = `${new Intl.NumberFormat(locale, {
+      text = `${new Intl.NumberFormat('en', {
+        useGrouping: false,
         minimumFractionDigits: length.least === 0 ? 0 : lengthPrecision(shown, length.least ?? 0),
         maximumFractionDigits: lengthPrecision(shown, places),
       }).format(lengthIn(mm, shown))} ${shown}`;

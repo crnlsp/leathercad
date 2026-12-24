@@ -551,14 +551,15 @@ export function TemplateDialog({
             )}
             <div
               className="template-listbox"
-              role="listbox"
-              tabIndex={0}
+              // With nothing to choose it is not a list of options (A10).
+              role={shown.length === 0 ? 'group' : 'listbox'}
+              tabIndex={shown.length === 0 ? -1 : 0}
               aria-label={t(insert === undefined ? 'templates.title' : 'templates.insertTitle')}
               aria-activedescendant={chosen === null ? undefined : `template-option-${String(at)}`}
               data-testid="template-list"
             >
               {shown.length === 0 ? (
-                <div className="template-empty" role="presentation">
+                <div className="template-empty">
                   {query.trim() !== '' ? (
                     <>
                       {t('templates.noMatch', { query: query.trim() })}
@@ -787,6 +788,8 @@ function Detail({
                 aria-label={t('templates.renameLabel')}
                 value={name}
                 autoFocus
+                // Chosen whole, as where a name is first given.
+                onFocus={(event) => event.target.select()}
                 onChange={(event) => {
                   setName(event.target.value);
                   setProblem(null);

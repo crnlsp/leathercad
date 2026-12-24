@@ -8,15 +8,21 @@ import { WindowBoundary } from './Failure.js';
 import { IS_MAC } from './keyCaps.js';
 import { applyBindings } from './keymap.js';
 import { readBindings } from './rebind.js';
-import { keepKeysInDialogs, keepTabInDialogs, returnFocusFromDialogs } from './modalKeys.js';
+import {
+  keepKeysInDialogs,
+  keepTabInDialogs,
+  noteFocusInDialogs,
+  returnFocusFromDialogs,
+} from './modalKeys.js';
 import { getPlatformHost } from './platformBridge.js';
 import { applyTheme } from './theme.js';
 import './styles.css';
 
 applyTheme(document.documentElement);
-keepKeysInDialogs(window);
-keepTabInDialogs(document);
-returnFocusFromDialogs(document);
+const held = noteFocusInDialogs(document);
+keepKeysInDialogs(window, held);
+keepTabInDialogs(document, held);
+returnFocusFromDialogs(document, held);
 
 const container = document.getElementById('root');
 if (container === null) throw new Error('#root missing from index.html');

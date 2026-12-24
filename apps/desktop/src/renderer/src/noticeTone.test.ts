@@ -1,10 +1,14 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { RecoveryDialog } from './RecoveryDialog.js';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
+
+// Rendered as text, where a dialog has no page to be drawn at the end of.
+vi.stubGlobal('document', { body: null });
+vi.mock('react-dom', () => ({ createPortal: (drawn: ReactNode) => drawn }));
 
 const nothing = (): void => undefined;
 

@@ -53,8 +53,8 @@ platform's `Intl`:
 
 - **Plurals** by `Intl.PluralRules` for the language, so Polish gets `few` and `many` and English
   does not have to write them.
-- **Whole numbers** in placeholders grouped by `Intl.NumberFormat`; a fraction keeps the house
-  format, below. **Lists** by `Intl.ListFormat`, **dates** by
+- **Counts** — whole numbers in placeholders — grouped by `Intl.NumberFormat`; a fraction, a length
+  and an area keep the house format, below, without grouping: "1.620 mm" for 1620 reads as 1.62. **Lists** by `Intl.ListFormat`, **dates** by
   `toLocaleString`, and **language names** by `Intl.DisplayNames` — each language listed in Settings
   by its own name, so a maker can find theirs whatever the window is in.
 - **Fallback, key by key, to English.** A key a language lacks shows in English, never as a key.

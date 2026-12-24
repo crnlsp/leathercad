@@ -271,7 +271,7 @@ export function createI18n(
   const categories = plurals.resolvedOptions().pluralCategories;
   const complete = new Map<string, boolean>();
   const numbers = new Intl.NumberFormat(locale);
-  const length = (value: Length): string => writeLength(value, units.length, locale);
+  const length = (value: Length): string => writeLength(value, units.length);
 
   const t: Translate = (key, params = {}) => {
     const count = params['count'];
@@ -305,7 +305,11 @@ export function createI18n(
     t,
     units,
     length,
-    list: (items, type = 'conjunction') => new Intl.ListFormat(locale, { type }).format(items),
+    // A row of things, not a sentence. `Intl` parts them with a space alone in
+    // Russian, where five pieces read as one (QA-8). Every offered language
+    // writes the comma; one that does not will need its own here.
+    list: (items, type = 'conjunction') =>
+      type === 'unit' ? items.join(', ') : new Intl.ListFormat(locale, { type }).format(items),
   };
 }
 

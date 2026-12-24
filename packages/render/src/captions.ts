@@ -12,7 +12,7 @@ import { RectOps, type Rect } from '@leathercad/geometry';
  * interface's, worded by the app from `stitchingOf` and the part (R-01).
  */
 export function describePart(part: Part): string {
-  const name = part.name.trim() === '' ? 'Part' : part.name.trim();
+  const name = titleOf(part);
   if (part.quantity <= 1) return name;
   // A mirrored pair (Q21): the sheet says which to turn over, so no maker cuts
   // two lefts.
@@ -21,6 +21,11 @@ export function describePart(part: Part): string {
   return turned === 1
     ? `${name} — cut 2, turn the template over for the second`
     : `${name} — cut ${part.quantity}, ${turned} with the template turned over`;
+}
+
+/** What the maker called a part, never blank. */
+export function titleOf(part: Part): string {
+  return part.name.trim() === '' ? 'Part' : part.name.trim();
 }
 
 /** Holes at one pitch: a line of a piece's caption on the board. */

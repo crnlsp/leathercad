@@ -152,9 +152,13 @@ export function nextUntitled(tabs: readonly ProjectTab[]): number {
   return number;
 }
 
-/** Whether the project differs from what was last saved or opened. */
+/**
+ * Whether the project differs from what was last saved or opened. A gesture or
+ * a preview still under way has changed nothing yet: opening *Sew together…*
+ * marked a saved project unsaved, and closing it asked (A6).
+ */
 export function isDirty(tab: ProjectTab): boolean {
-  return tab.savedDocument !== tab.store.getState().document;
+  return tab.savedDocument !== tab.store.committedDocument;
 }
 
 /** The kept copy that still holds this tab's latest work on disk, or null. */

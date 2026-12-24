@@ -1,4 +1,4 @@
-import { EPS_RATIO, MM_PER_INCH } from '@leathercad/core';
+import { EPS_RATIO, MM_PER_INCH, formatEditable } from '@leathercad/core';
 import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, type ProductionSummary } from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
@@ -88,10 +88,7 @@ export interface ProductionSheet {
  */
 export function productionSheet(summary: ProductionSummary, i18n: I18n): ProductionSheet {
   const { t, locale } = i18n;
-  // One decimal at most: a glance, not a quote. The tooltip and Copy keep the detail.
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  // A wallet is a fraction of a square foot, which one decimal hides.
-  const feet = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(locale);
   const thread = threadOf(summary, i18n);
   const squareFeet = i18n.units.area === 'ft2';
   return {
@@ -110,15 +107,19 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
       },
       {
         id: 'thread',
-        value: t(`production.figureThread${thread.in}`, { length: number.format(thread.length) }),
+        value: t(`production.figureThread${thread.in}`, {
+          // One decimal at most: a glance, not a quote. The tooltip and Copy keep the detail.
+          length: formatEditable(thread.length, 1),
+        }),
         caption: t('production.figureThreadCaption'),
         tip: summary.threadMm === 0 ? t('production.noStitching') : threadRule(summary, i18n),
       },
       {
         id: 'leather',
         value: squareFeet
-          ? feet.format(summary.leatherMm2 / MM2_PER_FT2)
-          : number.format(summary.leatherMm2 / MM2_PER_DM2),
+          ? // A wallet is a fraction of a square foot, which one decimal hides.
+            formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2)
+          : formatEditable(summary.leatherMm2 / MM2_PER_DM2, 1),
         caption: t(squareFeet ? 'production.figureLeatherFeet' : 'production.figureLeatherUnit'),
         tip: t('production.leatherNote'),
       },
@@ -140,12 +141,12 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
 
 /**
  * The production summary's words (9.12): facts from the domain, worded here
- * (ADR 0018). A number is written as the language writes it, so a number is
- * passed, never formatted by hand.
+ * (ADR 0018). A count is written as the language groups it; a length or an
+ * area as every other one in the window, with a point and no grouping.
  */
 export function productionRows(summary: ProductionSummary, i18n: I18n): ProductionRow[] {
   const { t, locale } = i18n;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(locale);
   const thread = threadOf(summary, i18n);
 
   return [
@@ -186,7 +187,7 @@ export function productionRows(summary: ProductionSummary, i18n: I18n): Producti
       value:
         summary.threadMm === 0
           ? t('production.none')
-          : t(`production.threadValue${thread.in}`, { length: thread.length }),
+          : t(`production.threadValue${thread.in}`, { length: formatEditable(thread.length, 1) }),
       details: summary.threadMm === 0 ? [] : [threadRule(summary, i18n)],
     },
     {
@@ -195,12 +196,12 @@ export function productionRows(summary: ProductionSummary, i18n: I18n): Producti
       value:
         i18n.units.area === 'ft2'
           ? t('production.leatherValueFeet', {
-              in2: Math.round(summary.leatherMm2 / MM2_PER_IN2),
-              ft2: roundTo(summary.leatherMm2 / MM2_PER_FT2, 2),
+              in2: formatEditable(summary.leatherMm2 / MM2_PER_IN2, 0),
+              ft2: formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2),
             })
           : t('production.leatherValue', {
-              cm2: Math.round(summary.leatherMm2 / MM2_PER_CM2),
-              dm2: roundTo(summary.leatherMm2 / MM2_PER_DM2, 2),
+              cm2: formatEditable(summary.leatherMm2 / MM2_PER_CM2, 0),
+              dm2: formatEditable(summary.leatherMm2 / MM2_PER_DM2, 2),
             }),
       details: [t('production.leatherNote')],
     },

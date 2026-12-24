@@ -43,6 +43,7 @@
     "trashBody": "{{file}} goes to the Trash, where you can restore it. Its tab closes.",
     "trashBodyUnsaved": "{{file}} goes to the Trash, where you can restore it. Its tab closes, and its unsaved changes are lost.",
     "trashConfirm": "Move to Trash",
+    "trashFailedTitle": "“{{name}}” was not moved to the Trash",
     "trashFailed": "The file could not be moved to the Trash. {{reason}}"
   },
   "outside": {
@@ -769,6 +770,7 @@
     "noPieces": "No pieces",
     "assembly": "Assembly map of {{name}}",
     "pieceTurned": "{{names}}, turned 90°",
+    "tapeJoin": "Tape join",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Turned 90°",
     "tapedMark": "Taped",

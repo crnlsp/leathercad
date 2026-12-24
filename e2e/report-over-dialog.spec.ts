@@ -155,10 +155,13 @@ test('from a dialog over another, each closes on its own', async () => {
     await expect(window.getByTestId('notices')).toHaveCount(0);
     await expect(window.getByTestId('about-dialog')).toBeVisible();
 
-    // A key pressed with the focus lost still goes to the ✕, not to the report.
+    // A key pressed with the focus lost goes back to what had it, and Enter
+    // presses nothing there: the maker was not on it (QA2-1).
     await window.evaluate(() => (document.activeElement as HTMLElement).blur());
-    await window.keyboard.press('ArrowDown');
-    await expect(window.getByTestId('about-dialog-x')).toBeFocused();
+    await window.keyboard.press('Enter');
+    await expect(window.getByTestId('about-notices')).toBeFocused();
+    await expect(window.getByTestId('notices')).toHaveCount(0);
+    await expect(window.getByTestId('about-dialog')).toBeVisible();
   });
 });
 

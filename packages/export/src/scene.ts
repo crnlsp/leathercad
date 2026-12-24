@@ -27,6 +27,7 @@ import {
   ROLE_STYLES,
   alignmentTick,
   describePart,
+  titleOf,
   grainArrow,
   skiveTicks,
 } from '@leathercad/render';
@@ -119,7 +120,10 @@ export interface ExportText {
  */
 export interface ExportPart {
   readonly id: string;
+  /** As the paper says it, in the paper's English: "Card pocket — cut 2". */
   readonly name: string;
+  /** The maker's own name for it, for what the interface says about it (ADR 0018). */
+  readonly title: string;
   readonly quantity: number;
   readonly paths: readonly ExportPath[];
   /**
@@ -206,6 +210,7 @@ export function buildExportScene(
     const part: ExportPart = {
       id,
       name,
+      title: titleOf(resolvedPart.part),
       quantity,
       paths: kept,
       texts: wanted.has('annotation') ? [captionFor(name, bounds), ...words] : words,

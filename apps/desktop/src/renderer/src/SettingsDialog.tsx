@@ -575,12 +575,10 @@ function IronName({
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             commit();
-            event.currentTarget.blur();
           } else if (event.key === 'Escape') {
             // Escape leaves the name, not the dialog.
             event.stopPropagation();
             setDraft(null);
-            event.currentTarget.blur();
           }
         }}
       />
@@ -972,6 +970,10 @@ function Shortcuts({ preferences, onPreferences, shortcut: openAt }: Props) {
   const changed = Object.keys(bindings).length > 0;
   return (
     <>
+      {/* The row's own words arrive with what they are about; a reader is told here (A12). */}
+      <p className="visually-hidden" role="status" data-testid="shortcut-listening">
+        {capturing ? t('settings.shortcuts.listening', sentences) : ''}
+      </p>
       <div className="shortcuts-intro">
         <span>
           <button

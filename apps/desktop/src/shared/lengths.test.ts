@@ -33,11 +33,12 @@ describe('a length in a message (9.32)', () => {
     expect(inches.t('move.right', { distance: reading(12, 1) })).toContain('0.47 in');
   });
 
-  it('is written as the language writes a number, where it was', () => {
+  it('is written the same in every language, with a point and nothing between thousands (QA-8)', () => {
     const german = createI18n('de', undefined, { length: 'in', area: 'dm2' });
-    expect(createI18n('de').length(written(85.6))).toBe('85,6 mm');
-    expect(german.length(written(85.6))).toBe('3,37 in');
-    expect(metric.length(written(COORDINATE_LIMIT_MM))).toBe('100,000 mm');
+    expect(createI18n('de').length(written(85.6))).toBe('85.6 mm');
+    expect(german.length(written(85.6))).toBe('3.37 in');
+    expect(metric.length(written(COORDINATE_LIMIT_MM))).toBe('100000 mm');
+    expect(createI18n('de').length(written(1620))).toBe('1620 mm');
     expect(metric.length(written(40, 1, 1))).toBe('40.0 mm');
   });
 
@@ -57,9 +58,9 @@ describe('a length in a message (9.32)', () => {
         short,
         fc.constantFrom('mm' as const, 'in' as const),
         (need, by, unit) => {
-          const said = writeLength(shortOf(need - by, need), unit, 'en');
+          const said = writeLength(shortOf(need - by, need), unit);
           const read = parseLength(said);
-          return said !== writeLength(reading(need), unit, 'en') && read.ok && read.value < need;
+          return said !== writeLength(reading(need), unit) && read.ok && read.value < need;
         },
       ),
     );

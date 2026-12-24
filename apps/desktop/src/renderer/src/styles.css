@@ -697,8 +697,10 @@ body {
   position: absolute;
   top: var(--space-3);
   left: 50%;
-  z-index: 3;
+  /* Over the selection bar: what it asks is about the maker's file. */
+  z-index: 6;
   display: flex;
+  width: max-content;
   gap: var(--space-2);
   align-items: center;
   max-width: calc(100% - 2 * var(--space-4));
@@ -1827,14 +1829,13 @@ body {
   border-end-end-radius: var(--r-sm);
 }
 
-.split:has(:focus-visible) {
-  outline: 2px solid var(--tan);
-  outline-offset: 1px;
-}
-
+/* Its own half's, so it says which of the two Enter presses (A7). */
 .split-main:focus-visible,
 .split-side:focus-visible {
-  outline: none;
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--tan);
+  outline-offset: 1px;
 }
 
 .split.secondary .split-main {
@@ -2496,6 +2497,13 @@ body {
   border-left: 1px solid var(--shell-line);
 }
 
+/* Tab brings a field out from behind the header and the footer, which stay in
+   view over it (A2). The header is 91 px with its buttons, and a line more
+   with a long name. */
+.panel:has(.panel-footer) {
+  scroll-padding: 112px 0 64px;
+}
+
 .panel.parts {
   /* 12 px at the right, where the toggles end the rows and the scrollbar
      follows: at 208 px (U.5) the 4 px are what keeps "Stitch holes" on the
@@ -2714,16 +2722,6 @@ body {
 
 /* Forced colours paint every background the window's: the option at hand
    takes the system's highlight, as a native list's would. */
-@media (forced-colors: active) {
-  .menu-item.select-option:is(:hover, :focus) {
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  .menu-item.select-option:is(:hover, :focus) .select-check {
-    color: HighlightText;
-  }
-}
 
 .field-input {
   position: relative;
@@ -3966,6 +3964,11 @@ body {
   border: 0;
 }
 
+/* Straight in the body, a column: a width there would be a height. */
+.export-dialog .dialog-body > fieldset {
+  flex: none;
+}
+
 .export-dialog legend {
   padding: 0;
   margin-bottom: 4px;
@@ -4678,6 +4681,10 @@ button.problem-row[aria-current='true'] {
    keyboard, which has to show where it is. */
 .menu-item[aria-disabled='true']:hover:not(:focus-visible) {
   background: transparent;
+}
+
+.menu-item:is(:hover, :focus-visible) .menu-note {
+  color: var(--text);
 }
 
 .menu-note {
@@ -5643,4 +5650,28 @@ button.problem-row,
 .field:has(> input[type='checkbox']) > input {
   flex: none;
   width: auto;
+}
+
+/* In high contrast a fill is the system's to give: what the keys are on, and
+   what is chosen, take its highlight (A1, A9). Last, to outrank each one's own. */
+@media (forced-colors: active) {
+  .menu-item:is(:hover, :focus-visible),
+  .menu-item.select-option:is(:hover, :focus),
+  .template-choice[data-selected='true'],
+  .tool.active,
+  .chip[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :is(
+      .menu-item:is(:hover, :focus-visible),
+      .menu-item.select-option:is(:hover, :focus),
+      .template-choice[data-selected='true'],
+      .tool.active,
+      .chip[aria-pressed='true']
+    )
+    * {
+    color: HighlightText;
+  }
 }

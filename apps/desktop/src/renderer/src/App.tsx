@@ -554,6 +554,14 @@ export function App({
     },
     [tabs],
   );
+  // Read: on to the project's board, as when there is nothing to tell (QA2-6).
+  const closeOpened = useCallback(() => {
+    setOpened([]);
+    requestAnimationFrame(() => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
+      document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+    });
+  }, []);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -1379,6 +1387,16 @@ export function App({
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
 
+  // Both are of the project they were opened for. Another one coming to the
+  // front — opened from the file manager — took its place in the dialog, with
+  // the copies chosen for the first (QA2-3).
+  const [outputOf, setOutputOf] = useState(tab.id);
+  if (outputOf !== tab.id) {
+    setOutputOf(tab.id);
+    setPrinting(false);
+    setExporting(null);
+  }
+
   // A cursor in this tab's diagnostic list, not a selected feature: the same
   // feature can have multiple problems, and another tab may reuse its ids.
   // Only ids: remembering a closed tab's store would retain its undo history.
@@ -1894,6 +1912,15 @@ export function App({
 
   // An area that failed to draw tries again after the maker's next step (QA2):
   // an Undo, another selection, another tab or view.
+  const fileError = bridgeError === null ? tab.file.error : bridgeError.error;
+  const statusError =
+    storeState.resourceLimit !== null
+      ? { of: 'file-error', said: fileErrorText(storeState.resourceLimit, t) }
+      : status?.notice !== null && status?.notice !== undefined
+        ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
+        : fileError !== null
+          ? { of: 'file-error', said: fileErrorText(fileError, t) }
+          : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
@@ -2380,19 +2407,17 @@ export function App({
               </span>
 
               <span className="status-left">
-                {storeState.resourceLimit !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(storeState.resourceLimit, t)}
+                {statusError !== null && (
+                  // One line of the bar: the whole of it under the pointer (QA-8).
+                  <span
+                    className="status-error"
+                    data-testid={statusError.of}
+                    role="alert"
+                    title={statusError.said}
+                  >
+                    {statusError.said}
                   </span>
-                ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice" role="alert">
-                    {describeProblem(status.notice, t)}
-                  </span>
-                ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
-                  </span>
-                ) : null}
+                )}
                 {tab.file.error === null && storeState.resourceLimit === null && (
                   <WrittenNote written={file.written} />
                 )}
@@ -2608,16 +2633,11 @@ export function App({
         )}
 
         {opened.length > 0 && (
-          <AreaBoundary
-            area="dialog"
-            testArea="opened-notice"
-            retryOn={[]}
-            onClose={() => setOpened([])}
-          >
+          <AreaBoundary area="dialog" testArea="opened-notice" retryOn={[]} onClose={closeOpened}>
             <MessageDialog
               title={t('file.thicknessTitle')}
               testId="opened-notice"
-              onClose={() => setOpened([])}
+              onClose={closeOpened}
             >
               {opened.map((said, i) => (
                 <p key={i}>{said}</p>
@@ -2717,7 +2737,7 @@ export function App({
                     .then(() => tabs.close(doomed.id))
                     .catch((error: unknown) =>
                       setNotice({
-                        title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
+                        title: t('tabMenu.trashFailedTitle', { name: tabName(doomed, t) }),
                         text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
                       }),
                     );

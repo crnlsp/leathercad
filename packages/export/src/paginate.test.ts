@@ -19,6 +19,7 @@ function part(id: string, widthMm: number, heightMm: number, name = id): ExportP
   return {
     id,
     name,
+    title: name,
     quantity: 1,
     boundsMm: bounds,
     paths: [

@@ -13,6 +13,7 @@ function part(id: string, widthMm: number, heightMm: number, x = 0, y = 0): Expo
   return {
     id,
     name: id,
+    title: id,
     quantity: 1,
     boundsMm: RectOps.fromCorners({ x, y }, { x: x + widthMm, y: y + heightMm }),
     paths: [{ role: 'cut', style: PRINT_STYLES.cut, path: { segments: [], closed: true } }],
@@ -29,7 +30,7 @@ describe('tape joins on the design board (7.4b)', () => {
     const joinX = plan.sheets[0]!.tile!.joinsMm.x;
     expect(joinX).toHaveLength(1);
 
-    const lines = tapeJoins(plan).items.filter((item) => item.kind === 'path');
+    const lines = tapeJoins(plan, 'Tape join').items.filter((item) => item.kind === 'path');
     expect(lines).toHaveLength(1);
     const line = lines[0]!;
     if (line.kind !== 'path') throw new Error('not a path');
@@ -46,7 +47,7 @@ describe('tape joins on the design board (7.4b)', () => {
 
   it('is screen furniture: the not-ink colour, the printed rhythm, and a label', () => {
     const plan = planSheets(scene([part('strap', 275, 20)]), DEFAULT_PAGE_SETUP);
-    const items = tapeJoins(plan).items;
+    const items = tapeJoins(plan, 'Tape join').items;
     for (const item of items) {
       if (item.kind === 'path') {
         expect(item.stroke.colour).toBe(SHEET.furniture);
@@ -64,14 +65,14 @@ describe('tape joins on the design board (7.4b)', () => {
 
   it('draws nothing when every piece prints whole', () => {
     const plan = planSheets(scene([part('strap', 275, 20)]), pageSetupOf('A4', 'landscape'));
-    expect(tapeJoins(plan).items).toEqual([]);
+    expect(tapeJoins(plan, 'Tape join').items).toEqual([]);
   });
 
   it('draws both directions for a piece taped in a grid', () => {
     const plan = planSheets(scene([part('panel', 400, 300)]), DEFAULT_PAGE_SETUP);
     const vertical = plan.sheets.flatMap((s) => s.tile?.joinsMm.x ?? []);
     const horizontal = plan.sheets.flatMap((s) => s.tile?.joinsMm.y ?? []);
-    const lines = tapeJoins(plan).items.filter((item) => item.kind === 'path');
+    const lines = tapeJoins(plan, 'Tape join').items.filter((item) => item.kind === 'path');
     expect(lines).toHaveLength(new Set(vertical).size + new Set(horizontal).size);
     expect(new Set(vertical).size).toBeGreaterThan(0);
     expect(new Set(horizontal).size).toBeGreaterThan(0);
@@ -87,7 +88,7 @@ describe('tape joins on the design board (7.4b)', () => {
         const plan = planSheets(scene([part('panel', widthMm, heightMm)]), DEFAULT_PAGE_SETUP);
         const vertical = new Set(plan.sheets.flatMap((s) => s.tile?.joinsMm.x ?? []));
         const horizontal = new Set(plan.sheets.flatMap((s) => s.tile?.joinsMm.y ?? []));
-        const lines = tapeJoins(plan).items.filter((item) => item.kind === 'path');
+        const lines = tapeJoins(plan, 'Tape join').items.filter((item) => item.kind === 'path');
         return lines.length === vertical.size + horizontal.size;
       }),
       { numRuns: 50 },
