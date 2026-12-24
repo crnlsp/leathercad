@@ -291,6 +291,10 @@ describe('fitting a gusset (9.1c)', () => {
     expect(run(locked, removeGussetFit(SEAM))).toBe(locked);
     expect(removeSeamRefusal(locked.project, SEAM)?.code).toBe('FEATURE_LOCKED');
     expect(run(locked, removeSeam(SEAM))).toBe(locked);
+    // Nor by saying that something else is the gusset.
+    expect(run(locked, setSeamGusset(SEAM, undefined))).toBe(locked);
+    expect(run(locked, setSeamGusset(SEAM, { side: 'b' }))).toBe(locked);
+    expect(run(locked, setSeam({ ...seam, a: seam.b, b: seam.a }))).toBe(locked);
     // A seam with nothing fitted comes off whatever is locked.
     const plain = run(bag(), setFeatureLocked([CUT], true));
     expect(removeSeamRefusal(plain.project, SEAM)).toBeNull();

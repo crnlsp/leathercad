@@ -33,7 +33,8 @@ import { isOuter, resolvedIn, withFeature, withOutlineKept } from './outlineKept
 /**
  * Says which side of a seam is a gusset and how it meets the other, or that
  * neither is. Naming the other side takes a fit off with it: it was not that
- * piece's. A new joint keeps it, and the outline follows.
+ * piece's. A new joint keeps it, and the outline follows. Changes nothing where
+ * taking the fit off is refused (`removeGussetFitRefusal`).
  */
 export function setSeamGusset(
   seamId: string,
@@ -43,6 +44,12 @@ export function setSeamGusset(
     const seam = seamIn(document.project, seamId);
     if (seam === undefined) return document;
     const { gusset: before, ...rest } = seam;
+    if (
+      before?.side !== gusset?.side &&
+      removeGussetFitRefusal(document.project, seamId) !== null
+    ) {
+      return document;
+    }
     if (gusset === undefined) {
       return before === undefined ? document : { project: withSeam(document.project, rest) };
     }

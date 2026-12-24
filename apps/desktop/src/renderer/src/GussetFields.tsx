@@ -44,6 +44,15 @@ export function GussetFields({
   const { gusset } = seam;
   const read = gussetReading(project, seam);
   const fitted = isFitted(seam);
+  // Another answer takes the fit off, and *Remove fit* says why it cannot (S7).
+  const kept = fitted ? removeGussetFitRefusal(project, seam.id) : null;
+  const sides = (
+    [
+      { value: 'none', label: t('gusset.none') },
+      { value: 'a', label: t('gusset.bendsRound', { gusset: names.a, panel: names.b }) },
+      { value: 'b', label: t('gusset.bendsRound', { gusset: names.b, panel: names.a }) },
+    ] as const
+  ).map((side) => ({ ...side, disabled: kept !== null && side.value !== gusset?.side }));
   return (
     <>
       <div className="field">
@@ -52,11 +61,7 @@ export function GussetFields({
           testId="gusset-side"
           label={t('gusset.side')}
           value={gusset?.side ?? 'none'}
-          options={[
-            { value: 'none', label: t('gusset.none') },
-            { value: 'a', label: t('gusset.bendsRound', { gusset: names.a, panel: names.b }) },
-            { value: 'b', label: t('gusset.bendsRound', { gusset: names.b, panel: names.a }) },
-          ]}
+          options={sides}
           onChange={(side) =>
             dispatch(
               setSeamGusset(
@@ -97,7 +102,7 @@ export function GussetFields({
       {fitted ? (
         <ReasonedButton
           testId="remove-gusset-fit"
-          reason={removeGussetFitRefusal(project, seam.id)}
+          reason={kept}
           onClick={() => dispatch(removeGussetFit(seam.id))}
         >
           {t('gusset.remove')}

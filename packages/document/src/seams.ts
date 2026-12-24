@@ -42,7 +42,10 @@ export function setSeam(seam: Seam): Command {
     // Marks are this build's own field: absent from the edit means none (9.13).
     const { marks: _, ...kept } = old;
     const edited = { ...kept, ...seam, a: side(old.a, seam.a), b: side(old.b, seam.b) };
-    const next = gussetStays(document.project, old, edited) ? edited : withoutGusset(edited);
+    const stays = gussetStays(document.project, old, edited);
+    // Its fit goes with it, which a locked outline refuses as unsewing does (S7).
+    if (!stays && removeGussetFitRefusal(document.project, seam.id) !== null) return document;
+    const next = stays ? edited : withoutGusset(edited);
     if (JSON.stringify(old) === JSON.stringify(next)) return document;
     const project = {
       ...document.project,
