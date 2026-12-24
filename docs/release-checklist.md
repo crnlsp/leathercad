@@ -9,8 +9,8 @@ dialog and the paper — and whether the workflow makes sense to a leatherworker
 gets there. A release of only fixes elsewhere needs checks 1 and 3 on one platform. How a release
 is cut is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#changelog-and-releases).
 
-**Last updated:** 2026-12-24, for check 11's short run on Linux and check 17, Orca by ear. Before that
-2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
+**Last updated:** 2026-12-24, for check 11's short run on Linux and check 17, Orca by ear. Neither
+holds 1.8. Before that 2026-11-30, for *The scripted half*, below (R17). Before that 2026-11-02, for
 check 16.7, a display-density change on a real monitor (PERF-011). Before that 2026-10-31, for the support levels, the hotfix case, the `known-issue`
 label and *The build*: what CI's packaged smoke test does not run; before that 2026-10-18, for
 check 14, recovery after a renderer dies on macOS; before that for check 13, ⌘A on macOS (U.20),
@@ -272,7 +272,8 @@ beside it — and right-clicking the pin lists the project under *Recent*. The i
 exact 1:1 scale*, not *Electron shell for LeatherCAD* (a shortcut kept from an earlier version
 keeps the earlier tooltip).
 
-**On Linux, by hand, in about five minutes.** Install the `.deb` or the Flatpak. Save three projects
+**On Linux, by hand, in about five minutes,** when someone can: it does not hold
+1.8 (maintainer, 2026-12-24). Install the `.deb` or the Flatpak. Save three projects
 into a folder with a space in its name, one of them named with an accent, and quit LeatherCAD.
 
 1. Open the folder in Files. All three files wear the card-pocket sheet, and *Properties* calls each
@@ -407,7 +408,8 @@ Note each platform's result beside its row in the log, or say which check could 
 
 ### 17. Orca by ear, on Linux
 
-For a release that changes what a screen reader is told. `e2e/screen-reader.spec.ts` and
+For a release that changes what a screen reader is told, when someone can run it: it does not
+hold 1.8 (maintainer, 2026-12-24). `e2e/screen-reader.spec.ts` and
 `e2e/dialogs.spec.ts` hold the names, descriptions and live regions; only a person hears whether
 they make sense. About ten minutes, with the packaged app and Orca installed. The words below are
 what LeatherCAD gives Orca; Orca adds its own, such as *push button* and *opens menu*. Listen for
