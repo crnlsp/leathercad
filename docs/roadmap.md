@@ -80,10 +80,10 @@ open, in [the 1.8 plan](superpowers/plans/2026-12-09-release-1.8.md) (2026-12-09
 
 On 2026-11-29 the maintainer moved 1.7's two conditional items here, since neither condition held
 at the release candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
-Those two moved on to [*Later*](#also-later-each-already-decided-in-principle) on 2026-12-24.
+Those two and 7.6c moved on to [*Later*](#also-later-each-already-decided-in-principle) on 2026-12-24;
+9.11 follows if the bag (9.31) does not need it.
 
 - ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
-- ☐ **7.6c Printing from Windows** (conditional) — only with a Windows PC and printer to measure the gauge.
 
 ### Depth — leather has thickness
 
@@ -183,7 +183,7 @@ The numbers are Phase 9's from the 1.0 record, continued from 9.12 on 2026-10-17
 that moved: DXF (9.4) into 1.1 as 6.5, Windows and macOS (9.8) into 1.0, and nesting (9.9) to *Not
 planned*. *Pieces that fit* and *Problems that explain themselves* moved into 1.7 whole on
 2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21; 9.11 and 7.6c
-went on to 1.8 on 2026-11-29.
+went on to 1.8 on 2026-11-29, and 7.6c came back on 2026-12-24.
 
 ### Start from something
 
@@ -310,6 +310,10 @@ None is in a release until it is moved into one.
   - *Orca by ear:* the project bar's announcer and U.21's stops
     ([check 17](release-checklist.md#17-orca-by-ear-on-linux), ten minutes). Orca's words were read in a
     container for 1.7 and 1.8, not heard.
+- **7.6c Printing from Windows** (conditional), moved here from 1.8 on 2026-12-24 — only with a Windows PC
+  and a printer to measure the gauge
+  ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
+  *Print* saves a PDF there.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a
