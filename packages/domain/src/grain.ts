@@ -26,7 +26,7 @@ import {
  */
 export interface GrainMark {
   readonly partId: PartId;
-  /** On the leather: the outline's centre of area, unless that is off it, on a fold along the grain, or on a hole. */
+  /** On the leather: the outline's centre of area, unless that is off it or beside its edge, on a fold along the grain, or on a hole. */
   readonly point: Vec2;
   /** A unit vector along the grain. Either way: a grain has no head. */
   readonly direction: Vec2;
@@ -52,7 +52,7 @@ export function grainMark(part: ResolvedPart): GrainMark | null {
   const radians = (grainDeg * Math.PI) / 180;
   const direction = { x: Math.cos(radians), y: Math.sin(radians) };
   const onLeather = isOnMaterial(material, centre)
-    ? centre
+    ? offTheEdge(material, centre, direction)
     : widestSpanMiddle(material, centre, { x: 1, y: 0 }, []);
   if (onLeather === null) return null;
   const folds = foldsAlong(part, onLeather, direction);
@@ -67,6 +67,27 @@ export function grainMark(part: ResolvedPart): GrainMark | null {
     direction,
     roomMm: distanceToEdge(material, point),
   };
+}
+
+/** Under this much room, about, the theme's arrow is shorter than its two heads (`GRAIN_ARROW`). */
+const BOTH_HEADS_ROOM_MM = 6;
+
+/**
+ * `centre`, or, where it is too near an edge for an arrow to be read, the
+ * middle of the leather across it, whichever way has more room: a curved
+ * strip's centre of area can be on the leather and beside its inner edge.
+ * `centre` still where neither has more, as on a piece narrow all along.
+ */
+function offTheEdge(material: Material, centre: Vec2, direction: Vec2): Vec2 {
+  let best = centre;
+  let roomMm = distanceToEdge(material, centre);
+  if (roomMm >= BOTH_HEADS_ROOM_MM) return centre;
+  for (const way of [Vec2Ops.perp(direction), direction]) {
+    const middle = widestSpanMiddle(material, centre, way, []);
+    const there = middle === null ? 0 : distanceToEdge(material, middle);
+    if (middle !== null && there > roomMm + EPS_LENGTH) [best, roomMm] = [middle, there];
+  }
+  return best;
 }
 
 /** How near a fold runs, and over how much of the arrow, for the two to print as one line. */
