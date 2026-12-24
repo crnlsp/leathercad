@@ -406,6 +406,61 @@ are the same in the language: *Position*, *Version*, *Horizontal*. None was rewo
   Russian *Ном. шаг* and *Основной*, and German *Keine Angabe*.
 - **The installer and the Store package** did not list Portuguese. They do.
 
+### The gusset and the bag, added after — 2026-12-24
+
+The 59 messages of 9.1c and 9.31, in all six languages, and three English messages reworded.
+Prepared with AI assistance, as above; **no native speaker and no leatherworker has reviewed them**.
+
+| Locale | Before | After (of 1,751) |
+|---|---:|---:|
+| de | 92.9 % | **96.3 %** (1,686) |
+| es | 93.6 % | **97.0 %** (1,698) |
+| fr | 92.3 % | **95.7 %** (1,676) |
+| pl | 93.3 % | **96.6 %** (1,692) |
+| ru | 93.5 % | **96.9 %** (1,696) |
+| pt-BR | 93.3 % | **96.6 %** (1,692) |
+
+None of the new messages falls back to English. The same tools were run on the new and changed
+messages: Hunspell knew every word but craft words, compounds, product names and verbs with their
+pronoun; LanguageTool's remaining matches come from sentences that rightly start in lower case, the
+example names and `…`. A second AI-assisted reader took each language, back to English first.
+
+- **The wrong joint.** “Folded edge” is what makers call an edge folded back on itself, in five of
+  the six languages. The option means a flange at a right angle, and now says so.
+- **“More or less” length** read as “roughly” in Spanish, French and Portuguese. It says *longer or
+  shorter*.
+- **“Bends round its middle”** read as the middle of its length. It says of its thickness.
+- **Too short and too long** were only *shorter* and *longer* in Russian. They say by how much
+  against what is needed.
+- **Warnings:** *Worked out, not yet checked in leather. Try it on scrap first.* keeps both halves,
+  the statement and the order, in each.
+
+**English:** `fixes.margin` says the margin is set from the edge, not moved by that much;
+`recovery.detail` quotes its two buttons, and says *Not now* is a choice; `start.allTemplates` is
+the same words for every count.
+
+**In the app,** at 860 × 600 in each language: the start screen, the picker with the bag, its seam
+panel fitted, both selects open, the note, each joint, a gusset too short, one that cannot be fitted
+(in Problems and in the panel), the sizes as drawn, and the delete question. Nothing new was cut. One
+older Russian button was, *Convert to drawn path*, and is shorter.
+
+**Where the words come from,** read as excerpts in search results, not as whole pages:
+
+| Term | Source |
+|---|---|
+| *soufflet* | [Tom & Eva's vocabulary](https://tomeva.fr/fr/vocabulaire-en-maroquinerie-fr), and [Créa-Cuir](https://crea-cuir.com/patron-pdf-avec-tutoriel/1477-patron-sac-besace-cuir-rabat.html), whose bag has one strip for both sides and the bottom |
+| *bouton de col* | [A supplier](https://www.greenweez.com/produit/18-boutons-de-col-a-vis-pour-cuir/1GRCA1116) of the screw kind, for leather bags |
+| *fuelle* | [Academia del Cuero Raquel Berea](https://raquelberea.com/los-patrones-esos-grandes-incomprendidos-%F0%9F%98%A5/): the piece that runs round the bag |
+| *ботан*, *стенка* | [Treeland's dictionary](https://www.treeland.ru/article/pomo/bagbag/poinform/clovar_detali_cumki.htm) and [sumki.guru](https://sumki.guru/slovar-terminov): one piece for the sides and the bottom |
+| *klin* | [Mistrz Rzemiosła](https://mistrzrzemiosla.pl/budowa-torby-elementy-konstrukcyjne-i-ich-funkcje/), and the archaeological museum in Gdańsk: sides and bottom in one |
+| *Seitenstreifen* | A [bag-sewing book](https://application.wiley-vch.de/books/sample/3527709649_bonus.pdf), about fabric bags and not leather; *Keil* was looked for and **not found** in this sense |
+| *Knopfniete* | One shop listing only, for a Sam Browne stud |
+
+**No source found:** *fole* (pt-BR) for a gusset, *кобурная кнопка* (ru), *Sam Browne* as a stud's
+name in Polish and Portuguese, and every language's words for the three joints and for *fit*.
+*Ботан* is also everyday Russian slang for a swot: right in the trade, and the first word a native
+speaker should judge.
+
 ### Limits
 
 - The readers and the translator are both AI. They catch each other's slips, not a word both

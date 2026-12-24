@@ -123,12 +123,12 @@ Choose one in *Settings › Language*, or let LeatherCAD follow your system.
 | | Language | How it was translated | Native-speaker review | Coverage |
 |---|---|---|---|---:|
 | 🇬🇧 | English | Source language (British spelling) | — | 100 % |
-| 🇵🇱 | Polski | AI-assisted, checked with Hunspell and LanguageTool | Pending: the maintainer's own | 96.5 % |
-| 🇩🇪 | Deutsch | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.2 % |
-| 🇷🇺 | Русский | Based on F1ystar's [PR #87](https://github.com/crnlsp/leathercad/pull/87), updated with AI assistance, checked with Hunspell and LanguageTool | **Wanted** | 96.7 % |
-| 🇫🇷 | Français | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 95.6 % |
-| 🇪🇸 | Español | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.9 % |
-| 🇧🇷 | Português (Brasil) | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.5 % |
+| 🇵🇱 | Polski | AI-assisted, checked with Hunspell and LanguageTool | Pending: the maintainer's own | 96.6 % |
+| 🇩🇪 | Deutsch | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.3 % |
+| 🇷🇺 | Русский | Based on F1ystar's [PR #87](https://github.com/crnlsp/leathercad/pull/87), updated with AI assistance, checked with Hunspell and LanguageTool | **Wanted** | 96.9 % |
+| 🇫🇷 | Français | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 95.7 % |
+| 🇪🇸 | Español | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 97.0 % |
+| 🇧🇷 | Português (Brasil) | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.6 % |
 
 The flags show which variant each translation is written in, not who it's for. Coverage leaves
 out words that are the same as English, such as *PDF*, and what the interface gained after a

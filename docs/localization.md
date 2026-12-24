@@ -159,11 +159,22 @@ Inflections and context may change the form, not the concept.
 | Lining | Podszewka | Futter | Подкладка | Doublure | Forro | Forro |
 | Sheath | Pochwa na nóż | Messerscheide | Ножны | Étui de couteau | Funda de cuchillo | Bainha de faca |
 | Welt, between a sheath’s layers | Przekładka | Keder | Прокладка | Trépointe | Vira | Vira |
+| Gusset, of a bag | Klin | Seitenstreifen | Ботан | Soufflet | Fuelle | Fole |
+| Panel, the piece a gusset is sewn round | Druga część | Das andere Teil | Другая деталь | L’autre pièce | La otra pieza | A outra peça |
+| Edge turned, a flange at a right angle | Brzeg odgięty | Rand rechtwinklig abgewinkelt | Край отогнут | Bord plié à angle droit | Borde doblado en ángulo recto | Borda dobrada em ângulo reto |
+| Turned end, folded back on itself | Zawinięty koniec | Umgeschlagenes Ende | Подогнутый конец | Extrémité rembordée | Extremo vuelto | Ponta virada |
+| Fit a gusset / its fit | Dopasować / dopasowanie | Anpassen / Anpassung | Подогнать / подгонка | Ajuster / ajustement | Ajustar / ajuste | Ajustar / ajuste |
+| Stud, a flap’s screw stud | Guzik Sam Browne | Knopfniete | Кобурная кнопка | Bouton de col | Botón Sam Browne | Botão Sam Browne |
 | Keeper, of a strap | Szlufka | Schlaufe | Шлёвка | Passant | Trabilla | Passador |
 | Between the lugs, of a watch | Rozstaw uszu | Bandanstoß | Между ушками | Entre-cornes | Entre asas | Entre as garras |
 | Smart guides | Inteligentne prowadnice | Intelligente Hilfslinien | Умные направляющие | Guides intelligents | Guías inteligentes | Guias inteligentes |
 | Preview, an unfinished language | Wersja wstępna | Vorschau | Предварительная версия | Aperçu | Versión preliminar | Versão preliminar |
 | Error / warning / information | Błąd / ostrzeżenie / informacja | Fehler / Warnung / Hinweis | Ошибка / предупреждение / примечание | Erreur / avertissement / information | Error / advertencia / información | Erro / aviso / informação |
+
+A gusset's **panel** is always “the other piece”, never the word for a panel of the window: a seam
+has two pieces, so it is exact. A gusset's **turned edge** is a flange at a right angle, and never
+takes the word for an edge folded back on itself (*rembordé*, *umgeschlagen*), which is another
+construction. A stud is not a snap.
 
 *Part* and *piece* both refer to a physical leather component; English retains *Parts* as the
 panel/domain name and *piece* in craft instructions. *Pattern* is the design; *template* is a
