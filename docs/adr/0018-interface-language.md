@@ -130,8 +130,8 @@ production bundles. Production explicitly imports all registered catalogues.
   interface's language, and a project opens the same in all of them.
 - **Paper keeps its own language, English.** The PDF's footer, part captions and tape-join labels,
   and the Sheets view's picture of them, are drawn by `export` and `render` from glyph outlines
-  extracted for Latin (ADR 0011). Printing Cyrillic needs those outlines first; that decision, and
-  whether paper should follow the interface at all, are left for when a language needs it. *Since
+  extracted for Latin (ADR 0011), and since 2026-12-24 for Cyrillic, so that a name a maker types in Russian
+  prints. Whether paper should follow the interface at all is left for when a language needs it. *Since
   U.2 (1.5):* the Design board's own captions — "Card pocket ×2" over "52 holes · 3.85 mm" — are
   screen text and the interface's words; only paper still says "Card pocket — cut 2" in English.
 - **Data names and filename defaults stay English**: *Untitled.lcp*, *Part 1*, *Stitch line*.

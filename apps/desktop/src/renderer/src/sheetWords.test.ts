@@ -188,6 +188,7 @@ describe('the sheet plan, in English', () => {
         part: { name: 'Panel' },
         widthMm: 250,
         heightMm: 180,
+        pieceMm: { widthMm: 250, heightMm: 180 },
         rows: 1,
         columns: 2,
         on: { paper: { name: 'A4' }, orientation: 'portrait' },
@@ -198,6 +199,11 @@ describe('the sheet plan, in English', () => {
     );
     expect(describeTiled(tiled([]), t)).toBe(
       '"Panel" is 250.0 × 180.0 mm, larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
+    );
+    // A dimension beside it is not leather, and can be why it does not fit.
+    const panel = { ...tiled([]), pieceMm: { widthMm: 185, heightMm: 180 } };
+    expect(describeTiled(panel, t)).toBe(
+      '"Panel" is 185.0 × 180.0 mm (250.0 × 180.0 mm with what is drawn round it), larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
     );
   });
 });

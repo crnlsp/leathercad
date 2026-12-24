@@ -202,8 +202,8 @@ letters used in each catalogue are present (63 Polish, 58 German, 104 Russian an
 letters in names and placeholders). This does **not** change the separate Latin
 glyph outlines used to draw printed patterns. PDF captions, tape labels, generated data names,
 default filenames and user-entered project data keep their documented behavior.
-Unnamed tabs retain their translated UI placeholder until named. Cyrillic document labels can
-still trigger the missing-glyph diagnostic and print as boxes. UI translation is not full PDF
+Unnamed tabs retain their translated UI placeholder until named. Cyrillic names and labels printed as
+boxes until 2026-12-24, when their outlines were added (1.8's QA). UI translation is not full PDF
 content localization. No physical accuracy claim is made.
 
 The expanded-English development preview is generated from the source and preserves placeholders

@@ -30,7 +30,9 @@ const OUT = resolve(HERE, '../src/generated/plexSans.ts');
  * ASCII, the Latin-1 letters, and Latin Extended-A — which is what makes
  * Polish (ą ć ę ł ń ó ś ź ż), Czech, Hungarian and the rest of Central Europe
  * work, the gap that made `exportPdf` throw on a part named "Przegroda
- * główna", plus Romanian's four comma-below letters from Latin Extended-B.
+ * główna", plus Romanian's four comma-below letters from Latin Extended-B, and
+ * the Cyrillic of Russian, Ukrainian, Belarusian, Bulgarian, Serbian and
+ * Macedonian: the interface is offered in Russian, so names are written in it.
  * And the punctuation a dimension needs: degrees, multiplication, primes, and
  * the true minus.
  *
@@ -47,6 +49,8 @@ function declaredCharacters() {
   // above, and IBM Plex Sans has all four. Without them a part named "Ștanță"
   // prints as boxes — the same gap that "Przegroda główna" used to hit.
   for (const romanian of ['Ș', 'ș', 'Ț', 'ț']) chars.push(romanian);
+  for (let code = 0x400; code <= 0x45f; code++) chars.push(String.fromCodePoint(code));
+  for (const ukrainian of ['Ґ', 'ґ']) chars.push(ukrainian);
 
   // No ⌀ (U+2300): IBM Plex Sans does not have it, so a diameter is written
   // with Ø, which it does.
