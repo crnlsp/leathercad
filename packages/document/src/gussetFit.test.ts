@@ -210,7 +210,8 @@ describe('fitting a gusset (9.1c)', () => {
         // is about the middle of what is on the board, so it may stand elsewhere.
         const drawn = run(fitted, removeGussetFit(SEAM));
         expect(drawn.project.seams).toEqual(plain.project.seams);
-        expect(widthOf(drawn, CUT)).toBe(widthOf(plain, CUT));
+        // Two flips about two middles round differently, by 1e-13 mm.
+        expect(widthOf(drawn, CUT)).toBeCloseTo(widthOf(plain, CUT), 9);
         expect(projectAsDrawn(fitted.project)).toEqual(drawn.project);
       }),
       { numRuns: 100 },
