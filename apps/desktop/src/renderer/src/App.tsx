@@ -1912,6 +1912,15 @@ export function App({
 
   // An area that failed to draw tries again after the maker's next step (QA2):
   // an Undo, another selection, another tab or view.
+  const fileError = bridgeError === null ? tab.file.error : bridgeError.error;
+  const statusError =
+    storeState.resourceLimit !== null
+      ? { of: 'file-error', said: fileErrorText(storeState.resourceLimit, t) }
+      : status?.notice !== null && status?.notice !== undefined
+        ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
+        : fileError !== null
+          ? { of: 'file-error', said: fileErrorText(fileError, t) }
+          : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
@@ -2398,19 +2407,17 @@ export function App({
               </span>
 
               <span className="status-left">
-                {storeState.resourceLimit !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(storeState.resourceLimit, t)}
+                {statusError !== null && (
+                  // One line of the bar: the whole of it under the pointer (QA-8).
+                  <span
+                    className="status-error"
+                    data-testid={statusError.of}
+                    role="alert"
+                    title={statusError.said}
+                  >
+                    {statusError.said}
                   </span>
-                ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice" role="alert">
-                    {describeProblem(status.notice, t)}
-                  </span>
-                ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
-                  </span>
-                ) : null}
+                )}
                 {tab.file.error === null && storeState.resourceLimit === null && (
                   <WrittenNote written={file.written} />
                 )}

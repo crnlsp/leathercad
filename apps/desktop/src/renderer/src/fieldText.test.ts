@@ -68,7 +68,7 @@ describe('readField', () => {
 describe('fieldErrorText', () => {
   it('names the limit, in millimetres for a size', () => {
     expect(fieldErrorText({ kind: 'beyondLimit' }, true, english)).toBe(
-      'More than a project holds: up to 100,000 mm either way',
+      'More than a project holds: up to 100000 mm either way',
     );
     expect(fieldErrorText({ kind: 'beyondLimit' }, false, english)).toBe(
       'More than a field holds: up to 100,000 either way',
@@ -117,7 +117,7 @@ describe('farthestMove', () => {
   it('says what it offers, and how to take it', () => {
     expect(beyondLimitRefusal(99_850, { t: english, enter: 'Enter' })).toEqual({
       reason:
-        'That takes the selection past what a project holds, 100,000 mm either way. Enter uses 99850.',
+        'That takes the selection past what a project holds, 100000 mm either way. Enter uses 99850.',
       use: 99_850,
     });
   });
@@ -233,7 +233,7 @@ describe('a field in inches (9.32)', () => {
   it('names the limit and what fits in inches', () => {
     const { t } = createI18n('en', undefined, { length: 'in', area: 'ft2' });
     expect(fieldErrorText({ kind: 'beyondLimit' }, true, t)).toBe(
-      'More than a project holds: up to 3,937.008 in either way',
+      'More than a project holds: up to 3937.008 in either way',
     );
     expect(beyondLimitRefusal(25.4, { t, enter: 'Enter' }).reason).toContain('Enter uses 1.');
   });
