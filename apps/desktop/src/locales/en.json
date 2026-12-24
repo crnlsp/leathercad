@@ -911,6 +911,7 @@
     "tiled_one": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheet, {{rows}} × {{columns}}.",
     "tiled_other": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheets, {{rows}} × {{columns}}.",
     "tiledAcross": "at 1:1, overlapping by {{overlap}}. Cut one sheet on a dashed line, lay it over the next, and match the crosses.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} with what is drawn round it)",
     "tiledFits": "{{printed}} It fits whole on {{paper}} {{orientation}}.",
     "tiledLead_one": "This part is printed across sheets",
     "tiledLead_other": "These {{count}} parts are printed across sheets",

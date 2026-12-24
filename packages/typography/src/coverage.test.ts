@@ -56,6 +56,9 @@ const EUROPEAN = [
   ...'ğışİĞŞ', // Turkish
   ...'ãõçÃÕÇ', // Portuguese
   ...'àáâçèéêëìíîïñòóôùúûüÿ', // Latin-1
+  ...'абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', // Russian
+  ...'іїєґІЇЄҐўЎ', // Ukrainian, Belarusian
+  ...'ђјљњћџЂЈЉЊЋЏѓѕќЃЅЌ', // Serbian, Macedonian
 ];
 
 describe('the vendored typeface covers what can reach paper', () => {
@@ -91,7 +94,7 @@ describe('the vendored typeface covers what can reach paper', () => {
   });
 
   it('still carries the whole declared set', () => {
-    // 336 after Ș ș Ț ț and − were added to the 331 that were there before.
-    expect(Object.keys(PLEX_SANS.glyphs).length).toBe(336);
+    // 336 after Ș ș Ț ț and − were added to the first 331, and 98 of Cyrillic.
+    expect(Object.keys(PLEX_SANS.glyphs).length).toBe(434);
   });
 });

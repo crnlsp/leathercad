@@ -88,7 +88,7 @@ conformance suite for the replacement.
   translations. Nothing below `apps/desktop`
   has words for the interface: a problem is a code and facts, an undo step a `HistoryLabel`, a
   part's print status a `PartPrintStatus`, and the app words each one. The paper's words — the PDF
-  footer, part captions — are the export's, and stay English while the vendored glyphs are Latin.
+  footer, part captions — are the export's, and stay English (ADR 0018).
   The Design board's captions are the app's: `buildDisplayList` takes a `caption` function and
   places what it returns (R-01). Pieces laid on one another share one stack of captions above
   the highest of them (`captionStacks`, U17), so no caption is written over another or over the

@@ -1,6 +1,6 @@
 import { ResourceLimitError } from '@leathercad/core';
 import { DEFAULT_SETTINGS, ORIENTATIONS, PAPER_NAMES } from '@leathercad/domain';
-import { PathOps, RectOps } from '@leathercad/geometry';
+import { PathOps, RectOps, Shapes } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -197,6 +197,26 @@ describe('paginate', () => {
     });
     // A3 portrait holds it, turned.
     expect(result.tiled[0]!.fitsOn[0]).toEqual({ paper: { name: 'A3' }, orientation: 'portrait' });
+  });
+
+  it('knows the size of the piece from the size it prints at, with a dimension beside it', () => {
+    const strap = part('strap', 38, 1175, 'Strap');
+    const beside = Shapes.rect({ x: 50, y: 0 }, 21.1, 100);
+    const drawn: ExportPart = {
+      ...strap,
+      paths: [
+        { role: 'cut', path: Shapes.rect({ x: 0, y: 0 }, 38, 1175), style: PRINT_STYLES.cut },
+        { role: 'annotation', path: beside, style: PRINT_STYLES.annotation },
+      ],
+      boundsMm: { ...strap.boundsMm, maxX: 71.1 },
+    };
+    const [tiled] = paginate(scene([drawn]), DEFAULT_PAGE_SETUP).tiled;
+    expect(tiled).toMatchObject({ widthMm: 71.1, heightMm: 1175 });
+    expect(tiled!.pieceMm).toEqual({ widthMm: 38, heightMm: 1175 });
+    // With no cut line in the file, what it prints is all there is to say.
+    const marks = { ...drawn, paths: drawn.paths.slice(-1) };
+    const [only] = paginate(scene([marks]), DEFAULT_PAGE_SETUP).tiled;
+    expect(only!.pieceMm).toEqual({ widthMm: 71.1, heightMm: 1175 });
   });
 
   it('suggests turning the chosen paper before changing it', () => {

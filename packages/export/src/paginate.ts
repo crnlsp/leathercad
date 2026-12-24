@@ -92,8 +92,11 @@ export interface PaginationResult {
 
 export interface TiledPart {
   readonly part: ExportPart;
+  /** What it takes on paper: the piece, and the dimensions and words round it. */
   readonly widthMm: Mm;
   readonly heightMm: Mm;
+  /** The leather alone: its cut lines, or what it takes when none is printed. */
+  readonly pieceMm: { readonly widthMm: Mm; readonly heightMm: Mm };
   readonly rows: number;
   readonly columns: number;
   /** The paper it was measured against: the one the maker chose. */
@@ -180,12 +183,17 @@ export function paginate(scene: ExportScene, setup: PageSetup): PaginationResult
     }
     const width = RectOps.width(part.boundsMm);
     const height = RectOps.height(part.boundsMm);
+    const piece =
+      RectOps.unionAll(
+        part.paths.flatMap(({ role, path }) => (role === 'cut' ? (PathOps.bbox(path) ?? []) : [])),
+      ) ?? part.boundsMm;
     const options = paperOptionsFitting(width, height + LABEL_HEIGHT_MM, setup);
     const turned = options.filter((option) => option.paper.name === setup.paper.name);
     return {
       part,
       widthMm: width,
       heightMm: height,
+      pieceMm: { widthMm: RectOps.width(piece), heightMm: RectOps.height(piece) },
       rows: tiles[0]!.rows,
       columns: tiles[0]!.columns,
       on: { paper: { name: setup.paper.name }, orientation: setup.orientation },
