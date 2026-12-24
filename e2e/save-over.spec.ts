@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -132,7 +140,9 @@ test('a save dialog starts beside the project, on a name a file can have', async
       await window.keyboard.press('Escape');
       await exportDrawing('svg')(window);
       await expect.poll(() => asked(app)).toHaveLength(3);
-      const beside = (extension: string) => join(dir, `Bifold wallet.${extension}`);
+      // The app has the folder's real name; a Windows runner's temp is a short one.
+      const real = realpathSync.native(dir);
+      const beside = (extension: string) => join(real, `Bifold wallet.${extension}`);
       expect(await asked(app)).toEqual([beside('lcp'), beside('pdf'), beside('svg')]);
     });
   } finally {
