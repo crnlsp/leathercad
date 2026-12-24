@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
@@ -239,6 +242,40 @@ test('the menu opens from the keyboard on a Parts row, and Escape gives focus ba
     await expect(row).toBeFocused();
     // Escape closed the menu; it did not also clear the selection.
     await expectSelected(window, '1', 'pieces');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('an item chosen by the keys gives the focus back to what the menu was about', async () => {
+  // As Escape does. It was left on nothing, so the next Tab started from the
+  // top of the window, and a screen reader said the window's name.
+  const { app, window } = await openApp();
+  const file = join(test.info().outputDir, 'Belt.lcp');
+  try {
+    await drawAPanel(window, { left: 150 });
+    const row = window.locator('[data-testid^="feature-row-"]').first();
+    await row.focus();
+    await window.keyboard.press('Shift+F10');
+    await window.getByTestId('context-lock').focus();
+    await window.keyboard.press('Enter');
+    await expect(menu(window)).toBeHidden();
+    await expect(row).toBeFocused();
+
+    // The same out of a dialog the item opened: *Move to Trash…*, not done.
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+    }, file);
+    await window.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => existsSync(file)).toBe(true);
+    const tab = window.locator('.tab-name[aria-selected="true"]');
+    await tab.focus();
+    await window.keyboard.press('Shift+F10');
+    await window.getByTestId('tab-trash').focus();
+    await window.keyboard.press('Enter');
+    await expect(window.getByTestId('trash-dialog-close')).toBeFocused();
+    await window.keyboard.press('Escape');
+    await expect(tab).toBeFocused();
   } finally {
     await closeApp(app);
   }
