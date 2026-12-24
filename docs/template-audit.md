@@ -618,6 +618,142 @@ Follow the [physical check](#physical-check-to-record), then: fit a buckle, and 
 moves freely in the slot, whether the screw holes meet, whether the keeper takes the tip, and each piece's
 measured thickness.
 
+## Sheath — 9.31
+
+The choices below were made in drafting, on 2026-12-24, and **are for the maintainer to confirm**. **It has
+not been made in leather.** Everything below is geometry and arithmetic; whether it holds a knife is for a
+sewn sample.
+
+### What it is
+
+A sheath for a small fixed-blade belt knife: one piece folded along the blade's spine and sewn down its
+edge, over a welt. The welt is a strip between the two halves that the edge meets before it can reach the
+thread. A folded loop sewn to the back takes the belt. It covers the blade and 45 mm of the handle.
+
+| Piece | Cut, mm | Qty | Leather | Stitching |
+|---|---|---|---|---|
+| Sheath, drawn grain side up | 108 × 165, folded to 54 | 1 | 3.2 mm (8 oz) | 35 holes down each half; a box of 14 on the back |
+| Welt | 13 wide, 165 tall | 1 | 3.2 mm | The same 35 |
+| Belt loop | 30 × 144, folded to 72 | 1 | 3.2 mm, skived to 1.6 for 10 mm at each end | A box of 14 at each end |
+
+The leather is vegetable-tanned, which takes a shape wet. The iron is 5 mm and the inset 5 mm. The grain
+runs up the sheath and along the loop. The welt's is not said: it is cut from what is left. Both folds
+turn the grain out.
+
+**The knife it is drawn round:** a blade 100 mm long, 25 wide and 4 thick at the spine, and an oval handle
+28 × 20 mm with no guard wider than itself.
+
+### The choices
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | One piece folded along the spine | Two panels, sewn on both sides | One seam and one welt, and no stitching at the spine |
+| 2 | A loop of its own, sewn to the back | A strap cut on the back and turned down | The strap makes the piece about 110 mm taller, more than one Letter sheet, and leaves an inside corner to tear |
+| 3 | Held by its fit alone | A strap and snap round the handle | The simplest. **Nothing locks the knife in** |
+| 4 | A knife of 100 × 25 × 4 mm, 45 mm of its handle covered | Another knife | A common small size. The outline is drawn, so another knife is a redraw |
+| 5 | A welt 13 mm wide, one layer of the same leather | Two layers, or a wedge for a thick handle | One leather for all three pieces |
+| 6 | 5 mm holes, 5 mm in | 3.85 mm, as the other templates | A heavy seam: three layers, 9.6 mm |
+| 7 | Right-handed | Left-handed | For the left hand, turn the sheath and the welt patterns over |
+
+### Where the figures come from
+
+**Read on 2026-12-24, all from search results quoting the pages, which could not be opened:**
+
+| Figure | Source |
+|---|---|
+| 8 to 9 oz vegetable-tanned leather, tight round the thickest part of the handle | [GVSU](https://www4.gvsu.edu/triert/cache/articles/ebb1/ebbsheath1.htm) |
+| 8 oz is about 3.2 mm | [Leffler](https://www.leffler.com.au/leather-thickness-conversion-chart/), [Oregon Leather](https://issuu.com/oregonleather/docs/leather_craftcatalog-2016/19) |
+| A welt about 1/2 in wide, the stitching 1/8 to 3/16 in from the edge | [Leatherworker.net](https://leatherworker.net/forum/topic/77548-does-a-sheath-need-a-safety-lining/) |
+| The first and last stitch 4 mm from the welt's ends, and the blade about 1 mm from it | [Bushcraft UK](https://bushcraftuk.com/community/threads/making-a-wetformed-sheath-very-pic-heavy.23049/) |
+| 5 to 6 stitches to the inch | [BladeForums](https://bladeforums.com/threads/a-simple-poll-how-many-stiches-per-inch.711717/) |
+| With a sewn-on loop, the edge on the left for the right hand | [BladeForums](https://www.bladeforums.com/threads/left-hand-sheath.1309532/), one maker |
+| A blade of 101 × 3.1 mm on a 110 mm handle | [Helle Eggen](https://www.publiclands.com/p/helle-eggen-fixed-blade-knife-21ftvuhllggnxxxxxcut/21ftvuhllggnxxxxxcut), as a shop lists it |
+
+The sources differ on how much handle to cover: [two thirds of
+it](https://www.grit.com/tools/fashion-a-leather-knife-sheath-zm0z20jfznad/), or [all but three fingers'
+width](https://www.grit.com/tools/hand-tools/a-knife-sheath-to-last-zm0z17ndzsar/), both in Grit. **45 mm of a
+110 mm handle is less than either.** It leaves 65 mm to hold, and less leather to hold the knife by.
+
+**Our own, with no source found:** the 25 mm blade and the 28 × 20 mm handle, the 45 mm covered, the last
+stitch 3 mm from its line's end, the 3.5 mm the welt stops short, the loop's length, its box and its skive.
+
+### What it holds
+
+- **The blade.** From the fold to its edge takes half the spine, a quarter turn round it and its width:
+  2 + π/4 · 3.2 + 25 = 29.5 mm of leather. Along the straight of the blade the welt starts further out than that.
+  Round a blunt belly, with the tip 20 mm above the foot, the edge comes nearest: **1.75 mm from the welt and
+  9.75 mm from the thread**.
+- **The welt's width** leaves 8 mm of leather between the edge's side and the thread: 13 − 5.
+- **The handle.** From the fold to the welt there are 54 − 13 = 41 mm. Going round a 28 × 20 mm oval takes
+  that with about 3 mm left between it and the welt. Wet-moulding takes it up.
+- **The belt.** From the box to the loop's fold there are 144/2 − 5 − 15 = 52 mm clear. Round a belt 40 mm
+  wide and 4 thick, the two layers meet again 7 mm below it. Under a 45 mm belt they have about 1 mm, so that is
+  the most it takes.
+
+### The fold and the welt
+
+The two halves lie 3.2 mm apart, the welt's thickness, and the fold goes half a turn round that, bending at
+the middle of its own thickness:
+
+```
+half a turn                        π · (3.2 + 3.2) / 2 / 2 = 5.03 mm
+from the fold line, each half      5.03 / 2 = 2.51 mm
+the welt's end, cut square         5.03 − 3.2 / 2 = 3.4, drawn 3.5 mm from the fold line
+```
+
+The hole nearest the fold is 7.4 mm from the fold line, past the bend. **No piece nests in another at a
+fold, so 9.1a has nothing to read here**, and 9.1b is not needed.
+
+### Seams
+
+| Declared seam | Holes | Drift |
+|---|---|---|
+| Front half to the welt | 35 = 35 | under 0.01 mm |
+| Back half to the welt | 35 = 35 | under 0.01 mm |
+| The loop's lower box to the back | 14 = 14 | under 0.01 mm |
+| The loop's upper box to the back | 14 = 14 | under 0.01 mm |
+
+The three stitch lines down the edge follow their own outlines, 5 mm in, and their holes are 5.03 mm apart. The
+tests also hold them one over another by place, folded, not only by count. No stitching crosses a concave
+corner: the welt's inner edge is concave and has none. So 9.11 is not needed.
+
+### Making it
+
+1. Skive the loop's two ends on the flesh side.
+2. Punch the loop's boxes and the one on the back. Groove the back's on the inside, so the thread lies below
+   the surface where the handle rubs.
+3. Fold the loop round and sew both ends to the back, **before the sheath is folded**: there is no
+   reaching it after. Rough the grain first where it is glued.
+4. Glue the welt to one half, flush at the edge, its square end 3.5 mm short of the fold line.
+5. Damp the fold, fold it grain out, and glue the other half down.
+6. Punch the front with the iron, and follow each hole through all 9.6 mm with an awl or a drill, kept
+   square.
+7. Saddle stitch from the mouth to the foot, with two or three back stitches at each end.
+8. Sand the three edges flush and burnish them. Stay clear of the thread.
+9. Wet the sheath, push the knife in wrapped in film, press the leather round the handle, and take the knife out
+   to let it dry.
+
+### Limits to know
+
+- **Friction is all that holds the knife.** If it falls out when the sheath is turned over and shaken, do
+  not wear it: mould it again, or add a strap.
+- **Another knife is a redraw.** The outlines are drawn, not typed: move the same points of the sheath and of the
+  welt. For a longer blade, move everything above the turn up by as much, in both.
+- **A guard wider than the handle does not pass** between the fold and the welt.
+- **A small gap stays at the foot**, between the welt's square end and the fold. It lets water out.
+- **The boxes are drawn, not derived**, on the back and at the loop's lower end; the upper one mirrors the
+  lower across the fold. For a wider belt, type the loop's new **Height**: its fold and its upper box follow.
+
+### Paper
+
+One sheet with nothing taped, on A4 and on Letter, either way round.
+
+### Still to do in leather
+
+Follow the [physical check](#physical-check-to-record), then: put the knife in and out twenty times and look for
+cuts on the welt and the thread, turn the sheath over and shake it, and wear it on a 40 mm belt. Record the
+knife's blade, spine and handle, and the leather's measured thickness.
+
 ## Key fob — fold-linked rivet holes
 
 The 140 × 26 mm strap, fold at x = 70 mm and 4 mm rivet holes at x = 14 and x = 126 mm keep their

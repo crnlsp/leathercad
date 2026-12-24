@@ -1919,6 +1919,10 @@
       "name": "Belt",
       "description": "Size 95: {{beltSize}} from the buckle’s fold to the middle hole, {{beltWidth}} wide, with a loose keeper. Two screws hold the buckle; try that end on scrap first. For another size, change the strap’s height, then move Hole line and Middle hole by as much: the tip stays {{beltTip}} past the middle hole."
     },
+    "sheath": {
+      "name": "Knife sheath",
+      "description": "For a blade up to {{bladeLength}} long, {{bladeWidth}} wide and {{bladeSpine}} thick, worn on a belt up to {{sheathBelt}}. Folded along the spine and sewn over a welt, which keeps the edge off the thread. Right-handed. Only its fit holds the knife: try a paper mock-up round yours, then a sewn sample."
+    },
     "keyFob": {
       "name": "Key fob",
       "description": "A strap with round ends, folded through a ring and closed with one rivet. Its two rivet holes stay paired across the fold."

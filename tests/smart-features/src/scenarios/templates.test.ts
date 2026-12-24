@@ -20,6 +20,7 @@ const TEMPLATES = [
   'card-holder',
   'watch-strap',
   'belt',
+  'sheath',
   'key-fob',
   'coaster',
 ] as const;
