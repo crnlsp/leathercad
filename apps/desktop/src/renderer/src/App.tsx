@@ -1735,8 +1735,8 @@ export function App({
   }
 
   // The Menu key and Shift+F10 (8.8). A Parts row answers for itself; from
-  // anywhere else — the tool just chosen has focus, and the canvas cannot —
-  // the menu is about the selection, opened where it is on the board. A
+  // anywhere else — the board, or the tool just chosen — the menu is about the
+  // selection, opened where it is on the board. A
   // keyboard's menu comes with no button (-1); a right-click with the mouse
   // somewhere that has no menu of its own opens nothing.
   useEffect(() => {

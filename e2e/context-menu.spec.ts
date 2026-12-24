@@ -169,12 +169,16 @@ test('Shift+F10 opens the menu about what is selected on the board, wherever foc
     await window.mouse.click(box.x + 150, box.y + 200);
     await expectSelected(window, '1', 'pieces');
 
-    // Focus is still on the tool just chosen: the canvas cannot take it.
-    await window.getByTestId('tool-select').focus();
-    await window.keyboard.press('Shift+F10');
-    await expect(menu(window)).toBeVisible();
-    await expect(window.getByTestId('context-duplicate-part')).toBeFocused();
-    await window.keyboard.press('Escape');
+    // On the tool just chosen, and on the board itself, whose own right-click
+    // asks what is under a pointer the keys do not have.
+    for (const from of ['tool-select', 'editor-canvas']) {
+      await window.getByTestId(from).focus();
+      await window.keyboard.press('Shift+F10');
+      await expect(menu(window), from).toBeVisible();
+      await expect(window.getByTestId('context-duplicate-part')).toBeFocused();
+      await window.keyboard.press('Escape');
+      await expect(window.getByTestId(from)).toBeFocused();
+    }
 
     // With nothing selected there is nothing to offer.
     await window.mouse.click(box.x + 20, box.y + 20);

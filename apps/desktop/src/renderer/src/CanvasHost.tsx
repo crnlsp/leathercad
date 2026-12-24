@@ -1309,6 +1309,9 @@ export function CanvasHost({
    */
   const handleContextMenu = useCallback(
     (event: React.MouseEvent<HTMLCanvasElement>) => {
+      // From the keys there is no pointer to ask under: the window's own menu,
+      // about the selection, answers.
+      if (event.button === -1) return;
       event.preventDefault();
       if (viewRef.current === 'sheets' || store.inTransaction || event.altKey) return;
       const viewport = viewportRef.current;
