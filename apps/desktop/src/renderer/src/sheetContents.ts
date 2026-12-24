@@ -37,12 +37,12 @@ export function sheetContents(plan: SheetPlan): readonly SheetContents[] {
     count: plan.sheets.length,
     pieces: sheet.placements.map((placement) => ({
       partId: placement.part.id,
-      name: placement.part.name,
+      name: placement.part.title,
       quantity: placement.part.quantity,
       turned: placement.turned,
       taped: sheet.tile !== undefined,
     })),
-    assemblyOf: sheet.assembly?.part.name ?? null,
+    assemblyOf: sheet.assembly?.part.title ?? null,
   }));
 }
 
@@ -61,7 +61,7 @@ export interface TapedPiece {
 export function tapedPieces(plan: SheetPlan): readonly TapedPiece[] {
   return plan.pagination.tiled.map((entry) => ({
     partId: entry.part.id,
-    name: entry.part.name,
+    name: entry.part.title,
     sheets: plan.parts.get(entry.part.id)?.sheets ?? [],
     rows: entry.rows,
     columns: entry.columns,

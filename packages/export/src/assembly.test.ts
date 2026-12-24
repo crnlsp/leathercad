@@ -17,6 +17,7 @@ function part(widthMm: number, heightMm: number): ExportPart {
   return {
     id: 'p',
     name: 'Panel',
+    title: 'Panel',
     quantity: 1,
     boundsMm: RectOps.fromCorners({ x: 40, y: -60 }, { x: 40 + widthMm, y: -60 + heightMm }),
     paths: [{ role: 'cut', style: PRINT_STYLES.cut, path: { segments: [], closed: true } }],

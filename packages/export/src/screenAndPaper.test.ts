@@ -67,6 +67,8 @@ describe('screen and paper', () => {
     const scene = buildExportScene(evaluate({ ...project, parts: [pocket] }), 'Test');
     const caption = scene.parts[0]!.texts[0]!;
     expect(scene.parts[0]!.name).toBe('Card pocket — cut 2');
+    // What the interface says about it is the maker's name alone (QA-8).
+    expect(scene.parts[0]!.title).toBe('Card pocket');
     expect(caption).toMatchObject({ source: 'Card pocket — cut 2', sizeMm: 2.8 });
     // 1.5 mm above everything the part prints, the number included.
     const number = inkOf(scene.parts[0]!.texts.find((t) => t.source === '30.0')!.glyphs);

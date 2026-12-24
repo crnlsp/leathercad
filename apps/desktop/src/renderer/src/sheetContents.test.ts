@@ -40,6 +40,7 @@ describe('the Sheets view reads the sheet plan, and nothing else (U.9, 7.4a)', (
     const gusset = {
       id: 'gusset',
       name: 'Gusset',
+      title: 'Gusset',
       quantity: 1,
       boundsMm: RectOps.fromCorners({ x: 0, y: 0 }, { x: 400, y: 300 }),
       paths: [],

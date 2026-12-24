@@ -65,7 +65,7 @@ export function describeNotPrinted(
 
 /** Which pieces are taped across sheets: `Strap taped`, `3 pieces taped`. Null when none is. */
 export function describeTaped(plan: SheetPlan, i18n: I18n): string | null {
-  const names = plan.pagination.tiled.map((entry) => entry.part.name);
+  const names = plan.pagination.tiled.map((entry) => entry.part.title);
   if (names.length === 0) return null;
   return names.length <= 2
     ? i18n.t('sheets.taped', { names: i18n.list(names) })
@@ -159,7 +159,7 @@ export function describeTiled(entry: TiledPart, t: Translate): string {
     `${formatNumber(of.widthMm, 1)} × ${formatMm(of.heightMm, 1)}`;
   const [piece, onPaper] = [sizeOf(entry.pieceMm), sizeOf(entry)];
   const printed = t('exportNotice.tiled', {
-    name: entry.part.name,
+    name: entry.part.title,
     size: piece === onPaper ? piece : t('exportNotice.tiledDrawn', { piece, onPaper }),
     paper: entry.on.paper.name,
     orientation: t(`sheets.orientation.${entry.on.orientation}`),

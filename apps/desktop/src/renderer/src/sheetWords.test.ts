@@ -52,6 +52,27 @@ const PRINT_TEST: [string, number, number][] = [
   ['Strap', 275, 25],
 ];
 
+describe('a piece cut twice', () => {
+  it('is named in the interface without the paper’s English (QA-8)', () => {
+    const once = project([
+      ['Pocket', 96, 60],
+      ['Strap', 275, 25],
+    ]);
+    const plan = sheetPlanFor({
+      ...once,
+      parts: once.parts.map((part) => ({ ...part, quantity: 2 })),
+    });
+    const said = [
+      ...sheetContents(plan).map((sheet) => describeSheetContents(sheet, i18n)),
+      describeTaped(plan, i18n) ?? '',
+      ...plan.pagination.tiled.map((entry) => describeTiled(entry, t)),
+    ].join(' ');
+    expect(said).toContain('Pocket');
+    expect(said).toContain('Strap taped');
+    expect(said).not.toContain('cut 2');
+  });
+});
+
 describe('the pieces that will not be on the paper', () => {
   const hiding = (...names: string[]): Project => {
     const all = project(PRINT_TEST);
@@ -185,7 +206,7 @@ describe('the sheet plan, in English', () => {
   it('says what was tiled, and which paper would hold it whole', () => {
     const tiled = (fitsOn: TiledPart['fitsOn']): TiledPart =>
       ({
-        part: { name: 'Panel' },
+        part: { title: 'Panel' },
         widthMm: 250,
         heightMm: 180,
         pieceMm: { widthMm: 250, heightMm: 180 },

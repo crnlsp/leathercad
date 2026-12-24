@@ -84,7 +84,7 @@ export function layoutSheets(plan: SheetPlan): SheetsLayout {
         rows: tile.rows,
         columns: tile.columns,
         partId: tile.part.id,
-        name: tile.part.name,
+        name: tile.part.title,
       });
     } else {
       blocks.push({ sheets: [sheet.index], rows: 1, columns: 1 });

@@ -12,6 +12,7 @@ function part(id: string, widthMm: number, heightMm: number): ExportPart {
   return {
     id,
     name: id,
+    title: id,
     quantity: 1,
     boundsMm: RectOps.fromCorners({ x: 0, y: 0 }, { x: widthMm, y: heightMm }),
     paths: [{ role: 'cut', style: PRINT_STYLES.cut, path: { segments: [], closed: true } }],

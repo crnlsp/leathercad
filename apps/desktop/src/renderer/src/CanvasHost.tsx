@@ -846,7 +846,11 @@ export function CanvasHost({
     );
     // Where a taped piece's sheets will join (7.4b): screen furniture read from
     // the sheet plan the PDF writes, over the pattern and under the tool.
-    renderDisplayList(context, tapeJoins(sheetPlanFor(document.project)), view);
+    renderDisplayList(
+      context,
+      tapeJoins(sheetPlanFor(document.project), i18nRef.current.t('sheetsView.tapeJoin')),
+      view,
+    );
     // The tool overlay is ephemeral feedback and never touches the document.
     renderDisplayList(context, seamOverlayRef.current, view);
     renderDisplayList(context, cornerNumbersRef.current, view);

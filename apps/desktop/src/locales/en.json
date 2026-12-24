@@ -770,6 +770,7 @@
     "noPieces": "No pieces",
     "assembly": "Assembly map of {{name}}",
     "pieceTurned": "{{names}}, turned 90°",
+    "tapeJoin": "Tape join",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Turned 90°",
     "tapedMark": "Taped",
