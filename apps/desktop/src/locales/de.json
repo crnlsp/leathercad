@@ -13,13 +13,14 @@
     "closeTooltip": "Dieses Projekt schließen",
     "unsaved": "{{name}}, ungespeicherte Änderungen",
     "add": "Neuer Tab",
-    "addTooltip": "Ein neues oder vorhandenes Projekt in einem eigenen Tab",
+    "addTooltip": "Projekt in einem neuen Tab beginnen oder öffnen",
     "menu": "Projektmenü",
-    "menuTooltip": "Neu, Öffnen, Speichern unter, Umbenennen und zuletzt verwendete Projekte",
+    "menuUpdate": "Projektmenü — eine neue Version ist verfügbar",
+    "menuTooltip": "Neu, Öffnen, Speichern, Speichern unter, Umbenennen und zuletzt verwendete Projekte",
     "noProject": "Kein Projekt geöffnet",
     "alreadyOpen": "{{name}} ist bereits geöffnet",
     "all": "Alle Tabs",
-    "allTooltip": "Alle geöffneten Projekte, wenn sie nicht in die Tableiste passen",
+    "allTooltip": "Alle geöffneten Projekte",
     "unsavedNote": "Ungespeicherte Änderungen",
     "dropHere": "Hierher verschieben"
   },
@@ -39,8 +40,8 @@
     "noFile": "Noch nicht als Datei gespeichert",
     "onlyTab": "Keine anderen Tabs geöffnet",
     "trashTitle": "„{{name}}“ in den Papierkorb verschieben?",
-    "trashBody": "{{file}} wird in den Papierkorb des Systems verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen.",
-    "trashBodyUnsaved": "{{file}} wird in den Papierkorb des Systems verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen. Ungespeicherte Änderungen gehen verloren.",
+    "trashBody": "{{file}} wird in den Papierkorb verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen.",
+    "trashBodyUnsaved": "{{file}} wird in den Papierkorb verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen, und ungespeicherte Änderungen gehen verloren.",
     "trashConfirm": "In den Papierkorb verschieben",
     "trashFailed": "Die Datei konnte nicht in den Papierkorb verschoben werden. {{reason}}"
   },
@@ -54,22 +55,24 @@
   },
   "rename": {
     "title": "Nicht umbenannt",
-    "exists": "Im Projektordner gibt es bereits eine Datei namens „{{file}}“. Wählen Sie einen anderen Namen. Projekt und Datei behalten ihren bisherigen Namen.",
-    "invalid": "„{{name}}“ ist kein gültiger Dateiname: Er enthält ein Zeichen wie / \\ : * ? \" < > | oder ist vom System reserviert. Wählen Sie einen anderen Namen.",
-    "failed": "Die Projektdatei konnte nicht umbenannt werden. Das Projekt behält seinen Namen. {{reason}}",
+    "exists": "In diesem Ordner gibt es bereits eine Datei namens „{{file}}“. Wählen Sie einen anderen Namen.",
+    "invalid": "„{{name}}“ kann kein Dateiname sein. Verwenden Sie weder / \\ : * ? \" < > | noch Namen, die das System für sich reserviert.",
+    "failed": "Die Datei konnte nicht umbenannt werden. Das Projekt behält daher seinen Namen. {{reason}}",
     "followExists": "Das Projekt heißt wieder „{{name}}“, aber die Datei behält ihren Namen: Im Ordner gibt es bereits eine Datei namens „{{file}}“."
   },
   "start": {
-    "title": "Neues Projekt starten",
-    "fromTemplate": "Neues Projekt aus Vorlage",
+    "title": "Neues Projekt",
+    "fromTemplate": "Alle Vorlagen…",
+    "allTemplates_one": "{{count}} Vorlage…",
+    "allTemplates_other": "Alle {{count}} Vorlagen…",
     "open": "Vorhandenes Projekt öffnen",
-    "lede": "Einen neuen Schnitt entwerfen, einen vorhandenen öffnen oder die letzte Arbeit fortsetzen.",
+    "lede": "Ein neues Schnittmuster entwerfen, ein vorhandenes öffnen oder die letzte Arbeit fortsetzen.",
     "pin": "{{name}} anheften",
     "unpin": "{{name}} lösen",
     "pinTooltip": "Oben in der Liste behalten",
-    "unpinTooltip": "Wieder unter den zuletzt verwendeten Projekten einordnen",
+    "unpinTooltip": "Wieder bei den zuletzt verwendeten Projekten einordnen",
     "remove": "{{name}} aus der Liste entfernen",
-    "removeTooltip": "Aus der Liste entfernen. Die Datei bleibt erhalten"
+    "removeTooltip": "Aus der Liste entfernen. Die Datei wird nicht gelöscht"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -87,32 +90,32 @@
   "keys": {
     "Alt": "Alt",
     "Down": "↓",
-    "End": "End",
-    "Home": "Home",
-    "Insert": "Ins",
+    "End": "Ende",
+    "Home": "Pos1",
+    "Insert": "Einfg",
     "Left": "←",
-    "PageDown": "PgDn",
-    "PageUp": "PgUp",
+    "PageDown": "Bild ↓",
+    "PageUp": "Bild ↑",
     "Right": "→",
     "Up": "↑",
-    "Backspace": "Backspace",
-    "Ctrl": "Ctrl",
-    "Delete": "Del",
-    "Enter": "Enter",
+    "Backspace": "Rücktaste",
+    "Ctrl": "Strg",
+    "Delete": "Entf",
+    "Enter": "Eingabe",
     "Escape": "Esc",
     "Menu": "Menu",
     "Middle-drag": "Mit mittlerer Maustaste ziehen",
     "Scroll": "Scrollen",
-    "Shift": "Shift",
+    "Shift": "Umschalt",
     "Space": "Leertaste",
     "Tab": "Tab",
     "drag": "ziehen"
   },
   "projectBar": {
     "exportMore": "Weitere Exportformate",
-    "exportMoreTooltip": "Als SVG oder DXF in Millimetern exportieren, für Laserschneider, CNC und Vektorgrafikprogramme",
+    "exportMoreTooltip": "SVG oder DXF in Millimetern, für Laserschneider, CNC und Vektorprogramme",
     "exportPdf": "PDF exportieren",
-    "exportTooltip": "{{sheets}} als druckfertige PDF im Maßstab 1:1 speichern. In anderen Programmen „Tatsächliche Größe“ (100 %) wählen",
+    "exportTooltip": "{{sheets}} als PDF im Maßstab 1:1 speichern. Mit „Tatsächliche Größe“ (100 %) drucken",
     "help": "Hilfe",
     "helpTooltip": "Hilfe",
     "name": "Projektname",
@@ -135,6 +138,8 @@
     "printTooltip": "{{sheets}} in der Vorschau ansehen und im Maßstab 1:1 drucken",
     "problems": "Probleme: {{counts}}",
     "problemsNone": "Probleme: nichts zu beheben",
+    "problemsShow": "Probleme: {{counts}}. Probleme anzeigen",
+    "problemsShowNone": "Probleme: nichts zu beheben. Probleme anzeigen",
     "problemsNoneTooltip": "Nichts zu beheben",
     "problemsTooltip": "{{counts}}. Im Bereich Probleme anzeigen",
     "saved": "Gespeichert",
@@ -147,18 +152,31 @@
     "exportNothing": "Noch nichts zu exportieren. Kein Teil hat eine Schnittlinie.",
     "exportSvg": "SVG exportieren…",
     "exportSvgNote": "In Millimetern, für Laserschneider, Plotter und Vektorgrafikprogramme",
-    "new": "Neues leeres Projekt",
+    "new": "Neues Projekt",
     "open": "Öffnen…",
     "recent": "Zuletzt verwendete Projekte",
     "recentEmpty": "Hier erscheinen geöffnete und gespeicherte Projekte.",
     "rename": "Umbenennen…",
-    "renameNote": "Der Name gilt auch für die Datei und die PDF-Fußzeile",
+    "renameNote": "Ändert auch den Dateinamen und den Namen in der PDF-Fußzeile",
+    "save": "Speichern",
     "saveAs": "Speichern unter…",
     "settings": "Einstellungen…",
     "recentGone": "Dieses Projekt ist nicht mehr vorhanden",
-    "recentGoneDetail": "Das Projekt wurde verschoben, umbenannt oder gelöscht und deshalb aus der Liste der zuletzt verwendeten Projekte entfernt.",
+    "recentGoneDetail": "Die Datei wurde verschoben, umbenannt oder gelöscht und steht daher nicht mehr in der Liste.",
+    "projectsGone_one": "{{count}} Projekt ist nicht mehr vorhanden",
+    "projectsGone_other": "{{count}} Projekte sind nicht mehr vorhanden",
+    "tabsGone_one": "Es wurde verschoben, umbenannt oder gelöscht. Sein Tab wurde daher nicht geöffnet.",
+    "tabsGone_other": "Sie wurden verschoben, umbenannt oder gelöscht. Ihre Tabs wurden daher nicht geöffnet.",
     "newFromTemplate": "Neues Projekt aus Vorlage…",
-    "saveAsTemplate": "Als Vorlage speichern…"
+    "saveAsTemplate": "Als Vorlage speichern…",
+    "importSvg": "SVG-Schnittmuster importieren…",
+    "importSvgNote": "Zeichnungen aus Inkscape oder Illustrator in ihrer tatsächlichen Größe",
+    "insertPieces": "Teile aus Vorlage einfügen…",
+    "insertPiecesNote": "Ihre gespeicherten Teile oder die einer beliebigen Vorlage",
+    "newVersion": "Eine neue Version ist verfügbar",
+    "keyboardShortcuts": "Tastenkürzel",
+    "gettingStarted": "Erste Schritte",
+    "reportProblem": "Problem melden…"
   },
   "macMenu": {
     "edit": "Bearbeiten",
@@ -181,6 +199,7 @@
     "dragMoves": "Ziehen verschiebt",
     "editsSizes": "bearbeitet die Maße",
     "finishes": "beendet",
+    "goesStraight": "zeichnet gerade weiter",
     "hardwarePick": "wählt das zu lochende Teil",
     "hardwarePunch": "Klicken, um ein Loch zu stanzen",
     "holdsProportions": "behält die Proportionen bei",
@@ -188,7 +207,7 @@
     "keepSquare": "behält die quadratische Form bei",
     "lineDrag": "Von Ende zu Ende ziehen oder beide Enden anklicken",
     "lineEnd": "Endpunkt anklicken",
-    "measureFirst": "Zwei Ecken anklicken, um ihren Abstand zu bemaßen",
+    "measureFirst": "Zwei Ecken anklicken, um dazwischen zu messen",
     "measureSecond": "Zweite Ecke anklicken",
     "pointsAdd": "Kante anklicken, um einen Punkt hinzuzufügen",
     "pointsMove": "Punkt ziehen, um ihn zu verschieben",
@@ -197,6 +216,7 @@
     "pointsRound": "rundet die Ecke ab",
     "polylineClose": "Ersten Punkt anklicken, um zu schließen",
     "polylinePoints": "Punkte nacheinander anklicken",
+    "polylineThrough": "Einen Punkt anklicken, durch den der Bogen verläuft",
     "rectangleCorner": "Gegenüberliegende Ecke anklicken",
     "rectangleDrag": "Ziehen oder zwei Ecken anklicken",
     "rotateDrag": "Zum Drehen um die Auswahl ziehen",
@@ -204,7 +224,7 @@
     "scaleDrag": "Ziehen, um die Größe um den Mittelpunkt zu ändern",
     "scalePick": "wählt das zu skalierende Objekt",
     "sheetsClick": "Teil anklicken, um seine Druckposition zu sehen",
-    "sheetsExport": "exportiert die PDF",
+    "sheetsExport": "exportiert das PDF",
     "sheetsPrint": "druckt",
     "takesBack": "nimmt den letzten Punkt zurück",
     "textPick": "wählt das zu beschriftende Teil",
@@ -225,8 +245,14 @@
     "parts": "Teile",
     "properties": "Eigenschaften",
     "sheetOf": "Bogen {{number}} von {{count}}",
+    "announcePieces_one": "{{names}} ausgewählt",
+    "announcePieces_other": "{{count}} Teile ausgewählt: {{names}}",
+    "announceFeatures_one": "{{count}} Element ausgewählt in {{names}}",
+    "announceFeatures_other": "{{count}} Elemente ausgewählt in {{names}}",
     "saved": "{{name}} gespeichert",
-    "exported": "{{name}} exportiert"
+    "exported": "{{name}} exportiert",
+    "exportedUnopened": "{{name}} wurde exportiert. Auf diesem Computer ließ sich die Datei mit keinem Programm öffnen.",
+    "savedTemplate": "Als Vorlage gespeichert. Sie finden sie unter Alle Vorlagen › Eigene"
   },
   "view": {
     "design": "Entwurf",
@@ -237,7 +263,7 @@
     "sheetsBoard": "Bogenansicht",
     "sheetsNamed_one": "Bögen, {{count}} Bogen",
     "sheetsNamed_other": "Bögen, {{count}} Bögen",
-    "sheetsTooltip": "Teile so auf den Bögen ansehen, wie sie gedruckt werden"
+    "sheetsTooltip": "Ansehen, wie die Teile auf Papier gedruckt werden"
   },
   "zoom": {
     "fit": "Einpassen",
@@ -246,7 +272,7 @@
     "fitTooltip": "Zeichnung einpassen oder doppelt auf eine leere Stelle der Zeichenfläche klicken",
     "level": "Zoom, {{percent}} %",
     "levelTooltip": "Einpassen oder Zoomstufe wählen",
-    "nothingSelected": "Zum Einpassen ein gezeichnetes Objekt auswählen",
+    "nothingSelected": "Zum Einpassen etwas auf der Zeichenfläche auswählen",
     "onDesignOnly": "Nur im Entwurf: Bögen werden vollständig eingepasst",
     "percent": "{{percent}} %",
     "title": "Zoom",
@@ -271,7 +297,7 @@
       "name": "Kreis"
     },
     "hardware": {
-      "howTo": "Klicken, um ein Loch der oben gewählten Größe in das ausgewählte Teil zu stanzen",
+      "howTo": "Klicken, um ein Loch in das ausgewählte Teil zu stanzen",
       "name": "Beschläge"
     },
     "line": {
@@ -279,11 +305,11 @@
       "name": "Linie"
     },
     "measure": {
-      "howTo": "Zwei Ecken anklicken, um den Abstand dazwischen zu bemaßen",
+      "howTo": "Zwei Ecken anklicken, um dazwischen zu messen",
       "name": "Bemaßen"
     },
     "points": {
-      "howTo": "Punkt des ausgewählten gezeichneten Pfads ziehen · Kante anklicken, um einen Punkt hinzuzufügen · {{removePoint}} entfernt den zuletzt angeklickten Punkt · {{roundCorner}} rundet die Ecke ab oder entfernt ihre Rundung",
+      "howTo": "Punkt ziehen, um ihn zu verschieben · Kante anklicken, um einen hinzuzufügen · {{removePoint}} entfernt den zuletzt angeklickten Punkt · {{roundCorner}} rundet diese Ecke ab oder macht sie wieder scharf",
       "name": "Punkte bearbeiten"
     },
     "polyline": {
@@ -295,7 +321,7 @@
       "name": "Rechteck"
     },
     "rotate": {
-      "howTo": "Um die Auswahl ziehen, um sie um ihren Mittelpunkt zu drehen",
+      "howTo": "Ziehen, um die Auswahl um ihren Mittelpunkt zu drehen",
       "name": "Drehen"
     },
     "scale": {
@@ -307,12 +333,12 @@
       "name": "Auswählen"
     },
     "text": {
-      "howTo": "Klicken, um eine Beschriftung auf dem ausgewählten Teil zu platzieren, dann den Text im Bereich eingeben",
+      "howTo": "Klicken, um eine Beschriftung auf dem ausgewählten Teil zu platzieren, dann den Text unter Eigenschaften eingeben",
       "name": "Text"
     },
     "guide": {
       "name": "Hilfslinien",
-      "howTo": "Klicken für eine waagerechte Hilfslinie; {{shift}} gedrückt halten für eine senkrechte. Durch zwei Punkte ziehen, etwa entlang einer Kante. Hilfslinie auswählen, um Position und Winkel unter Eigenschaften zu bearbeiten."
+      "howTo": "Klicken für eine waagerechte Hilfslinie, {{shift}}-Klick für eine senkrechte · durch zwei Punkte ziehen, etwa entlang einer Kante · Hilfslinie auswählen, um sie unter Eigenschaften zu bearbeiten"
     }
   },
   "toolOptions": {
@@ -329,6 +355,31 @@
     "stitch": "Nahtlinie",
     "stitch-allowance": "Nahtlinie + Zugabe"
   },
+  "drawGroup": {
+    "cut": "Schnitt",
+    "mark": "Markierung",
+    "stitch": "Naht"
+  },
+  "drawModeTip": {
+    "cut-out": "Eine Öffnung im ausgewählten Teil",
+    "fold": "Die Stelle, an der das ausgewählte Teil gefaltet wird",
+    "marking": "Eine Bezugslinie auf dem ausgewählten Teil, die nie geschnitten wird",
+    "outline": "Die Schnittkante eines neuen Teils",
+    "stitch": "Löcher entlang einer Linie auf dem ausgewählten Teil",
+    "stitch-allowance": "Ein neues Teil, ausgehend von seiner Nahtlinie"
+  },
+  "shortcutSheet": {
+    "filter": "Nach Name oder Taste suchen",
+    "filterLabel": "Tastenkürzel suchen",
+    "none": "Kein Tastenkürzel passt zu „{{query}}“.",
+    "change": "Ändern…",
+    "area": {
+      "design": "Entwurf",
+      "sheets": "Bögen",
+      "editing": "Bearbeiten",
+      "app": "Projekt und Fenster"
+    }
+  },
   "shortcuts": {
     "or": "oder",
     "group": {
@@ -340,21 +391,38 @@
       "tools": "Werkzeuge",
       "view": "Ansicht",
       "window": "Fenster",
-      "field": "In einem Textfeld"
+      "field": "In einem Textfeld",
+      "nudge": "Auswahl schrittweise verschieben"
     },
-    "arc": "Polylinie: Nächstes Segment ist ein Bogen",
-    "straight": "Polylinie: Nächstes Segment ist gerade",
-    "cancel": "Werkzeugaktion abbrechen, Auswahl aufheben oder Fokusmodus verlassen",
-    "contextMenu": "Menü der Auswahl wie mit einem Rechtsklick öffnen",
-    "delete": "Auswahl löschen (Werkzeug Auswählen)",
-    "design": "Entwurf: die Zeichenfläche",
-    "editSizes": "Maße des ausgewählten Umrisses direkt daneben eingeben",
+    "nudgeLeft": "1 mm nach links verschieben",
+    "nudgeRight": "1 mm nach rechts verschieben",
+    "nudgeUp": "1 mm nach oben verschieben",
+    "nudgeDown": "1 mm nach unten verschieben",
+    "nudgeLeftBig": "10 mm nach links verschieben",
+    "nudgeRightBig": "10 mm nach rechts verschieben",
+    "nudgeUpBig": "10 mm nach oben verschieben",
+    "nudgeDownBig": "10 mm nach unten verschieben",
+    "nudgeLeftFine": "0.1 mm nach links verschieben",
+    "nudgeRightFine": "0.1 mm nach rechts verschieben",
+    "nudgeUpFine": "0.1 mm nach oben verschieben",
+    "nudgeDownFine": "0.1 mm nach unten verschieben",
+    "selectAllPieces": "Alle Teile auswählen",
+    "copyPieces": "Teile oder Elemente kopieren",
+    "pastePieces": "Teile oder Elemente einfügen",
+    "duplicatePiece": "Teile oder Elemente duplizieren",
+    "arc": "Nächstes Segment: Bogen",
+    "straight": "Nächstes Segment: Gerade",
+    "cancel": "Abbrechen, Auswahl aufheben oder Fokusmodus verlassen",
+    "contextMenu": "Menü der Auswahl öffnen",
+    "delete": "Auswahl löschen",
+    "design": "Entwurf anzeigen",
+    "editSizes": "Maße des Umrisses eingeben",
     "exportPdf": "PDF exportieren",
     "finishPolyline": "Polylinie beenden",
     "fit": "Zeichnung ins Fenster einpassen",
     "fitSelection": "Auswahl ins Fenster einpassen",
-    "focusMode": "Fokusmodus: Beide Bereiche ausblenden, Werkzeugleiste nur mit Tasten anzeigen",
-    "selectionBar": "Zur Auswahlleiste oder zurück zur Zeichenfläche wechseln",
+    "focusMode": "Fokusmodus: beide Seitenbereiche ausblenden",
+    "selectionBar": "Zur Auswahlleiste wechseln oder von dort zurück",
     "fullScreen": "Vollbild",
     "keyboardShortcuts": "Tastenkürzel",
     "newProject": "Neues Projekt",
@@ -362,30 +430,33 @@
     "pan": "Ansicht verschieben",
     "print": "Drucken",
     "quit": "Beenden",
-    "nextTab": "Zum nächsten Projekttab wechseln",
-    "previousTab": "Zum vorherigen Projekttab wechseln",
+    "nextTab": "Nächster Projekttab",
+    "previousTab": "Vorheriger Projekttab",
     "closeTab": "Projekttab schließen",
     "moveTabLeft": "Projekttab nach links verschieben",
     "moveTabRight": "Projekttab nach rechts verschieben",
-    "reopenTab": "Zuletzt geschlossenes Projekt wieder öffnen",
+    "reopenTab": "Geschlossenen Tab wieder öffnen",
     "redo": "Wiederholen",
     "removePoint": "Zuletzt angeklickten Punkt entfernen",
     "rename": "Teil oder Element umbenennen",
-    "roundCorner": "Zuletzt angeklickte Ecke mit dem Eckenradius abrunden oder vorhandene Rundung entfernen",
+    "roundCorner": "Ecke abrunden oder scharf machen",
     "save": "Speichern",
     "saveAs": "Speichern unter",
     "settings": "Einstellungen",
-    "sheets": "Bögen: das Papier für den Druck",
-    "square": "Rechteck quadratisch halten; Linie in 15°-Schritten ausrichten",
+    "sheets": "Bögen anzeigen",
+    "square": "Quadrat oder Linie in 15°-Schritten",
     "takeBack": "Letzten Punkt einer Polylinie oder eines Bogens entfernen",
-    "toggleParts": "Teile ein- oder ausblenden",
+    "toggleParts": "Teile oder Bögen ein- oder ausblenden",
     "toggleProperties": "Eigenschaften ein- oder ausblenden",
     "toggleVisible": "Teil oder Element aus- oder einblenden",
     "trueSize": "Auf tatsächliche Größe zoomen, 100 %",
     "undo": "Rückgängig",
     "zoom": "Um den Mauszeiger zoomen",
     "zoomIn": "Vergrößern",
-    "zoomOut": "Verkleinern"
+    "zoomOut": "Verkleinern",
+    "gettingStarted": "Anleitung „Erste Schritte“ öffnen",
+    "nextProblem": "Zum nächsten Problem",
+    "previousProblem": "Zum vorherigen Problem"
   },
   "settings": {
     "sections": "Abschnitte",
@@ -406,9 +477,23 @@
       "none": "Die Liste ist leer.",
       "note": "Das Projektmenü zeigt die zuletzt geöffneten oder gespeicherten Projekte."
     },
+    "units": {
+      "length": "Längen anzeigen in",
+      "lengthNote": "Was Anzeigen und Felder zeigen und wie eine Zahl ohne Einheit verstanden wird. Projekte werden in Millimetern gespeichert. Werkzeuggrößen, Lederstärken und alles Gedruckte bleiben in Millimetern.",
+      "mm": "Millimeter (mm)",
+      "in": "Zoll (in)",
+      "area": "Lederfläche in",
+      "areaNote": "Wie die Übersicht den Lederbedarf eines Projekts zusammenrechnet.",
+      "dm2": "Quadratdezimeter (dm²)",
+      "ft2": "Quadratfuß (ft²)"
+    },
+    "newProjects": {
+      "name": "Papier für neue Projekte",
+      "note": "Das Papier, mit dem ein neues Projekt beginnt, ob leer, importiert oder aus einer mitgelieferten Vorlage. Ihre eigenen Vorlagen behalten das Papier, mit dem Sie sie gespeichert haben, und vorhandene Projekte behalten ihres."
+    },
     "keepUnsaved": {
       "name": "Ungespeicherte Projekte beim Schließen behalten",
-      "note": "Ohne Nachfrage schließen: Projekte mit ungespeicherten Änderungen werden beim nächsten Start erneut geöffnet und bleiben ungespeichert."
+      "note": "Ohne Nachfrage schließen. Projekte mit ungespeicherten Änderungen werden beim nächsten Mal wieder geöffnet, weiterhin ungespeichert."
     },
     "legend": {
       "name": "Markierungen in der Legende benennen",
@@ -416,20 +501,24 @@
     },
     "selectionBar": {
       "name": "Auswahlleiste unter dem ausgewählten Teil anzeigen",
-      "note": "Zeigt das Ergebnis der Nahtlochverteilung und den nächsten Schritt per Klick. Wenn ausgeschaltet, erscheint keine Leiste unter dem Teil und ihr Tastenkürzel hat keine Wirkung."
+      "note": "Zeigt, wie die Naht des Teils ausfällt, und den nächsten Schritt. Wenn ausgeschaltet, hat auch ihr Tastenkürzel keine Wirkung."
+    },
+    "smartGuides": {
+      "name": "Intelligente Hilfslinien",
+      "note": "Beim Verschieben an den umliegenden Teilen und Hilfslinien ausrichten. Wenn ausgeschaltet, rasten Bewegungen weiterhin an Ecken, Mittelpunkten und Linien ein."
     },
     "toolNames": {
       "name": "Werkzeugnamen in der Werkzeugleiste anzeigen",
-      "note": "Wenn ausgeschaltet, zeigt jedes Werkzeug nur seine Taste. In Fenstern unter 1280 px Breite werden immer nur Tasten angezeigt."
+      "note": "Wenn ausgeschaltet, zeigt jedes Werkzeug nur seine Taste. In schmalen Fenstern werden immer nur die Tasten angezeigt."
     },
     "tools": {
       "actions": "Aktionen",
       "addIron": "Prickeisen hinzufügen",
       "default": "Standard",
       "delete": "Löschen",
-      "deleteNote": "Mit diesem Eisen erstellte Lochreihen behalten ihren Nennabstand",
+      "deleteNote": "Mit diesem Eisen erstellte Nahtlochreihen behalten ihren Nennabstand",
       "forNewPieces": "Für neue Teile",
-      "intro": "Ihre Prickeisen und Ausgangswerte. Das Menü Prickeisen einer Nahtlochreihe führt diese Eisen auf. Neue Nahtlinien, Nahtzugaben und Falze übernehmen diese Werte und behalten sie.",
+      "intro": "Ihre Prickeisen und die Werte, mit denen jede neue Nahtlinie, Nahtzugabe und jeder neue Falz beginnt. Eine Änderung hier ändert nichts, was bereits gezeichnet ist.",
       "ironActions": "Aktionen für {{name}}",
       "irons": "Prickeisen",
       "makeDefault": "{{name}} als Standard festlegen",
@@ -439,12 +528,24 @@
       "pitch": "Nennabstand",
       "pitchOf": "Nennabstand von {{name}}",
       "rename": "Umbenennen",
+      "style": "Zähne",
+      "styleOf": "Zähne von {{name}}",
+      "styles": {
+        "french": "Französisch",
+        "japanese": "Japanisch",
+        "round": "Rund"
+      },
       "margin": {
         "name": "Nahtabstand zum Rand",
-        "note": "Abstand einer neuen Nahtlinie nach innen vom Rand und einer neuen Nahtzugabe nach außen."
+        "note": "Wie weit eine neue Nahtlinie vom Rand nach innen und eine neue Nahtzugabe nach außen versetzt wird."
       },
       "thickness": {
-        "name": "Lederstärke"
+        "name": "Lederstärke",
+        "note": "Wird in jedes neue Teil übernommen und dient zur Berechnung der Falzzugabe. Leer lassen, um keine Stärke anzugeben."
+      },
+      "pocketEase": {
+        "name": "Spielraum im Fach",
+        "note": "Zusätzlicher Platz, den ein Fach über die Karte hinaus für Leder und Naht braucht. Leer lassen, wenn keiner nötig ist."
       }
     },
     "language": {
@@ -456,10 +557,12 @@
       "unavailable": "Ihre Systemsprache {{language}} ist noch nicht verfügbar. LeatherCAD verwendet {{fallback}}.",
       "option": "{{own}} — {{here}}",
       "preview": "{{language}} (Vorschau)",
+      "previewNote": "Eine Sprache in der Vorschau ist noch nicht vollständig übersetzt: Der Rest erscheint auf Englisch.",
+      "followedPreview": "Ihre Systemsprache, {{language}}, ist noch eine Vorschau.",
       "unregistered": "{{language}} (noch nicht unterstützt)"
     },
     "shortcuts": {
-      "intro": "Zum Ändern eines Tastenkürzels Ändern wählen und die neuen Tasten drücken. {{escape}}, {{tab}} und {{enter}} behalten ihre Funktion. Feste Tasten gehören zum Textfeld oder System.",
+      "intro": "Wählen Sie „Ändern“ und drücken Sie dann die neuen Tasten. {{escape}}, {{tab}}, {{enter}} und feste Tasten lassen sich nicht ändern.",
       "change": "Ändern",
       "changeLabel": "Tastenkürzel für {{command}} ändern",
       "listening": "Neue Tasten drücken · {{escape}} bricht ab",
@@ -467,9 +570,9 @@
       "resetLabel": "Standardtasten für {{command}} wiederherstellen",
       "resetAll": "Alle zurücksetzen",
       "fixed": "Fest",
-      "reserved": "{{key}} hat eine feste Funktion. Andere Tasten drücken.",
-      "unusable": "Diese Taste oder die gehaltene Zusatztaste kann nicht Teil eines Tastenkürzels sein. Andere Tasten drücken.",
-      "needsModifier": "{{command}} funktioniert auch in Textfeldern: Eine Funktionstaste oder eine Kombination mit Zusatztaste verwenden.",
+      "reserved": "{{key}} hat eine feste Funktion. Drücken Sie andere Tasten.",
+      "unusable": "Diese Taste oder die gehaltene Zusatztaste kann nicht Teil eines Tastenkürzels sein. Drücken Sie andere Tasten.",
+      "needsModifier": "{{command}} funktioniert auch in Textfeldern: Verwenden Sie eine Funktionstaste oder eine Kombination mit Zusatztaste.",
       "clash": "{{keys}} wird bereits für „{{command}}“ verwendet.",
       "clashFixed": "{{keys}} wird bereits für „{{command}}“ verwendet und kann nicht getauscht werden.",
       "swap": "Tauschen",
@@ -478,30 +581,32 @@
       "wasReset": "{{command}} hat wieder das Standardtastenkürzel.",
       "swapped": "{{command}} und {{other}} haben ihre Tastenkürzel getauscht.",
       "allReset": "Alle Tastenkürzel wurden zurückgesetzt.",
-      "typesOther": "Diese Kombination schreibt „{{typed}}“ statt des Buchstabens und kann kein Tastenkürzel sein. Andere Tasten drücken.",
-      "typesSize": "Ziffern, Punkte und Kommas geben Maße auf der Zeichenfläche ein. Dafür ist eine Zusatztaste nötig. Andere Tasten drücken."
+      "typesOther": "Mit dieser Kombination schreibt die Taste „{{typed}}“ und kann daher kein Tastenkürzel sein. Drücken Sie andere Tasten.",
+      "typesSize": "Ziffern, Punkte und Kommas geben Maße auf der Zeichenfläche ein und brauchen daher eine Zusatztaste. Drücken Sie andere Tasten.",
+      "unassigned": "Nicht belegt"
     },
     "updates": {
-      "note": "LeatherCAD fragt nur auf Ihren Wunsch bei GitHub nach der neuesten Version, hier oder über die Versionsnummer in der Statusleiste. Es werden keine Informationen über Sie oder Ihre Schnittmuster gesendet und nichts heruntergeladen oder installiert.",
+      "note": "LeatherCAD fragt GitHub nur dann nach einer neuen Version, wenn Sie es verlangen, hier oder über die Versionsnummer in der Statusleiste. Es werden keine Daten über Sie oder Ihre Schnittmuster gesendet, und nichts wird heruntergeladen oder installiert.",
       "now": "Jetzt prüfen",
       "checking": "Wird geprüft…",
       "again_one": "In {{count}} Minute erneut prüfen",
       "again_other": "In {{count}} Minuten erneut prüfen",
-      "managed": "Flathub hält diese Ausgabe von LeatherCAD aktuell. Sie sucht daher nicht selbst nach Updates."
+      "managed": "Flathub hält diese Kopie von LeatherCAD aktuell. Sie sucht deshalb nicht selbst nach neuen Versionen.",
+      "managedByStore": "Der Microsoft Store hält diese Kopie von LeatherCAD aktuell. Sie sucht deshalb nicht selbst nach neuen Versionen."
     }
   },
   "about": {
-    "blurb": "Lederschnittmuster, die exakt im Maßstab 1:1 drucken. Kostenlos und quelloffen unter der Apache-Lizenz 2.0.",
+    "blurb": "Lederschnittmuster, die exakt im Maßstab 1:1 gedruckt werden. Kostenlos und quelloffen unter der Apache-Lizenz 2.0.",
     "logFolder": "Protokollordner anzeigen",
     "notices": "Hinweise zu Drittanbietern",
-    "reporting": "Bei einer Problemmeldung das Protokoll beifügen.",
+    "reporting": "Um ein Problem zu melden, wählen Sie im Menü Hilfe „Problem melden“ und fügen Sie das Protokoll bei.",
     "source": "Quellcode auf GitHub",
     "version": "Version {{version}}",
     "noticesInDevelopment": "Hinweise zu Drittanbietern werden beim Produktionsbuild erstellt (pnpm build)."
   },
   "recovery": {
     "decline": "Nicht jetzt",
-    "detail": "Ungespeicherte Arbeit an „{{name}}“ wurde um {{when}} automatisch gesichert. Wiederherstellen öffnet sie als neues, ungespeichertes Projekt; die ursprüngliche Datei bleibt unverändert. Bei Nicht jetzt wird die Sicherung beim Beenden von LeatherCAD gelöscht.",
+    "detail": "Ungespeicherte Arbeit an „{{name}}“ wurde am {{when}} automatisch gesichert. „Wiederherstellen“ öffnet sie als neues, ungespeichertes Projekt und lässt die ursprüngliche Datei unverändert. Wenn Sie „Nicht jetzt“ wählen, wird die Sicherung gelöscht, sobald Sie LeatherCAD beenden.",
     "recover": "Wiederherstellen",
     "title": "LeatherCAD wurde nicht ordnungsgemäß beendet"
   },
@@ -510,7 +615,7 @@
     "title": "Änderungen an „{{name}}“ speichern?",
     "consequence": {
       "close": "Beim Schließen ohne Speichern gehen Ihre Änderungen verloren.",
-      "reload": "Neu laden stellt die zuletzt gespeicherte Datei wieder her. Ungespeicherte Änderungen gehen verloren."
+      "reload": "Neu laden öffnet die Datei, wie sie zuletzt gespeichert wurde. Ihre Änderungen gehen verloren."
     }
   },
   "unsavedProjects": {
@@ -523,29 +628,66 @@
     "deleteAll": "Alles löschen",
     "features_one": "{{count}} Element",
     "features_other": "{{count}} Elemente",
-    "follow": "Diese Elemente folgen dem Objekt, das Sie löschen:",
-    "freeze_one": "{{count}} ohne Verknüpfung behalten",
-    "freeze_other": "{{count}} ohne Verknüpfung behalten",
-    "freezeTooltip": "Als gezeichnete Geometrie an der jetzigen Position behalten, ohne Abhängigkeiten",
-    "thisPart": "dieses Teil",
+    "follow": "Diese Elemente folgen dem, was Sie löschen:",
+    "freeze_one": "{{count}} unverändert behalten",
+    "freeze_other": "{{count}} unverändert behalten",
+    "freezeTooltip": "Sie behalten ihre Form und folgen nicht mehr dem, was Sie löschen",
+    "thisPart": "Dieses Teil",
     "title": "{{what}} löschen?",
     "note": {
-      "direct": "wird gelöscht: keine Geometrie zum Behalten",
-      "freezable": "wird gelöscht oder kann als gezeichnete Geometrie behalten werden",
-      "holes": "wird gelöscht: Löcher benötigen ihre Linie",
-      "indirect": "wird zusammen mit seiner Quelle gelöscht, sofern diese nicht behalten wird"
-    }
+      "direct": "wird gelöscht: Es gibt keine Form zum Behalten",
+      "freezable": "wird gelöscht, sofern Sie es nicht unverändert behalten",
+      "holes": "wird gelöscht: Löcher brauchen ihre Linie",
+      "indirect": "wird gelöscht, sofern Sie nicht behalten, wovon es abhängt",
+      "seamGone": "wird gelöscht: Eine Naht braucht die Löcher auf beiden Seiten",
+      "seamIfKept": "wird gelöscht, sofern Sie nicht behalten, wovon ihre Löcher abhängen",
+      "withSource": "wird zusammen mit dem gelöscht, wovon es abhängt",
+      "allowance": "erhält wieder die gezeichnete Größe, ohne die Zugabe dieses Falzes",
+      "allowanceIfKept": "erhält wieder die gezeichnete Größe, sofern Sie es nicht unverändert behalten"
+    },
+    "seams": "Nähte",
+    "missingSide": "Fehlendes Teil",
+    "deleteOnly": "Löschen"
+  },
+  "failure": {
+    "board": "Die Zeichenfläche konnte nicht dargestellt werden. Ihre Arbeit ist unverändert: Machen Sie die letzte Änderung rückgängig oder speichern Sie.",
+    "panel": "Dieser Bereich konnte nicht dargestellt werden. Ihre Arbeit ist unverändert: Machen Sie die letzte Änderung rückgängig oder wählen Sie etwas anderes aus.",
+    "dialogTitle": "Dieses Dialogfenster funktioniert nicht mehr",
+    "dialog": "Ihre Arbeit ist unverändert. Schließen Sie das Fenster und versuchen Sie es erneut.",
+    "windowTitle": "LeatherCAD funktioniert nicht mehr",
+    "window": "Ihre ungespeicherte Arbeit bleibt erhalten. Schließen Sie LeatherCAD und starten Sie es neu; sie wird Ihnen dann wieder angeboten. Mit „Problem melden“ unten rechts können Sie anschließend das Protokoll beifügen."
   },
   "file": {
     "exportDxfTitle": "DXF exportieren",
     "exportSvgTitle": "SVG exportieren",
     "exportTitle": "PDF exportieren",
     "invalid": "Diese Projektdatei kann nicht geöffnet werden: {{problems}}",
+    "thicknessTitle": "Lederstärke prüfen",
+    "thicknessKept": "{{piece}} in {{project}} wurde mit Falzen unterschiedlicher Stärke gespeichert: {{said}}. Ein Teil hat jetzt nur noch eine Stärke. Daher wurde die größte übernommen: {{kept}}.",
+    "notArchive": "Diese Datei kann nicht geöffnet werden: Sie ist kein LeatherCAD-Projekt oder sie ist beschädigt.",
+    "notProject": "Diese Datei kann nicht geöffnet werden: Sie ist kein LeatherCAD-Projekt.",
+    "entryMissing": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} fehlt darin.",
+    "notJson": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin ist nicht lesbar.",
+    "schema": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht nicht dem Projektformat.",
+    "schemaAt": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht bei {{where}} nicht dem Projektformat.",
+    "unexpected": "Es ist ein Fehler aufgetreten, mit dem LeatherCAD nicht gerechnet hat ({{reason}}).",
+    "unsavable": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe. Es wurde nichts geschrieben.",
+    "unsavableAt": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe: Den Wert bei {{where}} kann eine Projektdatei nicht enthalten. Es wurde nichts geschrieben.",
+    "system": {
+      "notFound": "Die Datei ist nicht da: Sie wurde verschoben, umbenannt oder gelöscht, oder ihr Datenträger ist nicht verbunden.",
+      "denied": "LeatherCAD darf auf diese Datei oder ihren Ordner nicht zugreifen. Prüfen Sie die Berechtigungen oder wählen Sie einen anderen Speicherort.",
+      "full": "Der Datenträger ist voll. Geben Sie Speicherplatz frei oder wählen Sie einen anderen Speicherort.",
+      "readOnly": "Auf diesen Datenträger kann nicht geschrieben werden. Wählen Sie einen anderen Speicherort.",
+      "notGranted": "LeatherCAD liest und schreibt nur Dateien, die in den eigenen Dialogen gewählt wurden.",
+      "notViewable": "LeatherCAD öffnet nur ein PDF, das in den eigenen Dialogen gewählt wurde.",
+      "notAProject": "Nur eine Projektdatei kann in den Papierkorb verschoben werden.",
+      "noSuchTemplate": "Diese Vorlage ist nicht mehr vorhanden."
+    },
     "newer": "Diese Datei wurde mit einer neueren Version von LeatherCAD gespeichert. Aktualisieren Sie LeatherCAD, um sie zu öffnen. (Dateiformat: {{format}}; diese Version liest bis Format {{current}}.)",
     "newerNamed": "Diese Datei wurde mit LeatherCAD {{version}} gespeichert, einer neueren Version. Aktualisieren Sie LeatherCAD, um sie zu öffnen. (Dateiformat: {{format}}; diese Version liest bis Format {{current}}.)",
     "openTitle": "Projekt öffnen",
-    "pdfFailed": "Die PDF konnte nicht geschrieben werden ({{reason}}). Es wurde nichts gespeichert.",
-    "pdfUnavailable": "Die PDF konnte nicht geschrieben werden: Der Hintergrundprozess ist nicht gestartet oder wurde beendet. Es wurde nichts gespeichert.",
+    "pdfFailed": "Das PDF konnte nicht geschrieben werden ({{reason}}). Es wurde nichts gespeichert.",
+    "pdfUnavailable": "Das PDF konnte nicht geschrieben werden: Der Hintergrundprozess ist nicht gestartet oder wurde beendet. Es wurde nichts gespeichert.",
     "dxf": "DXF",
     "pdf": "PDF",
     "project": "LeatherCAD-Projekt",
@@ -561,7 +703,10 @@
       "segments": "Pfadsegmente",
       "characters": "Textzeichen",
       "holes": "Löcher",
-      "pages": "Bögen"
+      "pages": "Bögen",
+      "svgBytes": "Bytes in einer SVG-Datei",
+      "svgExpandedBytes": "Zeichen in einer SVG-Datei mit aufgelösten Entitäten",
+      "svgShapeTests": "Formvergleiche beim Aufteilen einer SVG-Zeichnung in Teile"
     }
   },
   "hardware": {
@@ -579,19 +724,24 @@
     "failedNotPrinted_other": "{{count}} Elemente mit Problemen werden nicht gedruckt.",
     "paper": "Papier",
     "partNotPrinted": "{{name}} wird nicht gedruckt.",
+    "namedNotPrinted": "{{names}} werden nicht gedruckt.",
+    "partNotInFile": "{{name}} ist nicht in der Datei.",
+    "namedNotInFile": "{{names}} sind nicht in der Datei.",
+    "partsNotInFile_one": "{{count}} Teil ist nicht in der Datei.",
+    "partsNotInFile_other": "{{count}} Teile sind nicht in der Datei.",
     "partsNotPrinted_one": "{{count}} Teil wird nicht gedruckt.",
     "partsNotPrinted_other": "{{count}} Teile werden nicht gedruckt.",
-    "physical": "{{paper}}, {{width}} × {{height}} mm. Druckfläche je Bogen bis {{printWidth}} × {{printHeight}} mm; der Rest entfällt auf Ränder und Maßstabskontrolle. Druck im Maßstab 1:1, ohne Anpassung.",
+    "physical": "{{paper}}, {{width}} × {{height}} mm. Druckfläche je Bogen bis {{printWidth}} × {{printHeight}} mm; der Rest entfällt auf Ränder und Maßstabskontrolle. Druck im Maßstab 1:1, niemals an die Seite angepasst.",
     "scaleCheckOnly": "{{sheets}}, nur Maßstabskontrolle",
     "summary": "{{sheets}}.",
     "taped": "{{names}} zusammenzukleben",
-    "tapedPieces_one": "{{count}} Teil zum Zusammenkleben",
-    "tapedPieces_other": "{{count}} Teile zum Zusammenkleben",
+    "tapedPieces_one": "{{count}} Teil aus mehreren Bögen zusammenzukleben",
+    "tapedPieces_other": "{{count}} Teile aus mehreren Bögen zusammenzukleben",
     "orientation": {
       "landscape": "Querformat",
       "portrait": "Hochformat"
     },
-    "placedForYou": "LeatherCAD platziert die Teile automatisch auf den Bögen. Für eine andere Anordnung ein anderes Papier wählen."
+    "placedForYou": "LeatherCAD platziert die Teile automatisch auf den Bögen. Wählen Sie für eine andere Anordnung ein anderes Papier."
   },
   "sheetNumbers": {
     "list": "Bögen {{numbers}}",
@@ -612,7 +762,7 @@
     "turnedLegend": "kennzeichnet ein gedrehtes Teil, das so auf den Bogen passt.",
     "tapedHeading": "Über mehrere Bögen zusammenzukleben",
     "tapedNone": "Keine. Jedes Teil passt auf einen Bogen.",
-    "tapedWithMap": "{{sheets}} · Übersicht auf Bogen {{number}}",
+    "tapedWithMap": "{{sheets}} · Übersichtsplan auf Bogen {{number}}",
     "notPrintedHeading": "Nicht gedruckt",
     "onTheSheets": "auf den Bögen",
     "scale": "Maßstab",
@@ -626,8 +776,8 @@
     "turned": "Um 90° gedreht",
     "taped": "Zusammenzukleben",
     "fitsOne": "Passt auf einen Bogen, ohne Kleben",
-    "manySelected_one": "{{count}} Teil ausgewählt. Eines auswählen, um seine Druckposition zu sehen.",
-    "manySelected_other": "{{count}} Teile ausgewählt. Eines auswählen, um seine Druckposition zu sehen.",
+    "manySelected_one": "{{count}} Teil ausgewählt. Wählen Sie eines aus, um seine Druckposition zu sehen.",
+    "manySelected_other": "{{count}} Teile ausgewählt. Wählen Sie eines aus, um seine Druckposition zu sehen.",
     "measure": "Nach dem Drucken das Rechteck von 100 × 5 mm am unteren Bogenrand nachmessen."
   },
   "tapedAcross": {
@@ -660,14 +810,15 @@
     "include": "Bogen {{number}} drucken",
     "landscape": "Querformat",
     "loading": "PDF wird vorbereitet…",
-    "measure": "Nach dem Drucken das Rechteck von 100 × 5 mm am unteren Bogenrand nachmessen. So prüfen Sie, ob der Drucker den Maßstab eingehalten hat.",
+    "measure": "Messen Sie nach dem Drucken das Rechteck von 100 × 5 mm am unteren Rand eines Bogens, um den Maßstab zu prüfen.",
     "noPrinters": "Auf diesem Computer sind keine Drucker eingerichtet.",
     "noScaling": "Keine Skalierung",
-    "noScalingDetail": "Die Bögen werden genau wie hier gezeigt mit ausgeschalteter Skalierung an den Drucker gesendet.",
+    "noScalingDetail": "Die Bögen gehen genau wie hier gezeigt an den Drucker, mit ausgeschalteter Skalierung.",
     "noScalingCorrected": "100 %, dann korrigiert",
-    "noScalingCorrectedDetail": "Die Skalierung des Druckers bleibt ausgeschaltet. Nur die Korrektur dieses Druckers wird angewendet, damit die Maße stimmen.",
-    "paperMissing": "{{printer}} hat kein Papier im Format {{paper}}. Anderes Papier oder einen anderen Drucker wählen.",
+    "noScalingCorrectedDetail": "Die Skalierung des Druckers ist ausgeschaltet, und nur die Korrektur dieses Druckers wird angewendet, damit die Maße auf den Bögen stimmen.",
+    "paperMissing": "{{printer}} hat kein Papier im Format {{paper}}. Wählen Sie anderes Papier oder einen anderen Drucker.",
     "portrait": "Hochformat",
+    "someSheets": "{{chosen}} von {{sheets}}",
     "printCopies": "{{print}} × {{copies}}",
     "printSheets_one": "{{count}} Bogen drucken",
     "printSheets_other": "{{count}} Bögen drucken",
@@ -690,7 +841,7 @@
     "corrected": "Für diesen Drucker korrigiert: Skalierung {{x}} quer und {{y}} längs zum Papier.",
     "horizontal": "Waagerechte Linie, gezeichnete Länge {{length}} mm",
     "jobTitle": "LeatherCAD-Druckerkalibrierung",
-    "lead": "Nur für Drucker, deren Ausdrucke trotz 100 % / tatsächlicher Größe falsche Maße haben. Die Korrektur gilt nur für diesen Drucker und nur beim Drucken aus LeatherCAD.",
+    "lead": "Nur für einen Drucker, dessen Bögen auch bei 100 % / Tatsächliche Größe nicht maßhaltig sind. Die Korrektur gilt nur für diesen Drucker und nur, wenn LeatherCAD darauf druckt.",
     "measureStep": "Jede Linie mit einem Stahlmaßstab von Ende zu Ende messen und das Ergebnis eingeben.",
     "printPage": "Kalibrierseite drucken",
     "printStep": "Kalibrierseite auf {{paper}} drucken: eine waagerechte Linie mit {{x}} mm und eine senkrechte mit {{y}} mm.",
@@ -699,17 +850,21 @@
     "save": "Korrektur speichern",
     "saveFailed": "Die Korrektur konnte nicht gespeichert werden: {{reason}}",
     "title": "{{printer}} kalibrieren",
-    "tooFar": "Wahrscheinlich liegt es an den Druckeinstellungen. Prüfen Sie, ob 100 % / tatsächliche Größe eingestellt ist, und versuchen Sie es erneut.",
+    "tooFar": "So viel liegt fast immer an einer Druckeinstellung, nicht am Drucker. Stellen Sie die Skalierung auf 100 % / Tatsächliche Größe und versuchen Sie es erneut.",
     "vertical": "Senkrechte Linie, gezeichnete Länge {{length}} mm"
   },
   "exportDialog": {
+    "format": "Format",
+    "pdfIntro": "Alle Bögen Ihres Papiers im Maßstab 1:1. Drucken Sie die Datei mit „Tatsächliche Größe“ (100 %). Das Papier gehört zum Projekt: Eine Änderung hier gilt überall.",
+    "writing": "Datei wird geschrieben…",
     "custom": "Eigene Ebenenauswahl",
     "export": "Exportieren…",
+    "exportAnyway": "Trotzdem exportieren…",
     "intent": "Exportieren für",
     "intents": {
       "laser-cut": {
         "name": "Laserschnitt",
-        "note": "Umrisse und Beschlaglöcher: was aus dem Leder geschnitten wird"
+        "note": "Umrisse und Beschlaglöcher"
       },
       "stitch-guide": {
         "name": "Nahtschablone",
@@ -723,6 +878,7 @@
     "intro": "Die Zeichnung wie auf der Zeichenfläche angeordnet, in Millimetern. Wählen Sie die Ebenen für die Datei.",
     "layers": "Ebenen",
     "nothing": "Nichts zu exportieren. Keine der gewählten Ebenen enthält eine Linie.",
+    "overlap": "Bei {{parts}} überlappen oder berühren sich die Schnittumrisse. Rücken Sie diese Teile vor dem Laserschneiden auseinander oder exportieren Sie trotzdem.",
     "page": "Die Seite wird {{width}} × {{height}} groß",
     "roles": {
       "annotation": "Maße, Beschriftungen und Teilnamen",
@@ -733,23 +889,24 @@
       "stitch": "Nahtlinien",
       "stitch-holes": "Nahtlöcher"
     },
+    "stitchHolesNote": "Jedes Loch wird in der Form des Eisenzahns geschnitten. Löcher ohne festgelegten Zahn sind Kreise von {{size}}, die die Mitte markieren",
     "title": "{{format}} exportieren"
   },
   "exportNotice": {
-    "counts_one": "Der Entwurf hat {{counts}}. Mehr dazu im Bereich Probleme. Alles, dessen Geometrie berechnet werden konnte, ist in der PDF enthalten.",
-    "counts_other": "Der Entwurf hat {{counts}}. Sie sind im Bereich Probleme aufgelistet. Alles, dessen Geometrie berechnet werden konnte, ist in der PDF enthalten.",
-    "countsFile_one": "Der Entwurf hat {{counts}}. Mehr dazu im Bereich Probleme. Alles, dessen Geometrie berechnet werden konnte, ist in der Datei enthalten.",
-    "countsFile_other": "Der Entwurf hat {{counts}}. Sie sind im Bereich Probleme aufgelistet. Alles, dessen Geometrie berechnet werden konnte, ist in der Datei enthalten.",
+    "counts_one": "Der Entwurf hat {{counts}}, aufgeführt unter Probleme. Alles, was erstellt werden konnte, ist im PDF.",
+    "counts_other": "Der Entwurf hat {{counts}}, aufgeführt unter Probleme. Alles, was erstellt werden konnte, ist im PDF.",
+    "countsFile_one": "Der Entwurf hat {{counts}}, aufgeführt unter Probleme. Alles, was erstellt werden konnte, ist in der Datei.",
+    "countsFile_other": "Der Entwurf hat {{counts}}, aufgeführt unter Probleme. Alles, was erstellt werden konnte, ist in der Datei.",
     "inPart": "in Teil {{part}}",
-    "omitted": "— ihre Geometrie konnte nicht berechnet werden; sie fehlen deshalb in der PDF.",
-    "omittedFile": "— ihre Geometrie konnte nicht berechnet werden; sie fehlen deshalb in der Datei.",
-    "omittedLead_one": "Dieses Element fehlt in der PDF",
-    "omittedLead_other": "Diese {{count}} Elemente fehlen in der PDF",
+    "omitted": "— die Geometrie konnte nicht berechnet werden und fehlt deshalb im PDF.",
+    "omittedFile": "— die Geometrie konnte nicht berechnet werden und fehlt deshalb in der Datei.",
+    "omittedLead_one": "Dieses Element fehlt im PDF",
+    "omittedLead_other": "Diese {{count}} Elemente fehlen im PDF",
     "omittedLeadFile_one": "Dieses Element fehlt in der Datei",
     "omittedLeadFile_other": "Diese {{count}} Elemente fehlen in der Datei",
     "tiled_one": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bogen, {{rows}} × {{columns}}.",
     "tiled_other": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bögen, {{rows}} × {{columns}}.",
-    "tiledAcross": "im Maßstab 1:1 mit {{overlap}} Überlappung. Einen Bogen an der gestrichelten Linie schneiden, über den nächsten legen und die Kreuze zur Deckung bringen.",
+    "tiledAcross": "im Maßstab 1:1 mit {{overlap}} Überlappung. Schneiden Sie einen Bogen an einer gestrichelten Linie, legen Sie ihn über den nächsten und bringen Sie die Kreuze zur Deckung.",
     "tiledFits": "{{printed}} Passt vollständig auf {{paper}} im {{orientation}}.",
     "tiledLead_one": "Dieses Teil wird über mehrere Bögen gedruckt",
     "tiledLead_other": "Diese {{count}} Teile werden über mehrere Bögen gedruckt",
@@ -760,20 +917,29 @@
   },
   "panels": {
     "featureIn": "{{feature}} · {{part}}",
+    "help": "Mehr dazu",
     "hideParts": "Teile ausblenden",
+    "hideSheets": "Bögen ausblenden",
+    "showSheets": "Bögen anzeigen",
+    "sheetsFoldedCount_one": "Bögen, eingeklappt, {{count}} Teil",
+    "sheetsFoldedCount_other": "Bögen, eingeklappt, {{count}} Teile",
     "hideProperties": "Eigenschaften ausblenden",
+    "partsFoldedCount_one": "Teile, eingeklappt, {{count}} Teil",
+    "partsFoldedCount_other": "Teile, eingeklappt, {{count}} Teile",
     "propertiesFolded": "Eigenschaften, eingeklappt",
     "showParts": "Teile einblenden",
     "showProperties": "Eigenschaften einblenden"
   },
   "parts": {
     "actions": "Aktionen für {{name}}",
+    "mirroredPair": "{{drawn}} + {{turned}} gespiegelt",
     "count_one": "{{count}} Teil",
     "count_other": "{{count}} Teile",
     "duplicateNote": "Eine Kopie daneben mit eigenen Nahtlinien",
-    "empty": "Noch keine Teile. {{rectangle}} drücken, dann ziehen oder zwei Ecken anklicken, um eines zu zeichnen.",
+    "empty": "Noch keine Teile. Drücken Sie {{rectangle}} und ziehen Sie oder klicken Sie zwei Ecken an, um eines zu zeichnen.",
     "emptyPart": "Leer",
     "hidePart": "Teil ausblenden",
+    "isEditing": "Die Punkte werden gerade mit {{tool}} bearbeitet",
     "isHidden": "Ausgeblendet",
     "isLocked": "Gesperrt",
     "mirrorsMark": "Spiegelt das übergeordnete Element",
@@ -801,52 +967,61 @@
   },
   "properties": {
     "addAllowance": "Nahtzugabe hinzufügen",
-    "addAllowanceHint": "Die Schnittkante in diesem Abstand außerhalb der Nahtlinie; sie folgt deren Form",
+    "addAllowanceHint": "Eine Schnittkante außerhalb dieser Nahtlinie, die deren Form folgt",
     "addHoleRow": "Lochreihe hinzufügen",
-    "addHoleRowHint": "Löcher entlang dieser Linie, eines an jedem Ende und die übrigen gleichmäßig dazwischen — für Gürtellöcher, Nieten oder Schnürungen",
+    "addHoleRowHint": "Gleichmäßig verteilte Löcher entlang dieser Linie, eines an jedem Ende — für Gürtellöcher, Nieten oder Schnürungen",
     "addHoles": "Löcher hinzufügen",
     "addHolesHint": "Löcher entlang dieser Linie mit dem Nennabstand Ihres Prickeisens",
     "addOverallSize": "Gesamtmaße hinzufügen",
-    "addOverallSizeHint": "Breite und Höhe des Teils von Rand zu Rand — das auszuschneidende Leder. Eine Bemaßung zwischen Ecken misst deren Abstand, der bei abgerundeten Teilen kleiner ist",
+    "addOverallSizeHint": "Breite und Höhe des Teils von Kante zu Kante. Bei einem abgerundeten Teil ist das mehr als von Ecke zu Ecke",
     "addStitchLine": "Nahtlinie hinzufügen",
-    "addStitchLineHint": "Eine Nahtlinie in festem Abstand zur Kante, die deren Änderungen folgt",
+    "addStitchLineHint": "Eine von dieser Kante nach innen versetzte Nahtlinie, die deren Änderungen folgt",
+    "addSkiveBand": "Schärfstreifen hinzufügen",
+    "addSkiveBandHint": "Der Bereich, in dem das Leder an dieser Kante ausgedünnt wird, damit die Lagen ohne Wulst aufeinandertreffen. Er folgt der Kante, wird schraffiert gedruckt und nie geschnitten",
     "afterOutline": {
       "title": "Nach dem Umriss",
       "stitchLine": "Nahtlinie",
       "holes": "Löcher",
-      "note": "Werte aus {{tools}} in den Einstellungen; Änderungen hier werden dort gespeichert. Verwendet für Nahtlinie + Zugabe und die nächsten Schritte an einem neuen Teil."
+      "note": "Wird unter {{tools}} in den Einstellungen gespeichert. Verwendet für Nahtlinie + Zugabe und die nächsten Schritte an einem neuen Teil."
     },
     "area": "Fläche",
     "arrange": "Anordnen",
     "convertToPath": "In gezeichneten Pfad umwandeln",
     "convertToPathNote": {
-      "circle": "Der Kreis wird zum Pfad: Mittelpunkt und Durchmesser sind nicht mehr direkt editierbar, dafür lassen sich Punkte verschieben und die Form zum Oval dehnen.",
-      "arc": "Der Bogen wird zum Pfad: Radius und Bogenwinkel sind nicht mehr direkt editierbar, dafür lässt sich die Form ungleichmäßig dehnen und an Punkten bearbeiten.",
-      "rect": "Das Rechteck wird zum Pfad: Breite, Höhe und Ecken sind nicht mehr direkt editierbar, dafür lässt sich die Form scheren und an Punkten bearbeiten."
+      "circle": "Es ist dann kein Kreis mehr: Mittelpunkt und Durchmesser lassen sich nicht mehr eingeben, dafür können Sie die Form zu einem Oval dehnen und ihre Punkte verschieben.",
+      "arc": "Es ist dann kein Bogen mehr: Radius und Bogenwinkel lassen sich nicht mehr eingeben, dafür können Sie die Form ungleichmäßig dehnen und ihre Punkte verschieben.",
+      "rect": "Es ist dann kein Rechteck mehr: Breite, Höhe und Ecken lassen sich nicht mehr eingeben, dafür können Sie die Form scheren und ihre Punkte verschieben."
     },
     "cut": "Zuschnitt",
+    "cutName": "Zuschnitt, Anzahl der Teile",
     "cutSuffix": "Stk.",
+    "mirroredPair": "Als gespiegeltes Paar zuschneiden",
+    "mirroredPairNote": "Die Hälfte wird mit gewendeter Schablone zugeschnitten, für linke und rechte Teile. Auf dem gedruckten Bogen steht das unter dem Teil.",
+    "grain": "Faserrichtung",
+    "grainName": "Faserrichtung in Grad",
+    "grainNotSaid": "Nicht angegeben",
+    "thicknessName": "Lederstärke",
     "drawing": "Rechteck wird gezeichnet",
     "flipLabel": "Spiegeln",
     "foldMirror": "Am Falz spiegeln",
     "foldMirrorLabel": "Am Falz",
     "foldMirrorHint": "Ein Gegenstück an {{fold}}, das bei jeder Verschiebung des Falzes neu gespiegelt wird",
     "follows": "Folgt",
-    "frozenNote": "Von {{source}} gelöst: jetzt gezeichnete Geometrie ohne Abhängigkeit zur Quelle.",
+    "frozenNote": "Aus {{source}} übernommen; folgt der Quelle nicht mehr.",
     "itsOriginal": "seinem Original",
     "length": "Länge",
     "locked": "Gesperrt",
-    "lockedNote": "Gesperrt, daher sind hier keine Änderungen möglich. Im Bereich Teile entsperren.",
-    "manySelected_one": "{{count}} Element ausgewählt. Eines zum Bearbeiten auswählen.",
-    "manySelected_other": "{{count}} Elemente ausgewählt. Eines zum Bearbeiten auswählen.",
+    "lockedNote": "Gesperrt. Entsperren Sie es unter Teile, um es zu ändern.",
+    "manySelected_one": "{{count}} Element ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
+    "manySelected_other": "{{count}} Elemente ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
     "measured": "Gemessen",
     "measures": "Misst",
-    "mirrorFoldNote": "Spiegelt {{source}} an {{fold}}. Es folgt dem Falz und bleibt bei Änderungen an {{source}} dessen Spiegelbild. Es kann nicht allein verschoben werden.",
+    "mirrorFoldNote": "Spiegelt {{source}} an {{fold}} und folgt beiden. Lässt sich nicht einzeln ziehen.",
     "mirrorLabel": "Verknüpft spiegeln",
-    "mirrorLineNote": "Spiegelt {{source}} an einer beim Erstellen festgelegten Linie, die {{source}} nicht folgt. Wird {{source}} verschoben, bewegt sich das Gegenstück entgegengesetzt; Größenänderungen ändern den Abstand. Dieses Teil ziehen, um das Paar zu platzieren.",
+    "mirrorLineNote": "Spiegelt {{source}} an einer festen Linie. Wird {{source}} verschoben, bewegt sich dieses Teil in die Gegenrichtung; eine Größenänderung verändert den Abstand. Ziehen Sie dieses Teil, um das Paar zu platzieren.",
     "mirrors": "Spiegelt",
     "name": "Name",
-    "nothingSelected": "Nichts ausgewählt. Mit {{rectangle}} zeichnen oder mit {{select}} ein Objekt auswählen.",
+    "nothingSelected": "Nichts ausgewählt. Zeichnen Sie mit {{rectangle}} oder wählen Sie mit {{select}} etwas aus.",
     "part": "Teil",
     "piece": "Teil",
     "perimeter": "Umfang",
@@ -860,8 +1035,8 @@
       "vertical": "Spiegeln ↕"
     },
     "flipHint": {
-      "horizontal": "Links und rechts um den Mittelpunkt vertauschen. Es bleibt keine Verknüpfung.",
-      "vertical": "Oben und unten um den Mittelpunkt vertauschen. Es bleibt keine Verknüpfung."
+      "horizontal": "An Ort und Stelle links und rechts vertauschen. Es bleibt keine Verknüpfung.",
+      "vertical": "An Ort und Stelle oben und unten vertauschen. Es bleibt keine Verknüpfung."
     },
     "mirror": {
       "horizontal": "Verknüpft ↔",
@@ -869,25 +1044,62 @@
     },
     "mirrorHint": {
       "counterpart": {
-        "horizontal": "Ein verknüpftes Gegenstück rechts, an der jetzigen rechten Kante gespiegelt. Es folgt der Form; die Spiegelachse bleibt fest.",
-        "vertical": "Ein verknüpftes Gegenstück darunter, an der jetzigen unteren Kante gespiegelt. Es folgt der Form; die Spiegelachse bleibt fest."
+        "horizontal": "Ein verknüpftes Gegenstück rechts, an der rechten Kante dieses Teils gespiegelt. Es folgt der Form dieses Teils; die Spiegelachse bleibt fest.",
+        "vertical": "Ein verknüpftes Gegenstück darunter, an der unteren Kante dieses Teils gespiegelt. Es folgt der Form dieses Teils; die Spiegelachse bleibt fest."
       },
       "piece": {
-        "horizontal": "Eine gespiegelte Kopie als neues Teil rechts, an der jetzigen rechten Kante gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest.",
-        "vertical": "Eine gespiegelte Kopie als neues Teil darunter, an der jetzigen unteren Kante gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest."
+        "horizontal": "Eine gespiegelte Kopie als neues Teil rechts, an der rechten Kante dieses Teils gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest.",
+        "vertical": "Eine gespiegelte Kopie als neues Teil darunter, an der unteren Kante dieses Teils gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest."
       }
     },
     "mirrorNote": {
-      "counterpart": "Verknüpft spiegeln erzeugt ein abhängiges Gegenstück.",
-      "piece": "Verknüpft spiegeln erzeugt ein abhängiges Gegenstück als Teil."
+      "counterpart": "„Verknüpft spiegeln“ erzeugt ein verknüpftes Gegenstück.",
+      "piece": "„Verknüpft spiegeln“ erzeugt ein verknüpftes Gegenstück als eigenes Teil."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
       "scaleCheckOnly": "{{paper}}, {{orientation}}, nur Maßstabskontrolle",
       "sheets": "Bögen"
     },
-    "manyPartsSelected_one": "{{count}} Teil ausgewählt. Eines zum Bearbeiten auswählen.",
-    "manyPartsSelected_other": "{{count}} Teile ausgewählt. Eines zum Bearbeiten auswählen."
+    "manyPartsSelected_one": "{{count}} Teil ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
+    "manyPartsSelected_other": "{{count}} Teile ausgewählt. Wählen Sie eines aus, um es zu bearbeiten."
+  },
+  "production": {
+    "copied": "Kopiert",
+    "copy": "Kopieren",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "copySummary": "Übersicht kopieren",
+    "cutList": "Zuschnittliste",
+    "cutListCount_one": "{{count}} Teil",
+    "cutListCount_other": "{{count}} Teile",
+    "figureHoles_one": "Loch",
+    "figureHoles_other": "Löcher",
+    "figurePieces_one": "Teil",
+    "figurePieces_other": "Teile",
+    "figureThreadCaption": "Garn",
+    "hardware": "Beschläge",
+    "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} Loch über einen Falz",
+    "hardwareLineFolded_other": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} Löcher, Paare über einen Falz einfach gezählt",
+    "heading": "Übersicht",
+    "holes": "Zu stechende Löcher",
+    "leather": "Leder, netto",
+    "leatherNote": "Ohne Ausschnitte; das ist nicht die Einkaufsmenge: Verschnitt, Faserrichtung und Fehlstellen müssen Sie selbst einplanen.",
+    "leatherValue": "etwa {{cm2}} cm² ({{dm2}} dm²)",
+    "leatherValueFeet": "etwa {{in2}} in² ({{ft2}} ft²)",
+    "mirroredPair": "{{drawn}} + {{turned}} gespiegelt",
+    "noStitching": "Noch keine Nahtlinien",
+    "none": "Keine",
+    "pieceLine_one": "{{name}} ×{{quantity}}, {{count}} Loch",
+    "pieceLine_other": "{{name}} ×{{quantity}}, {{count}} Löcher",
+    "pieceLineMirrored_one": "{{name}} {{drawn}} + {{turned}} gespiegelt, {{count}} Loch",
+    "pieceLineMirrored_other": "{{name}} {{drawn}} + {{turned}} gespiegelt, {{count}} Löcher",
+    "pieceLineMirroredNoHoles": "{{name}} {{drawn}} + {{turned}} gespiegelt",
+    "pieces": "Zuzuschneiden",
+    "textTitle": "{{name}}: Fertigung",
+    "thread": "Garn",
+    "threadRule": "Eine Schätzung: {{factor}} × {{stitching}} Nahtlinie, auf die nächsten {{round}} aufgerundet.",
+    "threadValue": "etwa {{length}} m",
+    "threadValueYards": "etwa {{length}} yd"
   },
   "legend": {
     "hide": "Legende ausblenden",
@@ -911,6 +1123,7 @@
   },
   "caption": {
     "cut": "{{name}} ×{{quantity}}",
+    "cutMirrored": "{{name}} {{drawn}} + {{turned}} gespiegelt",
     "holes_one": "{{count}} Loch · Nennabstand {{pitch}}",
     "holes_other": "{{count}} Löcher · Nennabstand {{pitch}}",
     "unnamed": "Teil"
@@ -933,7 +1146,9 @@
     },
     "panel": {
       "none": "Nichts zu beheben.",
-      "title": "Probleme"
+      "title": "Probleme",
+      "next": "Nächstes Problem",
+      "previous": "Vorheriges Problem"
     },
     "drawing": {
       "cut-out": "Ein Ausschnitt",
@@ -942,7 +1157,7 @@
     },
     "DUPLICATE_ID": {
       "title": "Doppelte Kennung",
-      "description": "Zwei Elemente haben dieselbe Kennung {{featureId}}."
+      "description": "Zwei Objekte haben dieselbe Kennung {{featureId}}."
     },
     "SOURCE_MISSING": {
       "title": "Quelle fehlt",
@@ -972,22 +1187,30 @@
         "holes-need-stitch-line": "Nahtlöcher können nur einer Nahtlinie folgen.",
         "row-needs-hole-row": "Nur eine Lochreihe kann einer Markierungslinie mit einem Nennabstand folgen.",
         "row-needs-marking-line": "Eine Lochreihe kann nur einer Markierungslinie folgen.",
+        "skive-needs-skive-marking": "Ein Schärfstreifen kann nur eine Markierung zum Schärfen sein.",
+        "skive-needs-outline": "Ein Schärfstreifen kann nur einem Umriss oder einem Ausschnitt folgen.",
         "inset-needs-outline": "Eine Nahtlinie kann nur von einem Umriss oder Ausschnitt nach innen versetzt werden.",
         "inset-needs-stitch-line": "Nur eine Nahtlinie kann nach innen aus einem Umriss abgeleitet werden.",
         "mirror-keeps-kind": "Ein Gegenstück hat denselben Typ wie sein Original.",
-        "mirror-keeps-role": "Eine gespiegelte Schnittkontur behält ihre Rolle: Umriss bleibt Umriss, Ausschnitt bleibt Ausschnitt."
+        "mirror-keeps-role": "Eine gespiegelte Schnittkontur behält ihre Rolle: Umriss bleibt Umriss, Ausschnitt bleibt Ausschnitt.",
+        "fold-allowance-needs-outer": "Nur der äußere Umriss eines Teils kann eine Falzzugabe haben.",
+        "fold-allowance-needs-drawn-outline": "Eine Falzzugabe gehört zu dem Umriss, den Sie gezeichnet haben, nicht zu einem, der einem anderen folgt.",
+        "fold-allowance-needs-fold": "Ein Umriss kann nur an einer Falzlinie geöffnet werden.",
+        "fold-allowance-needs-own-fold": "Ein Umriss kann nur an einem Falz im eigenen Teil geöffnet werden.",
+        "fold-allowance-needs-drawn-fold": "Ein Umriss kann nur an einem Falz geöffnet werden, den Sie gezeichnet haben, nicht an einem, der einem anderen folgt."
       }
     },
     "PART_ALREADY_HAS_OUTER": {
       "title": "Hat bereits einen Umriss",
-      "description": "{{partName}} wird bereits nach {{outerName}} zugeschnitten. Ein Teil ist ein Stück Leder und hat einen Umriss. Zeichnen Sie dies als Ausschnitt oder beginnen Sie ein neues Teil."
+      "description": "{{partName}} hat bereits einen Umriss: {{outerName}}. Zeichnen Sie dies als Ausschnitt oder beginnen Sie ein neues Teil.",
+      "allowance": "{{partName}} wird entlang {{outerName}} zugeschnitten. Das Leder zwischen dieser Kante und der Nahtlinie ist also bereits die Nahtzugabe."
     },
     "CONTOUR_NOT_CLOSED": {
       "title": "Umschließt keine Fläche",
-      "inner": "{{subject}} hat zwei offene Enden und schneidet daher nichts aus dem Teil aus. Als Markierungslinie zeichnen.",
-      "innerClosable": "{{subject}} hat zwei offene Enden und schneidet daher nichts aus dem Teil aus. Form schließen oder als Markierungslinie zeichnen.",
-      "outer": "{{subject}} hat zwei offene Enden und kann daher nicht ausgeschnitten werden. Als Markierungslinie zeichnen.",
-      "outerClosable": "{{subject}} hat zwei offene Enden und kann daher nicht ausgeschnitten werden. Form schließen oder als Markierungslinie zeichnen."
+      "inner": "{{subject}} mit zwei offenen Enden schneidet nichts aus dem Teil aus. Zeichnen Sie die Form als Markierungslinie.",
+      "innerClosable": "{{subject}} mit zwei offenen Enden schneidet nichts aus dem Teil aus. Schließen Sie die Form oder zeichnen Sie sie als Markierungslinie.",
+      "outer": "{{subject}} mit zwei offenen Enden lässt sich nicht ausschneiden. Zeichnen Sie die Form als Markierungslinie.",
+      "outerClosable": "{{subject}} mit zwei offenen Enden lässt sich nicht ausschneiden. Schließen Sie die Form oder zeichnen Sie sie als Markierungslinie."
     },
     "MEASURE_REF_MISSING": {
       "title": "Misst nichts",
@@ -995,15 +1218,15 @@
     },
     "MEASURE_NEEDS_ANCHOR": {
       "title": "Kein Bezugspunkt zum Messen",
-      "description": "Eine Bemaßung muss auf eine Ecke verweisen, damit der Bezug bei Änderungen erhalten bleibt. Wählen Sie eine Ecke."
+      "description": "Eine Bemaßung braucht an jedem Ende eine Ecke, damit sie an derselben Stelle bleibt, wenn sich die Zeichnung ändert. Zeigen Sie auf eine Ecke."
     },
     "MEASURE_ACROSS_PARTS": {
-      "title": "Eine Bemaßung misst ein Teil",
-      "description": "Diese Ecke liegt auf {{otherPartName}}. Eine Bemaßung wird mit dem gemessenen Teil gedruckt; beide Enden müssen auf diesem Teil liegen."
+      "title": "Eine Bemaßung misst nur ein einziges Teil",
+      "description": "Diese Ecke liegt auf {{otherPartName}}. Beide Enden einer Bemaßung müssen auf demselben Teil liegen."
     },
     "FOLLOWS_ANOTHER_PART": {
       "title": "Auf einem anderen Teil",
-      "description": "{{sourceName}} liegt auf {{otherPartName}}. {{featureName}} würde dort gezeichnet und mit dem falschen Teil gedruckt. Eine Quelle auf diesem Teil wählen."
+      "description": "{{sourceName}} liegt auf {{otherPartName}}, daher würde {{featureName}} mit dem falschen Teil gedruckt. Wählen Sie eine Quelle auf diesem Teil."
     },
     "MIRROR_FOLD_MISSING": {
       "title": "Falz fehlt",
@@ -1011,20 +1234,20 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Ein Teil hat einen Umriss",
-      "description": "Spiegeln am Falz ist für Elemente innerhalb eines Teils gedacht: Schlitze, Nahtlinien und Beschläge. {{partName}} hat bereits einen Umriss. Zeichnen Sie den gesamten Umriss oder spiegeln Sie das Teil als zweites Teil."
+      "description": "{{partName}} hat bereits einen Umriss, und ein Stück Leder hat nur eine Außenkante. Sie lässt sich daher nicht durch Spiegeln am Falz vervollständigen. Das ist für Dinge innerhalb eines Teils gedacht: Schlitze, Nähte, Beschläge. Zeichnen Sie den ganzen Umriss oder spiegeln Sie das Teil, um ein zweites Teil zu erhalten."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Durch den Falz platziert",
-      "description": "{{featureName}} ist an {{foldName}} gespiegelt und wird durch diesen Falz platziert. {{foldName}} oder {{sourceName}} verschieben."
+      "description": "{{featureName}} ist an {{foldName}} gespiegelt und wird durch diesen Falz platziert. Verschieben Sie {{foldName}} oder {{sourceName}}."
     },
     "FOLD_NOT_STRAIGHT": {
       "title": "Der Falz ist nicht gerade",
       "description": "Eine Spiegelung benötigt eine gerade Achse; dieser Falz ist geknickt.",
-      "fix": "Einen geraden Falz zeichnen oder an einem anderen spiegeln."
+      "fix": "Zeichnen Sie einen geraden Falz oder spiegeln Sie an einem anderen."
     },
     "MIRROR_WOULD_SCALE": {
       "title": "Gegenstück muss übereinstimmen",
-      "description": "Die gewünschte Skalierung würde {{featureName}} von {{sourceName}} abweichen lassen. Original ändern oder das ganze Teil gleichmäßig skalieren."
+      "description": "Mit der gewünschten Skalierung würde {{featureName}} nicht mehr zu {{sourceName}} passen. Ändern Sie die Größe des Originals oder skalieren Sie das ganze Teil gleichmäßig."
     },
     "MIRROR_NO_AXIS": {
       "title": "Keine Spiegelachse",
@@ -1032,7 +1255,7 @@
     },
     "FEATURE_LOCKED": {
       "title": "Gesperrt",
-      "description": "{{featureName}} ist gesperrt und kann nicht geändert oder gelöscht werden. Zuerst im Bereich Teile entsperren."
+      "description": "{{featureName}} ist gesperrt und kann nicht geändert oder gelöscht werden. Entsperren Sie es zuerst unter Teile."
     },
     "FEATURE_MISSING": {
       "title": "Element fehlt",
@@ -1040,7 +1263,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Keine Punkte zum Bearbeiten",
-      "description": "{{featureName}} ist kein gezeichneter Pfad und hat keine eigenen Punkte. Eine Form wird über ihre Maße geändert oder unter Eigenschaften in einen Pfad umgewandelt. Ein abgeleitetes Element folgt seiner Quelle."
+      "description": "{{featureName}} hat keine eigenen Punkte. Ändern Sie die Maße einer Form unter Eigenschaften oder wandeln Sie sie dort in einen gezeichneten Pfad um. Ein abgeleitetes Element folgt dem, woraus es erstellt wurde."
     },
     "NOT_A_SHAPE": {
       "title": "Bereits gezeichnet",
@@ -1048,7 +1271,7 @@
     },
     "HOLE_STAYS_ROUND": {
       "title": "Ein gestanztes Loch bleibt rund",
-      "description": "{{featureName}} wird mit einem runden Locheisen gestanzt und bleibt ein Kreis. Für eine ovale Öffnung einen Ausschnitt zeichnen."
+      "description": "{{featureName}} ist ein gestanztes Loch und bleibt daher rund. Für eine ovale Öffnung zeichnen Sie einen Ausschnitt."
     },
     "POINT_EDIT_DEGENERATE": {
       "title": "Zu wenige Punkte",
@@ -1060,14 +1283,19 @@
     },
     "NOT_A_ROUNDED_CORNER": {
       "title": "Keine Rundung zum Entfernen",
-      "description": "Dies ist keine abgerundete Ecke zwischen zwei geraden Seiten von {{featureName}}. Es gibt keine Rundung zum Entfernen."
+      "description": "Dieser Punkt von {{featureName}} ist keine abgerundete Ecke zwischen zwei geraden Seiten. Es gibt also keine Rundung zu entfernen."
+    },
+    "FIX_NO_LONGER_APPLIES": {
+      "title": "Korrektur überholt",
+      "resolved": "Das Problem, für das diese Korrektur gedacht war, besteht nicht mehr.",
+      "changed": "Das Schnittmuster wurde geändert, nachdem diese Korrektur angeboten wurde. Sehen Sie sich das Problem noch einmal an."
     },
     "CORNER_IN_USE": {
       "title": "Ecke wird verwendet",
-      "description": "{{usedByName}} ist mit dieser Ecke von {{featureName}} verbunden; die Änderung würde sie entfernen. Zuerst {{usedByName}} ändern."
+      "description": "{{usedByName}} ist mit dieser Ecke von {{featureName}} verbunden; die Änderung würde sie entfernen. Ändern Sie zuerst {{usedByName}}."
     },
     "NOT_DERIVED": {
-      "title": "Quelle fehlt",
+      "title": "Folgt keiner Quelle",
       "description": "{{featureName}} folgt keiner Quelle; es gibt keine Quelle zum Ändern."
     },
     "DERIVED_MOVED_ALONE": {
@@ -1079,24 +1307,24 @@
       "description": "Die Form würde auf null abgeflacht."
     },
     "WOULD_BECOME_ELLIPSE": {
-      "title": "Würde zur Ellipse",
-      "description": "Ungleichmäßiges Skalieren eines Kreises oder Bogens würde eine nicht unterstützte Ellipse erzeugen. Gleichmäßig skalieren oder zuerst unter Eigenschaften in einen gezeichneten Pfad umwandeln."
+      "title": "Würde zu einem Oval",
+      "description": "Ungleichmäßig gedehnt würde ein Kreis oder Bogen zu einem Oval, und das kann er nicht sein. Skalieren Sie ihn gleichmäßig oder wandeln Sie ihn zuerst unter Eigenschaften in einen gezeichneten Pfad um."
     },
     "WOULD_SHEAR": {
-      "title": "Würde scheren",
-      "description": "Ein gedrehtes Rechteck würde beim Dehnen entlang einer Achse geschert und seine rechten Winkel verlieren. Auf 0° zurückdrehen, gleichmäßig skalieren oder zuerst unter Eigenschaften in einen Pfad umwandeln."
+      "title": "Würde schief",
+      "description": "In nur einer Richtung gedehnt würde ein gedrehtes Rechteck schief, und seine Ecken wären nicht mehr rechtwinklig. Drehen Sie es auf 0° zurück, skalieren Sie es gleichmäßig oder wandeln Sie es zuerst unter Eigenschaften in einen gezeichneten Pfad um."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Würde Buchstaben verzerren",
-      "description": "Text lässt sich nur gleichmäßig skalieren. Dehnen entlang einer Achse würde die Buchstaben verzerren. {{shift}} halten oder die Größe im Bereich einstellen."
+      "description": "Text lässt sich nur gleichmäßig skalieren, sonst würden die Buchstaben verzerrt. Halten Sie {{shift}} gedrückt oder legen Sie die Größe unter Eigenschaften fest."
     },
     "DIMENSION_NOT_MIRRORED": {
       "title": "Bemaßung wird gemessen, nicht gespiegelt",
-      "description": "{{featureName}} misst die Zeichnung. Eine gespiegelte Kopie könnte einen falschen Wert zeigen. Zuerst die Formen spiegeln, dann das Gegenstück bemaßen."
+      "description": "{{featureName}} misst die Zeichnung. Eine gespiegelte Kopie würde einen Wert zeigen, der nicht zum Gegenstück gehört. Spiegeln Sie zuerst die Formen und bemaßen Sie dann das Gegenstück."
     },
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Wäre spiegelverkehrt",
-      "description": "Eine Beschriftung kann nicht gespiegelt werden, da sie spiegelverkehrt wäre. Formen ohne Text spiegeln oder den Text an der gewünschten Stelle neu eingeben."
+      "description": "Eine Beschriftung kann nicht gespiegelt werden, da sie dann rückwärts zu lesen wäre. Spiegeln Sie die Formen ohne den Text oder geben Sie ihn an der gewünschten Stelle neu ein."
     },
     "NO_TARGET_PART": {
       "title": "Kein Teil ausgewählt",
@@ -1106,7 +1334,7 @@
     },
     "TARGET_SPANS_PARTS": {
       "title": "Auswahl umfasst mehrere Teile",
-      "description": "Ein Teil auswählen. Dieses Objekt gehört zu einem Teil, die Auswahl umfasst jedoch mehrere."
+      "description": "Wählen Sie nur ein Teil aus: Dies gehört zu einem einzelnen Teil."
     },
     "PARAMETER_INVALID": {
       "title": "Ungültige Zahl",
@@ -1114,13 +1342,14 @@
       "finite": "{{parameter}} von {{featureName}} ist keine gültige Zahl.",
       "non-negative": "{{parameter}} von {{featureName}} ist {{value}} und darf nicht negativ sein.",
       "positive": "{{parameter}} von {{featureName}} ist {{value}} und muss größer als null sein.",
+      "at-most": "{{parameter}} von {{featureName}} ist größer als {{maximum}}, der Nennabstand des Prickeisens. Das Loch würde in das nächste laufen.",
       "parameter": {
         "allowance": "Zugabe",
         "corner radius": "Eckenradius",
         "end offset": "Endversatz",
         "glide": "Gleitversatz",
         "height": "Höhe",
-        "inset": "Innenversatz",
+        "inset": "Randabstand",
         "mirror angle": "Spiegelwinkel",
         "mirror axis": "Spiegelachse",
         "pitch": "Nennabstand",
@@ -1131,87 +1360,136 @@
         "start offset": "Startversatz",
         "sweep": "Bogenwinkel",
         "text size": "Textgröße",
+        "tooth diameter": "Zahndurchmesser",
+        "thickness left": "Reststärke",
+        "tooth length": "Zahnlänge",
+        "tooth slant": "Zahnwinkel",
+        "tooth width": "Klingenbreite",
         "width": "Breite"
-      }
+      },
+      "fix": "Geben Sie unter Eigenschaften eine Zahl innerhalb der Grenze ein."
     },
     "OFFSET_COLLAPSED": {
       "title": "Versatz zusammengefallen",
-      "inward": "Ein Randabstand von {{distance}} ist für diese Kante zu groß.",
-      "outward": "Eine Zugabe von {{distance}} kann außerhalb dieser Nahtlinie nicht berechnet werden."
+      "inward": "Ein Randabstand von {{distance}} ist für diese Kante zu groß. Die Linie kann daher nicht gezeichnet werden.",
+      "outward": "Eine Zugabe von {{distance}} kann außerhalb dieser Nahtlinie nicht berechnet werden. Der Umriss fehlt daher.",
+      "fix": "Verringern Sie den Randabstand oder die Zugabe unter Eigenschaften oder geben Sie der Ausgangslinie mehr Platz."
     },
     "OFFSET_SPLIT": {
       "title": "Versatz aufgeteilt",
       "description_one": "Der Versatz für {{featureName}} zerfiel in {{pieces}} Stücke. Nur das größte wird gezeichnet; {{count}} Stück fehlt.",
-      "description_other": "Der Versatz für {{featureName}} zerfiel in {{pieces}} Stücke. Nur das größte wird gezeichnet; {{count}} Stücke fehlen."
+      "description_other": "Der Versatz für {{featureName}} zerfiel in {{pieces}} Stücke. Nur das größte wird gezeichnet; {{count}} Stücke fehlen.",
+      "fix": "Verringern Sie den Randabstand oder die Zugabe oder verbreitern Sie die schmalen Stellen des Ausgangsumrisses."
     },
     "ANCHOR_MISSING": {
-      "title": "Ecke nicht gefunden",
-      "description": "Dieser Abschnitt verweist auf Ecke {{anchor}}, aber der Umriss hat nur {{available}}.",
-      "noCorners": "Dieser Umriss hat keine Ecken für einen Abschnitt. Es kann nur dem gesamten Umriss gefolgt werden."
+      "title": "Ecke oder Endpunkt nicht gefunden",
+      "description": "Dieser Abschnitt verweist auf Ecke {{anchor}}, und dieser Umriss hat {{available}}. Der Abschnitt lässt sich daher nicht bestimmen.",
+      "noCorners": "Dieser Umriss hat keine Ecken für einen Abschnitt. Es kann nur dem gesamten Umriss gefolgt werden.",
+      "fix": "Wählen Sie unter Eigenschaften vorhandene Ecken für den Abschnitt oder folgen Sie der ganzen Linie.",
+      "start": "Diese Nahtlinie ist geschlossen und hat daher keinen Anfangspunkt für eine Naht.",
+      "end": "Diese Nahtlinie ist geschlossen und hat daher keinen Endpunkt für eine Naht.",
+      "endpointFix": "Wählen Sie eine vorhandene Ecke auf der geschlossenen Linie."
     },
     "SOURCE_FAILED": {
       "title": "Quelle konnte nicht berechnet werden",
-      "description": "Die Quelle {{sourceName}}, der dieses Element folgt, konnte nicht berechnet werden."
+      "description": "{{sourceName}}, dem dieses Element folgt, konnte nicht erstellt werden.",
+      "fix": "Beheben Sie zuerst das Problem der Quelle; dieses Element wird dann ebenfalls neu erstellt."
     },
     "GEOMETRY_FAILED": {
       "title": "Geometrie konnte nicht berechnet werden",
-      "description": "{{featureName}} konnte nicht berechnet werden ({{detail}})."
+      "description": "{{featureName}} konnte nicht erstellt werden ({{detail}}) und fehlt daher im Export.",
+      "fix": "Prüfen Sie die Werte unter Eigenschaften oder vereinfachen oder zeichnen Sie neu, wovon es abhängt."
     },
     "TEXT_GLYPH_MISSING": {
       "title": "Kann nicht gedruckt werden",
-      "label": "„{{text}}“ enthält {{characters}}, die diese Schrift nicht drucken kann; sie erscheinen als Kästchen.",
-      "part": "„{{text}}“ enthält {{characters}}, die diese Schrift nicht drucken kann; sie erscheinen als Kästchen.",
-      "fixLabel": "Die Beschriftung mit lateinischen Zeichen neu eingeben.",
-      "fixPart": "Das Teil mit lateinischen Zeichen umbenennen."
+      "label": "„{{text}}“ enthält Zeichen, die diese Schrift nicht drucken kann ({{characters}}); sie erscheinen als Kästchen.",
+      "part": "„{{text}}“ enthält Zeichen, die diese Schrift nicht drucken kann ({{characters}}); sie erscheinen als Kästchen.",
+      "fixLabel": "Geben Sie die Beschriftung mit lateinischen Zeichen neu ein.",
+      "fixPart": "Benennen Sie das Teil mit lateinischen Zeichen um."
+    },
+    "TEXT_TOO_SMALL_TO_PRINT": {
+      "title": "Text zu klein zum Drucken",
+      "description": "Die Großbuchstaben von {{featureName}} werden {{height}} hoch gedruckt. Auf Papier gut lesbar ist Text ab {{minimum}}.",
+      "fix": "Erhöhen Sie unter Eigenschaften den Wert „Größe“."
     },
     "CONTOUR_SELF_INTERSECTS": {
       "title": "Umriss schneidet sich selbst",
       "description_one": "{{featureName}} schneidet sich einmal selbst; die Schnittführung ist unklar.",
       "description_other": "{{featureName}} schneidet sich {{count}} Mal selbst; die Schnittführung ist unklar.",
-      "fix": "Ohne Überschneidungen neu zeichnen."
+      "fix": "Zeichnen Sie die Linie ohne Überschneidungen neu."
+    },
+    "CONTOUR_HAS_NO_AREA": {
+      "title": "Umriss umschließt nichts",
+      "description": "{{featureName}} hat keine Breite. Es gibt also kein Stück Leder zum Ausschneiden.",
+      "fix": "Zeichnen Sie ihn neu oder löschen Sie ihn, falls er versehentlich hineingeraten ist."
     },
     "HOLES_OVERLAP": {
       "title": "Löcher überlappen sich",
-      "description": "Die Löcher von {{featureName}} liegen {{spacing}} auseinander und sind {{diameter}} breit. Dazwischen bleibt kein Leder; sie werden zu einem Schlitz.",
-      "fix": "Nennabstand vergrößern oder ein kleineres Locheisen verwenden."
+      "description": "Die Löcher von {{featureName}} haben einen Durchmesser von {{diameter}}, liegen aber nur {{spacing}} auseinander. Sie laufen zu einem einzigen Schlitz zusammen.",
+      "fix": "Vergrößern Sie den Nennabstand oder verwenden Sie ein kleineres Locheisen."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Istabstand weicht vom Nennabstand ab",
-      "description": "Der Istabstand beträgt {{achieved}}, der Nennabstand des Prickeisens aber {{pitch}}.",
-      "fix": "Nennabstand oder Randabstand ändern, um die Abweichung zu verringern."
+      "description": "Die Löcher liegen {{achieved}} auseinander, der Nennabstand des Prickeisens beträgt aber {{pitch}}. Das Eisen trifft daher nicht jedes Loch.",
+      "fix": "Ändern Sie den Nennabstand oder den Randabstand, um die Abweichung zu verringern."
     },
     "HOLE_SPACING_UNEVEN": {
       "title": "Ungleichmäßiger Istabstand",
-      "description": "Die Abstände in den Abschnitten von {{featureName}} reichen von {{narrowest}} bis {{widest}}. Der Unterschied wird an den Ecken sichtbar."
+      "description": "Die Abstände in den Abschnitten von {{featureName}} reichen von {{narrowest}} bis {{widest}}. Der Unterschied wird an den Ecken sichtbar.",
+      "fix": "Stellen Sie „Ecken“ auf „Fortlaufend“, um rundum einen einheitlichen Abstand zu erhalten, oder ändern Sie die Länge der Abschnitte."
     },
     "HOLE_COUNT_TOO_LOW": {
       "title": "Zu wenige Löcher",
       "description_one": "{{featureName}} hat {{count}} Loch; zum Nähen sind mindestens zwei nötig.",
       "description_other": "{{featureName}} hat {{count}} Löcher; zum Nähen sind mindestens zwei nötig.",
-      "none": "{{featureName}} hat keine Löcher; zum Nähen sind mindestens zwei nötig."
+      "none": "{{featureName}} hat keine Löcher; zum Nähen sind mindestens zwei nötig.",
+      "fix": "Verringern Sie den Nennabstand oder verlängern Sie den Abschnitt, damit mindestens zwei Löcher darauf passen."
     },
     "PART_HAS_NO_OUTER_CONTOUR": {
       "title": "Nichts zum Ausschneiden",
       "description": "{{partName}} enthält Nahtlinien und Markierungen, aber keinen Umriss für den Lederzuschnitt.",
-      "fix": "Einen Umriss zeichnen oder diese Elemente auf ein anderes Teil verschieben."
+      "fix": "Zeichnen Sie einen Umriss oder verschieben Sie diese Elemente auf ein anderes Teil."
     },
     "CUT_OUT_OUTSIDE_PART": {
       "title": "Ausschnitt liegt außerhalb des Teils",
       "description": "{{featureName}} liegt nicht innerhalb seines Umrisses und schneidet daher nichts aus.",
-      "fix": "Auf das Teil verschieben."
+      "fix": "Verschieben Sie ihn auf das Teil."
     },
     "OUTSIDE_PART": {
-      "title": "Außerhalb des Materials",
-      "line": "{{featureName}} verläuft außerhalb des Materials. Ein Teil der Linie kann dort nicht markiert werden."
+      "title": "Neben dem Leder",
+      "holes": "Einige Löcher liegen neben dem Leder, jenseits des Umrisses oder in einem Ausschnitt. Dort lassen sie sich nicht stanzen.",
+      "line": "{{featureName}} läuft über das Leder hinaus. Ein Stück davon lässt sich nicht anzeichnen.",
+      "fix": "Verschieben Sie es zurück auf das Leder oder ändern Sie unter Eigenschaften seine Linie oder den Randabstand.",
+      "fixEnds": "Nur die Löcher an den Enden liegen neben dem Leder: Erhöhen Sie unter Eigenschaften „Startversatz“ und „Endversatz“, um sie von der Kante nach innen zu rücken."
     },
     "HOLE_TOO_CLOSE_TO_EDGE": {
       "title": "Zu nah am Rand",
-      "description": "{{featureName}} liegt nur {{clearance}} vom Rand entfernt, weniger als die nötigen {{minimum}}. Das Leder kann zwischen Loch und Rand ausreißen."
+      "description": "{{featureName}} kommt einer Kante bis auf {{clearance}} nahe. Ein Loch braucht {{minimum}}, sonst kann das Leder ausreißen.",
+      "fix": "Vergrößern Sie den Randabstand oder verwenden Sie ein kleineres Loch.",
+      "fixEnds": "Nur die Löcher an den Enden sind zu nah: Erhöhen Sie unter Eigenschaften „Startversatz“ und „Endversatz“, um sie von der Kante nach innen zu rücken."
+    },
+    "POCKET_TOO_NARROW": {
+      "title": "Fach zu schmal",
+      "id-1": "Das Fach ist zwischen seinen Nähten {{width}} breit; eine Kreditkarte mit {{ease}} Spielraum braucht {{needed}}.",
+      "size": "Das Fach ist zwischen seinen Nähten {{width}} breit; der Inhalt mit {{ease}} Spielraum braucht {{needed}}.",
+      "fix": "Nähen Sie die Seiten weiter auseinander oder machen Sie das Teil breiter."
+    },
+    "POCKET_TOO_SHALLOW": {
+      "title": "Fach zu flach",
+      "id-1": "{{featureName}} ist unterhalb der Öffnung {{depth}} tief; eine Kreditkarte braucht {{needed}}, um ganz hineinzupassen.",
+      "size": "{{featureName}} ist unterhalb der Öffnung {{depth}} tief; der Inhalt braucht {{needed}}, um ganz hineinzupassen.",
+      "fix": "Machen Sie das Teil höher oder schalten Sie unter Eigenschaften „Nimmt ihn ganz auf“ aus, wenn die Karte herausragen soll."
+    },
+    "POCKET_NOT_MEASURABLE": {
+      "title": "Fach nicht geprüft",
+      "width": "{{featureName}} soll etwas aufnehmen, aber die Breite lässt sich nicht prüfen: Nötig ist eine offene Nahtlinie mit zwei geraden Seiten und einem Boden.",
+      "opening": "{{featureName}} soll den Inhalt ganz aufnehmen, aber die Tiefe lässt sich nicht prüfen: Am Umriss wurde oberhalb der beiden Nahtenden keine Öffnung gefunden.",
+      "fix": "Nähen Sie es offen, mit zwei geraden Seiten und einem Boden innerhalb des Umrisses, oder stellen Sie unter Eigenschaften „Inhalt“ auf „Keine Angabe“."
     },
     "EMPTY_PART": {
       "title": "Leeres Teil",
-      "description": "{{partName}} ist leer.",
-      "fix": "Darin zeichnen oder es aus der Teileliste löschen."
+      "description": "{{partName}} ist leer. Es gibt also nichts zuzuschneiden oder zu drucken.",
+      "fix": "Zeichnen Sie etwas hinein oder löschen Sie es unter Teile."
     },
     "counts": {
       "error_one": "{{count}} Fehler",
@@ -1219,28 +1497,145 @@
       "warning_one": "{{count}} Warnung",
       "warning_other": "{{count}} Warnungen",
       "info_one": "{{count}} Hinweis",
-      "info_other": "{{count}} Hinweise"
+      "info_other": "{{count}} Hinweise",
+      "accepted_one": "{{count}} akzeptiert",
+      "accepted_other": "{{count}} akzeptiert"
+    },
+    "accepted": "Akzeptiert",
+    "accept": "Akzeptieren",
+    "acceptHint": "Diese Warnung wird nicht mehr gezählt, bis sich ihre Ursache ändert.",
+    "unaccept": "Nicht mehr akzeptieren",
+    "unacceptHint": "Zählt diese Warnung wieder mit.",
+    "SEAM_NOT_A_HOLE_SET": {
+      "title": "Naht braucht Nahtlöcher",
+      "description": "Jede Seite einer Naht muss eine Reihe von Nahtlöchern oder deren gespiegeltes Gegenstück sein."
+    },
+    "SEAM_HAS_NO_LENGTH": {
+      "title": "Naht hat keine Länge",
+      "description": "Mindestens eine Seite muss zwischen zwei Ecken oder Enden verlaufen, damit die Naht eine Länge hat."
+    },
+    "SEAM_SIDE_MISSING": {
+      "title": "Nahtseite fehlt",
+      "description": "Eine der Nahtlochreihen dieser Naht fehlt oder konnte nicht erstellt werden. Die Naht lässt sich daher nicht prüfen.",
+      "fix": "Stellen Sie die Nahtlochreihe wieder her oder korrigieren Sie, wovon sie abhängt. Die Naht bleibt im Projekt."
+    },
+    "SEAM_JOINS_ITSELF": {
+      "title": "Naht verbindet Löcher mit sich selbst",
+      "description": "Beide Seiten dieser Naht sind dieselben Löcher; sie verbindet also nichts.",
+      "fix": "Wählen Sie als zweite Seite die Nahtlöcher des anderen Teils oder, bei einem Falz, einen anderen Abschnitt desselben Teils."
+    },
+    "SEAM_RUNS_OFF_THE_LINE": {
+      "title": "Naht läuft über ihre Linie hinaus",
+      "description": "Die Naht braucht {{length}}, aber auf dieser Seite sind es in der gewählten Richtung nur {{available}}.",
+      "fix": "Beginnen Sie an einer anderen Ecke, gehen Sie in die andere Richtung oder kürzen Sie die andere Seite."
+    },
+    "SEAM_REQUIRES_CLOSED_LINE": {
+      "description": "„Rundum“ braucht eine geschlossene Nahtlinie. Wählen Sie bei einer offenen Linie einen Abschnitt zwischen Ecken oder Endpunkten.",
+      "title": "„Rundum“ braucht eine geschlossene Linie"
+    },
+    "SEAM_HOLE_COUNT_MISMATCH": {
+      "title": "Lochzahlen der Naht stimmen nicht überein",
+      "description": "{{a}} hat auf diesem Abschnitt {{countA}} Löcher, {{b}} hat {{countB}}. Sie lassen sich daher nicht Loch auf Loch zusammennähen.",
+      "fix": "Ändern Sie die Abschnitte oder den Nennabstand, damit beide Seiten gleich viele Löcher haben."
+    },
+    "SEAM_HOLES_DRIFT": {
+      "title": "Nahtlöcher laufen auseinander",
+      "description": "{{a}} und {{b}} weichen beim Lochpaar {{pair}} um {{drift}} voneinander ab, entlang der Naht vom ersten Loch aus gemessen.",
+      "fix": "Ändern Sie die Länge der Abschnitte oder den Nennabstand, damit die Abweichung der Lochpaare höchstens {{limit}} beträgt."
+    },
+    "FOLD_ALLOWANCE_REFUSED": {
+      "title": "Zugabe kann nicht hinzugefügt werden",
+      "reason": {
+        "not-said": "Bei {{fold}} ist nicht angegeben, mit welchem Teil gefaltet wird. Es lässt sich daher keine Zugabe ermitteln.",
+        "other-piece-gone": "Das Teil, mit dem {{fold}} gefaltet wurde, ist nicht in diesem Projekt. Es lässt sich daher keine Zugabe ermitteln.",
+        "thickness-not-said": "Die Lederstärke ist nicht für beide Teile festgelegt. Es lässt sich daher keine Zugabe ermitteln.",
+        "inner-layer": "Laut {{fold}} ist dieses Teil die innere Lage. Verlängert werden muss das äußere Teil, an seinem eigenen Falz.",
+        "fold-bent": "{{fold}} ist nicht gerade, und ein Umriss lässt sich nur entlang einer geraden Linie öffnen.",
+        "not-crossed": "{{fold}} schneidet den Umriss des Teils nicht.",
+        "curve-crossed": "{{fold}} schneidet den Umriss des Teils in einer Kurve. Beide geschnittenen Kanten müssen dort gerade sein.",
+        "crossed-again": "{{fold}} schneidet den Umriss des Teils mehr als zweimal. Es gibt daher keine eindeutige Stelle zum Öffnen.",
+        "no-outline": "Dieses Teil hat keinen Umriss, der sich verlängern ließe.",
+        "outline-not-drawn": "Der Umriss dieses Teils folgt einem anderen. Fügen Sie die Zugabe bei dem hinzu, dem er folgt.",
+        "fold-not-drawn": "{{fold}} folgt einem anderen Falz. Fügen Sie die Zugabe bei dem hinzu, dem er folgt.",
+        "drawn-beyond": "{{about}} ist von Hand gezeichnet und bliebe zurück, wenn sich der Umriss bewegt, und auch auf der anderen Seite von {{fold}} ist etwas gezeichnet. Spiegeln Sie eine Seite am Falz oder lassen Sie sie dem Umriss folgen.",
+        "would-break": "{{about}} ließe sich aus dem längeren Umriss nicht erstellen.",
+        "already": "Der Umriss hat bereits die Zugabe von {{about}}, und er kann nur eine haben."
+      }
+    },
+    "FOLD_ALLOWANCE_APPLIED": {
+      "title": "Mit Zugabe dargestellt",
+      "description": "{{featureName}} wird mit einer Falzzugabe dargestellt, die nicht zur Zeichnung gehört. Entfernen Sie die Zugabe am Falz, nehmen Sie diese Änderung vor und fügen Sie die Zugabe wieder hinzu."
+    },
+    "FOLD_ALLOWANCE_NOT_APPLIED": {
+      "title": "Die Falzzugabe ist nicht hinzugefügt",
+      "description": "{{featureName}} kann für den Falz nicht verlängert werden. {{reason}}",
+      "fix": "Beheben Sie das oder entfernen Sie die Zugabe am Falz."
+    },
+    "DRAWN_BEYOND_FOLD": {
+      "title": "Durch eine Zugabe zurückgeblieben",
+      "description": "{{featureName}} wurde jenseits von {{foldName}} gezeichnet, wo die Falzzugabe den Umriss um {{allowance}} nach außen verschoben hat. Das Element blieb dort, wo es gezeichnet wurde.",
+      "fix": "Prüfen Sie, ob es auf dem längeren Teil richtig liegt, und verschieben Sie es oder akzeptieren Sie dies."
     }
+  },
+  "pieces": {
+    "copiedTitle": "Kopiert",
+    "lossName": "{{feature}} in {{part}}",
+    "frozen_one": "{{names}} folgt einem Teil, das Sie nicht kopiert haben, und wird daher in der jetzigen Form eingefügt.",
+    "frozen_other": "{{names}} folgen Teilen, die Sie nicht kopiert haben, und werden daher in der jetzigen Form eingefügt.",
+    "dropped_one": "{{names}} verweist auf ein Teil, das Sie nicht kopiert haben, und wird daher weggelassen.",
+    "dropped_other": "{{names}} verweisen auf Teile, die Sie nicht kopiert haben, und werden daher weggelassen.",
+    "duplicatedTitle": "Dupliziert",
+    "duplicateFrozen_one": "{{names}} folgt einem Teil, das Sie nicht dupliziert haben. Die Kopie behält daher die bisherige Form.",
+    "duplicateFrozen_other": "{{names}} folgen Teilen, die Sie nicht dupliziert haben. Die Kopien behalten daher die bisherige Form.",
+    "duplicateDropped_one": "{{names}} verweist auf ein Teil, das Sie nicht dupliziert haben, und fehlt daher in der Kopie.",
+    "duplicateDropped_other": "{{names}} verweisen auf Teile, die Sie nicht dupliziert haben, und fehlen daher in den Kopien.",
+    "pasteFailedTitle": "Einfügen fehlgeschlagen",
+    "pasteFailed": "Die kopierten Teile konnten nicht wieder eingelesen werden. Kopieren Sie sie noch einmal.",
+    "featuresFrozen_one": "{{names}} folgt etwas, das Sie nicht kopiert haben, und wird daher in der jetzigen Form eingefügt.",
+    "featuresFrozen_other": "{{names}} folgen Objekten, die Sie nicht kopiert haben, und werden daher in der jetzigen Form eingefügt.",
+    "featuresDropped_one": "{{names}} braucht etwas, das Sie nicht kopiert haben, hat keine eigene Form und wird daher weggelassen.",
+    "featuresDropped_other": "{{names}} brauchen Objekte, die Sie nicht kopiert haben, haben keine eigene Form und werden daher weggelassen.",
+    "featuresDuplicateFrozen_one": "{{names}} folgt etwas, das Sie nicht dupliziert haben. Die Kopie behält daher die bisherige Form.",
+    "featuresDuplicateFrozen_other": "{{names}} folgen Objekten, die Sie nicht dupliziert haben. Die Kopien behalten daher die bisherige Form.",
+    "featuresDuplicateDropped_one": "{{names}} braucht etwas, das Sie nicht dupliziert haben, hat keine eigene Form und fehlt daher in der Kopie.",
+    "featuresDuplicateDropped_other": "{{names}} brauchen Objekte, die Sie nicht dupliziert haben, haben keine eigene Form und fehlen daher in den Kopien.",
+    "pasteIntoTitle": "Teil zum Einfügen wählen",
+    "pasteInto": "Wählen Sie das Teil aus, in das die Elemente eingefügt werden sollen, und fügen Sie sie dann ein."
   },
   "contextMenu": {
     "emptyPart": "Das Teil ist leer",
-    "hideNote": "Fehlt auch in der PDF, bis es wieder eingeblendet wird",
+    "hideNote": "Fehlt auch im PDF, bis es wieder eingeblendet wird",
     "label": "Auswahl",
+    "copy_one": "Teil kopieren",
+    "copy_other": "{{count}} Teile kopieren",
+    "saveAsTemplate_one": "Teil als Vorlage speichern…",
+    "saveAsTemplate_other": "{{count}} Teile als Vorlage speichern…",
+    "saveAsTemplateFeatures": "Wählen Sie das ganze Teil aus, um es als Vorlage zu speichern.",
+    "paste_one": "Teil einfügen",
+    "paste_other": "{{count}} Teile einfügen",
+    "copyFeatures_one": "Element kopieren",
+    "copyFeatures_other": "{{count}} Elemente kopieren",
+    "pasteFeatures_one": "Element einfügen",
+    "pasteFeatures_other": "{{count}} Elemente einfügen",
     "flip": {
       "horizontal": "Horizontal spiegeln",
       "vertical": "Vertikal spiegeln"
     }
   },
   "editor": {
+    "bottomLeftRadius": "Eckenradius unten links",
+    "bottomRightRadius": "Eckenradius unten rechts",
     "cornerRadii": "Eckenradien",
     "corners": "Ecken",
     "custom": "Benutzerdefiniert",
     "decimals": "Dezimalstellen",
     "diameter": "Durchmesser",
     "direction": "Richtung",
-    "drawnByHand": "Von Hand gezeichnet, daher durch Punkte statt Maße bestimmt. Mit Punkte bearbeiten ({{points}}) verschieben, hinzufügen oder entfernen.",
+    "drawnByHand": "Hat Punkte statt Maße. Ändern Sie sie mit „Punkte bearbeiten“ ({{points}}).",
+    "drawnByHandLabel": "Von Hand gezeichnet",
     "edgeMargin": "Randabstand",
-    "fit": "Einpassen",
+    "endOffset": "Endversatz",
+    "fit": "Verteilung",
     "height": "Höhe",
     "holeCount": "Löcher",
     "iron": "Prickeisen",
@@ -1253,9 +1648,13 @@
     "size": "Größe",
     "spacing": "Istabstand",
     "start": "Anfang",
+    "startOffset": "Startversatz",
     "sweep": "Bogenwinkel",
     "text": "Text",
     "thickness": "Stärke",
+    "thicknessLeft": "Reststärke",
+    "topLeftRadius": "Eckenradius oben links",
+    "topRightRadius": "Eckenradius oben rechts",
     "turn": "Drehung",
     "width": "Breite",
     "fold": {
@@ -1268,12 +1667,30 @@
       "fit-whole": "Gleichmäßig, ganze Anzahl",
       "hole-at-corner": "Ein Loch an jeder Ecke"
     },
+    "tooth": {
+      "angle": "Winkel",
+      "blade": "Klinge",
+      "holes": "Löcher",
+      "inverse": "Umgekehrt",
+      "lean": "Neigung",
+      "length": "Länge",
+      "longerThanPitch": "Ein Schlitz, der länger ist als der Nennabstand ({{size}}), läuft in das nächste Loch. {{enter}} übernimmt {{size}}.",
+      "round": "Rund",
+      "slit": "Schlitz",
+      "stacked": "Schneiden Sie zwei Teile mit dem Laser, die mit den Vorderseiten aufeinanderliegen? Wählen Sie bei einem davon „Umgekehrt“, damit sich ihre Schlitze nicht kreuzen.",
+      "standard": "Standard"
+    },
+    "belowSmallest": "Der kleinste mögliche Wert ist {{size}}. {{enter}} übernimmt ihn.",
     "lengthError": {
-      "mixed": "Jede Zahl in einer Summe braucht ihre Einheit, z. B. 10cm + 5mm. Für 3½ Zoll 3.5in eingeben",
-      "notALength": "Das ergibt keine Länge: Eine Zahl erhält nur einmal eine Einheit. Längen dürfen nicht mit Längen multipliziert oder durch sie geteilt werden",
+      "beyondLimit": "Mehr, als ein Projekt aufnehmen kann: höchstens {{limit}} in jede Richtung",
+      "mixed": "Geben Sie jeder Zahl in einer Summe ihre Einheit, z. B. 10cm + 5mm. Geben Sie für 3½ Zoll 3 1/2in ein",
+      "notALength": "Das ist keine Länge. Geben Sie jeder Zahl nur einmal eine Einheit und multiplizieren oder teilen Sie nicht zwei Längen miteinander",
       "notFinite": "Das ergibt keine endliche Zahl",
       "syntax": "Dieses Maß kann nicht gelesen werden. Versuchen Sie 95, 95-2*3.5 oder 3.75in",
-      "unit": "„{{unit}}“ ist keine unterstützte Einheit. mm, cm oder in verwenden"
+      "unit": "„{{unit}}“ ist hier keine Einheit. Verwenden Sie mm, cm oder in"
+    },
+    "numberError": {
+      "beyondLimit": "Mehr, als ein Feld aufnehmen kann: höchstens {{limit}} in jede Richtung"
     },
     "marking": {
       "alignment": "Ausrichtung",
@@ -1281,7 +1698,27 @@
       "logo": "Logo",
       "other": "Sonstiges",
       "skive": "Schärfen"
+    },
+    "run": {
+      "label": "Genähte Seiten",
+      "whole": "Rundum",
+      "between": "Zwischen Ecken",
+      "from": "Von Ecke",
+      "to": "Bis Ecke",
+      "corner": "Ecke {{number}}",
+      "open": {
+        "top": "Oben offen",
+        "bottom": "Unten offen",
+        "left": "Links offen",
+        "right": "Rechts offen"
+      }
     }
+  },
+  "fixes": {
+    "shorten": "{{name}} um {{length}} kürzen",
+    "lengthen": "{{name}} um {{length}} verlängern",
+    "margin": "{{name}} auf {{margin}} Randabstand setzen",
+    "hint": "Zeigen Sie auf eine Korrektur, um sie in der Vorschau zu sehen."
   },
   "history": {
     "add": "{{name}} hinzufügen",
@@ -1291,18 +1728,35 @@
     "add-point": "Punkt hinzufügen",
     "add-seam-allowance": "Nahtzugabe hinzufügen",
     "change-fold-direction": "Falzrichtung ändern",
+    "change-fold-nesting": "Ändern, womit ein Falz gefaltet wird",
+    "add-fold-allowance": "Falzzugabe hinzufügen",
+    "remove-fold-allowance": "Falzzugabe entfernen",
+    "change-pocket-requirement": "Inhalt des Fachs ändern",
     "change-hardware-type": "Beschlagtyp ändern",
     "change-marking-purpose": "Markierungszweck ändern",
     "change-paper": "Papier ändern",
     "convert-to-path": "In gezeichneten Pfad umwandeln",
     "delete": "{{what}} löschen",
-    "deleteKeepFrozen": "{{what}} löschen, {{frozen}} ohne Verknüpfung behalten",
+    "deleteKeepFrozen": "{{what}} löschen, {{frozen}} behalten",
     "deleteWithDependents_one": "{{what}} und {{count}} abhängiges Element löschen",
     "deleteWithDependents_other": "{{what}} und {{count}} abhängige Elemente löschen",
-    "deleteWithDependentsKeepFrozen_one": "{{what}} und {{count}} abhängiges Element löschen, {{frozen}} ohne Verknüpfung behalten",
-    "deleteWithDependentsKeepFrozen_other": "{{what}} und {{count}} abhängige Elemente löschen, {{frozen}} ohne Verknüpfung behalten",
+    "deleteWithDependentsKeepFrozen_one": "{{what}} und {{count}} abhängiges Element löschen, {{frozen}} behalten",
+    "deleteWithDependentsKeepFrozen_other": "{{what}} und {{count}} abhängige Elemente löschen, {{frozen}} behalten",
     "duplicate": "{{name}} duplizieren",
     "duplicate-part": "Teil duplizieren",
+    "duplicate-pieces_one": "Teil duplizieren",
+    "duplicate-pieces_other": "{{count}} Teile duplizieren",
+    "insert-pieces_one": "Teil einfügen",
+    "insert-pieces_other": "{{count}} Teile einfügen",
+    "paste_one": "Teil einfügen",
+    "paste_other": "{{count}} Teile einfügen",
+    "paste-features_one": "Element einfügen",
+    "paste-features_other": "{{count}} Elemente einfügen",
+    "duplicate-features_one": "Element duplizieren",
+    "duplicate-features_other": "{{count}} Elemente duplizieren",
+    "import_one": "Teil importieren",
+    "import_other": "{{count}} Teile importieren",
+    "fix": "{{name}} korrigieren",
     "edit-derivation": "Ableitung bearbeiten",
     "edit-dimension": "Bemaßung bearbeiten",
     "edit-label": "Beschriftung bearbeiten",
@@ -1336,8 +1790,14 @@
     "resize-label": "Beschriftungsgröße ändern",
     "rotate": "Drehen",
     "round-corner": "Ecke abrunden",
-    "scale": "Maßstab",
+    "scale": "Skalieren",
     "set-quantity": "Stückzahl festlegen",
+    "cut-mirrored-pair": "Als gespiegeltes Paar zuschneiden",
+    "cut-alike": "Gleich zuschneiden",
+    "set-grain": "Faserrichtung festlegen",
+    "clear-grain": "Faserrichtung entfernen",
+    "set-thickness": "Lederstärke festlegen",
+    "clear-thickness": "Lederstärke entfernen",
     "sharpen-corner": "Eckenrundung entfernen",
     "show_one": "Element einblenden",
     "show_other": "{{count}} Elemente einblenden",
@@ -1346,15 +1806,20 @@
     "unlock_one": "Entsperren",
     "unlock_other": "{{count}} Elemente entsperren",
     "delete-part": "Teil löschen",
+    "accept-warning": "Warnung akzeptieren",
+    "unaccept-warning": "Warnung nicht mehr akzeptieren",
     "add-guide": "Hilfslinie hinzufügen",
     "edit-guide": "Hilfslinie bearbeiten",
     "delete-guide": "Hilfslinie löschen",
     "align": "Auswahl ausrichten",
-    "distribute": "Auswahl verteilen"
+    "distribute": "Auswahl verteilen",
+    "add-seam": "{{name}} mit {{other}} zusammennähen",
+    "edit-seam": "Naht zwischen {{name}} und {{other}} bearbeiten",
+    "remove-seam": "Naht auftrennen"
   },
   "fieldMenu": {
     "label": "Bearbeiten",
-    "cut": "Zuschnitt",
+    "cut": "Ausschneiden",
     "copy": "Kopieren",
     "paste": "Einfügen",
     "selectAll": "Alles auswählen",
@@ -1373,15 +1838,59 @@
     "margin": "Randabstand",
     "mixed": "gemischt",
     "tooLarge": {
-      "halfHeight": "Der Eckenradius überschreitet die halbe Höhe ({{size}}). {{enter}} übernimmt {{size}}.",
-      "halfWidth": "Der Eckenradius überschreitet die halbe Breite ({{size}}). {{enter}} übernimmt {{size}}.",
-      "height": "Der Eckenradius überschreitet den verfügbaren Platz entlang der Höhe ({{size}}). {{enter}} übernimmt {{size}}.",
-      "width": "Der Eckenradius überschreitet den verfügbaren Platz entlang der Breite ({{size}}). {{enter}} übernimmt {{size}}."
+      "halfHeight": "Der Eckenradius ist größer als die halbe Höhe ({{size}}). {{enter}} übernimmt {{size}}.",
+      "halfWidth": "Der Eckenradius ist größer als die halbe Breite ({{size}}). {{enter}} übernimmt {{size}}.",
+      "height": "Der Eckenradius ist größer, als die Höhe zulässt ({{size}}). {{enter}} übernimmt {{size}}.",
+      "width": "Der Eckenradius ist größer, als die Breite zulässt ({{size}}). {{enter}} übernimmt {{size}}."
     },
     "tooSmall": {
       "width": "Die Breite reicht für die Ecken nicht aus ({{size}}). {{enter}} übernimmt {{size}}.",
       "height": "Die Höhe reicht für die Ecken nicht aus ({{size}}). {{enter}} übernimmt {{size}}."
     }
+  },
+  "pocket": {
+    "title": "Nahtmaße",
+    "width": "Breite zwischen den Nahtlinien",
+    "depth": "Nahttiefe",
+    "note": "Zwischen den Mitten der Nähte gemessen. Die Tiefe gilt ab der Verbindungslinie der Nahtenden; die Öffnung kann höher liegen.",
+    "holds": {
+      "label": "Inhalt",
+      "none": "Keine Angabe",
+      "id-1": "Kreditkarte, {{width}} × {{height}}",
+      "size": "Andere Größe",
+      "width": "Breite",
+      "height": "Höhe",
+      "ease": "Spielraum",
+      "fully": "Nimmt ihn ganz auf",
+      "invite": "Geben Sie an, was hineinkommt, um zu prüfen, ob es passt.",
+      "fits": "Passt: {{width}} Breite für {{content}}, ohne Spielraum.",
+      "fitsEase": "Passt: {{width}} Breite für {{content}} und {{ease}} Spielraum.",
+      "tooNarrow": "Zu schmal: {{width}} Breite für {{content}}, ohne Spielraum.",
+      "tooNarrowEase": "Zu schmal: {{width}} Breite für {{content}} und {{ease}} Spielraum.",
+      "down": "{{depth}} unter der Kante von {{piece}}, {{rise}} über den Nahtenden; angegeben sind {{content}}.",
+      "unbuilt": "Wird erst geprüft, wenn die Nahtlinie erstellt werden kann.",
+      "note": "Prüft nur die Naht, nicht die Lederstärke oder den Zug des Garns: Lassen Sie dafür in der Breite des Fachs Spielraum. Mit „Nimmt ihn ganz auf“ muss der Inhalt unter die Öffnung passen; ohne diese Option wird die Tiefe nur angezeigt."
+    }
+  },
+  "fold": {
+    "with": "Gefaltet mit",
+    "none": "Nicht angegeben",
+    "gone": "Gelöschtes Teil",
+    "layer": "Dieses Teil ist",
+    "outer": "Die äußere Lage",
+    "inner": "Die innere Lage",
+    "between": "Dazwischen",
+    "invite": "Wählen Sie das Teil, mit dem gefaltet wird, um zu sehen, wie viel länger das äußere sein muss.",
+    "goneNote": "Das Teil, mit dem gefaltet wurde, ist nicht in diesem Projekt. Wählen Sie ein anderes, um die Zugabe zu ermitteln.",
+    "thicknessNotSaid_one": "Legen Sie für {{pieces}} die Lederstärke fest, um die Zugabe zu ermitteln.",
+    "thicknessNotSaid_other": "Legen Sie für {{pieces}} die Lederstärke fest, um die Zugabe zu ermitteln.",
+    "reading": "Zugabe: {{allowance}}. So viel länger als {{inner}} muss {{outer}} sein, um sich darum zu legen und flach aufzuliegen.",
+    "note": "Für einen Falz um eine halbe Drehung: π × Abstand zwischen den Mitten der beiden Lagen. „Dazwischen“ ist das, was mit eingeschlossen wird, etwa Geldscheine oder Karten. Stauchung an der Biegung und Zug der Naht sind nicht berücksichtigt. Der gezeichnete Umriss bleibt erhalten: Die Zugabe öffnet ihn am Falz und passt sich an, wenn sich eine Stärke ändert.",
+    "applied": "Zugabe: {{allowance}}, an diesem Falz hinzugefügt. {{outer}} ist um dieses Maß länger als gezeichnet, und der Falz liegt in der Mitte des Hinzugefügten.",
+    "add": "Zugabe hinzufügen",
+    "remove": "Zugabe entfernen",
+    "asDrawn": "Das sind die Maße, die Sie gezeichnet haben. Mit der Zugabe von {{fold}} ist das Teil um {{allowance}} länger.",
+    "asDrawnFailed": "Das sind die Maße, die Sie gezeichnet haben. Die Zugabe von {{fold}} konnte nicht hinzugefügt werden."
   },
   "selectionBar": {
     "title": "Naht von {{piece}}",
@@ -1402,32 +1911,59 @@
     "step": {
       "stitchLine": "Nahtlinie",
       "holes": "Nahtlöcher",
-      "allowance": "Nahtzugabe"
+      "allowance": "Nahtzugabe",
+      "cutEdge": "Schnittkante"
     }
   },
   "updates": {
     "current": "Sie haben die neueste Version.",
     "available": "LeatherCAD {{version}} ist verfügbar.",
     "availableLink": "Neuerungen ansehen und herunterladen",
-    "failed": "Es konnte nicht nach einer neuen Version gesucht werden. Verbindung prüfen oder später erneut versuchen.",
+    "failed": "Es konnte nicht nach einer neuen Version gesucht werden. Prüfen Sie Ihre Verbindung oder versuchen Sie es später erneut.",
     "checkedAt": "Geprüft um {{time}}"
   },
   "templates": {
     "title": "Neues Projekt aus Vorlage",
-    "mineEmpty": "Ein Projekt über das Projekt- oder Tabmenü als Vorlage speichern; es erscheint dann hier.",
+    "mineEmpty": "Hier erscheinen Projekte, die Sie als Vorlage speichern. Speichern Sie eines über das Projektmenü oder das Menü eines Tabs.",
     "use": "Vorlage verwenden",
+    "insertTitle": "Teile aus Vorlage einfügen",
+    "insert_one": "Teil einfügen",
+    "insert_other": "{{count}} Teile einfügen",
+    "piecesToInsert": "Einzufügende Teile",
+    "savedTitle": "Als Vorlage gespeichert",
+    "insertedTitle": "Eingefügt",
     "remove": "{{name}} entfernen",
     "bifoldWallet": {
       "name": "Faltgeldbörse",
-      "description": "Gefaltetes Außenteil mit Futter und zwei Kartenfächern"
+      "description": "Ein Außenteil und ein passendes Futter, beide gefaltet, mit zwei Kartenfächern. Kleben Sie das Futter im gefalteten Zustand ein und beschneiden Sie es bündig, bevor Sie die Löcher stechen."
+    },
+    "longWallet": {
+      "name": "Lange Geldbörse",
+      "description": "Öffnet sich wie ein Buch: in jeder Hälfte ein Geldscheinfach und vier Kartenfächer, mit passenden Nähten. Nur das Außenteil verläuft über den Falz. Prüfen Sie die Konstruktion zuerst an einem genähten Muster."
+    },
+    "passportCover": {
+      "name": "Passhülle",
+      "description": "Für einen Reisepass, dessen Einbanddeckel auf jeder Seite in die Tasche geschoben werden, mit passenden Nähten. Ausgelegt für einen Pass mit etwa 32 Seiten: Messen Sie einen dickeren zuerst nach. Prüfen Sie die Konstruktion an einem genähten Muster."
     },
     "cardHolder": {
       "name": "Kartenetui",
-      "description": "Rundum vernähtes Außenteil mit je einem Fach auf beiden Seiten"
+      "description": "Ein Außenteil und ein Fach für jede Seite, mit drei passenden Nähten. Prüfen Sie die Konstruktion an einem genähten Muster, bevor Sie einen ganzen Satz zuschneiden."
+    },
+    "watchStrap": {
+      "name": "Uhrenarmband",
+      "description": "Für eine Uhr mit {{lug}} Bandanstoß und eine Schließe von {{buckle}}: zwei gefütterte Hälften mit umgeschlagenen Enden, sieben Verstelllöcher und zwei Schlaufen. Prüfen Sie die Konstruktion zuerst an einem genähten Muster."
+    },
+    "belt": {
+      "name": "Gürtel",
+      "description": "Größe 95: {{beltSize}} vom Falz an der Schnalle bis zum mittleren Loch, {{beltWidth}} breit, mit loser Schlaufe. Zwei Schrauben halten die Schnalle; probieren Sie dieses Ende zuerst an einem Reststück. Für eine andere Größe ändern Sie die Höhe des Riemens und verschieben dann „Hole line“ und „Middle hole“ um dasselbe Maß: Die Spitze bleibt {{beltTip}} hinter dem mittleren Loch."
+    },
+    "sheath": {
+      "name": "Messerscheide",
+      "description": "Für eine Klinge bis {{bladeLength}} Länge, {{bladeWidth}} Breite und {{bladeSpine}} Dicke, an einem Gürtel bis {{sheathBelt}} getragen. Am Klingenrücken gefaltet und über einen Keder genäht, der die Schneide vom Garn fernhält. Für Rechtshänder. Nur die Passung hält das Messer: Probieren Sie zuerst ein Papiermodell an Ihrem Messer, dann ein genähtes Muster."
     },
     "keyFob": {
       "name": "Schlüsselanhänger",
-      "description": "Riemen mit runden Enden, durch einen Ring gefaltet und vernietet"
+      "description": "Ein Riemen mit runden Enden, durch einen Ring gefaltet und mit einer Niete geschlossen. Seine beiden Nietlöcher bleiben über den Falz hinweg gepaart."
     },
     "coaster": {
       "name": "Untersetzer",
@@ -1437,8 +1973,8 @@
     "saveName": "Vorlagenname",
     "save": "Vorlage speichern",
     "replace": "Ersetzen",
-    "exists": "Eine Vorlage namens „{{name}}“ existiert bereits. Ersetzen oder einen anderen Namen wählen.",
-    "invalid": "„{{name}}“ ist kein gültiger Vorlagenname. Einen anderen Namen wählen.",
+    "exists": "Eine Vorlage namens „{{name}}“ existiert bereits. Ersetzen Sie sie oder wählen Sie einen anderen Namen.",
+    "invalid": "„{{name}}“ ist kein gültiger Vorlagenname. Wählen Sie einen anderen Namen.",
     "saved": "Als Vorlage „{{name}}“ gespeichert.",
     "pieces_one": "{{count}} Teil zuzuschneiden",
     "pieces_other": "{{count}} Teile zuzuschneiden",
@@ -1467,7 +2003,7 @@
     "count": "{{shown}} von {{total}}",
     "countAll_one": "{{count}} Vorlage",
     "countAll_other": "{{count}} Vorlagen",
-    "noMatch": "Keine Vorlage mit „{{query}}“ im Namen oder in der Beschreibung.",
+    "noMatch": "Keine Vorlage passt zu „{{query}}“.",
     "clearSearch": "Suche leeren",
     "builtInBadge": "Mitgeliefert",
     "changedOn": "Geändert am {{date}}",
@@ -1483,14 +2019,15 @@
     "renameLabel": "Vorlagenname",
     "duplicate": "Duplizieren",
     "duplicateMine": "Als eigene Vorlage duplizieren",
-    "edit": "Vorlage bearbeiten",
-    "editTooltip": "Vorlage selbst in einem Tab öffnen. Speichern überschreibt die Vorlage",
+    "edit": "Schnittmuster bearbeiten",
+    "editTooltip": "In einem Tab öffnen, um das Schnittmuster zu ändern. Speichern aktualisiert die Vorlage",
     "export": "Exportieren…",
     "showInFolder": "Im Ordner anzeigen",
     "delete": "Löschen",
     "import": "Vorlage importieren…",
     "importTooltip": "Eine Projektdatei vom Datenträger als eigene Vorlage hinzufügen",
-    "builtInLocked": "Mitgelieferte Vorlagen bleiben unverändert. Für eine eigene Version duplizieren.",
+    "importRefused": "„{{name}}“ wurde nicht zu Ihren Vorlagen hinzugefügt. {{reason}}",
+    "builtInLocked": "Mitgelieferte Vorlagen bleiben unverändert. Duplizieren Sie eine, um eine eigene daraus zu machen.",
     "description": "Beschreibung",
     "descriptionPlaceholder": "Verwendungszweck und Hinweise",
     "tags": "Schlagwörter",
@@ -1503,13 +2040,13 @@
     "nothingChosen": "Eine Vorlage wählen.",
     "wordsTitle": "Beschreibung und Schlagwörter",
     "saveWords": "Speichern",
-    "editDetails": "Details bearbeiten…",
+    "editDetails": "Beschreibung und Schlagwörter bearbeiten…",
     "actionsFor": "Aktionen für {{name}}",
     "sortChosen": "Sortierung: {{sort}}"
   },
   "guides": {
     "title": "Hilfslinien",
-    "help": "Hilfslinie aus einem Lineal ziehen oder auf der Zeichenfläche platzieren: klicken für waagerecht, durch zwei Punkte ziehen für einen beliebigen Winkel. Hilfslinien werden gespeichert und dienen als Fangziele, werden aber nie gedruckt. Auswählen, um sie zu verschieben, Position und Winkel einzugeben oder eine parallele hinzuzufügen.",
+    "help": "Ziehen Sie eine Hilfslinie aus einem Lineal, klicken Sie für eine waagerechte auf die Zeichenfläche oder ziehen Sie durch zwei Punkte. Objekte rasten an Hilfslinien ein; gedruckt werden diese nie. Wählen Sie eine aus, um sie zu verschieben, Position und Winkel einzugeben oder eine parallele hinzuzufügen.",
     "horizontal": "Waagerechte Hilfslinie",
     "vertical": "Senkrechte Hilfslinie",
     "item": "Hilfslinie {{number}}",
@@ -1530,9 +2067,33 @@
       "right": "Rechts hinzufügen"
     }
   },
+  "alignment": {
+    "centre": "Mitte",
+    "extentCentre": "Mitte der Ausdehnung"
+  },
+  "move": {
+    "fromEdge": "{{clearance}} von der Kante",
+    "tooNear": "{{clearance}} von der Kante · {{rule}}",
+    "left": "{{distance}} nach links",
+    "right": "{{distance}} nach rechts",
+    "up": "{{distance}} nach oben",
+    "down": "{{distance}} nach unten",
+    "moved": "Verschoben: {{directions}}.",
+    "movedNear": "Verschoben: {{directions}}; {{clearance}}.",
+    "notMoved": "Zurück an die alte Stelle gesetzt."
+  },
   "arrange": {
     "title": "Ausrichten und verteilen",
-    "help": "Die Begrenzungsrahmen der Auswahl anordnen. Teile werden als Ganzes bewegt. Verteilen lässt die äußeren Objekte an ihrer Position und gleicht die Lücken an.",
+    "help": "Richtet die Auswahl an ihren Außenkanten aus. Ein Teil bewegt sich als Ganzes. Gleiche Lücken lassen die äußeren Objekte an ihrem Platz.",
+    "position": "Position",
+    "left": "Links",
+    "bottom": "Unten",
+    "moveBy": "Verschieben um",
+    "right": "Nach rechts",
+    "up": "Nach oben",
+    "move": "Verschieben",
+    "beyondLimit": "Damit läge die Auswahl außerhalb dessen, was ein Projekt aufnehmen kann: {{limit}} in jede Richtung. {{enter}} übernimmt {{size}}.",
+    "moveBeyondLimit": "So weit verschoben läge die Auswahl außerhalb dessen, was ein Projekt aufnehmen kann: {{limit}} in jede Richtung.",
     "x": {
       "min": "Links ausrichten",
       "centre": "Horizontal zentrieren",
@@ -1545,12 +2106,161 @@
       "max": "Oben ausrichten",
       "distribute": "Gleiche vertikale Lücken"
     },
+    "row": {
+      "x": "Waagerecht",
+      "y": "Senkrecht"
+    },
     "reason": {
       "count_one": "Mindestens {{count}} unabhängiges Objekt auswählen.",
       "count_other": "Mindestens {{count}} unabhängige Objekte auswählen.",
-      "unresolved": "Die Auswahl enthält Geometrie, die nicht berechnet werden kann.",
-      "linked": "Diese Elemente folgen einander. Unabhängige Teile anordnen oder ihre Quelle verschieben.",
-      "order": "Bei diesen Größen sind gleiche Lücken ohne Umordnen nicht möglich. Äußere Objekte weiter auseinander schieben."
+      "unresolved": "Ein Teil der Auswahl konnte nicht erstellt werden.",
+      "linked": "Diese Elemente folgen einander. Ordnen Sie unabhängige Teile an oder verschieben Sie ihre Quelle.",
+      "order": "Bei diesen Größen sind gleiche Lücken ohne Umordnen nicht möglich. Rücken Sie die äußeren Objekte weiter auseinander."
     }
+  },
+  "seams": {
+    "title": "Nähte",
+    "make": "Zusammennähen…",
+    "allRound": "Rundum",
+    "corner": "Ecke {{number}}",
+    "start": "Anfang",
+    "end": "Ende",
+    "from": "Ab {{anchor}} · {{direction}}",
+    "next": "Vorwärts entlang der Linie",
+    "previous": "Rückwärts entlang der Linie",
+    "verdict": "{{a}} {{relation}} {{b}} Löcher · Abweichung {{drift}}",
+    "lengths": "Abschnitte: {{a}} · {{b}}. Größte Abweichung bei Paar {{pair}}.",
+    "missing": "Fehlende Nahtlöcher",
+    "sideA": "Erste Seite",
+    "sideB": "Zweite Seite",
+    "holes": "Teil und Nahtlöcher",
+    "where": "Bereich",
+    "run": "{{name}} · {{length}} · {{count}} Löcher",
+    "customBetween": "Zwischen Ecken oder Enden…",
+    "customFrom": "Teil eines Abschnitts, ab einer Ecke oder einem Ende…",
+    "fromAnchor": "Von",
+    "toAnchor": "Bis",
+    "direction": "Richtung",
+    "sew": "Nähen",
+    "save": "Naht speichern",
+    "cancel": "Abbrechen",
+    "show": "Naht zeigen",
+    "edit": "Bearbeiten",
+    "unsew": "Naht auftrennen",
+    "sewnTo": "Vernäht mit {{piece}} · {{stretch}}",
+    "marks": "Ausrichtungsmarkierungen",
+    "marksNone": "Keine",
+    "marksEnds": "Erstes und letztes Paar",
+    "marksEvery": "In regelmäßigen Abständen…",
+    "marksStep": "Markierung alle",
+    "marksStepSuffix": "Paare",
+    "markedEnds": "Am ersten und letzten Paar markiert",
+    "markedEvery_one": "An jedem Paar markiert",
+    "markedEvery_other": "Alle {{count}} Paare markiert"
+  },
+  "svgImport": {
+    "openTitle": "SVG-Schnittmuster importieren",
+    "reading": "{{name}} wird gelesen…",
+    "fileType": "SVG-Zeichnung",
+    "title": "{{name}} importieren",
+    "size": "Größe",
+    "scale": "Maßstab",
+    "scaleFile": "Nach den Einheiten der Datei",
+    "scale96": "96 Pixel pro Zoll (Inkscape)",
+    "scale72": "72 Pixel pro Zoll (Illustrator)",
+    "askDensity": "Die Zeichnung gibt keine Einheit an. Ihre Größe hängt daher vom Programm ab, mit dem sie gezeichnet wurde. Wie viele Pixel pro Zoll?",
+    "pieces": "Teile",
+    "piecesValue_one": "{{count}} Teil",
+    "piecesValue_other": "{{count}} Teile",
+    "contents": "Darin",
+    "cutOuts_one": "{{count}} Ausschnitt",
+    "cutOuts_other": "{{count}} Ausschnitte",
+    "stitchLines_one": "{{count}} Nahtlinie",
+    "stitchLines_other": "{{count}} Nahtlinien",
+    "folds_one": "{{count}} Falz",
+    "folds_other": "{{count}} Falze",
+    "markings_one": "{{count}} Markierung",
+    "markings_other": "{{count}} Markierungen",
+    "holes_one": "{{count}} kleiner Kreis in einer Reihe, {{diameter}} im Durchmesser, sieht aus wie ein zu stanzendes Loch. Er wird nicht importiert: Dafür ist eine Nahtlinie oder eine Lochreihe da.",
+    "holes_other": "{{count}} kleine Kreise in einer Reihe, {{diameter}} im Durchmesser, sehen aus wie zu stanzende Löcher. Sie werden nicht importiert: Dafür ist eine Nahtlinie oder eine Lochreihe da.",
+    "leftOutTitle": "Weggelassen",
+    "leftOut": {
+      "element_one": "{{count}} Element „{{name}}“",
+      "element_other": "{{count}} Elemente „{{name}}“",
+      "kinds": {
+        "text_one": "{{count}} Textobjekt",
+        "text_other": "{{count}} Textobjekte",
+        "image_one": "{{count}} Bild, nicht geladen",
+        "image_other": "{{count}} Bilder, nicht geladen",
+        "use_one": "{{count}} Klon oder verknüpfte Form, nicht übernommen",
+        "use_other": "{{count}} Klone oder verknüpfte Formen, nicht übernommen",
+        "foreignObject_one": "{{count}} eingebetteter Webinhalt, nicht geladen",
+        "foreignObject_other": "{{count}} eingebettete Webinhalte, nicht geladen",
+        "script_one": "{{count}} Skript, nicht ausgeführt",
+        "script_other": "{{count}} Skripte, nicht ausgeführt",
+        "filter_one": "{{count}} Filtereffekt",
+        "filter_other": "{{count}} Filtereffekte",
+        "clipPath_one": "{{count}} Beschneidung, nicht angewendet: Was sie verdeckt hat, wird vollständig übernommen",
+        "clipPath_other": "{{count}} Beschneidungen, nicht angewendet: Was sie verdeckt haben, wird vollständig übernommen",
+        "mask_one": "{{count}} Maske, nicht angewendet",
+        "mask_other": "{{count}} Masken, nicht angewendet"
+      },
+      "outside-piece_one": "{{count}} Linie außerhalb aller Teile",
+      "outside-piece_other": "{{count}} Linien außerhalb aller Teile",
+      "open-on-cut-layer_one": "{{count}} offener Pfad auf der Schnittebene, der nichts ausschneidet",
+      "open-on-cut-layer_other": "{{count}} offene Pfade auf der Schnittebene, die nichts ausschneiden"
+    },
+    "rolesNote": "Geschlossene Pfade werden geschnitten, offene sind Markierungen. Eine Ebene namens cut, stitch oder fold legt es anders fest.",
+    "noPieces": "Nichts in dieser Zeichnung ist ein geschlossener Umriss. Es gibt daher kein Teil zu importieren.",
+    "intoProject": "In dieses Projekt importieren",
+    "asNew": "Als neues Projekt importieren",
+    "refusedTitle": "Die Zeichnung konnte nicht importiert werden",
+    "refused": {
+      "INVALID_SVG": "Diese Datei konnte nicht als SVG-Zeichnung gelesen werden.",
+      "UNSUPPORTED_SVG": "Diese Zeichnung verwendet eine Längenangabe oder Einstellung, die LeatherCAD noch nicht lesen kann.",
+      "SCALE_REQUIRED": "Diese Zeichnung enthält keine Größenangabe, die LeatherCAD lesen kann.",
+      "UNSAFE_SVG": "Diese Zeichnung deklariert Entitäten, die auf andere Dateien zugreifen oder die Zeichnung umschreiben könnten. LeatherCAD liest sie daher nicht.",
+      "BEYOND_LIMIT": "Diese Zeichnung ist zu groß für den Import: Sie reicht mehr als {{limit}} von ihrem Ursprung weg, weiter, als ein Projekt aufnehmen kann.",
+      "tooBig": "Diese Zeichnung ist zu groß für den Import: Sie benötigt mehr als {{limit}} Elemente oder Kurvenschritte.",
+      "svgBytes": "Diese Datei ist größer als {{limit}} MB; mehr importiert LeatherCAD nicht.",
+      "svgExpandedBytes": "Die Entitäten dieser Zeichnung würden sie auf mehr als {{limit}} MB vergrößern. LeatherCAD liest sie daher nicht.",
+      "segments": "Diese Zeichnung hat mehr als {{limit}} Pfadsegmente, mehr, als ein Projekt aufnehmen kann.",
+      "svgShapeTests": "Diese Zeichnung hat zu viele Formen, um sie in Teile aufzuteilen.",
+      "characters": "Diese Zeichnung ist zu groß für den Import: Ihre Teile und deren Namen ergeben mehr als {{limit}} Zeichen.",
+      "pages": "Diese Zeichnung ist zu groß für den Import: Im Maßstab 1:1 gedruckt bräuchte sie mehr als {{limit}} Bögen."
+    }
+  },
+  "report": {
+    "title": "Problem melden",
+    "kind": "Worum geht es?",
+    "wrong": "Etwas stimmt nicht",
+    "idea": "Ich habe eine Idee",
+    "what": "Was ist passiert?",
+    "steps": "Wie lässt es sich nachstellen? (optional)",
+    "ideaWhat": "Was möchten Sie herstellen?",
+    "ideaSteps": "Was würde helfen? (optional)",
+    "public": "Meldungen auf GitHub sind öffentlich und erfordern ein GitHub-Konto.",
+    "goesWith": "Was mitgeschickt wird",
+    "version": "Version",
+    "system": "System",
+    "language": "Sprache",
+    "files": "Anzuhängende Dateien",
+    "picture": "Ein Bild des Fensters",
+    "pictureLarge": "Bild groß anzeigen",
+    "pictureBack": "Zurück zur Meldung",
+    "project": "Dieses Projekt",
+    "log": "Das Protokoll der App",
+    "logNote": "Ihr Benutzerordner und Benutzername werden entfernt. Namen Ihrer Dateien, Ordner, Projekte und Drucker können weiterhin darin stehen.",
+    "continue": "Weiter auf GitHub",
+    "copy": "Meldung kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "saved": "Ihre Dateien wurden in einer .zip-Datei gespeichert, die in ihrem Ordner angezeigt wird. Ziehen Sie sie auf der Issue-Seite in das Feld „What happened“.",
+    "shortened": "Ihr Text war zu lang für die Adresse. Die Seite enthält daher nur seinen Anfang. Der ganze Text liegt in Ihrer Zwischenablage: Fügen Sie ihn dort ein.",
+    "cancelled": "Die .zip-Datei wurde nicht gespeichert. Daher wurde nichts geöffnet. Entfernen Sie die Häkchen bei den Dateien, um ohne sie fortzufahren.",
+    "zipFailed": "Die .zip-Datei konnte nicht gespeichert werden. Daher wurde nichts geöffnet: {{reason}}",
+    "browserFailed": "Es konnte kein Browser geöffnet werden. Sichern Sie Ihren Text mit „Meldung kopieren“.",
+    "saveTitle": "Dateien für Ihre Meldung speichern",
+    "zipType": "Zip-Archiv"
   }
 }
