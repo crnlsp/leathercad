@@ -1,9 +1,11 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
-import { loadProject } from '../packages/persist/src/index.js';
+import { evaluate, foldAllowance, type Project } from '../packages/domain/src/index.js';
+import { PathOps } from '../packages/geometry/src/index.js';
+import { loadProject, saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
 import { expectNoViolations, openApp } from './launchApp.js';
@@ -91,6 +93,111 @@ test('a bifold’s fold reads how much longer its outer must be (9.1a)', async (
     await expect(reading).toContainText('is not in this project');
   } finally {
     await closeApp(app);
+  }
+});
+
+/** The bifold with its outer 1.2 mm, its lining 0.8 mm, and the outer's fold round the lining. */
+function readableBifold(): Project {
+  const { project } = loadProject(readFileSync(fixture('projects/bifold-wallet.lcp')));
+  const thickness: Readonly<Record<string, number>> = { outer: 1.2, lining: 0.8 };
+  return {
+    ...project,
+    parts: project.parts.map((part) => ({
+      ...part,
+      ...(thickness[part.id] === undefined ? {} : { leatherThicknessMm: thickness[part.id] }),
+      features: part.features.map((feature) =>
+        feature.id === 'outer-fold' && feature.kind === 'fold-line'
+          ? { ...feature, nesting: { layer: 'outer', otherPartId: 'lining', betweenMm: 0 } }
+          : feature,
+      ),
+    })) as Project['parts'],
+  };
+}
+
+const outerWidth = (project: Project): number => {
+  const outer = evaluate(project).parts.find(({ part }) => part.id === 'outer')!;
+  const cut = outer.features.find(
+    ({ feature }) => feature.kind === 'cut-contour' && feature.role === 'outer',
+  )!;
+  if (!cut.ok) throw new Error(cut.problem.code);
+  const box = PathOps.bbox(cut.path)!;
+  return box.maxX - box.minX;
+};
+
+/**
+ * 9.1b: the allowance is added at the fold, undone, taken off again, and kept
+ * by the file as a fold and a side beside the outline as it was drawn. How long
+ * it is comes from the app's own reading, so this holds whatever the formula.
+ */
+test('a fold’s allowance is added, undone, removed, saved and reopened (9.1b)', async () => {
+  const saved = join(dir, 'Bifold.lcp');
+  const drawn = readableBifold();
+  const save = { applicationVersion: '0.0.0', now: () => new Date('2026-12-24T00:00:00.000Z') };
+  writeFileSync(saved, saveProject(drawn, save));
+  const allowance = foldAllowance(drawn, 'outer-fold');
+  if (allowance?.kind !== 'reading') throw new Error('the fold must read');
+  const cut = drawn.parts[0]!.features.find((f) => f.kind === 'cut-contour')!;
+
+  let session = await openApp({ args: [saved], size: [1440, 1000] });
+  try {
+    const { window } = session;
+    const panel = window.getByTestId('property-panel');
+    const reading = panel.getByTestId('fold-allowance');
+    const add = panel.getByTestId('add-fold-allowance');
+    const remove = panel.getByTestId('remove-fold-allowance');
+
+    await window.getByTestId('feature-row-outer-fold').click();
+    await expect(reading).toContainText('must be this much longer');
+    await add.click();
+    await expect(reading).toContainText('added at this fold');
+    await expect(remove).toBeEnabled();
+    await expectNoViolations(window, 'a fold with its allowance added');
+
+    await window.getByTestId('undo').click();
+    await expect(add).toBeEnabled();
+    await window.getByTestId('redo').click();
+    await remove.click();
+    await expect(add).toBeEnabled();
+    await add.click();
+
+    // The outline's own sizes are the drawing's, and it says so.
+    await window.getByTestId(`feature-row-${cut.id}`).click();
+    await expect(panel.getByLabel('Width')).toHaveValue('200');
+    await expect(panel.getByTestId('sizes-as-drawn')).toContainText('makes the piece');
+
+    await window.keyboard.press('ControlOrMeta+S');
+    await expect(window.getByTestId('announce-save')).toHaveText('Saved');
+    const { project } = loadProject(readFileSync(saved));
+    expect(outerWidth(project)).toBeCloseTo(outerWidth(drawn) + allowance.allowanceMm, 9);
+    expect(project.parts[0]!.features.find((f) => f.id === cut.id)).toEqual({
+      ...cut,
+      foldAllowance: { foldId: 'outer-fold', side: 'right' },
+    });
+  } finally {
+    await closeApp(session.app);
+  }
+
+  session = await openApp({ args: [saved], size: [1440, 1000] });
+  try {
+    const { window } = session;
+    const panel = window.getByTestId('property-panel');
+    await window.getByTestId('feature-row-outer-fold').click();
+    await expect(panel.getByTestId('remove-fold-allowance')).toBeEnabled();
+
+    // Deleting the fold asks about the outline, which neither answer deletes.
+    await window.keyboard.press('Delete');
+    const dialog = window.getByTestId('delete-dialog');
+    await expect(dialog).toContainText('will go back to the size it was drawn');
+    await expect(dialog.getByTestId('delete-all')).toHaveText('Delete');
+    await expectNoViolations(window, 'deleting a fold with an allowance');
+    await dialog.getByTestId('delete-freeze').click();
+    await expect(window.getByTestId('feature-row-outer-fold')).toHaveCount(0);
+    await window.keyboard.press('ControlOrMeta+S');
+    await expect(window.getByTestId('announce-save')).toHaveText('Saved');
+    const { project } = loadProject(readFileSync(saved));
+    expect(outerWidth(project)).toBeCloseTo(outerWidth(drawn) + allowance.allowanceMm, 3);
+  } finally {
+    await closeApp(session.app);
   }
 });
 

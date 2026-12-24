@@ -908,3 +908,26 @@ export function fixtureProjectV18(): Project {
     }),
   };
 }
+
+/**
+ * Version 19 — an outline opened at its fold by the fold's allowance (9.1b).
+ *
+ * The file says which fold and which side moves out, beside the 190 mm outline
+ * as it was drawn; what it is cut to is worked out on every evaluation.
+ */
+export function fixtureProjectV19(): Project {
+  const previous = fixtureProjectV18();
+  return {
+    ...previous,
+    id: 'fixture-v19',
+    name: 'Format baseline v19',
+    parts: previous.parts.map((part) => ({
+      ...part,
+      features: part.features.map((feature) =>
+        feature.id === 'shell-cut' && feature.kind === 'cut-contour'
+          ? { ...feature, foldAllowance: { foldId: 'shell-fold', side: 'right' } }
+          : feature,
+      ),
+    })),
+  };
+}

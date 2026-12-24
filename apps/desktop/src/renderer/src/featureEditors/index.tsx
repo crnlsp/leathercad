@@ -12,16 +12,21 @@ import {
   setShape,
 } from '@leathercad/document';
 import type { DocumentStore } from '@leathercad/document';
-import type {
-  Derivation,
-  Feature,
-  ParametricShape,
-  Severity,
-  StitchHoles,
+import {
+  findFeature,
+  isOpened,
+  type Derivation,
+  type Feature,
+  type ParametricShape,
+  type Project,
+  type Severity,
+  type StitchHoles,
 } from '@leathercad/domain';
 import type { Iron } from '@leathercad/platform';
 import type { JSX } from 'react';
 
+import { reading } from '../../../shared/lengths.js';
+import { openedBy } from '../foldAllowance.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
@@ -119,6 +124,7 @@ export function FeatureEditor({
           }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
+        <OpenedNote project={store.getState().document.project} feature={feature} />
         <ConvertToPath store={store} feature={feature} shape={source.shape} />
       </>
     );
@@ -180,6 +186,21 @@ export function FeatureEditor({
   );
 }
 
+/** Under sizes the board does not show: an outline its fold's allowance makes longer (9.1b). */
+function OpenedNote({ project, feature }: { project: Project; feature: Feature }) {
+  const { t } = useI18n();
+  if (!isOpened(feature)) return null;
+  const fold = findFeature(project, feature.foldAllowance.foldId)?.feature.name ?? '';
+  const allowanceMm = openedBy(project, feature.id);
+  return (
+    <p className="panel-note" data-testid="sizes-as-drawn">
+      {allowanceMm === null
+        ? t('fold.asDrawnFailed', { fold })
+        : t('fold.asDrawn', { fold, allowance: reading(allowanceMm) })}
+    </p>
+  );
+}
+
 /**
  * The way out of a shape's parameters (3.12), offered under them because it
  * is what the maker gives up: said plainly beside the button, not in a
@@ -229,6 +250,7 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
             project={store.getState().document.project}
             feature={feature}
             onNesting={(nesting) => store.dispatch(setFoldNesting(feature.id, nesting))}
+            dispatch={(command) => store.dispatch(command)}
           />
         </>
       );

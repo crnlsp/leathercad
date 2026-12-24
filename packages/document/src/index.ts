@@ -8,6 +8,7 @@
 export type {
   Axis,
   DeletePlan,
+  PlannedAllowance,
   FlipAxis,
   MirrorDirection,
   DeleteResolution,
@@ -71,6 +72,7 @@ export {
   mirrorRefusal,
   pieceScope,
   planDelete,
+  takesNothingElse,
   setSource,
   setFoldDirection,
   setFoldNesting,
@@ -128,6 +130,13 @@ export {
   pastePieces,
   pieceStep,
 } from './pieces.js';
+
+export {
+  addFoldAllowance,
+  addFoldAllowanceRefusal,
+  removeFoldAllowance,
+  removeFoldAllowanceRefusal,
+} from './foldAllowance.js';
 
 export type { PathPointEdit } from './pathPoints.js';
 export { editPathPoint, pathPointRefusal, pointEditingRefusal } from './pathPoints.js';

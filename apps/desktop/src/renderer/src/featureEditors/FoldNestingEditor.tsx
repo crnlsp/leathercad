@@ -1,31 +1,49 @@
-import { foldAllowance, type FoldLine, type FoldNesting, type Project } from '@leathercad/domain';
+import {
+  addFoldAllowance,
+  addFoldAllowanceRefusal,
+  removeFoldAllowance,
+  removeFoldAllowanceRefusal,
+  type Command,
+} from '@leathercad/document';
+import {
+  foldAllowance,
+  outlineOpenedAt,
+  type FoldLine,
+  type FoldNesting,
+  type Project,
+} from '@leathercad/domain';
 
-import { allowanceText, foldedWith, foldsWithChoices } from '../foldAllowance.js';
+import { allowanceText, foldedWith, foldsWithChoices, openedBy } from '../foldAllowance.js';
 import { useI18n } from '../i18n.js';
 import { THICKNESS_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
+import { ReasonedButton } from '../ReasonedButton.js';
 import { Select } from '../Select.js';
 import { HelpTip } from '../Tooltip.js';
 
 /**
  * What a fold folds with, and how much longer its outer piece must be for it
  * (9.1a). Which piece, which layer this one is and what lies between are the
- * maker's to say; the allowance is read from them and the pieces' thickness,
- * and changes nothing drawn.
+ * maker's to say. The allowance is read from them and the pieces' thickness, and
+ * changes the outline only when the maker adds it, which they can take back.
  */
 export function FoldNestingEditor({
   project,
   feature,
   onNesting,
+  dispatch,
 }: {
   project: Project;
   feature: FoldLine;
   onNesting: (nesting: FoldNesting | undefined) => void;
+  dispatch: (command: Command) => void;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { nesting } = feature;
   const allowance = foldAllowance(project, feature.id);
+  const applied = outlineOpenedAt(project, feature.id);
+  const longer = applied !== null && openedBy(project, applied.outline.id) !== null;
   return (
     <>
       <div className="field">
@@ -66,8 +84,28 @@ export function FoldNestingEditor({
       )}
       {allowance !== null && (
         <p className="panel-note" data-testid="fold-allowance">
-          {allowanceText(allowance, i18n)} <HelpTip text={t('fold.note')} />
+          {allowanceText(allowance, i18n, longer)} <HelpTip text={t('fold.note')} />
         </p>
+      )}
+      {applied !== null ? (
+        <ReasonedButton
+          testId="remove-fold-allowance"
+          reason={removeFoldAllowanceRefusal(project, feature.id)}
+          onClick={() => dispatch(removeFoldAllowance(feature.id))}
+        >
+          {t('fold.remove')}
+        </ReasonedButton>
+      ) : (
+        // Nothing to add until there is a reading, and the note says what it needs.
+        allowance?.kind === 'reading' && (
+          <ReasonedButton
+            testId="add-fold-allowance"
+            reason={addFoldAllowanceRefusal(project, feature.id)}
+            onClick={() => dispatch(addFoldAllowance(feature.id))}
+          >
+            {t('fold.add')}
+          </ReasonedButton>
+        )
       )}
     </>
   );

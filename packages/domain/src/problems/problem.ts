@@ -80,8 +80,28 @@ export type CompatibilityRule =
   | 'allowance-needs-outer'
   | 'allowance-needs-whole-run'
   | 'allowance-needs-closed-line'
+  | 'fold-allowance-needs-outer'
+  | 'fold-allowance-needs-drawn-outline'
+  | 'fold-allowance-needs-fold'
+  | 'fold-allowance-needs-own-fold'
+  | 'fold-allowance-needs-drawn-fold'
   | 'mirror-keeps-kind'
   | 'mirror-keeps-role';
+
+/**
+ * Why a fold's allowance does not come out in its outline (9.1b): it has no
+ * reading (9.1a), it makes the other piece longer rather than this one, or the
+ * outline cannot be opened along the fold (docs/geometry.md §9a).
+ */
+export type FoldAllowanceObstacle =
+  | 'not-said'
+  | 'other-piece-gone'
+  | 'thickness-not-said'
+  | 'inner-layer'
+  | 'fold-bent'
+  | 'not-crossed'
+  | 'curve-crossed'
+  | 'crossed-again';
 
 /**
  * Every problem code, and the facts it carries.
@@ -262,6 +282,39 @@ export interface ProblemFacts {
     readonly foldName: string;
     readonly sourceName: string;
   };
+  /**
+   * X1: adding the fold's allowance would not do what was asked, so nothing is
+   * changed (9.1b). `about` names the feature in the way, where there is one.
+   */
+  readonly FOLD_ALLOWANCE_REFUSED: About &
+    (
+      | {
+          readonly why:
+            | FoldAllowanceObstacle
+            /** The piece has no outline yet. */
+            | 'no-outline'
+            /** The outline follows another feature, which is where to add it. */
+            | 'outline-not-drawn'
+            /** The fold follows another feature, which places it. */
+            | 'fold-not-drawn';
+        }
+      | {
+          readonly why:
+            /** Something drawn lies past the fold on both sides: it would not move. */
+            | 'drawn-beyond'
+            /** Something that follows the outline could not be built from the longer one. */
+            | 'would-break'
+            /** This outline is already opened at a fold: one each. */
+            | 'already';
+          readonly aboutName: string;
+        }
+    );
+  /**
+   * X1: the outline's points, or its fold's, are shown where the allowance
+   * puts them and stored where they were drawn, so a drag of one would land
+   * somewhere else (9.1b). Taken off, edited and added again, it does not.
+   */
+  readonly FOLD_ALLOWANCE_APPLIED: About;
   readonly TRANSFORM_FLATTENS: Record<string, never>;
   readonly WOULD_BECOME_ELLIPSE: { readonly shape: 'circle' | 'arc' };
   readonly WOULD_SHEAR: Record<string, never>;
@@ -294,6 +347,12 @@ export interface ProblemFacts {
   };
   readonly SOURCE_FAILED: About & { readonly sourceId: FeatureId; readonly sourceName: string };
   readonly GEOMETRY_FAILED: About & { readonly detail: string };
+  /** E1: an outline that has a fold's allowance, and cannot be opened by it (9.1b). */
+  readonly FOLD_ALLOWANCE_NOT_APPLIED: About & {
+    readonly foldId: FeatureId;
+    readonly foldName: string;
+    readonly why: FoldAllowanceObstacle;
+  };
   /** E1: a bent or curved fold has no single line to mirror about. */
   readonly FOLD_NOT_STRAIGHT: Record<string, never>;
   /**
@@ -370,6 +429,16 @@ export interface ProblemFacts {
    * requirement is never silently unchecked.
    */
   readonly POCKET_NOT_MEASURABLE: About & { readonly reading: 'width' | 'opening' };
+  /**
+   * DR9: drawn past a fold with an allowance, on the side that moves (9.1b).
+   * The outline moves with the allowance and this does not, so it is in the
+   * right place only until the allowance changes.
+   */
+  readonly DRAWN_BEYOND_FOLD: About & {
+    readonly foldId: FeatureId;
+    readonly foldName: string;
+    readonly allowanceMm: Mm;
+  };
 }
 
 export type ProblemCode = keyof ProblemFacts;

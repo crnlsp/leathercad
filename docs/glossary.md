@@ -84,7 +84,8 @@ or valley) and may say which piece it folds with, from which its **fold allowanc
 **Fold allowance** — How much longer the outer of two layers must be than the inner to fold round it
 and lie flat, because leather with thickness does not fold on a zero-radius line: π × the distance
 between the middles of the two layers ([geometry.md](geometry.md) §9a). A difference between two
-pieces, not a length one piece needs alone. A **seam allowance** is something else.
+pieces, not a length one piece needs alone. *Add allowance* opens the outer's outline at the fold by it
+and leaves the drawn outline as it was. A **seam allowance** is something else.
 
 **Marking line** — A non-cut, non-stitch guide printed on the template: glue-area boundaries, logo
 placement, alignment references.

@@ -83,6 +83,25 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   MIRROR_WOULD_SCALE: (f, t) => t('problems.MIRROR_WOULD_SCALE.description', f),
   MIRROR_NO_AXIS: (_, t) => t('problems.MIRROR_NO_AXIS.description'),
 
+  FOLD_ALLOWANCE_REFUSED: (f, t) =>
+    t(`problems.FOLD_ALLOWANCE_REFUSED.reason.${f.why}`, {
+      fold: f.featureName,
+      about: 'aboutName' in f ? f.aboutName : '',
+    }),
+  FOLD_ALLOWANCE_APPLIED: (f, t) => t('problems.FOLD_ALLOWANCE_APPLIED.description', f),
+  FOLD_ALLOWANCE_NOT_APPLIED: (f, t) =>
+    t('problems.FOLD_ALLOWANCE_NOT_APPLIED.description', {
+      featureName: f.featureName,
+      // The same sentence *Add allowance* gives, so the two never differ.
+      reason: t(`problems.FOLD_ALLOWANCE_REFUSED.reason.${f.why}`, { fold: f.foldName }),
+    }),
+  DRAWN_BEYOND_FOLD: (f, t) =>
+    t('problems.DRAWN_BEYOND_FOLD.description', {
+      featureName: f.featureName,
+      foldName: f.foldName,
+      allowance: reading(f.allowanceMm),
+    }),
+
   FEATURE_LOCKED: (f, t) => t('problems.FEATURE_LOCKED.description', f),
   FEATURE_MISSING: (_, t) => t('problems.FEATURE_MISSING.description'),
   NOT_A_DRAWN_PATH: (f, t) => t('problems.NOT_A_DRAWN_PATH.description', f),
@@ -237,6 +256,8 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   SOURCE_FAILED: 'problems.SOURCE_FAILED.fix',
   GEOMETRY_FAILED: 'problems.GEOMETRY_FAILED.fix',
   FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',
+  FOLD_ALLOWANCE_NOT_APPLIED: 'problems.FOLD_ALLOWANCE_NOT_APPLIED.fix',
+  DRAWN_BEYOND_FOLD: 'problems.DRAWN_BEYOND_FOLD.fix',
   TEXT_GLYPH_MISSING: (f, t) =>
     t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'fixPart' : 'fixLabel'}`),
   TEXT_TOO_SMALL_TO_PRINT: 'problems.TEXT_TOO_SMALL_TO_PRINT.fix',

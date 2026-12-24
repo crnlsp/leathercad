@@ -1,4 +1,4 @@
-import type { Feature, FeatureId, Part, PartId, Project, Seam } from './feature.js';
+import type { CutContour, Feature, FeatureId, Part, PartId, Project, Seam } from './feature.js';
 import { problem, problemKey, type CompatibilityRule, type Problem } from './problems/index.js';
 import { seamChangeRefusal } from './seams.js';
 
@@ -28,7 +28,8 @@ import { seamChangeRefusal } from './seams.js';
  * - **derives** — the target's geometry is built from the source;
  * - **references** — the target points at the source's geometry without being
  *   built from it. A mirror folded about a fold line is the first of these,
- *   built in 4.8b; measurement ends join it in 4.10.
+ *   built in 4.8b; measurement ends join it in 4.10, and an outline opened at
+ *   a fold by its allowance in 9.1b.
  *
  * S2 and S3 make no distinction between them: every edge must resolve, and the
  * graph must be acyclic **across both**. Reading them from one function is what
@@ -44,12 +45,16 @@ export function referencesOf(feature: Feature): FeatureId[] {
     return [feature.source.a.featureId, feature.source.b.featureId];
   }
 
-  if (feature.source.kind !== 'derived') return [];
+  const opened =
+    feature.kind === 'cut-contour' && feature.foldAllowance !== undefined
+      ? [feature.foldAllowance.foldId]
+      : [];
+  if (feature.source.kind !== 'derived') return opened;
 
   const op = feature.source.op;
   return op.type === 'mirror' && op.axis.kind === 'fold'
-    ? [feature.source.sourceId, op.axis.foldId]
-    : [feature.source.sourceId];
+    ? [feature.source.sourceId, op.axis.foldId, ...opened]
+    : [feature.source.sourceId, ...opened];
 }
 
 /** Seams are terminal references, with no geometry to freeze (9.6a). */
@@ -198,8 +203,27 @@ export function graphProblems(project: Project): Problem[] {
       continue;
     }
 
-    if (feature.source.kind !== 'derived') continue;
     const about = { featureId: feature.id, featureName: feature.name };
+
+    if (feature.kind === 'cut-contour' && feature.foldAllowance !== undefined) {
+      // S2 and S4 over an outline opened at a fold (9.1b).
+      const { foldId } = feature.foldAllowance;
+      if (!byId.has(foldId)) {
+        problems.push(problem('SOURCE_MISSING', about));
+        continue;
+      }
+      const rule = foldAllowanceRule(project, feature, foldId);
+      if (rule !== null) {
+        problems.push(problem('DERIVATION_INCOMPATIBLE', { ...about, rule }));
+        continue;
+      }
+    }
+
+    if (feature.source.kind !== 'derived') {
+      // A drawn outline is on a loop only through its fold.
+      if (looped.has(feature.id)) problems.push(problem('CYCLE', about));
+      continue;
+    }
 
     const source = byId.get(feature.source.sourceId);
     if (source === undefined) {
@@ -296,6 +320,27 @@ function compatibilityRefusal(
       if (!declaresClosed(byId, source, new Set())) return 'allowance-needs-closed-line';
       return null;
   }
+}
+
+/**
+ * The *fold allowance* row of the table (9.1b), or `null`: a drawn outer
+ * contour, opened at a fold line of its own part. Not at a fold of another
+ * part, which lies wherever that piece sits on the board; not on a mirrored
+ * outline, which is already as long as the one it follows; and not at a
+ * mirrored fold, which its own original places and the allowance would too.
+ */
+export function foldAllowanceRule(
+  project: Project,
+  outline: CutContour,
+  foldId: FeatureId,
+): CompatibilityRule | null {
+  if (outline.role !== 'outer') return 'fold-allowance-needs-outer';
+  if (outline.source.kind === 'derived') return 'fold-allowance-needs-drawn-outline';
+  const own = project.parts.find((part) => part.features.some((f) => f.id === outline.id));
+  const fold = own?.features.find((f) => f.id === foldId);
+  if (fold === undefined) return 'fold-allowance-needs-own-fold';
+  if (fold.kind !== 'fold-line') return 'fold-allowance-needs-fold';
+  return fold.source.kind === 'derived' ? 'fold-allowance-needs-drawn-fold' : null;
 }
 
 /**

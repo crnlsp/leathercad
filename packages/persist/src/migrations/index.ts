@@ -31,6 +31,7 @@ import { v14ToV15 } from './v14_to_v15.js';
 import { v15ToV16 } from './v15_to_v16.js';
 import { v16ToV17 } from './v16_to_v17.js';
 import { v17ToV18 } from './v17_to_v18.js';
+import { v18ToV19 } from './v18_to_v19.js';
 
 export interface Migration {
   readonly from: number;
@@ -60,9 +61,10 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 16, to: 17, migrate: v16ToV17 },
   // Moves each fold's thickness to its piece, and notes where two disagreed.
   { from: 17, to: 18, migrate: v17ToV18 },
+  { from: 18, to: 19, migrate: v18ToV19 },
 ];
 
-export const CURRENT_FORMAT_VERSION = 18;
+export const CURRENT_FORMAT_VERSION = 19;
 
 export class NewerFormatError extends Error {
   /**

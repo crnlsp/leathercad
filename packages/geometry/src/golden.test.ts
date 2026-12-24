@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { distributeAlongPath } from './ops/distribute.js';
 import { offsetPath } from './ops/offset.js';
+import { openAcross } from './ops/openAcross.js';
 import { closed, length, measure, polyline, type Path } from './path/index.js';
 import { arc, cubic, end, line, start, type Segment } from './segment/index.js';
 import { arcThroughPoints, ellipse, rect, roundedRect } from './shapes.js';
@@ -162,6 +163,22 @@ const CORPUS: readonly { name: string; shape: string; golden: () => object }[] =
       'Three sides of a 95 × 60 mm card pocket, the most common seam there is: an open run ' +
       'whose ends simply end, and whose sharp corners are trimmed',
     golden: () => inset(polyline([vec(0, 60), vec(0, 0), vec(95, 0), vec(95, 60)])),
+  },
+  {
+    name: 'opened-panel',
+    shape:
+      'A 200 × 95 mm wallet outer with 6 mm corners, opened 4 mm along a line leaning across its ' +
+      'middle (docs/geometry.md §9a): each long edge stepped and given two corners, and the inset ' +
+      'following them',
+    golden: () => {
+      const opened = openAcross(
+        roundedRect(vec(0, 0), 200, 95, 6),
+        { through: vec(95, 0), towards: vec(95, -10) },
+        4,
+      );
+      if (!opened.ok) throw new Error(opened.error);
+      return inset(opened.value.path);
+    },
   },
   {
     name: 'thumb-notch-pocket',
