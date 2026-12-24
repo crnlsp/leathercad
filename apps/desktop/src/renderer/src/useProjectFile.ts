@@ -10,6 +10,7 @@ import { SOURCE_LOCALE, createI18n, type Translate } from '../../shared/i18n.js'
 import { encodeProject } from './lcpEncoder.js';
 import { writePdf } from './pdfWriter.js';
 import {
+  OpenElsewhereError,
   isUnnamed,
   nextUntitled,
   projectNameOf,
@@ -116,9 +117,13 @@ export function useProjectFile(
   onNewTab: (tab: ProjectTab) => void,
   /** What opening an older project had to choose, for the maker to be told (9.1a); usually nothing. */
   onNotes: (project: Project, notes: readonly MigrationNote[]) => void,
+  /** Asks before a save replaces a version another program wrote (QA3). */
+  askOver: (tab: ProjectTab) => Promise<OverAnswer>,
 ): {
   /** True once the project is written; false when the maker cancelled or the write failed. */
   save: (tab: ProjectTab, forcePrompt?: boolean) => Promise<boolean>;
+  /** Resolves once no save of the tab is under way: what a rename of its file waits for. */
+  saved: (tab: ProjectTab) => Promise<unknown>;
   open: () => Promise<void>;
   /**
    * Opens a project the main process already granted — a launch, a second
@@ -128,9 +133,16 @@ export function useProjectFile(
   openPath: (target: string, restore?: TabRestore) => Promise<void>;
   /**
    * Work kept unsaved as the window last closed (8.12), in a tab of its own:
-   * unsaved, with the file it belongs to if it had one.
+   * unsaved, with the file it belongs to if it had one. Throws when the copy
+   * does not load.
    */
-  restoreKept: (data: Uint8Array, path: string | null, restore: TabRestore) => ProjectTab | null;
+  restoreKept: (
+    kept: { readonly id: string; readonly data: Uint8Array },
+    path: string | null,
+    restore: TabRestore,
+  ) => ProjectTab;
+  /** Says what went wrong, in the tab in front or on the start screen. */
+  failed: (error: unknown) => void;
   /** Starts an empty, untitled project in a tab of its own. */
   newProject: () => void;
   /**
@@ -223,13 +235,20 @@ export function useProjectFile(
     [onNewTab, onStartError, tabFor, tabs],
   );
 
-  const save = useCallback(
-    async (tab: ProjectTab, forcePrompt = false) => {
+  // The file each save under way is writing, by its tab.
+  const writing = useRef(new Map<string, string>());
+
+  /** One save, from the question to the file. `ask` for a place: it has none, or *Save as…*. */
+  const saveNow = useCallback(
+    async (tab: ProjectTab, ask: boolean): Promise<boolean | 'elsewhere'> => {
       try {
         const platform = host();
         let target = tab.file.path;
+        // Written over whatever is there: the maker has been asked about it.
+        let over = tab.file.mine === true;
 
-        if (target === null || forcePrompt) {
+        if (target === null || ask) {
+          over = true;
           target = await platform.showSaveDialog({
             title: t('file.saveTitle'),
             // Beside the file it has, for *Save as…*; the system's own folder for a new one.
@@ -247,6 +266,15 @@ export function useProjectFile(
           // mind, and must not leave a message on screen.
           if (target === null) return false;
         }
+
+        // One file, one tab (R17): two would each write over the other's work,
+        // and both say it is saved (QA3).
+        const path = target;
+        const taken =
+          tabs.tabs.some((each) => each !== tab && each.file.path === path) ||
+          [...writing.current].some(([id, each]) => id !== tab.id && each === path);
+        if (taken) throw new OpenElsewhereError(path);
+        writing.current.set(tab.id, path);
 
         // A project with no name is named after the file it is first saved as
         // (8.12): its tab, the window's title and the next export say it.
@@ -269,10 +297,15 @@ export function useProjectFile(
           ...(tab.createdUtc === undefined ? {} : { createdUtc: tab.createdUtc }),
         });
 
-        await platform.writeFile(target, bytes);
-        const path = target;
+        if ((await platform.writeProject(path, bytes, over)) === 'changed') {
+          const answer = await askOver(tab);
+          if (answer === 'cancel') return false;
+          if (answer === 'elsewhere') return 'elsewhere';
+          await platform.writeProject(path, bytes, true);
+        }
         tabs.update(tab.id, (each) => {
           each.savedDocument = written;
+          each.kept = null;
           each.file = { path, error: null };
         });
         wrote('save', path);
@@ -281,10 +314,38 @@ export function useProjectFile(
       } catch (error) {
         fail(tab, error);
         return false;
+      } finally {
+        writing.current.delete(tab.id);
       }
     },
-    [appVersion, fail, host, t, tabs, wrote],
+    [appVersion, askOver, fail, host, t, tabs, wrote],
   );
+
+  // A tab's saves run one after another (QA3): two at once could land in the
+  // wrong order, the older version last.
+  const saves = useRef(new Map<string, Promise<boolean>>());
+  const save = useCallback(
+    (tab: ProjectTab, forcePrompt = false): Promise<boolean> => {
+      const before = saves.current.get(tab.id);
+      const start = async (): Promise<boolean> => {
+        const outcome = await saveNow(tab, forcePrompt);
+        // *Save as…*, instead of over the other version.
+        return outcome === 'elsewhere' ? (await saveNow(tab, true)) === true : outcome;
+      };
+      const run = before === undefined ? start() : before.then(start);
+      saves.current.set(tab.id, run);
+      void run.finally(() => {
+        if (saves.current.get(tab.id) === run) saves.current.delete(tab.id);
+      });
+      return run;
+    },
+    [saveNow],
+  );
+  const saved = useCallback(
+    (tab: ProjectTab): Promise<unknown> => saves.current.get(tab.id) ?? Promise.resolve(),
+    [],
+  );
+  const failed = useCallback((error: unknown) => fail(tabs.active, error), [fail, tabs]);
 
   const openPath = useCallback(
     async (target: string, restore?: TabRestore) => {
@@ -476,6 +537,7 @@ export function useProjectFile(
         tab.store.reset({ project: loaded.project });
         tabs.update(tab.id, (each) => {
           each.savedDocument = each.store.getState().document;
+          each.kept = null;
           each.createdUtc = loaded.manifest.createdUtc;
           each.file = { path, error: null };
         });
@@ -540,25 +602,25 @@ export function useProjectFile(
   );
 
   const restoreKept = useCallback(
-    (data: Uint8Array, path: string | null, restore: TabRestore): ProjectTab | null => {
-      try {
-        const loaded = loadProject(data);
-        const tab = tabFor({ project: loaded.project });
-        tab.file = { path, error: null };
-        tab.createdUtc = loaded.manifest.createdUtc;
-        // Unsaved by construction: the work was never written to its file.
-        tab.savedDocument = null;
-        tab.view = restore.view;
-        tab.cameras.restore = restore.camera;
-        tab.cameras.frameDrawing = true;
-        tabs.open(tab);
-        onNewTab(tab);
-        onNotes(loaded.project, loaded.notes);
-        return tab;
-      } catch {
-        // A copy that does not load is not worth a start that fails over it.
-        return null;
-      }
+    (
+      kept: { readonly id: string; readonly data: Uint8Array },
+      path: string | null,
+      restore: TabRestore,
+    ): ProjectTab => {
+      const loaded = loadProject(kept.data);
+      const tab = tabFor({ project: loaded.project });
+      tab.file = { path, error: null };
+      tab.createdUtc = loaded.manifest.createdUtc;
+      // Unsaved by construction: the work was never written to its file.
+      tab.savedDocument = null;
+      tab.kept = { id: kept.id, document: tab.store.getState().document };
+      tab.view = restore.view;
+      tab.cameras.restore = restore.camera;
+      tab.cameras.frameDrawing = true;
+      tabs.open(tab);
+      onNewTab(tab);
+      onNotes(loaded.project, loaded.notes);
+      return tab;
     },
     [onNewTab, onNotes, tabFor, tabs],
   );
@@ -571,6 +633,8 @@ export function useProjectFile(
     reload,
     duplicate,
     save,
+    saved,
+    failed,
     open,
     openPath,
     newProject,
@@ -581,6 +645,9 @@ export function useProjectFile(
     exportDrawingFile,
   };
 }
+
+/** What to do about a file another program has written since: write over it, save elsewhere, or nothing. */
+export type OverAnswer = 'over' | 'elsewhere' | 'cancel';
 
 /** How the last session left a tab (8.12): its view, and where its board was. */
 export interface TabRestore {

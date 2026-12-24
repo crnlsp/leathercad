@@ -22,6 +22,12 @@ const SETTLE_MS = 300;
 export class ProjectWatch {
   /** Each watched file's modification time, as last seen — null when it was not there. */
   private readonly known = new Map<string, number | null>();
+  /**
+   * The modification time of each file as the app itself last read or wrote it:
+   * what tells a save that the file has moved on since (QA3). Not `known`,
+   * which moves on with every change told.
+   */
+  private readonly ours = new Map<string, number>();
   private readonly folders = new Map<string, FSWatcher>();
   private readonly settling = new Map<string, NodeJS.Timeout>();
 
@@ -34,7 +40,12 @@ export class ProjectWatch {
       if (!wanted.has(path)) this.known.delete(path);
     }
     for (const path of wanted) {
-      if (!this.known.has(path)) this.known.set(path, await modified(path));
+      if (this.known.has(path)) continue;
+      const ours = this.ours.get(path);
+      this.known.set(path, ours ?? (await modified(path)));
+      // Changed since the app read it, before it was watched — or while the
+      // app was closed, for work kept of it (QA3).
+      if (ours !== undefined) void this.look(path);
     }
     const folders = new Set([...wanted].map((path) => dirname(path)));
     for (const [folder, watcher] of this.folders) {
@@ -43,23 +54,43 @@ export class ProjectWatch {
         this.folders.delete(folder);
       }
     }
-    for (const folder of folders) {
-      if (this.folders.has(folder)) continue;
-      try {
-        const watcher = watch(folder, (_event, name) => this.heard(folder, name));
-        // A folder that goes away ends its watch; its files are then gone.
-        watcher.on('error', () => this.forgetFolder(folder));
-        this.folders.set(folder, watcher);
-      } catch {
-        // A folder that cannot be watched — gone already, or a network drive
-        // that does not tell — is simply not watched.
-      }
-    }
+    for (const folder of folders) this.watchFolder(folder);
   }
 
-  /** The app wrote this file itself: what it holds now is not news. */
+  /** The app has just written this file, or read it: what it holds now is not news. */
   async saw(path: string): Promise<void> {
-    if (this.known.has(path)) this.known.set(path, await modified(path));
+    this.took(path, await modified(path));
+    // Written back into a folder that had gone, whose watch went with it.
+    if (this.known.has(path)) this.watchFolder(dirname(path));
+  }
+
+  /** As `saw`, for a file read when its modification time was `at` — null when it had none. */
+  took(path: string, at: number | null): void {
+    if (at === null) this.ours.delete(path);
+    else this.ours.set(path, at);
+    if (this.known.has(path)) this.known.set(path, at);
+  }
+
+  /** The file's modification time as the app last read or wrote it, or null. */
+  lastSeen(path: string): number | null {
+    return this.ours.get(path) ?? null;
+  }
+
+  /** The app renamed a file: it is the same one, under its new name. */
+  moved(from: string, to: string): void {
+    this.took(to, this.lastSeen(from));
+    this.ours.delete(from);
+  }
+
+  /**
+   * Whether another program has written the file since the app last read or
+   * wrote it. Not for one deleted, or never read: there is nothing to lose.
+   */
+  async changedSince(path: string): Promise<boolean> {
+    const ours = this.ours.get(path);
+    if (ours === undefined) return false;
+    const now = await modified(path);
+    return now !== null && now !== ours;
   }
 
   /** Stops every watch: the app is quitting. */
@@ -71,10 +102,26 @@ export class ProjectWatch {
     this.known.clear();
   }
 
+  private watchFolder(folder: string): void {
+    if (this.folders.has(folder)) return;
+    try {
+      const watcher = watch(folder, (_event, name) => this.heard(folder, name));
+      // A folder that goes away ends its watch; its files are then gone.
+      watcher.on('error', () => this.forgetFolder(folder));
+      this.folders.set(folder, watcher);
+    } catch {
+      // A folder that cannot be watched — gone already, or a network drive
+      // that does not tell — is simply not watched.
+    }
+  }
+
   private heard(folder: string, name: string | Buffer | null): void {
-    // Some platforms do not say which file: every watched one there is looked at.
+    // Some platforms do not say which file: every watched one there is looked
+    // at. So it is when the folder itself is named: it was moved or renamed.
     const paths = [...this.known.keys()].filter(
-      (path) => dirname(path) === folder && (name === null || basename(path) === String(name)),
+      (path) =>
+        dirname(path) === folder &&
+        (name === null || [basename(path), basename(folder)].includes(String(name))),
     );
     for (const path of paths) {
       clearTimeout(this.settling.get(path));
@@ -89,9 +136,13 @@ export class ProjectWatch {
   }
 
   private forgetFolder(folder: string): void {
+    this.dropFolder(folder);
+    for (const path of this.known.keys()) if (dirname(path) === folder) void this.look(path);
+  }
+
+  private dropFolder(folder: string): void {
     this.folders.get(folder)?.close();
     this.folders.delete(folder);
-    for (const path of this.known.keys()) if (dirname(path) === folder) void this.look(path);
   }
 
   /** Compares the file with what was last seen, and says what changed. */
@@ -101,8 +152,11 @@ export class ProjectWatch {
     const now = await modified(path);
     if (now === before || !this.known.has(path)) return;
     this.known.set(path, now);
-    if (now === null) this.onChange(path, 'gone');
-    else this.onChange(path, 'changed');
+    if (now === null) {
+      // A folder moved away takes its watch along, to where the file is not.
+      if ((await modified(dirname(path))) === null) this.dropFolder(dirname(path));
+      this.onChange(path, 'gone');
+    } else this.onChange(path, 'changed');
   }
 }
 

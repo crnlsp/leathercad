@@ -21,6 +21,7 @@ import type { Templates } from './templates.js';
 import type { ProjectWatch } from './projectWatch.js';
 import { readListed } from './readListed.js';
 import { PrinterCorrections } from './printerCorrections.js';
+import { saveProjectFile } from './saveProject.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
 import { renameProjectFile } from './renameFile.js';
 import { showSaveDialog } from './savePath.js';
@@ -75,16 +76,26 @@ export function registerPlatformHandlers(
   templates: Templates,
 ): void {
   ipcMain.handle(IPC.readFile, async (_event, path: unknown) => {
-    const buffer = await readFile(guard(grants, path, 'read'));
+    const from = guard(grants, path, 'read');
+    // The time before the bytes: a change that lands between is still news.
+    const at = isProjectPath(from) ? await stat(from).then((found) => found.mtimeMs) : null;
+    const buffer = await readFile(from);
+    if (at !== null) projectWatch.took(from, at);
     return new Uint8Array(buffer);
   });
 
   ipcMain.handle(IPC.writeFile, async (_event, path: unknown, data: Uint8Array) => {
     const target = guard(grants, path, 'write');
     await writeFileAtomic(target, data);
-    // The app's own write is not a change made outside it (8.12).
-    await projectWatch.saw(target);
   });
+  ipcMain.handle(
+    IPC.writeProject,
+    async (_event, path: unknown, data: Uint8Array, over: unknown) => {
+      const target = guard(grants, path, 'write');
+      if (!isProjectPath(target)) throw new Error(REFUSAL.notAProject);
+      return saveProjectFile(projectWatch, target, data, over === true);
+    },
+  );
 
   // Projects dropped on the window (8.12). A drop is the maker choosing a file,
   // as a dialog is, but the main process cannot see it happen: it takes the
@@ -303,6 +314,7 @@ export function registerPlatformHandlers(
     const outcome = await renameProjectFile(from, name);
     if (outcome.kind === 'renamed') {
       grants.grant(outcome.path);
+      projectWatch.moved(from, outcome.path);
       if (preferences.lists(from)) {
         const pinned = preferences.pinnedFiles.includes(from);
         await preferences.forgetRecent(from);
@@ -330,16 +342,24 @@ export function registerPlatformHandlers(
   });
   ipcMain.handle(IPC.keepSession, async (_event, session: unknown) => {
     const read = readSession(session);
-    // A path only if the maker chose it; a kept copy only if written now.
+    // A path only if the maker chose it; a kept copy only if written or handed
+    // over this session. With kept work, the file as the app last knew it: the
+    // next start tells whether another program has changed it since (QA3).
     const tabs = read.tabs
-      .map((tab, index) => ({
-        index,
-        tab: {
-          ...tab,
-          path: grants.allows(tab.path, 'write') ? tab.path : null,
-          kept: tab.kept !== null && kept.wrote(tab.kept) ? tab.kept : null,
-        },
-      }))
+      .map(({ path, kept: copy, view, camera }, index) => {
+        const file = grants.allows(path, 'write') ? path : null;
+        const seen = file === null ? null : projectWatch.lastSeen(file);
+        return {
+          index,
+          tab: {
+            path: file,
+            kept: copy !== null && kept.has(copy) ? copy : null,
+            view,
+            camera,
+            ...(copy === null || seen === null ? {} : { seen }),
+          },
+        };
+      })
       .filter(({ tab }) => tab.path !== null || tab.kept !== null);
     const active = tabs.findIndex(({ index }) => index === read.active);
     await preferences.keepSession({

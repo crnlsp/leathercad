@@ -11,15 +11,23 @@ import {
   translateFeatures,
 } from '@leathercad/document';
 import { loadProject, UnsavableProjectError, type MigrationNote } from '@leathercad/persist';
-import type { PlatformHost } from '@leathercad/platform';
+import type { PlatformHost, ProjectSave } from '@leathercad/platform';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n, type Translate } from '../../shared/i18n.js';
 import { openedText } from './openedText.js';
-import { ProjectTabs, isDirty, newTab, projectNameOf } from './projectTabs.js';
-import { fileName, useProjectFile } from './useProjectFile.js';
+import {
+  OpenElsewhereError,
+  ProjectTabs,
+  changedOutside,
+  isDirty,
+  newTab,
+  outsideAnswered,
+  projectNameOf,
+} from './projectTabs.js';
+import { fileName, useProjectFile, type OverAnswer } from './useProjectFile.js';
 
 /** A project saved without a name is named after its file (8.12): which part of the path. */
 describe('the name a file gives a project', () => {
@@ -42,7 +50,7 @@ describe('fileName', () => {
 });
 
 /** A saved tab of one 100 × 50 mm panel, and what its saves write. */
-function setup() {
+function setup(answer: OverAnswer = 'cancel') {
   const store = new DocumentStore(
     setProjectName('Wallet').apply(
       addPart(rectanglePart('part-1', 'feat-1', 'Panel', rectShape({ x: 0, y: 0 }, 100, 50))).apply(
@@ -55,14 +63,31 @@ function setup() {
   const tabs = new ProjectTabs(tab);
   const writes: Uint8Array[] = [];
   const told: MigrationNote[] = [];
+  /** Where each save went; and the disk: how long each write takes, and another program's change. */
+  const paths: string[] = [];
+  const disk: { slow: Promise<void>[]; changed: boolean; choose: string | null } = {
+    slow: [],
+    changed: false,
+    choose: '/p/Wallet.pdf',
+  };
+  const asked: string[] = [];
   const host = {
     writeFile: (_path: string, data: Uint8Array) => {
       writes.push(data);
       return Promise.resolve();
     },
+    writeProject: async (path: string, data: Uint8Array, over: boolean): Promise<ProjectSave> => {
+      const slow = disk.slow.shift();
+      if (slow !== undefined) await slow;
+      if (disk.changed && !over) return 'changed';
+      disk.changed = false;
+      writes.push(data);
+      paths.push(path);
+      return 'saved';
+    },
     readFile: (path: string) => Promise.resolve(new Uint8Array(readFileSync(path))),
     noteRecentFile: () => Promise.resolve(),
-    showSaveDialog: () => Promise.resolve('/p/Wallet.pdf'),
+    showSaveDialog: () => Promise.resolve(disk.choose),
     openInExternalViewer: () => Promise.reject(new Error('No application knows how to open it')),
   } as unknown as PlatformHost;
   let file: ReturnType<typeof useProjectFile> | undefined;
@@ -77,6 +102,10 @@ function setup() {
       () => undefined,
       () => undefined,
       (_project, notes) => told.push(...notes),
+      (about) => {
+        asked.push(about.id);
+        return Promise.resolve(answer);
+      },
     );
     return null;
   }
@@ -86,8 +115,13 @@ function setup() {
     tab,
     tabs,
     writes,
+    paths,
+    disk,
+    asked,
     told,
     save: () => file!.save(tab),
+    saveAs: (each = tab) => file!.save(each, true),
+    file: () => file!,
     open: file!.openPath,
     savePdf: () => file!.savePdfShown(new Uint8Array(1)),
   };
@@ -123,6 +157,88 @@ describe('saving while a gesture is under way', () => {
     expect(tab.savedDocument).toBe(before);
     store.commit();
     expect(isDirty(tab)).toBe(true);
+  });
+});
+
+/** What is on disk is the maker's work too, whichever tab or program wrote it (QA3). */
+describe('saving over what someone else may need', () => {
+  const names = (writes: readonly Uint8Array[]): string[] =>
+    writes.map((each) => loadProject(each).project.name);
+
+  it('writes overlapping saves in the order they were asked, the newest last', async () => {
+    const { store, tab, disk, writes, save } = setup();
+    let land = (): void => undefined;
+    disk.slow.push(new Promise((resolve) => (land = resolve)));
+    const first = save();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    store.dispatch(setProjectName('Wallet, wider'));
+    const second = save();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    land();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(names(writes)).toEqual(['Wallet', 'Wallet, wider']);
+    expect(isDirty(tab)).toBe(false);
+  });
+
+  it('refuses a file another tab holds, and writes nothing', async () => {
+    const { tabs, paths, disk, saveAs } = setup();
+    const other = newTab('tab-2', new DocumentStore(emptyDocument('other')));
+    other.savedDocument = null;
+    tabs.add(other);
+    disk.choose = '/p/Wallet.lcp';
+    expect(await saveAs(other)).toBe(false);
+    expect(paths).toEqual([]);
+    expect(other.file.error).toBeInstanceOf(OpenElsewhereError);
+    expect(isDirty(other)).toBe(true);
+  });
+
+  it('refuses a file another tab is being saved to at that moment', async () => {
+    const { tabs, paths, disk, saveAs } = setup();
+    const pair = ['tab-2', 'tab-3'].map((id) =>
+      newTab(id, new DocumentStore(emptyDocument(`of ${id}`))),
+    );
+    for (const each of pair) tabs.add(each);
+    disk.choose = '/p/Belt.lcp';
+    expect(await Promise.all(pair.map((each) => saveAs(each)))).toEqual([true, false]);
+    expect(paths).toEqual(['/p/Belt.lcp']);
+  });
+
+  it('asks before replacing another program’s version, and on Cancel writes nothing', async () => {
+    const { store, tab, paths, disk, asked, save } = setup('cancel');
+    store.dispatch(setProjectName('Mine'));
+    disk.changed = true;
+    expect(await save()).toBe(false);
+    expect(asked).toEqual(['tab-1']);
+    expect(paths).toEqual([]);
+    expect(isDirty(tab)).toBe(true);
+    expect(tab.file.error).toBeNull();
+  });
+
+  it('replaces it when told to', async () => {
+    const { tab, paths, disk, save } = setup('over');
+    disk.changed = true;
+    expect(await save()).toBe(true);
+    expect(paths).toEqual(['/p/Wallet.lcp']);
+    expect(isDirty(tab)).toBe(false);
+  });
+
+  it('or saves elsewhere, and leaves it be', async () => {
+    const { tab, paths, disk, save } = setup('elsewhere');
+    disk.changed = true;
+    disk.choose = '/p/Wallet mine.lcp';
+    expect(await save()).toBe(true);
+    expect(paths).toEqual(['/p/Wallet mine.lcp']);
+    expect(tab.file.path).toBe('/p/Wallet mine.lcp');
+  });
+
+  it('asks nothing after Keep mine: that was the answer', async () => {
+    const { tab, disk, paths, asked, save } = setup();
+    disk.changed = true;
+    changedOutside(tab, 'changed');
+    outsideAnswered(tab);
+    expect(await save()).toBe(true);
+    expect(asked).toEqual([]);
+    expect(paths).toEqual(['/p/Wallet.lcp']);
   });
 });
 
@@ -207,6 +323,7 @@ describe('the paper of a new project', () => {
         () => undefined,
         () => undefined,
         () => undefined,
+        () => Promise.resolve('cancel'),
       );
       return null;
     }

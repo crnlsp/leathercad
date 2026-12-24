@@ -1,5 +1,5 @@
 import { checkResourceLimit } from '@leathercad/core';
-import { Unzip, UnzipInflate, unzipSync } from 'fflate';
+import { Unzip, UnzipInflate, strFromU8, unzipSync } from 'fflate';
 
 /**
  * Bound both the ZIP's advertised sizes and its actual expansion (PERF-012).
@@ -14,6 +14,7 @@ export function readArchive(
   checkResourceLimit('archiveBytes', bytes.byteLength);
   let declared = 0;
   let entries = 0;
+  const checksums = checksumsOf(bytes);
   // Read the central directory without allocating any entry's contents.
   unzipSync(bytes, {
     filter: (entry) => {
@@ -50,6 +51,10 @@ export function readArchive(
           joined.set(part, offset);
           offset += part.length;
         }
+        // A changed byte can inflate, and parse, as another number (QA3).
+        if (checksums.get(file.name) !== crc32(joined)) {
+          throw new Error(`${file.name} is damaged: its checksum does not match`);
+        }
         result[file.name] = joined;
         chunks.length = 0;
       }
@@ -62,6 +67,41 @@ export function readArchive(
     unzip.push(bytes.subarray(offset, offset + chunkSize), offset + chunkSize >= bytes.length);
   }
   return result;
+}
+
+/**
+ * Each entry's CRC-32 as the archive's central directory gives it, by name:
+ * the one copy that is always there, since an entry written as a stream has
+ * none in its own header. fflate reads past them and checks nothing.
+ */
+function checksumsOf(bytes: Uint8Array): Map<string, number> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const found = new Map<string, number>();
+  // The end record: 22 bytes, and a comment of up to 65,535 after it.
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) return found;
+  let at = view.getUint32(end + 16, true);
+  while (at + 46 <= end && view.getUint32(at, true) === 0x02014b50) {
+    const name = at + 46;
+    const length = view.getUint16(at + 28, true);
+    found.set(strFromU8(bytes.subarray(name, name + length)), view.getUint32(at + 16, true));
+    at = name + length + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return found;
+}
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, byte) => {
+  let value = byte;
+  for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value >>> 0;
+});
+
+/** ZIP's CRC-32 (PKWARE APPNOTE §4.4.7). */
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 /** Bound JSON traversal before migrations or zod clone any nested arrays. */

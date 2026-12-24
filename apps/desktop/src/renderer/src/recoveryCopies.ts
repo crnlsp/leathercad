@@ -33,6 +33,8 @@ export class RecoveryCopies {
     const { document, inTransaction } = tab.store.getState();
     return (
       isDirty(tab) &&
+      // Its kept copy is still named by the session, and holds this very work.
+      tab.kept?.document !== document &&
       !inTransaction &&
       !this.making.has(tab.id) &&
       this.written.get(tab.id) !== document
@@ -75,6 +77,8 @@ export class RecoveryCopies {
     }
     try {
       await Promise.all([this.host().writeRecovery(tab.id, bytes), alongside?.()]);
+      // Newer work is on disk now, so the session may let the kept copy go.
+      tab.kept = null;
     } catch (error) {
       this.unwritten(tab, document);
       throw error;

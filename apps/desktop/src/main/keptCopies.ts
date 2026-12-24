@@ -15,12 +15,12 @@ const COPY = /^([0-9A-Z]{26})\.lcp$/;
  *
  * Not crash recovery, which is for a session that did not end: this is for one
  * that ended as the maker asked. A copy is written whole or not at all, and
- * only a copy written this session can be named in the session it is kept
- * for. No Electron here; tested on real files.
+ * only one this session wrote, or was handed at its start, can be named in the
+ * session it is kept for — handed work is, until newer work of it is on disk. No Electron here; tested on real files.
  */
 export class KeptCopies {
-  /** The copies written this session: the only ones a session may name. */
-  private readonly written = new Set<string>();
+  /** The copies written, or read back, this session: the only ones a session may name. */
+  private readonly ours = new Set<string>();
 
   constructor(private readonly directory: string) {}
 
@@ -28,12 +28,12 @@ export class KeptCopies {
     if (!TAB.test(tab)) throw new Error(`Not a tab: ${tab}`);
     await mkdir(this.directory, { recursive: true });
     await writeFileAtomic(this.pathOf(tab), data);
-    this.written.add(tab);
+    this.ours.add(tab);
   }
 
-  /** Whether this session wrote the copy: what a kept session may name. */
-  wrote(tab: string): boolean {
-    return this.written.has(tab);
+  /** Whether this session wrote the copy or was handed it: what a kept session may name. */
+  has(tab: string): boolean {
+    return this.ours.has(tab);
   }
 
   /** A kept copy's bytes, or null when there is none. */
@@ -41,6 +41,7 @@ export class KeptCopies {
     if (!TAB.test(tab)) return null;
     try {
       const data = await readFile(this.pathOf(tab));
+      this.ours.add(tab);
       return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
     } catch {
       return null;

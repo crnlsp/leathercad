@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createLcpEncoder, type LcpWorker } from './lcpEncoder.js';
 import { runLcpJob, type LcpJob, type LcpReply } from './lcpJob.js';
-import { newTab } from './projectTabs.js';
+import { keptCopyOf, newTab } from './projectTabs.js';
 import { RecoveryCopies } from './recoveryCopies.js';
 
 /** A worker that answers when told to: the thread boundary, faked. */
@@ -125,5 +125,32 @@ describe('recovery copies made off the window’s thread (PERF-009)', () => {
     await expect(writing).rejects.toThrow('disk full');
 
     expect(recovery.due(tab)).toBe(true);
+  });
+
+  // QA3: work kept as the window closed was deleted if the app died in its first minute.
+  it('lets a kept copy go only once newer work of its tab is on disk', async () => {
+    const { store, tab, asked, worker, recovery } = setup();
+    tab.kept = { id: 'kept-1', document: store.getState().document };
+    expect(recovery.due(tab)).toBe(false);
+    expect(keptCopyOf(tab)).toBe('kept-1');
+
+    store.dispatch(setProjectName('Wallet, wider'));
+    expect(recovery.due(tab)).toBe(true);
+    const written = recovery.write(tab, '0.0.0');
+    expect(keptCopyOf(tab)).toBe('kept-1');
+    worker.answer();
+    await written;
+    expect(asked).toEqual(['write tab-1']);
+    expect(keptCopyOf(tab)).toBeNull();
+  });
+
+  it('keeps it when the newer copy could not be written', async () => {
+    const { store, tab, worker, recovery } = setup('fail');
+    tab.kept = { id: 'kept-1', document: store.getState().document };
+    store.dispatch(setProjectName('Wallet, wider'));
+    const written = recovery.write(tab, '0.0.0');
+    worker.answer();
+    await expect(written).rejects.toThrow('disk full');
+    expect(keptCopyOf(tab)).toBe('kept-1');
   });
 });

@@ -28,14 +28,14 @@ describe('kept copies', () => {
     const kept = new KeptCopies(dir);
     await kept.write(WALLET, bytes('the wallet'));
     expect(new TextDecoder().decode((await kept.read(WALLET))!)).toBe('the wallet');
-    expect(kept.wrote(WALLET)).toBe(true);
-    expect(kept.wrote(BELT)).toBe(false);
+    expect(kept.has(WALLET)).toBe(true);
+    expect(kept.has(BELT)).toBe(false);
   });
 
-  it('knows only the copies this session wrote, not one left on disk', async () => {
+  it('knows a copy left on disk only once it is handed over', async () => {
     await new KeptCopies(dir).write(WALLET, bytes('last time'));
     const next = new KeptCopies(dir);
-    expect(next.wrote(WALLET)).toBe(false);
+    expect(next.has(WALLET)).toBe(false);
     expect(await next.read(WALLET)).not.toBeNull();
   });
 
@@ -46,6 +46,15 @@ describe('kept copies', () => {
     writeFileSync(join(dir, 'notes.txt'), 'not a copy');
     await kept.keepOnly(new Set([BELT]));
     expect(readdirSync(dir).sort()).toEqual([`${BELT}.lcp`, 'notes.txt']);
+  });
+
+  it('lets a session go on naming a copy it was handed, so a crash straight after a start loses nothing (QA3)', async () => {
+    await new KeptCopies(dir).write(WALLET, bytes('kept'));
+    const next = new KeptCopies(dir);
+    expect(await next.read(WALLET)).not.toBeNull();
+    expect(next.has(WALLET)).toBe(true);
+    expect(await next.read(BELT)).toBeNull();
+    expect(next.has(BELT)).toBe(false);
   });
 
   it('refuses a tab that is not a ULID: a tab never names a path', async () => {

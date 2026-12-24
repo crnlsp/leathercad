@@ -260,6 +260,11 @@ try it on scrap first.
 stops unexpectedly, it offers your unsaved work back the next time it starts; if you close with
 unsaved changes, it asks first.
 
+If another program changes the file while it is open, such as a synced folder bringing in a
+version from another computer, LeatherCAD says so over the board. Saving then asks before it
+replaces that version: **Save as…** keeps both. If the file is moved or deleted, what you have open
+is the only copy, so it counts as unsaved.
+
 The project's name is the file's and the PDF footer's. To change it, open the project menu, **☰**,
 and choose **Rename…**, or right-click its tab; **Enter** keeps the new name, **Esc** puts the old one
 back.

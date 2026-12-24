@@ -24,8 +24,6 @@ import { RecoveryStore } from './recovery.js';
  */
 
 let dir: string;
-const alive = new Set<number>();
-const isAlive = (pid: number): boolean => alive.has(pid);
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const files = (): string[] => readdirSync(dir).sort();
 /** A tab's id, which names its copy since 8.12: a ULID. */
@@ -33,18 +31,11 @@ const TAB = '01JB5M0000000000000000TAB1';
 const OTHER_TAB = '01JB5M0000000000000000TAB2';
 
 function session(pid: number, startedAt = 1000): RecoveryStore {
-  alive.add(pid);
-  return new RecoveryStore(dir, { pid, startedAt }, isAlive);
-}
-
-/** Ends a session the way a crash does: the process is gone, its file stays. */
-function crash(pid: number): void {
-  alive.delete(pid);
+  return new RecoveryStore(dir, { pid, startedAt });
 }
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'leathercad-recovery-'));
-  alive.clear();
 });
 
 afterEach(() => {
@@ -63,7 +54,7 @@ describe('writing a copy', () => {
 
   it('creates the directory it needs', async () => {
     const nested = join(dir, 'state', 'recovery');
-    const store = new RecoveryStore(nested, { pid: 7, startedAt: 1 }, () => true);
+    const store = new RecoveryStore(nested, { pid: 7, startedAt: 1 });
     await store.write(TAB, bytes('x'));
     expect(readdirSync(nested)).toEqual([`7-1-${TAB}.lcp`]);
   });
@@ -94,7 +85,6 @@ describe('saving while a copy is being written', () => {
     await Promise.all([writing, clearing]);
 
     expect(files()).toEqual([]);
-    crash(101);
     expect(await session(102).findAbandoned()).toBeNull();
   });
 
@@ -137,13 +127,27 @@ describe('finding what a crash left behind', () => {
     expect(await session(1).findAbandoned()).toBeNull();
   });
 
-  it('never offers a copy whose session is still running, nor its own', async () => {
-    const other = session(202);
-    await other.write(TAB, bytes('still working'));
+  it('never offers its own copy', async () => {
     const me = session(101);
     await me.write(TAB, bytes('mine'));
 
     expect(await me.findAbandoned()).toBeNull();
+  });
+
+  // Only one LeatherCAD runs (8.11), so a copy that is not this session's is a
+  // dead one's, whatever has its process number now: another program, after a
+  // restart, or this very app where it has the same number at every start.
+  it('offers a crashed session’s copy though its process number is in use again', async () => {
+    await session(process.pid, 1).write(TAB, bytes('from before the crash'));
+    await session(1, 1).write(OTHER_TAB, bytes('process 1 always runs'));
+
+    const me = new RecoveryStore(dir, { pid: process.pid, startedAt: 2 });
+    const first = await me.findAbandoned();
+    await me.adopt(first!.id);
+    const second = await me.findAbandoned();
+    expect([first!.id, second?.id].sort()).toEqual(
+      [`${String(process.pid)}-1-${TAB}`, `1-1-${OTHER_TAB}`].sort(),
+    );
   });
 
   it('offers a crashed session’s copy, the newest first', async () => {
@@ -151,8 +155,6 @@ describe('finding what a crash left behind', () => {
     await older.write(TAB, bytes('older'));
     const newer = session(302, 2);
     await newer.write(TAB, bytes('newer'));
-    crash(301);
-    crash(302);
     utimesSync(join(dir, `301-1-${TAB}.lcp`), new Date(1_000_000), new Date(1_000_000));
     utimesSync(join(dir, `302-2-${TAB}.lcp`), new Date(2_000_000), new Date(2_000_000));
 
@@ -167,7 +169,6 @@ describe('finding what a crash left behind', () => {
     await crashed.write(TAB, bytes('whole'));
     // The process died between writing the temporary file and renaming it.
     writeFileSync(join(dir, `401-1000-${TAB}.lcp.abc123.tmp`), 'half a zi');
-    crash(401);
 
     const me = session(101);
     const found = await me.findAbandoned();
@@ -176,10 +177,12 @@ describe('finding what a crash left behind', () => {
     expect(files()).toEqual([`401-1000-${TAB}.lcp`]);
   });
 
-  it('leaves a live session’s temporary file alone — it may be mid-write', async () => {
-    session(501);
+  it('leaves this process’s own temporary file alone: a window that died may have been mid-write', async () => {
+    const me = session(501);
+    await me.write(TAB, bytes('mine'));
     writeFileSync(join(dir, `501-1000-${TAB}.lcp.def456.tmp`), 'being written');
-    await session(101).findAbandoned();
+    me.rendererGone();
+    await me.findAbandoned();
     expect(files()).toContain(`501-1000-${TAB}.lcp.def456.tmp`);
   });
 
@@ -195,7 +198,6 @@ describe('answering the offer', () => {
   it('keeps a copy the maker declined, and lets it go only at a clean exit', async () => {
     const crashed = session(601);
     await crashed.write(TAB, bytes('declined'));
-    crash(601);
 
     const me = session(101);
     const found = await me.findAbandoned();
@@ -211,7 +213,6 @@ describe('answering the offer', () => {
   it('sets a corrupt copy aside instead of offering it again or deleting it', async () => {
     const crashed = session(701);
     await crashed.write(TAB, bytes('not a zip at all'));
-    crash(701);
 
     const me = session(101);
     const found = await me.findAbandoned();
@@ -234,7 +235,6 @@ describe('recovering: the recovered tab’s own copy, then the old one taken ove
   async function crashedCopy(): Promise<string> {
     const crashed = session(601);
     await crashed.write(TAB, bytes('before the crash'));
-    crash(601);
     return (await session(101).findAbandoned())!.id;
   }
 
@@ -306,7 +306,6 @@ describe('a quit after the window failed', () => {
     await me.write(TAB, bytes('before the failure'));
     me.windowFailed();
     me.releaseOnQuit();
-    crash(101);
 
     const next = session(102);
     const found = await next.findAbandoned();
@@ -390,7 +389,6 @@ describe('a window opened again after its renderer crashed (macOS keeps the app 
   it('keeps a copy taken over before the crash, for the next window or start to offer', async () => {
     const earlier = session(202);
     await earlier.write(TAB, bytes('an earlier crash'));
-    crash(202);
     const me = session(101);
     await me.adopt(`202-1000-${TAB}`);
     me.rendererGone();
@@ -439,7 +437,6 @@ describe('a copy per tab (8.12)', () => {
     const crashed = session(301);
     await crashed.write(TAB, bytes('wallet'));
     await crashed.write(OTHER_TAB, bytes('belt'));
-    crash(301);
 
     const me = session(101);
     const first = await me.findAbandoned();
