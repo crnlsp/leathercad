@@ -179,6 +179,8 @@ export type HistoryAction =
   | 'clear-thickness'
   | 'change-fold-direction'
   | 'change-fold-nesting'
+  | 'add-fold-allowance'
+  | 'remove-fold-allowance'
   | 'change-pocket-requirement'
   | 'change-marking-purpose'
   | 'change-hardware-type'

@@ -21,6 +21,7 @@ export { LAYER_ROLES, isCutting } from './layerRole.js';
 
 export type {
   AcceptedWarning,
+  AppliedFoldAllowance,
   Cause,
   CutContour,
   Feature,
@@ -124,6 +125,16 @@ export { grainMark } from './grain.js';
 export { skiveHatch } from './skiveBand.js';
 export type { FoldAllowance } from './foldAllowance.js';
 export { foldAllowance } from './foldAllowance.js';
+export type { OpenedOutline } from './foldOpening.js';
+export {
+  asDrawn,
+  drawnBeyond,
+  isOpened,
+  openingLine,
+  openingMm,
+  outlineOpenedAt,
+  projectAsDrawn,
+} from './foldOpening.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,
@@ -163,6 +174,7 @@ export type {
   CompatibilityRule,
   Diagnostic,
   DrawnContour,
+  FoldAllowanceObstacle,
   InvariantId,
   ParameterName,
   Problem,

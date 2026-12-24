@@ -655,7 +655,7 @@ vertices and calling this function once per run. See [domain-model.md](domain-mo
 
 How much longer the outer of two layers must be than the inner to fold half a turn round it and lie
 flat (9.1a, E2). It is a formula rather than a path operation, so it lives in `domain`
-(`foldAllowanceMm`), and geometry moves nothing for it.
+(`foldAllowanceMm`).
 
 ```
 allowance = π · (t_o/2 + t_i/2 + s)
@@ -683,6 +683,29 @@ plausible stack of notes accounts for it.
 turn, and leather thinned at the fold. It has not been checked in leather yet: the check is in the
 [print-verification log](print-verification-log.md#a-folds-allowance--91a), and one that disagrees by
 more than 0.5 mm on an empty bifold sends the formula back to be revisited, not tuned to fit.
+
+### Opening an outline by it (9.1b)
+
+`openAcross(path, { through, towards }, distanceMm)` cuts a closed outline along a straight line,
+moves the side `towards` points to that way by `distanceMm`, and closes the gap with two straight
+edges square to the line. It knows nothing of folds or leather: the distance is its caller's.
+
+- The outline's extent square to the line grows by exactly `distanceMm`, and its area by `distanceMm`
+  times its width along the line. Neither half changes shape.
+- An edge crossed square on stays one straight edge. A slanted one becomes three: its two halves and
+  the strip's side between them.
+- It answers where the outline was parted, in distance along the original, so an anchor beyond a
+  parting can be carried (`partedAt`).
+
+What has no one answer is refused by name: `not-crossed` (the line misses the outline, touches it, or
+runs along an edge), `curve-crossed` (a crossed edge is an arc or a cubic), and `crossed-again` (more
+than two crossings, as across the notch of a U).
+
+`domain` calls it with a fold and its reading (`foldOpening.ts`) and puts the fold **in the middle of
+the strip**, half the allowance from where it was drawn. The strip is the leather that goes round the
+bend, so each half's stitching is half the allowance further from the crease than the inner piece's,
+and the two pair hole for hole. A counterpart mirrored about the fold lands on the half that moved,
+the allowance counted once.
 
 ## 10. Separation from rendering
 
@@ -735,6 +758,7 @@ packages/geometry/src/
     ├── intersect.ts
     ├── distribute.ts
     ├── subPath.ts
+    ├── openAcross.ts        # an outline opened along a line (§9a)
     └── editPath.ts          # a drawn path's points (§4.7)
 ```
 

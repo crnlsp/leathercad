@@ -95,7 +95,8 @@ over leather.
   leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
   checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
   what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
-  length along its seam (9.6). Thickness belongs to the piece (E1).
+  length along its seam (9.6). Thickness belongs to the piece (E1). The reading (9.1a) and the length
+  applied (9.1b) are built; neither has been checked in leather.
 - ✅ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)

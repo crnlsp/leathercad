@@ -394,6 +394,26 @@ export interface CutContour extends FeatureBase {
    * and cut-outs.
    */
   readonly role: 'outer' | 'inner';
+  /**
+   * The fold this outline is opened at by the fold's allowance (9.1b), on an
+   * outer contour drawn in its own part. Absent: it is cut as it is drawn.
+   */
+  readonly foldAllowance?: AppliedFoldAllowance;
+}
+
+/**
+ * A fold's allowance, applied to the outline that crosses it (9.1b, E4).
+ *
+ * A derivation held by the outline itself, because a part has one outer
+ * contour (S5) and this is it: `source` stays exactly what the maker drew, and
+ * evaluation splits it at the fold and moves one side out. How far is never
+ * here. It is read from the pieces' thickness each time (`foldAllowance`), so
+ * a thicker inner makes a longer outer with nothing to keep in step.
+ */
+export interface AppliedFoldAllowance {
+  readonly foldId: FeatureId;
+  /** Which side of the fold moves out, facing the way the fold was drawn. */
+  readonly side: 'left' | 'right';
 }
 
 /**

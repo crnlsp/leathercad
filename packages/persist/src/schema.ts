@@ -244,6 +244,14 @@ const foldNesting = z.looseObject({
   betweenMm: nonNegativeMm,
 });
 
+// Version 19 (9.1b): where the outline is opened and which side moves out. By
+// how much is read from the pieces (§3.3), and whether the fold is there is
+// reported, not refused.
+const appliedFoldAllowance = z.looseObject({
+  foldId: z.string().min(1),
+  side: z.enum(['left', 'right']),
+});
+
 const featureBase = {
   id: z.string().min(1),
   name: z.string(),
@@ -259,6 +267,7 @@ const feature = z.discriminatedUnion('kind', [
     ...featureBase,
     kind: z.literal('cut-contour'),
     role: z.enum(['outer', 'inner']),
+    foldAllowance: appliedFoldAllowance.optional(),
   }),
   z.looseObject({
     ...featureBase,

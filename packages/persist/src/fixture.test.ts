@@ -4,7 +4,15 @@ import { dirname, resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { alignmentMarks, evaluate, foldAllowance, type Feature } from '@leathercad/domain';
+import {
+  alignmentMarks,
+  evaluate,
+  foldAllowance,
+  type Feature,
+  type Project,
+} from '@leathercad/domain';
+
+import { PathOps } from '@leathercad/geometry';
 
 import { loadProject, readManifest, saveProject } from './lcp.js';
 import {
@@ -26,6 +34,7 @@ import {
   fixtureProjectV16,
   fixtureProjectV17,
   fixtureProjectV18,
+  fixtureProjectV19,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -51,6 +60,7 @@ const FIXTURE_V17_FOLDS = resolve(
   '../../../fixtures/format/v17-fold-thickness.lcp',
 );
 const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.lcp');
+const FIXTURE_V19 = resolve(import.meta.dirname, '../../../fixtures/format/v19.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -77,9 +87,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V18), { recursive: true });
-      writeFileSync(FIXTURE_V18, saveProject(fixtureProjectV18(), OPTIONS));
-      expect(existsSync(FIXTURE_V18)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V19), { recursive: true });
+      writeFileSync(FIXTURE_V19, saveProject(fixtureProjectV19(), OPTIONS));
+      expect(existsSync(FIXTURE_V19)).toBe(true);
     });
   }
 
@@ -570,7 +580,10 @@ it('holds a skive band in the version 17 fixture, as its parameters and never it
 });
 
 it('holds a thickness and what a fold folds round in the version 18 fixture, never its allowance', () => {
-  expect(readManifest(readFileSync(FIXTURE_V18)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v18 stopped being current when an outline could be opened at a fold (9.1b).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V18)).formatVersion).toBe(18);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(18);
   const { project, notes } = loadProject(readFileSync(FIXTURE_V18));
   expect(project).toEqual(fixtureProjectV18());
   expect(notes).toEqual([]);
@@ -581,6 +594,37 @@ it('holds a thickness and what a fold folds round in the version 18 fixture, nev
   });
   const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V18)))['document.json']!);
   expect(raw).not.toMatch(/allowance|12\.56/i);
+});
+
+it('opens an outline at its fold in the version 19 fixture, and stores it only as drawn', () => {
+  expect(readManifest(readFileSync(FIXTURE_V19)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V19));
+  expect(project).toEqual(fixtureProjectV19());
+  expect(notes).toEqual([]);
+
+  const width = (of: Project) => {
+    const { features } = evaluate(of).parts.find(({ part }) => part.id === 'part-shell')!;
+    const cut = features.find((entry) => entry.feature.id === 'shell-cut')!;
+    if (!cut.ok) throw new Error(cut.problem.code);
+    const box = PathOps.bbox(cut.path)!;
+    return box.maxX - box.minX;
+  };
+  // Longer by its fold's reading, where the version 18 file, which reads the
+  // same, is as long as it was drawn.
+  const reading = foldAllowance(project, 'shell-fold');
+  if (reading?.kind !== 'reading') throw new Error('no reading');
+  expect(width(project)).toBeCloseTo(190 + reading.allowanceMm, 9);
+  expect(width(loadProject(readFileSync(FIXTURE_V18)).project)).toBeCloseTo(190, 9);
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V19)))['document.json']!);
+  const cut = (JSON.parse(raw) as { parts: { features: { id: string }[] }[] }).parts
+    .flatMap((part) => part.features)
+    .find((feature) => feature.id === 'shell-cut');
+  expect(cut).toMatchObject({
+    source: { kind: 'shape', shape: { width: 190 } },
+    foldAllowance: { foldId: 'shell-fold', side: 'right' },
+  });
+  expect(raw).not.toMatch(/allowanceMm|"opened"/);
 });
 
 it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {

@@ -65,6 +65,9 @@ export {
 export type { OffsetOptions, OffsetPiece, OffsetRange } from './ops/offset.js';
 export { offsetPath, offsetPathTraced } from './ops/offset.js';
 
+export type { OpenedPath, OpeningLine, OpeningRefusal } from './ops/openAcross.js';
+export { openAcross, reachAcross } from './ops/openAcross.js';
+
 export type { DistributedPoint, Distribution, DistributeOptions } from './ops/distribute.js';
 export { distributeAlongPath, planDistribution } from './ops/distribute.js';
 

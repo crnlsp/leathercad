@@ -136,6 +136,10 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   POCKET_TOO_NARROW: { ...named, content: 'id-1', widthMm: 89, neededMm: 89.6, easeMm: 4 },
   POCKET_TOO_SHALLOW: { ...named, content: 'size', depthMm: 44.3487, neededMm: 53.98 },
   POCKET_NOT_MEASURABLE: { ...named, reading: 'opening' },
+  FOLD_ALLOWANCE_NOT_APPLIED: { ...named, foldId: 'f-2', foldName: 'Fold', why: 'not-crossed' },
+  FOLD_ALLOWANCE_REFUSED: { ...named, why: 'drawn-beyond', aboutName: 'Slot' },
+  FOLD_ALLOWANCE_APPLIED: named,
+  DRAWN_BEYOND_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold', allowanceMm: 3.14 },
 };
 
 const everyCode = Object.keys(SAMPLES) as ProblemCode[];

@@ -8,7 +8,13 @@ import {
   type Selection,
 } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
-import type { Derivation, FeatureId, ParametricShape, Project } from '@leathercad/domain';
+import {
+  isOpened,
+  type Derivation,
+  type FeatureId,
+  type ParametricShape,
+  type Project,
+} from '@leathercad/domain';
 import {
   cornerNeeds,
   cornerRoom,
@@ -38,7 +44,9 @@ export interface ChipSubject {
  * outline drawn as a rectangle, shown and not locked — a locked one's sizes
  * are not the maker's to type, as its Properties say. The margin only where
  * exactly one stitch line follows that outline in from its edge: with two,
- * which one a chip edits would be a guess.
+ * which one a chip edits would be a guess. None where a fold's allowance makes
+ * the outline longer than its sizes (9.1b): a chip would stand beside an edge
+ * that is not the length it says.
  */
 export function chipSubject(project: Project, selection: Selection): ChipSubject | null {
   if (selection.parts.size > 0 || selection.features.size !== 1) return null;
@@ -51,6 +59,7 @@ export function chipSubject(project: Project, selection: Selection): ChipSubject
       outline.role !== 'outer' ||
       outline.locked ||
       !outline.visible ||
+      isOpened(outline) ||
       outline.source.kind !== 'shape' ||
       outline.source.shape.type !== 'rect'
     ) {

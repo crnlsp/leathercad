@@ -1,4 +1,13 @@
-import type { FoldAllowance, FoldLine, FoldNesting, PartId, Project } from '@leathercad/domain';
+import type { Mm } from '@leathercad/core';
+import {
+  evaluate,
+  type FeatureId,
+  type FoldAllowance,
+  type FoldLine,
+  type FoldNesting,
+  type PartId,
+  type Project,
+} from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
 import { reading } from '../../shared/lengths.js';
@@ -61,12 +70,12 @@ export function foldedWith(
 /**
  * What a fold's allowance says, or the one thing it needs before it can: the
  * outer piece is always named as the one to be longer, and a piece whose
- * thickness is not said by its name.
+ * thickness is not said by its name. `added` once the outer is this much longer.
  */
-export function allowanceText(allowance: FoldAllowance, { t, list }: I18n): string {
+export function allowanceText(allowance: FoldAllowance, { t, list }: I18n, added = false): string {
   switch (allowance.kind) {
     case 'reading':
-      return t('fold.reading', {
+      return t(added ? 'fold.applied' : 'fold.reading', {
         outer: allowance.outer.name,
         inner: allowance.inner.name,
         allowance: reading(allowance.allowanceMm),
@@ -81,4 +90,16 @@ export function allowanceText(allowance: FoldAllowance, { t, list }: I18n): stri
         pieces: list(allowance.parts.map((part) => part.name)),
       });
   }
+}
+
+/**
+ * How much longer than it was drawn an outline is for its fold (9.1b), or null
+ * when it is as it was drawn: no allowance is on it, or it could not be added.
+ */
+export function openedBy(project: Project, outlineId: FeatureId): Mm | null {
+  for (const part of evaluate(project).parts) {
+    const entry = part.features.find((each) => each.feature.id === outlineId);
+    if (entry !== undefined) return entry.ok ? (entry.opened?.allowanceMm ?? null) : null;
+  }
+  return null;
 }

@@ -11,6 +11,7 @@ import {
   isEmptySelection,
   selectedFeatureIds,
   planDelete,
+  takesNothingElse,
   setProjectName,
   type DeleteResolution,
   type Document,
@@ -1509,7 +1510,7 @@ export function App({
       // no question. The command refuses it too — this is what keeps the user
       // from being asked (S7).
       if (deleteRefusal(project, ids) !== null) return;
-      if (plan.dependents.length === 0 && plan.seams.length === 0) {
+      if (takesNothingElse(plan)) {
         store.dispatch(deleteFeatures(ids));
         store.clearSelection();
         return;
@@ -1527,7 +1528,7 @@ export function App({
       const project = store.getState().document.project;
       if (deleteRefusal(project, ids) !== null) return;
       const plan = planDelete(project, ids);
-      if (plan.dependents.length === 0 && plan.seams.length === 0) {
+      if (takesNothingElse(plan)) {
         store.dispatch(deletePart(partId));
         store.clearSelection();
         return;

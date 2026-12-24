@@ -84,6 +84,8 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   FIX_NO_LONGER_APPLIES: interaction('X1'),
   CORNER_IN_USE: interaction('X3'),
   DERIVED_MOVED_ALONE: interaction('X3'),
+  FOLD_ALLOWANCE_REFUSED: interaction('X1'),
+  FOLD_ALLOWANCE_APPLIED: interaction('X1'),
   TRANSFORM_FLATTENS: interaction('X9'),
   WOULD_BECOME_ELLIPSE: interaction('X9'),
   WOULD_SHEAR: interaction('X9'),
@@ -105,6 +107,7 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   SOURCE_FAILED: outcome('E3'),
   GEOMETRY_FAILED: outcome('E1'),
   FOLD_NOT_STRAIGHT: outcome('E1'),
+  FOLD_ALLOWANCE_NOT_APPLIED: outcome('E1'),
   // Nothing throws and nothing is dropped: the box is drawn and this says so.
   TEXT_GLYPH_MISSING: outcome('E2', 'warning'),
 
@@ -125,6 +128,7 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   POCKET_TOO_NARROW: rule('DR8', 'warning'),
   POCKET_TOO_SHALLOW: rule('DR8', 'warning'),
   POCKET_NOT_MEASURABLE: rule('DR8', 'warning'),
+  DRAWN_BEYOND_FOLD: rule('DR9', 'warning'),
 };
 
 /**
