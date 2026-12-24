@@ -96,4 +96,4 @@ jobs:
 
       - name: The dialogs
         if: matrix.part == 'control'
-        run: pnpm exec playwright test --trace off --retries 0 --reporter=list dialog start-screen settings shortcut report print-preview svg-import
+        run: pnpm exec playwright test --trace off --retries 0 --reporter=list native-controls menu dialog start-screen settings shortcut report print-preview svg-import

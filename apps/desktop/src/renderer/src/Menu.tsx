@@ -71,9 +71,11 @@ export function MenuButton({
   // not the one after. Only if nothing else took it: a dialog the item opened
   // keeps it. Choosing gave it to the page until U.4, so the keyboard lost its
   // place; an item chosen by the pointer still leaves focus with the page.
+  // As the menu goes, before a dialog the item opened takes the focus: closing
+  // that dialog gives it back to what had it last (`returnFocusFromDialogs`).
   const giveBack = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) return;
     const lost = document.activeElement === null || document.activeElement === document.body;
     if (giveBack.current && lost) trigger.current?.focus();
