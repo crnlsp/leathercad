@@ -63,8 +63,8 @@
   "start": {
     "title": "New project",
     "fromTemplate": "All templates…",
-    "allTemplates_one": "{{count}} template…",
-    "allTemplates_other": "All {{count}} templates…",
+    "allTemplates_one": "All templates ({{count}})…",
+    "allTemplates_other": "All templates ({{count}})…",
     "open": "Open existing project",
     "lede": "Start a new pattern, open one from disk, or pick up where you left off.",
     "pin": "Pin {{name}}",
@@ -606,7 +606,7 @@
   },
   "recovery": {
     "decline": "Not now",
-    "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. Recover opens it as a new, unsaved project, and leaves the original file alone. Not now deletes the saved copy when you quit LeatherCAD.",
+    "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. “Recover” opens it as a new, unsaved project, and leaves the original file alone. If you choose “Not now”, the saved copy is deleted when you quit LeatherCAD.",
     "recover": "Recover",
     "title": "LeatherCAD did not close properly"
   },
@@ -1771,7 +1771,7 @@
   "fixes": {
     "shorten": "Shorten {{name}} by {{length}}",
     "lengthen": "Lengthen {{name}} by {{length}}",
-    "margin": "Move {{name}} {{margin}} in",
+    "margin": "Set {{name}} {{margin}} in from the edge",
     "hint": "Point at a fix to preview it."
   },
   "history": {

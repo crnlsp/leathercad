@@ -61,9 +61,9 @@
   "start": {
     "title": "Novo projeto",
     "fromTemplate": "Todos os modelos…",
-    "allTemplates_one": "{{count}} modelo…",
-    "allTemplates_other": "Todos os {{count}} modelos…",
-    "allTemplates_many": "{{count}} de modelos…",
+    "allTemplates_one": "Todos os modelos ({{count}})…",
+    "allTemplates_other": "Todos os modelos ({{count}})…",
+    "allTemplates_many": "Todos os modelos ({{count}})…",
     "open": "Abrir projeto existente",
     "lede": "Comece um novo molde, abra um do disco ou continue de onde parou.",
     "pin": "Fixar {{name}}",
@@ -628,7 +628,9 @@
       "seamIfKept": "será excluída, a menos que você mantenha aquilo de que os furos dela dependem",
       "withSource": "será excluído junto com aquilo de que depende",
       "allowance": "voltará ao tamanho em que foi desenhado, sem a margem desta dobra",
-      "allowanceIfKept": "voltará ao tamanho em que foi desenhado, a menos que você o mantenha como está"
+      "allowanceIfKept": "voltará ao tamanho em que foi desenhado, a menos que você o mantenha como está",
+      "fit": "voltará ao comprimento em que foi desenhado, sem o ajuste a esta costura",
+      "fitIfKept": "voltará ao comprimento em que foi desenhado, a menos que você o mantenha como está"
     },
     "seams": "Costuras",
     "missingSide": "Peça ausente",
@@ -1589,6 +1591,49 @@
       "title": "Deixado para trás por uma margem",
       "description": "{{featureName}} foi desenhado além de {{foldName}}, onde a margem da dobra moveu o contorno {{allowance}} para fora. Ele ficou onde foi desenhado.",
       "fix": "Confira se ele está onde você quer na peça mais longa e mova-o ou aceite este aviso."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Não é possível ajustar o fole",
+      "reason": {
+        "side-missing": "Faltam os furos de costura em um lado desta costura, então não há comprimento a calcular.",
+        "same-piece": "Os dois lados desta costura estão na mesma peça, então nenhum é fole do outro.",
+        "joint-not-said": "Escolha como costurar {{gusset}} em {{panel}} para calcular o comprimento necessário.",
+        "length-follows": "O comprimento de um lado desta costura vem do outro. Escolha onde os dois começam e terminam.",
+        "thickness-not-said": "Defina a espessura do couro em {{gusset}} para calcular o comprimento necessário.",
+        "gusset-not-straight": "A linha de costura de {{gusset}} não é reta. Só uma tira reta pode ser medida assim.",
+        "margin-not-known": "A linha de costura de {{panel}} não segue o contorno da peça, então não se sabe a que distância da borda ela é costurada.",
+        "curve-not-read": "A linha de costura de {{panel}} tem uma curva desenhada à mão, e só trechos retos e cantos arredondados podem ser medidos.",
+        "sharp-corner": "{{panel}} tem um canto vivo nesta costura, e uma tira em pé, apoiada na própria borda, não consegue contorná-lo. Arredonde o canto ou dobre a borda do fole em ângulo reto.",
+        "bend-too-tight": "{{panel}} faz nesta costura uma curva mais fechada do que a espessura de {{gusset}} permite.",
+        "outline-not-drawn": "O contorno de {{gusset}} segue outro. Ajuste aquele que ele segue.",
+        "opened-at-fold": "{{gusset}} já tem a margem de uma dobra, e um contorno só pode ser alterado em um lugar.",
+        "already": "{{gusset}} já tem o ajuste a uma costura, e só pode ter um.",
+        "stitching-not-following": "A linha de costura de {{gusset}} não segue o contorno da peça, então não mudaria junto com ele.",
+        "panel-fitted": "{{panel}} também tem um ajuste, a outra costura. Remova primeiro esse ajuste.",
+        "no-straight-part": "{{gusset}} não tem nesta costura nenhum trecho reto que possa ser alongado ou encurtado.",
+        "too-short": "O trecho reto de {{gusset}} é mais curto do que aquilo que precisa sair dele.",
+        "not-square": "As bordas de {{gusset}} não são paralelas no ponto em que a peça seria encurtada.",
+        "curve-crossed": "{{gusset}} tem uma borda curva no ponto em que mudaria de comprimento. As duas bordas precisam ser retas ali.",
+        "crossed-again": "{{gusset}} passa de novo pelo ponto em que mudaria de comprimento, então não há um único lugar para essa mudança.",
+        "no-outline": "{{gusset}} não tem contorno para alterar.",
+        "drawn-beyond": "{{about}} foi desenhado à mão e ficaria para trás quando a ponta de {{gusset}} se movesse, e também há algo desenhado na outra ponta. Faça com que um dos dois siga o contorno ou desenhe-o depois do ajuste.",
+        "would-break": "Não seria possível gerar {{about}} a partir do contorno ajustado."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Mostrado com o ajuste a uma costura",
+      "description": "{{featureName}} é mostrado com o ajuste à costura, que não faz parte do desenho. Remova o ajuste na costura, faça esta alteração e ajuste de novo."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "O fole não está ajustado",
+      "description": "{{gusset}} não pode ficar com o comprimento de que a costura precisa. {{reason}}",
+      "fix": "Corrija isso ou remova o ajuste na costura."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Deixado para trás por um ajuste",
+      "out": "{{featureName}} foi desenhado na ponta que se moveu {{change}} para fora quando o fole foi ajustado a {{panel}}. Ele ficou onde foi desenhado.",
+      "in": "{{featureName}} foi desenhado na ponta que se moveu {{change}} para dentro quando o fole foi ajustado a {{panel}}. Ele ficou onde foi desenhado.",
+      "fix": "Confira se ele está onde você quer na peça ajustada e mova-o ou aceite este aviso."
     }
   },
   "pieces": {
@@ -1857,7 +1902,10 @@
     "distribute": "Distribuir seleção",
     "add-seam": "Costurar {{name}} com {{other}}",
     "edit-seam": "Editar a costura entre {{name}} e {{other}}",
-    "remove-seam": "Descosturar"
+    "remove-seam": "Descosturar",
+    "change-gusset": "Alterar o fole de uma costura",
+    "fit-gusset": "Ajustar fole",
+    "remove-gusset-fit": "Remover o ajuste de um fole"
   },
   "fieldMenu": {
     "label": "Editar",
@@ -1934,6 +1982,31 @@
     "asDrawn": "Estas são as medidas que você desenhou. A margem de {{fold}} deixa a peça {{allowance}} mais longa.",
     "asDrawnFailed": "Estas são as medidas que você desenhou. Não foi possível adicionar a margem de {{fold}}."
   },
+  "leather": {
+    "tryFirst": "Calculado, mas ainda não verificado em couro. Experimente antes em um retalho."
+  },
+  "gusset": {
+    "side": "Fole",
+    "none": "Nenhuma das peças",
+    "bendsRound": "{{gusset}} contorna {{panel}}",
+    "joint": "União",
+    "notSaid": "Não informado",
+    "joints": {
+      "turned": "Borda dobrada em ângulo reto, plana sobre a outra peça",
+      "on-panel": "Borda de corte apoiada na face da outra peça",
+      "round-panel": "Em volta da borda de corte da outra peça"
+    },
+    "longer": "{{gusset}} precisa de {{needed}} nesta costura e tem {{own}}, ou seja, {{difference}} a menos. {{panel}} mede {{along}} ao longo da linha de costura.",
+    "shorter": "{{gusset}} precisa de {{needed}} nesta costura e tem {{own}}, ou seja, {{difference}} a mais. {{panel}} mede {{along}} ao longo da linha de costura.",
+    "right": "{{gusset}} precisa de {{needed}} nesta costura e tem exatamente isso. {{panel}} mede {{along}} ao longo da linha de costura.",
+    "fitted": "{{gusset}} está com o ajuste feito: {{needed}} nesta costura. {{panel}} mede {{along}} ao longo da linha de costura.",
+    "note": "Medido de furo a furo, ao longo da linha de costura. Um fole se curva pela sua linha média, então em cada canto arredondado precisa de um comprimento maior ou menor que o da outra peça, conforme a própria espessura e por onde passa o couro dele. Em uma costura reta, os dois comprimentos são iguais. A espessura da outra peça deixa o fole mais largo, não mais longo. Os furos são distribuídos por igual em cada peça, então em um canto arredondado ainda podem não coincidir um a um. O ajuste altera um trecho reto; o contorno que você desenhou é mantido, e o ajuste acompanha se uma espessura ou a outra peça mudar. Descosturar a costura remove o ajuste.",
+    "fit": "Ajustar fole",
+    "remove": "Remover ajuste",
+    "asDrawnLonger": "Estas são as medidas que você desenhou. O ajuste a {{panel}} deixa a peça {{change}} mais longa.",
+    "asDrawnShorter": "Estas são as medidas que você desenhou. O ajuste a {{panel}} deixa a peça {{change}} mais curta.",
+    "asDrawnFailed": "Estas são as medidas que você desenhou. Não foi possível fazer o ajuste a {{panel}}."
+  },
   "selectionBar": {
     "title": "Costura de {{piece}}",
     "noStitching": "Ainda sem costura",
@@ -2004,6 +2077,10 @@
     "sheath": {
       "name": "Bainha de faca",
       "description": "Para uma lâmina de até {{bladeLength}} de comprimento, {{bladeWidth}} de largura e {{bladeSpine}} de espessura, usada em um cinto de até {{sheathBelt}}. Dobrada ao longo do dorso e costurada sobre uma vira, uma tira de couro que mantém o gume longe do fio da costura. Para destros. Só o encaixe segura a faca: experimente uma maquete de papel em volta da sua e depois uma amostra costurada."
+    },
+    "bag": {
+      "name": "Bolsa com fole",
+      "description": "{{bagWidth}} de largura, {{bagHeight}} de altura e cerca de {{bagDepth}} de profundidade, com aba, botão Sam Browne e uma argola de cada lado para uma alça que você adiciona. As bordas do fole são dobradas em ângulo reto para fora e costuradas na parte da frente e na de trás. O fole segue o tamanho da parte da frente: use o mesmo tamanho na de trás. Primeiro confira a construção com uma amostra costurada."
     },
     "keyFob": {
       "name": "Chaveiro",

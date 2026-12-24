@@ -63,10 +63,10 @@
   "start": {
     "title": "Nowy projekt",
     "fromTemplate": "Wszystkie szablony…",
-    "allTemplates_one": "{{count}} szablon…",
-    "allTemplates_few": "Wszystkie {{count}} szablony…",
-    "allTemplates_many": "Wszystkie {{count}} szablonów…",
-    "allTemplates_other": "Wszystkie {{count}} szablonu…",
+    "allTemplates_one": "Wszystkie szablony ({{count}})…",
+    "allTemplates_few": "Wszystkie szablony ({{count}})…",
+    "allTemplates_many": "Wszystkie szablony ({{count}})…",
+    "allTemplates_other": "Wszystkie szablony ({{count}})…",
     "open": "Otwórz istniejący projekt",
     "lede": "Zacznij nowy wykrój, otwórz go z dysku lub wróć do ostatniej pracy.",
     "pin": "Przypnij {{name}}",
@@ -669,7 +669,9 @@
       "seamIfKept": "zostanie usunięty, chyba że zachowasz to, za czym podążają jego otwory",
       "withSource": "zostanie usunięty razem z tym, za czym podąża",
       "allowance": "wróci do narysowanego rozmiaru, bez zapasu na to zgięcie",
-      "allowanceIfKept": "wróci do narysowanego rozmiaru, chyba że zachowasz go bez zmian"
+      "allowanceIfKept": "wróci do narysowanego rozmiaru, chyba że zachowasz go bez zmian",
+      "fit": "wróci do narysowanej długości, bez dopasowania do tego szwu",
+      "fitIfKept": "wróci do narysowanej długości, chyba że zachowasz go bez zmian"
     },
     "seams": "Szwy",
     "missingSide": "Brakująca część",
@@ -1683,6 +1685,49 @@
       "title": "Pozostawione w miejscu przez zapas",
       "description": "Element {{featureName}} narysowano za {{foldName}}, gdzie zapas na zgięcie przesunął obrys na zewnątrz o {{allowance}}. Sam element pozostał tam, gdzie go narysowano.",
       "fix": "Sprawdź, czy na dłuższej części jest tam, gdzie ma być, i przesuń go lub zaakceptuj to ostrzeżenie."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Nie można dopasować klina",
+      "reason": {
+        "side-missing": "Po jednej stronie tego szwu brakuje otworów do szycia, więc nie ma długości do odczytania.",
+        "same-piece": "Obie strony tego szwu są na jednej części, więc żadna nie jest klinem dla drugiej.",
+        "joint-not-said": "Wybierz, jak część {{gusset}} jest przyszyta do części {{panel}}, aby odczytać potrzebną długość.",
+        "length-follows": "Jedna strona tego szwu bierze długość z drugiej. Wybierz, gdzie obie się zaczynają i kończą.",
+        "thickness-not-said": "Ustaw grubość skóry części {{gusset}}, aby odczytać potrzebną długość.",
+        "gusset-not-straight": "Linia szycia na części {{gusset}} nie jest prosta. W ten sposób można zmierzyć tylko prosty pas.",
+        "margin-not-known": "Linia szycia na części {{panel}} nie podąża za jej obrysem, więc nie wiadomo, jak daleko od krawędzi jest szyta.",
+        "curve-not-read": "Linia szycia na części {{panel}} ma krzywą narysowaną ręcznie, a zmierzyć można tylko proste odcinki i zaokrąglone narożniki.",
+        "sharp-corner": "Część {{panel}} ma na tym szwie ostry narożnik, wokół którego nie da się wygiąć pasa stojącego na krawędzi. Zaokrąglij go albo odegnij brzeg klina.",
+        "bend-too-tight": "Część {{panel}} skręca na tym szwie ciaśniej, niż pozwala na to grubość części {{gusset}}.",
+        "outline-not-drawn": "Obrys części {{gusset}} podąża za innym. Dopasuj ten, za którym podąża.",
+        "opened-at-fold": "Część {{gusset}} ma już zapas na zgięcie, a obrys można zmienić tylko w jednym miejscu.",
+        "already": "Część {{gusset}} jest już dopasowana do szwu, a można ją dopasować tylko do jednego.",
+        "stitching-not-following": "Linia szycia na części {{gusset}} nie podąża za jej obrysem, więc nie zmieniłaby się razem z nim.",
+        "panel-fitted": "Część {{panel}} sama jest dopasowana do innego szwu. Najpierw usuń tamto dopasowanie.",
+        "no-straight-part": "Część {{gusset}} nie ma na tym szwie prostego odcinka, który można wydłużyć lub skrócić.",
+        "too-short": "Prosty odcinek części {{gusset}} jest krótszy niż to, co trzeba z niego odjąć.",
+        "not-square": "Krawędzie części {{gusset}} nie są równoległe w miejscu, w którym byłaby skracana.",
+        "curve-crossed": "Część {{gusset}} ma zakrzywioną krawędź w miejscu, w którym zmieniałaby długość. Obie krawędzie muszą tam być proste.",
+        "crossed-again": "Część {{gusset}} jeszcze raz przechodzi przez miejsce, w którym zmieniałaby długość, więc nie ma jednego miejsca na tę zmianę.",
+        "no-outline": "Część {{gusset}} nie ma obrysu, który można zmienić.",
+        "drawn-beyond": "Element {{about}} narysowano ręcznie i pozostałby w miejscu, gdy koniec części {{gusset}} się przesunie, a na jej drugim końcu też jest coś narysowane. Spraw, aby jeden z nich podążał za obrysem, albo narysuj go po dopasowaniu.",
+        "would-break": "Elementu {{about}} nie dałoby się utworzyć z dopasowanego obrysu."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Pokazano po dopasowaniu do szwu",
+      "description": "Element {{featureName}} jest pokazany po dopasowaniu do szwu, które nie należy do rysunku. Usuń dopasowanie w szwie, wprowadź tę zmianę i dopasuj ponownie."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "Klin nie jest dopasowany",
+      "description": "Części {{gusset}} nie można nadać długości, której potrzebuje jej szew. {{reason}}",
+      "fix": "Popraw to lub usuń dopasowanie w szwie."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Pozostawione w miejscu przez dopasowanie",
+      "out": "Element {{featureName}} narysowano na końcu, który przesunął się na zewnątrz o {{change}} przy dopasowaniu klina do części {{panel}}. Sam element pozostał tam, gdzie go narysowano.",
+      "in": "Element {{featureName}} narysowano na końcu, który przesunął się do wewnątrz o {{change}} przy dopasowaniu klina do części {{panel}}. Sam element pozostał tam, gdzie go narysowano.",
+      "fix": "Sprawdź, czy na dopasowanej części jest tam, gdzie ma być, i przesuń go lub zaakceptuj to ostrzeżenie."
     }
   },
   "pieces": {
@@ -1979,7 +2024,10 @@
     "distribute": "Rozmieść zaznaczenie",
     "add-seam": "Zszyj {{name}} z {{other}}",
     "edit-seam": "Edytuj szew między {{name}} a {{other}}",
-    "remove-seam": "Rozpruj"
+    "remove-seam": "Rozpruj",
+    "change-gusset": "Zmień klin szwu",
+    "fit-gusset": "Dopasuj klin",
+    "remove-gusset-fit": "Usuń dopasowanie klina"
   },
   "fieldMenu": {
     "label": "Edycja",
@@ -2058,6 +2106,31 @@
     "asDrawn": "To wymiary, które narysowano. Zapas na {{fold}} wydłuża część o {{allowance}}.",
     "asDrawnFailed": "To wymiary, które narysowano. Nie udało się dodać zapasu na {{fold}}."
   },
+  "leather": {
+    "tryFirst": "Obliczone, ale jeszcze niesprawdzone na skórze. Najpierw wypróbuj na ścinku."
+  },
+  "gusset": {
+    "side": "Klin",
+    "none": "Żadna z części",
+    "bendsRound": "{{gusset}} otacza {{panel}}",
+    "joint": "Łączenie",
+    "notSaid": "Nie podano",
+    "joints": {
+      "turned": "Brzeg odgięty, płasko na drugiej części",
+      "on-panel": "Krawędź cięcia stoi na powierzchni drugiej części",
+      "round-panel": "Wokół krawędzi cięcia drugiej części"
+    },
+    "longer": "Część {{gusset}} potrzebuje na tym szwie {{needed}}, a ma {{own}}, więc jest za krótka o {{difference}}. Część {{panel}} ma {{along}} wzdłuż szycia.",
+    "shorter": "Część {{gusset}} potrzebuje na tym szwie {{needed}}, a ma {{own}}, więc jest za długa o {{difference}}. Część {{panel}} ma {{along}} wzdłuż szycia.",
+    "right": "Część {{gusset}} potrzebuje na tym szwie {{needed}} i tyle właśnie ma. Część {{panel}} ma {{along}} wzdłuż szycia.",
+    "fitted": "Część {{gusset}} jest dopasowana: {{needed}} na tym szwie. Część {{panel}} ma {{along}} wzdłuż szycia.",
+    "note": "Mierzone od otworu do otworu, wzdłuż szycia. Klin wygina się po linii środka swojej grubości, więc na każdym zaokrąglonym narożniku potrzebuje większej lub mniejszej długości niż druga część, zależnie od własnej grubości i od tego, po której stronie szycia układa się jego skóra. Na prostym szwie obie długości są takie same. Grubość drugiej części sprawia, że klin jest szerszy, a nie dłuższy. Otwory są rozłożone równomiernie na każdej z części, więc na zaokrąglonym narożniku mogą mimo to nie trafiać jeden w drugi. Dopasowanie zmienia prosty odcinek; narysowany obrys zostaje zachowany, a dopasowanie dostosowuje się do zmian grubości lub drugiej części. Rozprucie szwu usuwa dopasowanie.",
+    "fit": "Dopasuj klin",
+    "remove": "Usuń dopasowanie",
+    "asDrawnLonger": "To wymiary, które narysowano. Dopasowanie do części {{panel}} wydłuża tę część o {{change}}.",
+    "asDrawnShorter": "To wymiary, które narysowano. Dopasowanie do części {{panel}} skraca tę część o {{change}}.",
+    "asDrawnFailed": "To wymiary, które narysowano. Nie udało się dopasować do części {{panel}}."
+  },
   "selectionBar": {
     "title": "Szycie części {{piece}}",
     "noStitching": "Brak linii szycia",
@@ -2130,6 +2203,10 @@
     "sheath": {
       "name": "Pochwa na nóż",
       "description": "Na ostrze o długości do {{bladeLength}}, szerokości do {{bladeWidth}} i grubości do {{bladeSpine}}, noszona na pasku o szerokości do {{sheathBelt}}. Złożona wzdłuż grzbietu i zszyta z przekładką, która chroni nić przed ostrzem. Dla praworęcznych. Nóż trzyma się tylko dzięki dopasowaniu: najpierw przymierz papierowy model do swojego noża, a potem zszytą próbkę."
+    },
+    "bag": {
+      "name": "Torba z klinem",
+      "description": "Szerokość {{bagWidth}}, wysokość {{bagHeight}}, głębokość około {{bagDepth}}, z klapą, guzikiem Sam Browne i kółkiem po każdej stronie na pasek, który dodasz. Brzegi klina są odgięte na zewnątrz i przyszyte do przodu i tyłu. Klin dostosowuje się do rozmiaru przodu: nadaj taki sam tyłowi. Najpierw sprawdź konstrukcję na zszytej próbce."
     },
     "keyFob": {
       "name": "Brelok",
