@@ -100,7 +100,6 @@ export function ToolPalette({
             type="button"
             className="tool rail-toggle"
             data-testid="rail-toggle"
-            aria-pressed={!collapsed}
             aria-label={toggle}
             onClick={onToggleCollapsed}
           >

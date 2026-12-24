@@ -440,6 +440,11 @@ not cut through both: move them apart, or *Export anyway*.
 What LeatherCAD does not do yet, so it does not surprise you on the bench. Bugs confirmed on one
 system are listed in each release's notes instead.
 
+**Without a pointer, only a rectangle can be drawn.** Press **R**, type its width and height and
+press **Enter**. Everything already in a project can be selected, moved and changed with the
+keys, a template's pieces too; a circle, an arc, a line, hardware, text, a measurement or
+a guide needs a mouse, a pen or a touchpad to place it.
+
 **The pocket check (*Holds*) is geometric.** It measures the stitching and the outline, nothing
 else:
 

@@ -18,6 +18,7 @@ import {
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
 import { useKeysInSentences } from './keyCaps.js';
+import { editOver } from './modalKeys.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import type { Refusal } from './outlineSizes.js';
 
@@ -195,13 +196,13 @@ export function NumberField({
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               commit(true);
-              if (draftRef.current === null) event.currentTarget.blur();
+              if (draftRef.current === null) editOver(event.currentTarget);
             } else if (event.key === 'Escape') {
               // An edit in progress is what Escape cancels — not the dialog
               // or the tool around the field (U.13, Settings › My tools).
               if (draftRef.current !== null) event.stopPropagation();
               updateDraft(null);
-              event.currentTarget.blur();
+              editOver(event.currentTarget);
             } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
               const by = arrowStep(step, unit) * (event.shiftKey ? 10 : 1);

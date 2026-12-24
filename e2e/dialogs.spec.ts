@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -244,6 +244,19 @@ for (const [width, height] of [
       );
       await window.keyboard.press('ControlOrMeta+s');
       await expect.poll(() => existsSync(join(dir, 'Belt.lcp'))).toBe(true);
+
+      // A save over what another program wrote meanwhile (QA3).
+      copyFileSync(
+        resolve(import.meta.dirname, '../fixtures/projects/belt.lcp'),
+        join(dir, 'Belt.lcp'),
+      );
+      await window.keyboard.press('ControlOrMeta+s');
+      await expectFrame(window, 'Replace a newer file', 'destroys', {
+        dialog: 'overwrite-dialog',
+        focus: 'overwrite-cancel',
+      });
+      await window.getByTestId('outside-keep').click();
+
       await activeTab(window).click({ button: 'right' });
       await window.getByTestId('tab-trash').click();
       await expectFrame(window, 'Move to Trash', 'destroys', {

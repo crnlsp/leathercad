@@ -43,6 +43,7 @@
     "trashBody": "{{file}} goes to the Trash, where you can restore it. Its tab closes.",
     "trashBodyUnsaved": "{{file}} goes to the Trash, where you can restore it. Its tab closes, and its unsaved changes are lost.",
     "trashConfirm": "Move to Trash",
+    "trashFailedTitle": "“{{name}}” was not moved to the Trash",
     "trashFailed": "The file could not be moved to the Trash. {{reason}}"
   },
   "outside": {

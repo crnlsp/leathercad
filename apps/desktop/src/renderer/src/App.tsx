@@ -554,6 +554,14 @@ export function App({
     },
     [tabs],
   );
+  // Read: on to the project's board, as when there is nothing to tell (QA2-6).
+  const closeOpened = useCallback(() => {
+    setOpened([]);
+    requestAnimationFrame(() => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
+      document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+    });
+  }, []);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -1378,6 +1386,16 @@ export function App({
 
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
+
+  // Both are of the project they were opened for. Another one coming to the
+  // front — opened from the file manager — took its place in the dialog, with
+  // the copies chosen for the first (QA2-3).
+  const [outputOf, setOutputOf] = useState(tab.id);
+  if (outputOf !== tab.id) {
+    setOutputOf(tab.id);
+    setPrinting(false);
+    setExporting(null);
+  }
 
   // A cursor in this tab's diagnostic list, not a selected feature: the same
   // feature can have multiple problems, and another tab may reuse its ids.
@@ -2608,16 +2626,11 @@ export function App({
         )}
 
         {opened.length > 0 && (
-          <AreaBoundary
-            area="dialog"
-            testArea="opened-notice"
-            retryOn={[]}
-            onClose={() => setOpened([])}
-          >
+          <AreaBoundary area="dialog" testArea="opened-notice" retryOn={[]} onClose={closeOpened}>
             <MessageDialog
               title={t('file.thicknessTitle')}
               testId="opened-notice"
-              onClose={() => setOpened([])}
+              onClose={closeOpened}
             >
               {opened.map((said, i) => (
                 <p key={i}>{said}</p>
@@ -2717,7 +2730,7 @@ export function App({
                     .then(() => tabs.close(doomed.id))
                     .catch((error: unknown) =>
                       setNotice({
-                        title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
+                        title: t('tabMenu.trashFailedTitle', { name: tabName(doomed, t) }),
                         text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
                       }),
                     );
