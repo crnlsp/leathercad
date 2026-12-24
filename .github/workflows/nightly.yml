@@ -154,8 +154,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   # The unit tests on the other two platforms the app ships on, for paths,
-  # line endings and locale (ci.yml `cross-platform`, which a pull request
-  # runs only for packaging, dependencies, workflows, or into main).
+  # line endings and locale (ci.yml `cross-platform`, which only a pull request
+  # into main runs).
   unit:
     name: Unit tests on ${{ matrix.os }}
     needs: tested
@@ -184,7 +184,7 @@ jobs:
       - run: pnpm test
 
   # Every installer, and the packaged app smoke-tested, from develop. A pull
-  # request builds Linux's alone unless it touches what shapes the others.
+  # request into develop builds Linux's alone.
   installers:
     name: Installers
     needs: tested

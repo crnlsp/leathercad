@@ -383,22 +383,24 @@ counts by its old path too, and a path that is not certainly documentation count
 | `docs` | `docs/**` (except `docs/domain-model.md` and this file, which tests read), `packaging/aur/**`, `*.md` outside `.claude/` and `apps/` |
 | `workflows` | `.github/**` |
 | `deps` | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `patches/**`, any `package.json`, `osv-scanner.toml`, `.node-version` |
-| `packaging` | `apps/desktop/electron-builder.config.mjs`, `apps/desktop/build/**`, `assets/fonts/**`, `tools/ci/windows-*.ps1` |
 | `code` | everything else |
 
 | Job | Runs for |
 |---|---|
 | `guard` (*Verifier guard*) | every pull request: what it changes that CI judges against, and a shipped migration refused |
 | `static` | every change |
-| `test`, `e2e`, `visual`, Linux's `installers` leg | `code`, `packaging`, `deps`, `workflows` |
-| Windows and macOS (`cross-platform`, and their `installers` legs), and the Flatpak | `packaging`, `deps`, `workflows` |
+| `test`, `e2e`, `visual`, Linux's `installers` leg | `code`, `deps`, `workflows` |
+| Windows and macOS (`cross-platform`, and their `installers` legs), and the Flatpak | only a pull request into `main`; `nightly.yml` runs them on `develop` every night |
 | `dependencies` | `deps`; `nightly.yml` scans `develop` every night |
 | `workflows` | `workflows` |
 
-**Windows and macOS are the nightly run's**, for everything else (since 2026-12-23). They held pull
-requests up without finding what Linux had not: on 2026-12-22, 15 of 52 runs were red only because
-GitHub had no macOS runner. A bug of one platform's own can now sit on `develop` for a day; the
-night opens an issue for it, and it is fixed in a pull request of its own. **Nothing is released
+**A pull request into `develop` runs on Linux alone, whatever it changes** (since 2026-12-24; from the
+day before, all but packaging, dependencies and workflows). Windows, macOS and the Flatpak are the
+nightly run's. They held pull requests up without finding what Linux had not: on 2026-12-22, 15 of
+52 runs were red only because GitHub had no macOS runner. A bug of one platform's own can now sit on
+`develop` for a day; the night opens an issue for it, and it is fixed in a pull request of its own.
+For a change made for one of them, such as `tools/ci/windows-*.ps1`, start *Nightly* by hand on the
+branch before merging: nothing in the pull request has run it. **Nothing is released
 without them**: a pull request into `main` runs every job on every platform, whatever it changes,
 and `main` takes no other.
 
@@ -419,7 +421,7 @@ test     pnpm test:coverage     # unit, property, golden, export, snapshot,
 
 cross-platform  pnpm test       # the unit tests on Windows and macOS, where the
                                 # rasterised print checks skip without poppler;
-                                # nightly for most changes
+                                # nightly, and for main
 
 e2e      pnpm build             # Playwright + Electron, under xvfb, incl. the axe scan,
          playwright test        # in three shards of whole files, one worker each, and
@@ -433,7 +435,7 @@ workflows     actionlint, zizmor   # workflow syntax, injection, pinning
 dependencies  osv-scanner          # the lockfile against known vulnerabilities
 
 installers    installers.yml       # the packaged smoke test and every installer,
-                                   # on Linux; Windows and macOS mostly nightly
+                                   # on Linux; Windows and macOS nightly, and for main
 ```
 
 `static` also runs `pnpm knip` and `pnpm test:tools`, the tests of the CI scripts in `tools/ci/`. Every action is pinned to a commit; zizmor fails the run on one that
@@ -477,8 +479,8 @@ runners, so `test:coverage` excludes it and `test:perf` runs it afterwards, alon
 without coverage — in CI and in `pnpm check` alike. `pnpm test` still runs it with everything else.
 
 Nightly (`nightly.yml`): property tests at `numRuns: 10000` with a random, printed seed; the unit
-tests, the E2E suite and the installers on Windows and macOS, which most pull requests run on Linux
-only; the Flatpak; the known-vulnerability scan; and the benchmarks, uploaded as a trend. The
+tests, the E2E suite and the installers on Windows and macOS, which a pull request into `develop`
+runs on Linux only; the Flatpak; the known-vulnerability scan; and the benchmarks, uploaded as a trend. The
 platforms' jobs and the benchmarks run only when they have not passed at that commit already, so a
 night `develop` did not move skips them; the property tests and the
 scan always run, because a fresh seed or a new advisory can fail them without a commit. Both E2E

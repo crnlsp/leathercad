@@ -25,9 +25,11 @@ describe('the kinds of change a pull request makes', () => {
     assert.deepEqual(kinds('apps/desktop/src/main/print.ts'), ['code']);
   });
 
-  test('the scripts that install on Windows are packaging, which only Windows runs', () => {
-    assert.deepEqual(kinds('tools/ci/windows-install.ps1'), ['packaging']);
-    assert.deepEqual(kinds('tools/ci/windows-msix.ps1'), ['packaging']);
+  test('what shapes the installers is code: Linux builds its own, the nightly run the rest', () => {
+    assert.deepEqual(kinds('apps/desktop/electron-builder.config.mjs'), ['code']);
+    assert.deepEqual(kinds('apps/desktop/build/icon.svg'), ['code']);
+    assert.deepEqual(kinds('assets/fonts/IBMPlexSans-Regular.woff'), ['code']);
+    assert.deepEqual(kinds('tools/ci/windows-install.ps1'), ['code']);
   });
 
   test('a file moved into docs/ is still code, by where it came from', () => {
@@ -68,9 +70,8 @@ describe('the kinds of change a pull request makes', () => {
     assert.deepEqual(kinds('.node-version'), ['deps']);
   });
 
-  test('a package.json anywhere is deps, and a font is packaging', () => {
+  test('a package.json anywhere is deps', () => {
     assert.deepEqual(kinds('packages/geometry/package.json'), ['deps']);
-    assert.deepEqual(kinds('assets/fonts/IBMPlexSans-Regular.woff'), ['packaging']);
   });
 });
 
@@ -80,25 +81,14 @@ describe('the jobs each kind runs', () => {
   test('docs runs only what always runs', () => {
     assert.deepEqual(run('docs'), {
       tests: false,
-      platforms: false,
       scan: false,
       lint: false,
     });
   });
 
-  test('code runs the tests and the package on Linux, nothing else', () => {
+  test('code runs the tests and the package, nothing else', () => {
     assert.deepEqual(run('code'), {
       tests: true,
-      platforms: false,
-      scan: false,
-      lint: false,
-    });
-  });
-
-  test('packaging runs everything code does, and Windows and macOS', () => {
-    assert.deepEqual(run('packaging'), {
-      tests: true,
-      platforms: true,
       scan: false,
       lint: false,
     });
@@ -107,7 +97,6 @@ describe('the jobs each kind runs', () => {
   test('deps adds the scan', () => {
     assert.deepEqual(run('deps'), {
       tests: true,
-      platforms: true,
       scan: true,
       lint: false,
     });
@@ -116,7 +105,6 @@ describe('the jobs each kind runs', () => {
   test('workflows adds the linters', () => {
     assert.deepEqual(run('workflows'), {
       tests: true,
-      platforms: true,
       scan: false,
       lint: true,
     });

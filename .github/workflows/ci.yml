@@ -27,10 +27,11 @@ permissions:
 jobs:
   # What the pull request changes, and so which jobs below it can break
   # (tools/ci/changes.mjs, which holds the table and its tests). A path that
-  # is not certainly documentation counts as code. A pull request into main,
-  # and a run started by hand, run everything, on every platform. A push to
-  # develop is what a pull request just tested, so it runs on Linux alone;
-  # Windows, macOS and the vulnerability scan are nightly.yml's.
+  # is not certainly documentation counts as code. A pull request into develop
+  # runs on Linux alone, whatever it changes, and so does a push to develop,
+  # which is what a pull request just tested: Windows, macOS and the Flatpak
+  # are nightly.yml's. A pull request into main, and a run started by hand, run
+  # everything, on every platform, so nothing is released without them.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -80,6 +81,7 @@ jobs:
           fi
           if [ "$EVENT" = pull_request ] && [ "$BASE" != main ] &&
             [ "$(wc -l < "$RUNNER_TEMP/files.tsv")" -ge "$CHANGED" ]; then
+            echo platforms=false | tee -a "$GITHUB_OUTPUT"
             node tools/ci/changes.mjs < "$RUNNER_TEMP/files.tsv" | tee -a "$GITHUB_OUTPUT"
           else
             printf '%s\n' tests=true platforms=true scan=true lint=true 'kinds=everything' |
@@ -243,10 +245,10 @@ jobs:
         run: pnpm test:perf
 
   # The unit tests on the other two platforms the app ships on, for paths,
-  # line endings and locale. Only for what is likely to differ there, and for
-  # main; nightly.yml runs them on develop. On 2026-12-22 fifteen of 52 runs
-  # went red because GitHub had no macOS runner, with nothing tested, and in
-  # that fortnight no macOS job found what Linux or Windows had not.
+  # line endings and locale. Only for a pull request into main; nightly.yml
+  # runs them on develop. On 2026-12-22 fifteen of 52 runs went red because
+  # GitHub had no macOS runner, with nothing tested, and in that fortnight no
+  # macOS job found what Linux or Windows had not.
   cross-platform:
     name: Unit tests on ${{ matrix.os }}
     needs: changes
@@ -469,9 +471,9 @@ jobs:
   # Every installer, smoke-tested and built on Linux, Windows and macOS by
   # installers.yml, the same workflow the release builds with, from its tag.
   # Linux's smoke test for every change that can break the app (roadmap R5);
-  # Windows, macOS and the Flatpak too for one to packaging, dependencies or
-  # workflows, and for main; nightly.yml builds them from develop. Its checks are named
-  # `Installers / Build (<os>)`, as a called workflow's jobs are. A job that calls a workflow takes no timeout
+  # Windows, macOS and the Flatpak too for a pull request into main;
+  # nightly.yml builds them from develop. Its checks are named `Installers /
+  # Build (<os>)`, as a called workflow's jobs are. A job that calls a workflow takes no timeout
   # of its own; each of its jobs has one. `./`, not the `$/` zizmor asks for,
   # which actionlint cannot parse yet (rhysd/actionlint#711); for a called
   # workflow the two mean the same: GitHub reads it from the caller's own

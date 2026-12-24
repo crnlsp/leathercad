@@ -29,5 +29,5 @@ follows; the rest is the convention every existing workflow keeps.
     change that can break it still runs it;
   - a check whose failure does not depend on the pull request, such as a new advisory against a
     dependency the pull request did not touch, moving to a scheduled run (`nightly.yml`);
-  - Windows and macOS moving to that run, for a pull request into `develop` that touches nothing
-    likely to differ there. Every pull request into `main` still runs them all.
+  - Windows, macOS and the Flatpak moving to that run, for every pull request into `develop`. Every
+    pull request into `main` still runs them all.
