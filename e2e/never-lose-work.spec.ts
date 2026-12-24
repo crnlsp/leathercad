@@ -228,3 +228,43 @@ test('a damaged kept copy is said, and its project opens as last saved', async (
     rmSync(state, { recursive: true, force: true });
   }
 });
+
+test('the question about a changed file is never under the selection’s own bar (QA-8)', async () => {
+  const path = join(folder(), 'Wallet.lcp');
+  copyFileSync(sample, path);
+  const { app, window } = await openApp({ args: [path], size: [860, 600] });
+  try {
+    await window.getByTestId('toggle-parts').click();
+    await window.getByTestId('parts-list').getByText('Stitch line').first().click();
+    await window.getByTestId('toggle-parts').click();
+    await window.getByTestId('editor-canvas').focus();
+    await expect(window.getByTestId('selection-bar')).toBeVisible();
+    copyFileSync(join(import.meta.dirname, '../fixtures/projects/belt.lcp'), path);
+    const bar = window.getByTestId('outside-bar');
+    await expect(bar).toBeVisible({ timeout: 15_000 });
+    // It goes wherever the piece on the board puts it; here, to the same place.
+    const under = await bar.evaluate((asked) => {
+      const { x, y } = asked.getBoundingClientRect();
+      const selection = document.querySelector<HTMLElement>('[data-testid="selection-bar"]')!;
+      const from = selection.getBoundingClientRect();
+      // The pointer goes through it to the board: not here, so what is on top is found.
+      selection.style.pointerEvents = 'auto';
+      selection.style.translate = `${String(x - from.x)}px ${String(y - from.y)}px`;
+      return selection.getBoundingClientRect().x === x;
+    });
+    expect(under).toBe(true);
+    for (const part of [bar.locator('.outside-words'), bar.getByTestId('outside-reload')]) {
+      const seen = await part.evaluate((each) => {
+        const box = each.getBoundingClientRect();
+        return [0.1, 0.5, 0.9].every((along) => {
+          const at = document.elementFromPoint(box.x + box.width * along, box.y + box.height / 2);
+          return at !== null && (each === at || each.contains(at));
+        });
+      });
+      expect(seen).toBe(true);
+    }
+    await window.screenshot({ path: test.info().outputPath('outside-over-bar.png') });
+  } finally {
+    await closeApp(app);
+  }
+});
