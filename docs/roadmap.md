@@ -320,6 +320,17 @@ None is in a release until it is moved into one.
   and a printer to measure the gauge
   ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
   *Print* saves a PDF there.
+- **What 1.8's QA found and left** (R19, 2026-12-24). None is an S1; the one S2 is not new in 1.8 and is in
+  *Known limitations*. Each with its evidence in
+  [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md), and in this order:
+  - *Every tool from the keyboard* (A3, S2): only a rectangle can be drawn without a pointer.
+  - *A recovery that says everything*: copies that cannot be written (L11), a copy that cannot be read
+    kept past the next start (L12), and files left out when many are opened together (L13, L16).
+  - *Properties from the keyboard*: where the focus goes after Enter (A4), the zoom buttons it covers
+    below 1280 px (A8), and a field's border too faint against the panel (A11).
+  - *Said aloud*: undo, redo, deleting and a tool chosen by letter (A5); a cut status message, from the
+    keys (F4).
+  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a
