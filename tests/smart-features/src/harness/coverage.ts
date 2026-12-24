@@ -1,4 +1,4 @@
-import { isOpened, type Diagnostic, type Project } from '@leathercad/domain';
+import { isFitted, isOpened, type Diagnostic, type Project } from '@leathercad/domain';
 import { afterAll, beforeEach, expect } from 'vitest';
 
 import { CLASSES, MATRIX, isCovered } from '../matrix.js';
@@ -37,6 +37,7 @@ const PREREQUISITES: Readonly<Record<string, (project: Project) => boolean>> = {
   SEAM_SIDE_MISSING: (p) => (p.seams?.length ?? 0) > 0,
   SEAM_RUNS_OFF_THE_LINE: (p) => (p.seams?.length ?? 0) > 0,
   DRAWN_BEYOND_FOLD: (p) => p.parts.some((part) => part.features.some(isOpened)),
+  DRAWN_BEYOND_FIT: (p) => (p.seams ?? []).some(isFitted),
 };
 
 function stitchLines(project: Project) {
