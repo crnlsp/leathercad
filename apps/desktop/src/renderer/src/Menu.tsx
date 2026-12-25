@@ -71,9 +71,16 @@ export function MenuButton({
   // not the one after. Only if nothing else took it: a dialog the item opened
   // keeps it. Choosing gave it to the page until U.4, so the keyboard lost its
   // place; an item chosen by the pointer still leaves focus with the page.
+  // As the menu goes, before a dialog the item opened takes the focus: closing
+  // that dialog gives it back to what had it last (`returnFocusFromDialogs`).
   const giveBack = useRef(false);
+  const popup = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (popup.current !== null) keepWhole(popup.current);
+  }, [open]);
+
+  useLayoutEffect(() => {
     if (open) return;
     const lost = document.activeElement === null || document.activeElement === document.body;
     if (giveBack.current && lost) trigger.current?.focus();
@@ -102,6 +109,7 @@ export function MenuButton({
       </Tooltip>
       {open && (
         <MenuPopup
+          ref={popup}
           label={label}
           testId={`${testId}-items`}
           className={`menu ${align}${above ? ' above' : ''}`}
@@ -117,6 +125,25 @@ export function MenuButton({
       )}
     </div>
   );
+}
+
+/**
+ * Moves a button's menu off the pane that would cut it off — an iron's, low in
+ * Settings, whose *Delete* could not be seen (QA2-5) — to the same place in the
+ * window, turned back from its edges. One that fits stays under its button.
+ */
+function keepWhole(menu: HTMLElement): void {
+  const box = menu.getBoundingClientRect();
+  for (let pane = menu.parentElement; pane !== null; pane = pane.parentElement) {
+    if (getComputedStyle(pane).overflowY === 'visible') continue;
+    const inside = pane.getBoundingClientRect();
+    if (box.bottom <= inside.bottom && box.top >= inside.top) continue;
+    menu.style.position = 'fixed';
+    menu.style.right = menu.style.bottom = 'auto';
+    menu.style.left = `${String(box.left)}px`;
+    menu.style.top = `${String(Math.max(0, Math.min(box.top, window.innerHeight - box.height)))}px`;
+    return;
+  }
 }
 
 /**

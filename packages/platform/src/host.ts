@@ -75,6 +75,14 @@ export interface PlatformHost {
    */
   writeFile(path: string, data: Uint8Array): Promise<void>;
 
+  /**
+   * Saves a project over its file, as `writeFile` writes — unless another
+   * program has written it since the app last read or wrote it, which is
+   * `changed`, with nothing written. `over` writes it all the same: the maker
+   * was asked.
+   */
+  writeProject(path: string, data: Uint8Array, over: boolean): Promise<ProjectSave>;
+
   /** Returns the chosen path, or null if the user cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string | null>;
 
@@ -308,7 +316,8 @@ export interface PlatformHost {
   /**
    * Keeps the open tabs, for the next start (8.12). A path is kept only if
    * chosen in the app's dialogs this session, or opened again from the last;
-   * a kept copy only if written this session (`keepUnsaved`).
+   * a kept copy only if written this session (`keepUnsaved`), or handed over
+   * at its start.
    */
   keepSession(session: KeptSession): Promise<void>;
 
@@ -412,6 +421,8 @@ export type FileRename =
   | { readonly kind: 'renamed' | 'unchanged'; readonly path: string }
   /** Another file in the folder has the name: nothing was touched. */
   | { readonly kind: 'exists'; readonly file: string }
+  /** Another open project has the file of that name, there or gone: nothing was touched. */
+  | { readonly kind: 'open'; readonly path: string }
   /** No file can have the name. */
   | { readonly kind: 'invalid' };
 
@@ -445,6 +456,9 @@ export type TemplateShow = 'all' | 'builtin' | 'mine';
 /** What happened to an open project's file outside the app (8.12). */
 export type OutsideChange = 'changed' | 'gone';
 
+/** What a save over a project's file came to: written, or left alone as changed outside the app. */
+export type ProjectSave = 'saved' | 'changed';
+
 /** Where a tab's board was looking (8.12): millimetres, and the zoom in percent. */
 export interface TabCamera {
   readonly x: number;
@@ -457,6 +471,8 @@ export interface OpenSessionTab {
   readonly path: string | null;
   /** The unsaved work kept for it, as `.lcp` bytes, or null. */
   readonly data: Uint8Array | null;
+  /** That copy's name, to go on keeping it by until newer work is on disk; null with no copy. */
+  readonly kept: string | null;
   readonly view: 'design' | 'sheets';
   readonly camera: TabCamera | null;
 }
@@ -473,7 +489,7 @@ export interface OpenSession {
 export interface KeptSession {
   readonly tabs: readonly {
     readonly path: string | null;
-    /** A copy written with `keepUnsaved`: the tab's id. */
+    /** A copy written with `keepUnsaved`: the tab's id, or the one it was handed over by. */
     readonly kept: string | null;
     readonly view: 'design' | 'sheets';
     readonly camera: TabCamera | null;

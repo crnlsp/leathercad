@@ -43,6 +43,7 @@
     "trashBody": "{{file}} est placé dans la corbeille, d’où vous pouvez le restaurer. Son onglet se ferme.",
     "trashBodyUnsaved": "{{file}} est placé dans la corbeille, d’où vous pouvez le restaurer. Son onglet se ferme et ses modifications non enregistrées sont perdues.",
     "trashConfirm": "Mettre à la corbeille",
+    "trashFailedTitle": "« {{name}} » n’a pas été mis à la corbeille",
     "trashFailed": "Impossible de mettre le fichier à la corbeille. {{reason}}"
   },
   "outside": {
@@ -63,9 +64,9 @@
   "start": {
     "title": "Nouveau projet",
     "fromTemplate": "Tous les modèles…",
-    "allTemplates_one": "{{count}} modèle…",
-    "allTemplates_other": "Les {{count}} modèles…",
-    "allTemplates_many": "{{count}} de modèles…",
+    "allTemplates_one": "Tous les modèles ({{count}})…",
+    "allTemplates_other": "Tous les modèles ({{count}})…",
+    "allTemplates_many": "Tous les modèles ({{count}})…",
     "open": "Ouvrir un projet existant",
     "lede": "Créez un patron, ouvrez-en un depuis le disque ou reprenez votre travail.",
     "pin": "Épingler {{name}}",
@@ -527,7 +528,7 @@
       "delete": "Supprimer",
       "deleteNote": "Les ensembles de trous créés avec cette griffe conservent leur pas",
       "forNewPieces": "Pour les nouvelles pièces",
-      "intro": "Vos griffes, et les valeurs de départ de chaque nouvelle ligne de couture, marge de couture et ligne de pli. Modifier une valeur ici ne change pas ce qui est déjà dessiné.",
+      "intro": "Vos griffes, et les valeurs de départ de chaque nouvelle pièce, ligne de couture et marge de couture. Modifier une valeur ici ne change pas ce qui est déjà dessiné.",
       "ironActions": "Actions pour {{name}}",
       "irons": "Griffes",
       "makeDefault": "Définir {{name}} par défaut",
@@ -616,7 +617,7 @@
   },
   "recovery": {
     "decline": "Pas maintenant",
-    "detail": "Le travail non enregistré sur « {{name}} » a été sauvegardé automatiquement le {{when}}. « Récupérer » l’ouvre dans un nouveau projet non enregistré et ne touche pas au fichier d’origine. « Pas maintenant » supprime la copie quand vous quittez LeatherCAD.",
+    "detail": "Le travail non enregistré sur « {{name}} » a été sauvegardé automatiquement le {{when}}. « Récupérer » l’ouvre dans un nouveau projet non enregistré et ne touche pas au fichier d’origine. Si vous choisissez « Pas maintenant », la copie sera supprimée quand vous quitterez LeatherCAD.",
     "recover": "Récupérer",
     "title": "LeatherCAD ne s’est pas fermé correctement"
   },
@@ -627,6 +628,12 @@
       "close": "Si vous fermez sans enregistrer, vos modifications seront perdues.",
       "reload": "Recharger ouvre le fichier tel qu’il a été enregistré pour la dernière fois ; vos modifications sont perdues."
     }
+  },
+  "overwrite": {
+    "title": "Remplacer la version plus récente de « {{file}} » ?",
+    "consequence": "Un autre programme a modifié ce fichier depuis que vous l’avez ouvert ou enregistré ici pour la dernière fois. Si vous le remplacez, ces modifications seront perdues.",
+    "replace": "Remplacer",
+    "saveAs": "Enregistrer sous…"
   },
   "unsavedProjects": {
     "title_one": "Enregistrer les modifications de {{count}} projet ?",
@@ -656,7 +663,9 @@
       "seamIfKept": "sera supprimée, sauf si vous conservez ce dont dépendent ses trous",
       "withSource": "sera supprimé avec ce dont il dépend",
       "allowance": "retrouvera la taille à laquelle il a été dessiné, sans la marge de ce pli",
-      "allowanceIfKept": "retrouvera la taille à laquelle il a été dessiné, sauf si vous le conservez tel quel"
+      "allowanceIfKept": "retrouvera la taille à laquelle il a été dessiné, sauf si vous le conservez tel quel",
+      "fit": "retrouvera la longueur à laquelle il a été dessiné, sans ajustement à cette couture",
+      "fitIfKept": "retrouvera la longueur à laquelle il a été dessiné, sauf si vous le conservez tel quel"
     },
     "seams": "Coutures",
     "missingSide": "Pièce manquante",
@@ -684,6 +693,9 @@
     "schema": "Ce fichier de projet est endommagé et ne peut pas être ouvert : son contenu {{entry}} ne respecte pas le format de projet.",
     "schemaAt": "Ce fichier de projet est endommagé et ne peut pas être ouvert : son contenu {{entry}} ne respecte pas le format de projet, à l’emplacement {{where}}.",
     "unexpected": "Une erreur que LeatherCAD n’avait pas prévue s’est produite ({{reason}}).",
+    "openElsewhere": "« {{name}} » est ouvert dans un autre onglet : rien n’a donc été enregistré par-dessus. Choisissez un autre nom, ou fermez d’abord l’autre onglet.",
+    "keptUnreadable": "Le travail non enregistré conservé lors de la dernière utilisation est illisible : il n’a donc pas été ouvert.",
+    "keptUnreadableOf": "Le travail non enregistré conservé pour « {{name}} » est illisible : le projet est donc ouvert dans son dernier état enregistré.",
     "unsavable": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert. Rien n’a été écrit.",
     "unsavableAt": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert : un fichier de projet ne peut pas contenir la valeur à l’emplacement {{where}}. Rien n’a été écrit.",
     "system": {
@@ -775,6 +787,7 @@
     "noPieces": "Aucune pièce",
     "assembly": "Plan d’assemblage de {{name}}",
     "pieceTurned": "{{names}}, rotation de 90°",
+    "tapeJoin": "Raccord des feuilles",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Rotation de 90°",
     "tapedMark": "Assemblage",
@@ -937,6 +950,7 @@
     "tiled_other": "« {{name}} » mesure {{size}}, plus que {{paper}} {{orientation}} : impression sur {{count}} feuilles, {{rows}} × {{columns}}.",
     "tiled_many": "« {{name}} » mesure {{size}}, plus que {{paper}} {{orientation}} : impression sur {{count}} de feuilles, {{rows}} × {{columns}}.",
     "tiledAcross": "à l’échelle 1:1, avec un recouvrement de {{overlap}}. Coupez une feuille sur une ligne pointillée, posez-la sur la suivante et alignez les croix.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} avec ce qui est dessiné autour)",
     "tiledFits": "{{printed}} La pièce tient en entier sur {{paper}} {{orientation}}.",
     "tiledLead_one": "{{count}} pièce est imprimée sur plusieurs feuilles",
     "tiledLead_other": "Ces {{count}} pièces sont imprimées sur plusieurs feuilles",
@@ -1172,6 +1186,7 @@
     "holes_one": "{{count}} trou · pas nominal {{pitch}}",
     "holes_other": "{{count}} trous · pas nominal {{pitch}}",
     "holes_many": "{{count}} de trous · pas nominal {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Pièce"
   },
   "spacing": {
@@ -1578,6 +1593,11 @@
       "description": "Les deux côtés de cette couture sont les mêmes trous : elle n’assemble donc rien.",
       "fix": "Choisissez l’ensemble de trous de l’autre pièce pour le second côté, ou une autre portion de celui-ci pour un pli."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "La couture n’a pas de trous",
+      "description": "Aucun côté de cette couture ne porte de trou de couture : elle n’assemble donc rien.",
+      "fix": "Choisissez pour chaque côté une portion plus longue, qui porte des trous."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "La couture dépasse sa ligne",
       "description": "La couture demande {{length}}, mais ce côté n’offre que {{available}} dans le sens choisi.",
@@ -1590,7 +1610,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "Les nombres de trous cousus diffèrent",
       "description": "{{a}} a {{countA}} trous sur cette portion et {{b}} en a {{countB}} : ils ne peuvent donc pas être cousus trou à trou.",
-      "fix": "Modifiez les portions ou le pas nominal pour que les deux côtés aient le même nombre de trous."
+      "fix": "Si une pièce a changé de taille, faites la même modification sur l’autre. Sinon, modifiez les portions ou le pas nominal pour que les deux côtés aient le même nombre de trous."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Les trous cousus se décalent",
@@ -1629,6 +1649,49 @@
       "title": "Resté en arrière à cause d’une marge",
       "description": "{{featureName}} a été dessiné au-delà de {{foldName}}, là où la marge du pli a déplacé le contour de {{allowance}} vers l’extérieur. Il est resté là où il a été dessiné.",
       "fix": "Vérifiez qu’il est là où vous le voulez sur la pièce allongée, puis déplacez-le ou acceptez cet avertissement."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Impossible d’ajuster le soufflet",
+      "reason": {
+        "side-missing": "Les trous de couture manquent d’un côté de cette couture : il n’y a donc aucune longueur à calculer.",
+        "same-piece": "Les deux côtés de cette couture sont sur une même pièce : aucun n’est donc le soufflet de l’autre.",
+        "joint-not-said": "Choisissez comment {{gusset}} est cousu à {{panel}} pour calculer la longueur nécessaire.",
+        "length-follows": "Un côté de cette couture reprend la longueur de l’autre. Choisissez où les deux commencent et finissent.",
+        "thickness-not-said": "Définissez l’épaisseur du cuir sur {{gusset}} pour calculer la longueur nécessaire.",
+        "gusset-not-straight": "La ligne de couture de {{gusset}} n’est pas droite. Seule une bande droite peut être mesurée ainsi.",
+        "margin-not-known": "La ligne de couture de {{panel}} ne suit pas son contour : on ne sait donc pas à quelle distance du bord elle est cousue.",
+        "curve-not-read": "La ligne de couture de {{panel}} contient une courbe dessinée à la main ; seuls les parties droites et les coins arrondis peuvent être mesurés.",
+        "sharp-corner": "La ligne de couture de {{panel}} a un coin vif sur cette couture, qu’une bande posée sur chant ne peut pas contourner. Arrondissez le coin de {{panel}} avec un rayon plus grand que son retrait de couture, ou pliez le bord du soufflet à angle droit vers l’extérieur.",
+        "bend-too-tight": "{{panel}} tourne plus serré sur cette couture que ne le permet l’épaisseur de {{gusset}}.",
+        "outline-not-drawn": "Le contour de {{gusset}} en suit un autre. Ajustez celui qu’il suit.",
+        "opened-at-fold": "{{gusset}} a déjà la marge d’un pli, et un contour ne peut être modifié qu’à un seul endroit.",
+        "already": "{{gusset}} a déjà un ajustement à une couture, et ne peut en avoir qu’un.",
+        "stitching-not-following": "La ligne de couture de {{gusset}} ne suit pas son contour : elle ne changerait donc pas avec lui.",
+        "panel-fitted": "{{panel}} a déjà un ajustement à une autre couture. Retirez d’abord cet ajustement.",
+        "no-straight-part": "{{gusset}} n’a sur cette couture aucune partie droite à allonger ou à raccourcir.",
+        "too-short": "La partie droite de {{gusset}} est plus courte que ce qu’il faut lui retirer.",
+        "not-square": "Les bords de {{gusset}} ne sont pas parallèles à l’endroit du raccourcissement.",
+        "curve-crossed": "{{gusset}} a un bord courbe à l’endroit où sa longueur changerait. Les deux bords doivent y être droits.",
+        "crossed-again": "{{gusset}} repasse par l’endroit où sa longueur changerait : il n’y a donc pas un endroit unique où la modifier.",
+        "no-outline": "{{gusset}} n’a pas de contour à modifier.",
+        "drawn-beyond": "{{about}} a été dessiné à la main et resterait en arrière si l’extrémité de {{gusset}} se déplaçait, et quelque chose est aussi dessiné à son autre extrémité. Faites suivre le contour à l’un des deux, ou dessinez-le après l’ajustement.",
+        "would-break": "{{about}} ne pourrait pas être construit à partir du contour ajusté."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Affiché ajusté à une couture",
+      "description": "{{featureName}} est affiché ajusté à sa couture, ce qui ne fait pas partie du dessin. Retirez l’ajustement dans la couture, faites cette modification, puis ajustez de nouveau."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "Le soufflet n’est pas ajusté",
+      "description": "{{gusset}} ne peut pas prendre la longueur dont sa couture a besoin. {{reason}}",
+      "fix": "Corrigez cela, ou retirez l’ajustement dans la couture."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Resté en arrière à cause d’un ajustement",
+      "out": "{{featureName}} a été dessiné sur l’extrémité qui s’est déplacée de {{change}} vers l’extérieur quand le soufflet a été ajusté à {{panel}}. Il est resté là où il a été dessiné.",
+      "in": "{{featureName}} a été dessiné sur l’extrémité qui s’est déplacée de {{change}} vers l’intérieur quand le soufflet a été ajusté à {{panel}}. Il est resté là où il a été dessiné.",
+      "fix": "Vérifiez qu’il est là où vous le voulez sur la pièce ajustée, puis déplacez-le ou acceptez cet avertissement."
     }
   },
   "pieces": {
@@ -1897,7 +1960,10 @@
     "distribute": "Répartir la sélection",
     "add-seam": "Coudre {{name}} à {{other}}",
     "edit-seam": "Modifier la couture entre {{name}} et {{other}}",
-    "remove-seam": "Découdre"
+    "remove-seam": "Découdre",
+    "change-gusset": "Modifier le soufflet d’une couture",
+    "fit-gusset": "Ajuster le soufflet",
+    "remove-gusset-fit": "Retirer l’ajustement d’un soufflet"
   },
   "fieldMenu": {
     "label": "Édition",
@@ -1968,12 +2034,37 @@
     "thicknessNotSaid_other": "Définissez l’épaisseur du cuir sur {{pieces}} pour calculer la marge.",
     "thicknessNotSaid_many": "Définissez l’épaisseur du cuir sur {{pieces}} pour calculer la marge.",
     "reading": "Marge : {{allowance}}. {{outer}} doit être plus longue que {{inner}} d’autant pour se plier autour et rester à plat.",
-    "note": "Pour un pli d’un demi-tour : π × la distance entre les milieux des deux couches. « Entre les deux » désigne ce qui doit tenir dans le pli une fois fermé, comme des billets ou des cartes. La compression au pli et la tension de la couture ne sont pas comptées. Le contour que vous avez dessiné est conservé : ajouter la marge l’ouvre au pli, et elle s’adapte si une épaisseur change.",
+    "note": "Pour un pli d’un demi-tour : π × la distance entre les milieux des deux couches. « Entre les deux » est l’épaisseur de ce qui se trouve entre ces deux pièces, comme des billets, mesurée à plat, l’ouvrage ouvert : une liasse pliée fait le double. Ce qui se trouve à l’intérieur de la pièce intérieure, comme des cartes dans ses poches, ne compte pas. La compression au pli, la tension de la couture et un parage en travers du pli ne sont pas comptés. Le contour que vous avez dessiné est conservé : ajouter la marge l’ouvre au pli, et elle s’adapte si une épaisseur change.",
     "applied": "Marge : {{allowance}}, ajoutée à ce pli. {{outer}} est plus longue d’autant que son dessin, et son pli se trouve au milieu de ce qui a été ajouté.",
     "add": "Ajouter la marge",
     "remove": "Retirer la marge",
     "asDrawn": "Ce sont les dimensions que vous avez dessinées. La marge de {{fold}} allonge la pièce de {{allowance}}.",
     "asDrawnFailed": "Ce sont les dimensions que vous avez dessinées. La marge de {{fold}} n’a pas pu être ajoutée."
+  },
+  "leather": {
+    "tryFirst": "Calculé, mais pas encore vérifié sur du cuir. Essayez d’abord sur une chute."
+  },
+  "gusset": {
+    "side": "Soufflet",
+    "none": "Aucune des deux pièces",
+    "bendsRound": "{{gusset}} fait le tour de {{panel}}",
+    "joint": "Assemblage",
+    "notSaid": "Non précisé",
+    "joints": {
+      "turned": "Bord plié à angle droit vers l’extérieur, à plat sur l’autre pièce",
+      "on-panel": "Bord de découpe posé sur chant sur la face de l’autre pièce, ou bord plié à angle droit vers l’intérieur",
+      "round-panel": "Autour du bord de découpe de l’autre pièce"
+    },
+    "longer": "Pour {{gusset}}, il faut {{needed}} sur cette couture ; la pièce a {{own}} : il manque {{difference}}. {{panel}} mesure {{along}} le long de sa ligne de couture.",
+    "shorter": "Pour {{gusset}}, il faut {{needed}} sur cette couture ; la pièce a {{own}} : il y a {{difference}} de trop. {{panel}} mesure {{along}} le long de sa ligne de couture.",
+    "right": "Pour {{gusset}}, il faut {{needed}} sur cette couture, et la pièce a cette longueur. {{panel}} mesure {{along}} le long de sa ligne de couture.",
+    "fitted": "{{gusset}} est à la bonne longueur après ajustement : {{needed}} sur cette couture. {{panel}} mesure {{along}} le long de sa ligne de couture.",
+    "note": "Mesuré le long de la ligne de couture, d’une extrémité à l’autre. Un soufflet se courbe autour du milieu de son épaisseur : à chaque coin arrondi, il lui faut donc une longueur plus grande ou plus petite que celle de l’autre pièce, selon sa propre épaisseur et l’endroit où passe son cuir. Si son bord est plié à angle droit vers l’extérieur, ou s’il est cousu sur son pli, sa ligne de couture se trouve sur celle de l’autre pièce et a la même longueur. Si son bord est plié à angle droit vers l’intérieur, sa paroi passe à l’extérieur de la couture et il lui faut plus de longueur. Sur une couture droite, les deux longueurs sont égales. L’épaisseur de l’autre pièce ne rend jamais le soufflet plus long. Les trous sont répartis régulièrement sur chaque pièce ; à un coin arrondi, il se peut donc qu’ils ne coïncident toujours pas un à un. L’ajustement modifie une partie droite ; le contour que vous avez dessiné est conservé, et l’ajustement s’adapte si une épaisseur ou l’autre pièce change. Découdre la couture retire l’ajustement.",
+    "fit": "Ajuster le soufflet",
+    "remove": "Retirer l’ajustement",
+    "asDrawnLonger": "Ce sont les dimensions que vous avez dessinées. L’ajustement à {{panel}} allonge la pièce de {{change}}.",
+    "asDrawnShorter": "Ce sont les dimensions que vous avez dessinées. L’ajustement à {{panel}} raccourcit la pièce de {{change}}.",
+    "asDrawnFailed": "Ce sont les dimensions que vous avez dessinées. L’ajustement à {{panel}} n’a pas pu être fait."
   },
   "selectionBar": {
     "title": "Couture de {{piece}}",
@@ -2045,6 +2136,10 @@
     "sheath": {
       "name": "Étui de couteau",
       "description": "Pour une lame de {{bladeLength}} de long, {{bladeWidth}} de large et {{bladeSpine}} d’épaisseur au maximum, porté sur une ceinture de {{sheathBelt}} au plus. Plié le long du dos et cousu sur une trépointe, qui tient le tranchant à l’écart du fil. Pour droitier. Seul l’ajustement retient le couteau : essayez une maquette en papier autour du vôtre, puis un échantillon cousu."
+    },
+    "bag": {
+      "name": "Sac à soufflet",
+      "description": "{{bagWidth}} de large, {{bagHeight}} de haut et environ {{bagDepth}} de profondeur, avec un rabat, un bouton de col et un anneau de chaque côté pour une bandoulière à ajouter. Les bords du soufflet sont pliés à angle droit vers l’extérieur et cousus au devant et au dos. Le soufflet suit la taille du devant : donnez la même au dos. Vérifiez d’abord la construction sur un échantillon cousu."
     },
     "keyFob": {
       "name": "Porte-clés",

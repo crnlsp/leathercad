@@ -368,6 +368,13 @@ const seamMarks = z.discriminatedUnion('kind', [
   z.looseObject({ kind: z.literal('every'), n: z.number().int().min(1) }),
 ]);
 
+// Which end moves and how it is joined, never how far (9.1c, §3.3).
+const seamGusset = z.looseObject({
+  side: z.enum(['a', 'b']),
+  joint: z.enum(['turned', 'on-panel', 'round-panel']).optional(),
+  fit: z.enum(['start', 'end']).optional(),
+});
+
 export const ProjectSchema = z
   .looseObject({
     id: z.string().min(1),
@@ -383,6 +390,7 @@ export const ProjectSchema = z
           a: seamSide,
           b: seamSide,
           marks: seamMarks.optional(),
+          gusset: seamGusset.optional(),
         }),
       )
       .optional(),

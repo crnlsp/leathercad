@@ -103,8 +103,8 @@ describe('transformFeatures', () => {
   });
 
   it('still transforms drawn paths, which have no parameters to protect', () => {
-    // Rule 2: a non-uniform scale flattens a drawn path's arcs to cubics
-    // rather than refusing. Only parametric shapes are defended.
+    // Rule 2: a non-uniform scale flattens a drawn path's arcs to cubics, its
+    // roundings apart, rather than refusing. Only parametric shapes are defended.
     const store = new DocumentStore(emptyDocument('doc', 'Untitled'));
     store.dispatch(
       addPart({

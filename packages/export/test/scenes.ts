@@ -57,6 +57,7 @@ export function sceneOf(
   const part: ExportPart = {
     id: 'part-1',
     name: 'Part',
+    title: 'Part',
     quantity: 1,
     paths: items,
     texts,

@@ -174,12 +174,8 @@ body {
  * removed**: one that is not docked opens over the board, and the parts tree
  * is the only route to a locked feature.
  */
-.workspace,
-.work-bar {
-  --rail-w: var(--rail-w-expanded);
-}
-
 .workspace {
+  --rail-w: var(--rail-w-expanded);
   --parts-w: var(--parts-width);
   --properties-w: var(--properties-width);
 
@@ -213,8 +209,7 @@ body {
   display: contents;
 }
 
-.workspace.rail-collapsed,
-.work-bar.rail-collapsed {
+.workspace.rail-collapsed {
   --rail-w: var(--rail-w-collapsed);
 }
 
@@ -697,8 +692,10 @@ body {
   position: absolute;
   top: var(--space-3);
   left: 50%;
-  z-index: 3;
+  /* Over the selection bar: what it asks is about the maker's file. */
+  z-index: 6;
   display: flex;
+  width: max-content;
   gap: var(--space-2);
   align-items: center;
   max-width: calc(100% - 2 * var(--space-4));
@@ -1827,14 +1824,13 @@ body {
   border-end-end-radius: var(--r-sm);
 }
 
-.split:has(:focus-visible) {
-  outline: 2px solid var(--tan);
-  outline-offset: 1px;
-}
-
+/* Its own half's, so it says which of the two Enter presses (A7). */
 .split-main:focus-visible,
 .split-side:focus-visible {
-  outline: none;
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--tan);
+  outline-offset: 1px;
 }
 
 .split.secondary .split-main {
@@ -1959,25 +1955,10 @@ body {
      pixels. */
   box-sizing: border-box;
   height: var(--work-bar-h);
-  padding: 0 14px 0 0;
+  padding: 0 14px 0 12px;
   font: var(--t-label);
   background: var(--shell-700);
   border-bottom: 1px solid var(--shell-line);
-}
-
-/* The rail's head (MS.5): as wide as the rail, in its colour and over the bar's
-   bottom line, so the rail rises into the row; its glyph above the rail's. */
-.work-head {
-  display: flex;
-  flex: none;
-  align-self: stretch;
-  align-items: center;
-  width: var(--rail-w);
-  margin-bottom: -1px;
-  padding: 0 12px;
-  border-right: 1px solid var(--shell-line);
-  background: var(--shell-800);
-  color: var(--text);
 }
 
 .tool-options {
@@ -2474,7 +2455,6 @@ body {
 /* One key cap for every key named beside an action: the start screen's
    New project card wears the one Open existing project has (QA7). */
 .tool kbd,
-.work-head kbd,
 .menu-item kbd,
 .start-card-name kbd {
   padding: 0 4px;
@@ -2494,6 +2474,13 @@ body {
   padding: var(--space-4);
   background: var(--shell-700);
   border-left: 1px solid var(--shell-line);
+}
+
+/* Tab brings a field out from behind the header and the footer, which stay in
+   view over it (A2). The header is 91 px with its buttons, and a line more
+   with a long name. */
+.panel:has(.panel-footer) {
+  scroll-padding: 112px 0 64px;
 }
 
 .panel.parts {
@@ -2714,16 +2701,6 @@ body {
 
 /* Forced colours paint every background the window's: the option at hand
    takes the system's highlight, as a native list's would. */
-@media (forced-colors: active) {
-  .menu-item.select-option:is(:hover, :focus) {
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  .menu-item.select-option:is(:hover, :focus) .select-check {
-    color: HighlightText;
-  }
-}
 
 .field-input {
   position: relative;
@@ -3966,6 +3943,11 @@ body {
   border: 0;
 }
 
+/* Straight in the body, a column: a width there would be a height. */
+.export-dialog .dialog-body > fieldset {
+  flex: none;
+}
+
 .export-dialog legend {
   padding: 0;
   margin-bottom: 4px;
@@ -4547,7 +4529,6 @@ button.problem-row[aria-current='true'] {
 /* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
 .design-note {
   margin: 0;
-  padding-left: var(--space-4);
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -4678,6 +4659,10 @@ button.problem-row[aria-current='true'] {
    keyboard, which has to show where it is. */
 .menu-item[aria-disabled='true']:hover:not(:focus-visible) {
   background: transparent;
+}
+
+.menu-item:is(:hover, :focus-visible) .menu-note {
+  color: var(--text);
 }
 
 .menu-note {
@@ -5371,14 +5356,12 @@ button.problem-row,
   align-items: center;
 }
 
-/* A tool's name and key at the rail's width, on the rail and in its head
-   (R17): a name too long for one line wraps at a space, and its key follows
+/* A tool's name and key at the rail's width (R17): a name too long for one line wraps at a space, and its key follows
    it — at the right of the last line, or under it when that line is full, as
    a single long word leaves it. So every name and key fits in every language
    without shortening either, and without the board giving up width; a name
    that fits keeps its one line. The icon stays with the first line. */
-.rail:not(.collapsed) .tool-face,
-.work-head .tool-face {
+.rail:not(.collapsed) .tool-face {
   flex: 1;
   align-items: flex-start;
 }
@@ -5643,4 +5626,43 @@ button.problem-row,
 .field:has(> input[type='checkbox']) > input {
   flex: none;
   width: auto;
+}
+
+/* In high contrast a fill is the system's to give: what the keys are on, and
+   what is chosen, take its highlight (A1, A9). Theirs to keep whole, or the
+   browser paints a box of the page's colour behind each word on it. An action
+   that cannot be chosen is not lit by the pointer here either. Last, to outrank
+   each one's own. */
+@media (forced-colors: active) {
+  .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
+  .menu-item.select-option:is(:hover, :focus),
+  .template-choice[data-selected='true'],
+  .tool.active,
+  .chip[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    outline-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  :is(
+      .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
+      .menu-item.select-option:is(:hover, :focus),
+      .template-choice[data-selected='true'],
+      .tool.active,
+      .chip[aria-pressed='true']
+    )
+    * {
+    color: HighlightText;
+  }
+
+  /* The cap's own dark ground would hide the key on it, and the narrow rail's
+     own grey is too faint there. */
+  :is(.menu-item, .tool, .chip) kbd {
+    background: transparent;
+  }
+
+  .rail.collapsed .tool.active kbd {
+    color: HighlightText;
+  }
 }

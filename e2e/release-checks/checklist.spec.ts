@@ -113,9 +113,8 @@ test('§1 start-up: the title, the three rows, and one sheet of A4 portrait', as
     for (const id of ['view-design', 'view-sheets', 'paper-button', 'export-pdf', 'print']) {
       await expect(bar.getByTestId(id), id).toBeVisible();
     }
-    // Third, the tool row: the active tool and, for a drawing tool, Draw as.
+    // Third, the tool row: for a drawing tool, Draw as.
     const work = window.getByTestId('work-bar');
-    await expect(work.getByTestId('work-head')).toBeVisible();
     await expect(work.getByTestId('draw-as-outline')).toBeVisible();
     const top = async (id: string) => (await window.getByTestId(id).boundingBox())!.y;
     expect(await top('tab-strip')).toBeLessThan(await top('project-bar'));

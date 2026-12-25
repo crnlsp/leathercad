@@ -112,6 +112,9 @@ describe('a translation', () => {
     const en = createI18n('en', CATALOGUES_UNDER_TEST);
     expect(en.list(['a', 'b'])).toBe('a and b');
     expect(en.list(['a', 'b', 'c'], 'unit')).toBe('a, b, c');
+    for (const { tag } of SUPPORTED_LANGUAGES) {
+      expect(createI18n(tag).list(['a', 'b', 'c'], 'unit'), tag).toBe('a, b, c');
+    }
     expect(pl.list(['a', 'b'])).toBe('a i b');
   });
 });

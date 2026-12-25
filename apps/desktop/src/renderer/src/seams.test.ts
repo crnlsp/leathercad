@@ -33,6 +33,28 @@ describe('seam workflow', () => {
       count: expect.any(Number),
     });
   });
+  it('offers a pocket open at the top all of its stitching first, then its sides in order, none empty', () => {
+    const store = new DocumentStore(emptyDocument('project'));
+    store.dispatch(
+      addPart(shapePart('part', 'outline', 'Pocket', rectShape({ x: 0, y: 0 }, 100, 45))),
+    );
+    // Corner 3 round to corner 2, as *Open at the top* stitches it.
+    const run = { kind: 'between', fromAnchor: 2, toAnchor: 1 } as const;
+    store.dispatch(addStitchLine('part', 'line', 'outline', 3, run));
+    store.dispatch(addStitchHoles('part', 'holes', 'line'));
+    const p = store.getState().document.project;
+    const choices = stretchChoices(p, 'holes');
+    expect(choices.map(({ stretch }) => stretch)).toEqual([
+      { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+      { kind: 'between', fromAnchor: expect.anything(), toAnchor: 3 },
+      { kind: 'between', fromAnchor: 3, toAnchor: 0 },
+      { kind: 'between', fromAnchor: 0, toAnchor: expect.anything() },
+    ]);
+    const [whole, ...sides] = choices;
+    expect(sides.reduce((sum, side) => sum + side.lengthMm!, 0)).toBeCloseTo(whole!.lengthMm!, 9);
+    expect(sides.every((side) => side.count! > 0)).toBe(true);
+    expect(defaultSide(p, 'holes').stretch).toEqual(whole!.stretch);
+  });
   it('starts the second side on another piece when only one hole set is selected (QA5)', () => {
     const { store } = fixture();
     store.dispatch(

@@ -156,7 +156,7 @@ export function SheetsSummary({ project }: { project: Project }) {
 
   for (const entry of plan.pagination.tiled) {
     const sheets = plan.parts.get(entry.part.id)?.sheets ?? [];
-    sentences.push(describeTapedAcross(entry.part.name, sheets, i18n));
+    sentences.push(describeTapedAcross(entry.part.title, sheets, i18n));
   }
 
   const notPrinted = describeNotPrinted(project.parts, statuses, i18n);

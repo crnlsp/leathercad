@@ -40,6 +40,7 @@ import {
   anchorsOf,
   asDrawn,
   cornerDistances,
+  cornersThroughEdit,
   dependentsOf,
   endOffsetsClearOfTheEdge,
   seamsDependingOn,
@@ -48,6 +49,7 @@ import {
   findFeature,
   followRefusal,
   isHolesAlongALine,
+  fitsIn,
   isOpened,
   keepsItsSize,
   lockRefusal,
@@ -65,6 +67,7 @@ import {
   Vec2Ops,
   decomposeGlide,
   glideMatrix,
+  transformKeepingRoundings,
   type Mat2x3,
   type Path,
   type Rect,
@@ -73,6 +76,7 @@ import {
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
+import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
 import { keptCentred } from './keptCentred.js';
 import { renumberCorners } from './pathPoints.js';
 
@@ -470,7 +474,43 @@ function transformEach(document: Document, moves: Moves): Document {
 
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
-  return movedAnything(document.project, next.project) ? next : document;
+  return movedAnything(document.project, next.project)
+    ? {
+        project: withFitsTurnedOver(
+          document.project,
+          cornersKept(document.project, next.project, moves),
+          moves,
+        ),
+      }
+    : document;
+}
+
+/**
+ * Where each corner of a drawn path went under `matrix`, or null when all are
+ * where they were. An uneven scale keeps a rounding round
+ * (`transformKeepingRoundings`); one it cannot keep is a corner no longer, and
+ * the corners after it are numbered anew.
+ */
+function cornersUnder(feature: Feature, matrix: Mat2x3): readonly (number | null)[] | null {
+  if (feature.kind === 'text-label' || feature.source.kind !== 'path') return null;
+  if (MatOps.isSimilarity(matrix)) return null;
+  const before = feature.source.path;
+  const corners = cornersThroughEdit(before, transformKeepingRoundings(before, matrix));
+  return corners.every((corner, i) => corner === i) ? null : corners;
+}
+
+/** What is attached to a stretched path's corners, still attached to the same ones (ADR 0010). */
+function cornersKept(before: Project, after: Project, moves: Moves): Project {
+  let project = after;
+  for (const feature of before.parts.flatMap((part) => part.features)) {
+    const matrix = moves.get(feature.id);
+    const corners = matrix === undefined ? null : cornersUnder(feature, matrix);
+    if (corners === null) continue;
+    // Refused before it came here if a corner in use were lost: `refusedEach`.
+    const kept = renumberCorners(project, findFeature(project, feature.id)!.feature, corners);
+    if ('project' in kept) project = kept.project;
+  }
+  return project;
 }
 
 /**
@@ -836,6 +876,7 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
   const byId = new Map(
     project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
   );
+  const fits = fitsIn(project);
 
   for (const part of project.parts) {
     for (const feature of part.features) {
@@ -945,6 +986,18 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
         refused.push({ featureId: feature.id, problem: allowanceApplied(feature) });
         continue;
       }
+      if (fits.has(feature.id) && !MatOps.isIsometry(matrix)) {
+        const about = { featureId: feature.id, featureName: feature.name };
+        refused.push({ featureId: feature.id, problem: problem('GUSSET_FITTED', about) });
+        continue;
+      }
+
+      const corners = cornersUnder(feature, matrix);
+      if (corners !== null) {
+        const kept = renumberCorners(project, feature, corners);
+        if ('problem' in kept) refused.push({ featureId: feature.id, problem: kept.problem });
+        continue;
+      }
 
       if (feature.source.kind !== 'shape') continue;
 
@@ -1022,7 +1075,10 @@ function transformSource(feature: Feature, matrix: Mat2x3, withSource: boolean):
       ...feature,
       // The source is kept and its path replaced: a moved path is new geometry,
       // but the source around it is the same one (file-format.md §4.3).
-      source: { ...feature.source, path: PathOps.transform(feature.source.path, matrix) },
+      source: {
+        ...feature.source,
+        path: transformKeepingRoundings(feature.source.path, matrix).path,
+      },
     };
   }
 
@@ -2153,8 +2209,12 @@ export interface PlannedDependent {
   readonly staysIfKept: boolean;
 }
 
-/** An outline made longer by the allowance of a fold being deleted (9.1b). */
+/**
+ * An outline whose length something being deleted decides: a fold's allowance
+ * (9.1b), or the seam it is fitted to as a gusset (9.1c).
+ */
 export interface PlannedAllowance {
+  readonly from: 'fold' | 'seam';
   readonly featureId: FeatureId;
   readonly name: string;
   readonly partId: PartId;
@@ -2167,8 +2227,9 @@ export interface DeletePlan {
   /** The requested features that exist, in document order. */
   readonly requested: readonly FeatureId[];
   /**
-   * The outlines that lose their fold. Neither choice deletes one, nor what
-   * follows it: it is drawn without its fold, and only its length is at stake.
+   * The outlines that lose their fold, or the seam they are fitted to. Neither
+   * choice deletes one, nor what follows it: it is drawn without it, and only
+   * its length is at stake.
    */
   readonly allowances: readonly PlannedAllowance[];
   readonly dependents: readonly PlannedDependent[];
@@ -2187,16 +2248,19 @@ export interface DeletePlan {
  */
 export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePlan {
   const wanted = new Set(ids);
-  const allowances = openedAtAny(project, wanted).map((outline): PlannedAllowance => {
-    const { part } = findFeature(project, outline.id)!;
-    return {
-      featureId: outline.id,
-      name: outline.name,
-      partId: part.id,
-      partName: part.name,
-      freezable: withOpeningKept(project, outline) !== null,
-    };
-  });
+  const planned = (from: PlannedAllowance['from'], id: FeatureId, kept: Project | null) => {
+    const { part, feature } = findFeature(project, id)!;
+    const about = { featureId: id, name: feature.name, partId: part.id, partName: part.name };
+    return { from, ...about, freezable: kept !== null };
+  };
+  const allowances = [
+    ...openedAtAny(project, wanted).map((outline) =>
+      planned('fold', outline.id, withOpeningKept(project, outline)),
+    ),
+    ...fitsLosing(project, goingWith(project, wanted)).map(({ outline, seam }) =>
+      planned('seam', outline.id, withFitKept(project, seam)),
+    ),
+  ];
   return { ...planWithoutAllowances(settled(project, wanted, 'keep'), wanted), allowances };
 }
 
@@ -2205,22 +2269,32 @@ export function takesNothingElse(plan: DeletePlan): boolean {
   return plan.allowances.length + plan.dependents.length + plan.seams.length === 0;
 }
 
+/** What is being deleted and everything that depends on it. */
+function goingWith(project: Project, ids: ReadonlySet<FeatureId>): ReadonlySet<FeatureId> {
+  return new Set([...ids, ...dependentsOf(project, ids)]);
+}
+
 /**
  * The project with every outline opened at a fold being deleted settled, so
  * that nothing depends on the fold through one: kept as long as it is where
- * that can be done and is asked for, and otherwise back as it was drawn.
+ * that can be done and is asked for, and otherwise back as it was drawn. The
+ * same for a gusset fitted to a seam that loses a side: one that is not kept
+ * goes back with its seam.
  */
 function settled(
   project: Project,
   ids: ReadonlySet<FeatureId>,
   allowance: 'keep' | 'remove',
 ): Project {
-  return openedAtAny(project, ids).reduce(
+  const without = openedAtAny(project, ids).reduce(
     (from, outline) =>
       (allowance === 'keep' ? withOpeningKept(from, outline) : null) ??
       withOpeningRemoved(from, outline),
     project,
   );
+  if (allowance === 'remove') return without;
+  const losing = new Set(fitsLosing(without, goingWith(without, ids)).map(({ seam }) => seam.id));
+  return withFitsKept(without, (seam) => !losing.has(seam.id));
 }
 
 function planWithoutAllowances(
@@ -2403,7 +2477,10 @@ export function duplicatePart(
         : { action: 'duplicate', name: part.name };
     },
     apply: (document) => {
-      const part = document.project.parts.find((p) => p.id === partId);
+      // A gusset is copied as long as it is: the seam it is fitted to is not
+      // copied with it, and would leave the copy as it was drawn (9.1c).
+      const source = withFitsKept(document.project, () => false);
+      const part = source.parts.find((p) => p.id === partId);
       if (part === undefined) return document;
       if (featureIds.length < part.features.length) return document;
 

@@ -1,7 +1,15 @@
 import type { Project } from '@leathercad/domain';
 import type { MigrationNote } from '@leathercad/persist';
 import type { TemplateEntry, TemplateShow, TemplateSort } from '@leathercad/platform';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { bare, toolSize, typed, written } from '../../shared/lengths.js';
 import type { MessageKey } from '../../shared/i18n.js';
@@ -176,6 +184,9 @@ export function TemplateDialog({
                 bladeWidth: typed(25),
                 bladeSpine: typed(4),
                 sheathBelt: typed(40),
+                bagWidth: typed(230),
+                bagHeight: typed(160),
+                bagDepth: typed(58),
               });
         const words = [name, note, ...choice.entry.tags].join(' ').toLowerCase();
         return { ...choice, name, note, words };
@@ -540,14 +551,15 @@ export function TemplateDialog({
             )}
             <div
               className="template-listbox"
-              role="listbox"
-              tabIndex={0}
+              // With nothing to choose it is not a list of options (A10).
+              role={shown.length === 0 ? 'group' : 'listbox'}
+              tabIndex={shown.length === 0 ? -1 : 0}
               aria-label={t(insert === undefined ? 'templates.title' : 'templates.insertTitle')}
               aria-activedescendant={chosen === null ? undefined : `template-option-${String(at)}`}
               data-testid="template-list"
             >
               {shown.length === 0 ? (
-                <div className="template-empty" role="presentation">
+                <div className="template-empty">
                   {query.trim() !== '' ? (
                     <>
                       {t('templates.noMatch', { query: query.trim() })}
@@ -776,6 +788,8 @@ function Detail({
                 aria-label={t('templates.renameLabel')}
                 value={name}
                 autoFocus
+                // Chosen whole, as where a name is first given.
+                onFocus={(event) => event.target.select()}
                 onChange={(event) => {
                   setName(event.target.value);
                   setProblem(null);
@@ -1029,7 +1043,7 @@ export function SaveTemplateDialog({
   const field = useRef<HTMLInputElement>(null);
   const formId = useId();
   // Chosen whole as it opens, so a name typed replaces it; the frame focuses it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     field.current?.select();
   }, []);
 

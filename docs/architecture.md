@@ -88,7 +88,7 @@ conformance suite for the replacement.
   translations. Nothing below `apps/desktop`
   has words for the interface: a problem is a code and facts, an undo step a `HistoryLabel`, a
   part's print status a `PartPrintStatus`, and the app words each one. The paper's words — the PDF
-  footer, part captions — are the export's, and stay English while the vendored glyphs are Latin.
+  footer, part captions — are the export's, and stay English (ADR 0018).
   The Design board's captions are the app's: `buildDisplayList` takes a `caption` function and
   places what it returns (R-01). Pieces laid on one another share one stack of captions above
   the highest of them (`captionStacks`, U17), so no caption is written over another or over the
@@ -566,7 +566,9 @@ A canvas click selects a feature; clicking a part's heading in the parts panel s
 panel sets one and clears the other: a selection that is quietly both is one nobody can reason
 about, and the target-part rule would have two answers. The
 **target part** for anything that joins a part is the selected part, or the one part the selected
-features belong to — and selection only ever chooses *where* something goes, never *what* is created
+features belong to — unless what is drawn lies wholly on one other piece's leather and nowhere on
+the target's, and then it joins the piece it is on (`pieceUnder`): what was drawn last is still
+selected, and a rivet once joined the back while it was clicked on the front. Selection only ever chooses *where* something goes, never *what* is created
 ([Phase 4 reconciliation](superpowers/specs/2026-09-15-phase-4-reconciliation-design.md) §3.8).
 
 **A picked part is a real selection everywhere** (Q29). It stands for every feature in it

@@ -1,11 +1,25 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { isValid, path, polyline, vertices, type Path } from '../path/index.js';
+import {
+  apply,
+  composeAll,
+  fromRotation,
+  fromScale,
+  fromTranslation,
+  isSimilarity,
+  type Mat2x3,
+} from '../mat2x3.js';
+import { isValid, path, polyline, transform, vertices, type Path } from '../path/index.js';
 import { arc, line, tangentAt } from '../segment/index.js';
 import { cross, dist, vec, type Vec2 } from '../vec2.js';
 
-import { roundPathVertex, sharpenPathArc } from './editPath.js';
+import {
+  arcFromChord,
+  roundPathVertex,
+  sharpenPathArc,
+  transformKeepingRoundings,
+} from './editPath.js';
 
 /** A 100 × 50 rectangle, anticlockwise from the origin. */
 const box = polyline([vec(0, 0), vec(100, 0), vec(100, 50), vec(0, 50)], true);
@@ -165,5 +179,143 @@ describe('sharpenPathArc', () => {
       true,
     );
     expect(sharpenPathArc(stadium, 1)).toBeNull();
+  });
+});
+
+describe('transformKeepingRoundings', () => {
+  const corners = (p: Path, radii: readonly number[]): Path | null =>
+    // From the last corner back, so the ones still to round keep their index.
+    radii.reduceRight<Path | null>(
+      (at, radius, i) => (at === null ? null : (roundPathVertex(at, i, radius)?.path ?? null)),
+      p,
+    );
+  const kinds = (p: Path) => p.segments.map((s) => s.kind);
+
+  /** Stretched by its own factor each way, after a turn, and anywhere. */
+  const arbStretch: fc.Arbitrary<Mat2x3> = fc
+    .record({
+      angle: fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+      x: fc.double({ min: 0.5, max: 3, noNaN: true }),
+      y: fc.double({ min: 0.5, max: 3, noNaN: true }),
+      over: fc.boolean(),
+      dx: fc.double({ min: -200, max: 200, noNaN: true }),
+    })
+    .map(({ angle, x, y, over, dx }) =>
+      composeAll(fromRotation(angle), fromScale(over ? -x : x, y), fromTranslation(vec(dx, 7))),
+    );
+
+  it('is the stretched outline with its corners rounded to the radii they had', () => {
+    fc.assert(
+      fc.property(
+        arbStretch,
+        fc.array(fc.double({ min: 0.5, max: 9, noNaN: true }), { minLength: 4, maxLength: 4 }),
+        (m, radii) => {
+          fc.pre(!isSimilarity(m));
+          const expected = corners(transform(box, m), radii);
+          fc.pre(expected !== null);
+          const actual = transformKeepingRoundings(corners(box, radii)!, m).path;
+
+          expect(kinds(actual)).toEqual(kinds(expected!));
+          for (const [i, at] of vertices(actual).entries()) {
+            expect(dist(at, vertices(expected!)[i]!)).toBeLessThan(1e-6);
+          }
+          for (const [i, s] of actual.segments.entries()) {
+            const other = expected!.segments[i]!;
+            if (s.kind !== 'arc' || other.kind !== 'arc') continue;
+            expect(s.radius).toBeCloseTo(other.radius, 6);
+            expect(s.sweepAngle).toBeCloseTo(other.sweepAngle, 6);
+          }
+          expect(isValid(actual)).toBe(true);
+        },
+      ),
+    );
+  });
+
+  // A big enough arc becomes several curves when it is stretched, which once
+  // threw here, or left everything after it numbered one short (1.8 QA).
+  it('says where every point went, however many curves an arc became', () => {
+    /** A strap: two square corners, a round end, and two corners of any radius beyond it. */
+    const strap = (radius: number): Path =>
+      roundPathVertex(
+        roundPathVertex(
+          path(
+            [
+              line(vec(0, 0), vec(300, 0)),
+              arc(vec(300, 50), 50, -Math.PI / 2, Math.PI),
+              line(vec(300, 100), vec(0, 100)),
+              line(vec(0, 100), vec(-150, 50)),
+              line(vec(-150, 50), vec(0, 0)),
+            ],
+            true,
+          ),
+          4,
+          radius,
+        )!.path,
+        3,
+        radius,
+      )!.path;
+    fc.assert(
+      fc.property(arbStretch, fc.double({ min: 0.5, max: 45, noNaN: true }), (m, radius) => {
+        fc.pre(!isSimilarity(m));
+        const before = strap(radius);
+        const { path: after, vertexMap, segmentMap } = transformKeepingRoundings(before, m);
+
+        expect(isValid(after)).toBe(true);
+        const [was, is] = [vertices(before), vertices(after)];
+        const besideRounding = (i: number) =>
+          [i, (i + was.length - 1) % was.length].some((j) => {
+            const s = before.segments[j]!;
+            return s.kind === 'arc' && s.sweepAngle < 3;
+          });
+        for (const [i, to] of vertexMap.entries()) {
+          // The two ends of a rounding slide along its sides: it keeps its radius.
+          if (!besideRounding(i)) expect(dist(is[to!]!, apply(m, was[i]!))).toBeLessThan(1e-6);
+          expect(segmentMap[i]).toBe(to);
+        }
+        for (const [i, s] of before.segments.entries()) {
+          const image = after.segments[segmentMap[i]!]!;
+          if (s.kind === 'line') expect(image.kind).toBe('line');
+          if (image.kind === 'arc') expect(image.radius).toBeCloseTo(radius, 6);
+        }
+      }),
+    );
+  });
+
+  it('is the plain transform when the scale is even, roundings growing with it', () => {
+    const rounded = corners(box, [4, 5, 6, 7])!;
+    for (const m of [fromScale(2), fromRotation(0.7), fromScale(-1, 1)]) {
+      expect(transformKeepingRoundings(rounded, m).path).toEqual(transform(rounded, m));
+    }
+  });
+
+  it('stretches what is no rounding: a bulge, a round end, and a rounding with no room left', () => {
+    const stretch = fromScale(1, 0.1);
+    const bulge = path([
+      line(vec(0, 0), vec(10, 0)),
+      arcFromChord(vec(10, 0), vec(10, 10), 1)!,
+      line(vec(10, 10), vec(0, 10)),
+    ]);
+    const roundEnd = path([
+      line(vec(0, 0), vec(10, 0)),
+      arc(vec(10, 5), 5, -Math.PI / 2, Math.PI),
+      line(vec(10, 10), vec(0, 10)),
+    ]);
+    // 50 mm high goes to 5, with two 9 mm corners to fit on it.
+    const crowded = corners(box, [9, 9, 9, 9])!;
+    for (const p of [bulge, roundEnd, crowded, box]) {
+      expect(transformKeepingRoundings(p, stretch).path).toEqual(transform(p, stretch));
+    }
+  });
+
+  it("keeps an open run's rounding, and leaves its ends where the stretch sends them", () => {
+    const run = roundPathVertex(polyline([vec(0, 0), vec(40, 0), vec(40, 30)]), 1, 8)!.path;
+    const wide = transformKeepingRoundings(run, fromScale(2, 1)).path;
+    expect(kinds(wide)).toEqual(['line', 'arc', 'line']);
+    expect(vertices(wide).map(({ x, y }) => [x, y])).toEqual([
+      [0, 0],
+      [expect.closeTo(72, 9), expect.closeTo(0, 9)],
+      [expect.closeTo(80, 9), expect.closeTo(8, 9)],
+      [80, 30],
+    ]);
   });
 });

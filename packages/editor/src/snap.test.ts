@@ -164,6 +164,21 @@ describe('snap', () => {
     expect(hit?.point.x).toBeCloseTo(5, 9);
   });
 
+  it('falls back to every side of a closed outline, the one that closes it too', () => {
+    const resolved = resolvedOf(polyline([vec(0, 0), vec(100, 0), vec(100, 80), vec(0, 80)], true));
+    const index = buildSnapIndex(resolved);
+    for (const [near, on] of [
+      [vec(23, 0.7), vec(23, 0)],
+      [vec(99.3, 17), vec(100, 17)],
+      [vec(23, 79.3), vec(23, 80)],
+      [vec(0.7, 17), vec(0, 17)],
+    ] as const) {
+      const hit = snap(index, resolved, near, options());
+      expect(hit?.kind).toBe('on-path');
+      expect(hit?.point).toEqual(on);
+    }
+  });
+
   it('snaps to the grid when nothing else is near', () => {
     const resolved = resolvedOf(square);
     const hit = snap(buildSnapIndex(resolved), resolved, vec(100.3, 199.6), options({ gridMm: 1 }));

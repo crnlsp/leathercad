@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -26,7 +26,8 @@ import { chooseSvg } from './svgPatterns.js';
  * ✕, closes on Escape, is no taller than what it holds (Print and Settings
  * keep a height of their own), and passes the axe scan; a main action not
  * destructive is drawn in one colour; and a message is its dialog's description,
- * so a screen reader says it.
+ * so a screen reader says it. Each has the focus from the moment it is on the
+ * page: a key pressed as it opens is not lost.
  *
  * A dialog added to the app is added here, with its kind.
  */
@@ -41,12 +42,31 @@ interface Opened {
   readonly page?: true;
 }
 
+type Watched = typeof globalThis & { __withoutFocus: string[] };
+
+/** Notes, from now on, each dialog that comes onto the page before the focus is in it. */
+async function watchFocus(window: Page): Promise<void> {
+  await window.evaluate(() => {
+    const without: string[] = ((globalThis as Watched).__withoutFocus = []);
+    const seen = new WeakSet<Element>();
+    new MutationObserver(() => {
+      for (const dialog of document.querySelectorAll<HTMLElement>('[aria-modal="true"]')) {
+        if (seen.has(dialog)) continue;
+        seen.add(dialog);
+        if (!dialog.contains(document.activeElement)) without.push(dialog.dataset['testid'] ?? '');
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
 /** What every dialog must be, as it opens; then Escape, which closes it. */
 async function expectFrame(window: Page, name: string, kind: Kind, opened: Opened): Promise<void> {
   const dialog = window.getByTestId(opened.dialog);
   await expect(dialog, name).toBeVisible();
   await expect(dialog.getByTestId(`${opened.dialog}-x`), `${name}: its ✕`).toBeVisible();
   await expect(dialog.getByTestId(opened.focus), `${name} (${kind}): focus`).toBeFocused();
+  const without = await window.evaluate(() => (globalThis as Watched).__withoutFocus.splice(0));
+  expect.soft(without, `${name}: on the page before it had the focus`).toEqual([]);
   await expect(dialog.getByRole('heading', { level: 2 }), `${name}: titled`).toHaveCount(1);
   // A message is said as its dialog opens, not only its title: focus is on a
   // button under it, and a screen reader reads on from there.
@@ -106,6 +126,7 @@ for (const [width, height] of [
     try {
       await openSample(window);
       await size(app, width, height);
+      await watchFocus(window);
 
       await window.getByTestId('project-menu').click();
       await window.getByTestId('menu-settings').click();
@@ -223,6 +244,19 @@ for (const [width, height] of [
       );
       await window.keyboard.press('ControlOrMeta+s');
       await expect.poll(() => existsSync(join(dir, 'Belt.lcp'))).toBe(true);
+
+      // A save over what another program wrote meanwhile (QA3).
+      copyFileSync(
+        resolve(import.meta.dirname, '../fixtures/projects/belt.lcp'),
+        join(dir, 'Belt.lcp'),
+      );
+      await window.keyboard.press('ControlOrMeta+s');
+      await expectFrame(window, 'Replace a newer file', 'destroys', {
+        dialog: 'overwrite-dialog',
+        focus: 'overwrite-cancel',
+      });
+      await window.getByTestId('outside-keep').click();
+
       await activeTab(window).click({ button: 'right' });
       await window.getByTestId('tab-trash').click();
       await expectFrame(window, 'Move to Trash', 'destroys', {
@@ -316,6 +350,7 @@ for (const [width, height] of [
     try {
       const window = await second.firstWindow();
       await size(second, width, height);
+      await watchFocus(window);
       await expectFrame(window, 'Recovery', 'acts', {
         dialog: 'recovery-dialog',
         focus: 'recovery-recover',

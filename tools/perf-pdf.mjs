@@ -6,7 +6,8 @@
  * Build first (`pnpm build`): it drives `apps/desktop/out` on this machine, so numbers compare
  * only with others taken here. It does both things a maker does with a PDF:
  *
- *   export   Export PDF: the dialogs answer with a temporary file, which is measured once written
+ *   export   Export PDF: from *Export* in its dialog; the system's own dialogs answer with a
+ *            temporary file, which is measured once written
  *   preview  Print: the Print Preview writes the PDF and shows it
  *
  * and reports, from the click until the result is there, the long tasks the page saw (50 ms or
@@ -121,9 +122,12 @@ async function measure(name, act, done, settle = 400) {
 
 for (let i = 0; i < (previewOnly ? 0 : 3); i++) {
   rmSync(pdf, { force: true });
+  // Export PDF asks first (U.30), so the clock starts at the click that writes the file.
+  await window.getByTestId('export-pdf').click();
+  await window.getByTestId('export-go').waitFor();
   await measure(
     'export',
-    () => window.getByTestId('export-pdf').click(),
+    () => window.getByTestId('export-go').click(),
     async () => {
       for (let n = 0; n < 1200 && !existsSync(pdf); n++) await window.waitForTimeout(50);
       await window.waitForTimeout(300);

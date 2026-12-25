@@ -541,6 +541,22 @@ describe('the open tabs, for the next start (8.12)', () => {
     expect(read.active).toBe(1);
   });
 
+  it('keeps every tab with unsaved work, however many: only saved projects are counted (QA3)', () => {
+    const keptAs = (i: number) => `01JB5M00000000000000000${String(i).padStart(3, '0')}`;
+    const session = {
+      tabs: Array.from({ length: 80 }, (_, i) => ({
+        ...tab(`/p/${String(i)}.lcp`),
+        kept: i >= 40 ? keptAs(i) : null,
+      })),
+      active: 79,
+    };
+    const read = readSession(session);
+    expect(read.tabs.filter((each) => each.kept !== null)).toHaveLength(40);
+    expect(read.tabs.filter((each) => each.kept === null)).toHaveLength(30);
+    // The one in front is still the one in front, though tabs before it went.
+    expect(read.tabs[read.active!]?.kept).toBe(keptAs(79));
+  });
+
   it('reads a session written before views and kept work as its tabs', () => {
     expect(readSession({ projects: ['/p/a.lcp', '/p/b.lcp'], active: '/p/b.lcp' })).toEqual({
       tabs: [tab('/p/a.lcp'), tab('/p/b.lcp')],

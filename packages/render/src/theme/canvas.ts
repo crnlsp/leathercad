@@ -62,9 +62,11 @@ export const CANVAS = {
   /**
    * A caption: above its piece by `gapPx`, or — once it would run under the
    * ruler — pinned `insetPx` in from the canvas's top-left. Below
-   * `detailFromPercent` of true size it says the piece's name alone (R-01).
+   * `detailFromPercent` of true size it says the piece's name, and its size where
+   * the piece is as wide as the two (R-01). The size follows
+   * `sizeGapPx` on.
    */
-  caption: { gapPx: 4, insetPx: 12, detailFromPercent: 40 },
+  caption: { gapPx: 4, insetPx: 12, detailFromPercent: 40, sizeGapPx: 8 },
 
   /**
    * Selection adds, it never replaces (§8.4): a band of the accent beneath the

@@ -1,5 +1,5 @@
-import { DEFAULT_SETTINGS, type Project, type Tooth } from '@leathercad/domain';
-import { polyline, uniformRadii } from '@leathercad/geometry';
+import { DEFAULT_SETTINGS, type Part, type Project, type Tooth } from '@leathercad/domain';
+import { polyline, uniformRadii, type CornerRadii, type Vec2 } from '@leathercad/geometry';
 
 /**
  * The project behind `fixtures/format/v1.lcp`.
@@ -929,5 +929,120 @@ export function fixtureProjectV19(): Project {
           : feature,
       ),
     })),
+  };
+}
+
+/**
+ * Version 20 — a gusset fitted to its seam (9.1c).
+ *
+ * A front with rounded bottom corners, and a strip drawn 360 mm long that runs
+ * round its cut edge. The file says that much; what the strip is cut to is
+ * worked out on every evaluation, from the front's stitching and the strip's
+ * 1.6 mm.
+ */
+export function fixtureProjectV20(): Project {
+  const previous = fixtureProjectV19();
+  return {
+    ...previous,
+    id: 'fixture-v20',
+    name: 'Format baseline v20',
+    parts: [
+      ...previous.parts,
+      stitchedPart(
+        'front',
+        'Front',
+        { x: 0, y: 300 },
+        { width: 160, height: 120 },
+        { bottomLeft: 20, bottomRight: 20, topRight: 0, topLeft: 0 },
+        { from: 2, to: 1 },
+        2,
+      ),
+      stitchedPart(
+        'strip',
+        'Gusset',
+        { x: 0, y: 500 },
+        { width: 360, height: 40 },
+        uniformRadii(0),
+        { from: 3, to: 0 },
+        1.6,
+      ),
+    ],
+    seams: [
+      ...(previous.seams ?? []),
+      {
+        id: 'seam-gusset',
+        a: {
+          holeSetId: 'strip-holes',
+          stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+        },
+        b: {
+          holeSetId: 'front-holes',
+          stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+        },
+        gusset: { side: 'a', joint: 'round-panel', fit: 'end' },
+      },
+    ],
+  };
+}
+
+/** A rectangle stitched 3 mm in, from one of its corners to another. */
+function stitchedPart(
+  id: string,
+  name: string,
+  origin: Vec2,
+  size: { readonly width: number; readonly height: number },
+  radii: CornerRadii,
+  run: { readonly from: number; readonly to: number },
+  leatherThicknessMm: number,
+): Part {
+  const common = { visible: true, locked: false } as const;
+  return {
+    id: `part-${id}`,
+    name,
+    quantity: 1,
+    leatherThicknessMm,
+    features: [
+      {
+        id: `${id}-cut`,
+        kind: 'cut-contour',
+        role: 'outer',
+        name: 'Outline',
+        ...common,
+        source: { kind: 'shape', shape: { type: 'rect', origin, ...size, radii, rotation: 0 } },
+      },
+      {
+        id: `${id}-line`,
+        kind: 'stitch-line',
+        name: 'Stitch line',
+        ...common,
+        source: {
+          kind: 'derived',
+          sourceId: `${id}-cut`,
+          op: {
+            type: 'offset',
+            distanceMm: 3,
+            side: 'inward',
+            run: { kind: 'between', fromAnchor: run.from, toAnchor: run.to },
+          },
+        },
+      },
+      {
+        id: `${id}-holes`,
+        kind: 'stitch-hole-set',
+        name: 'Stitch holes',
+        ...common,
+        source: {
+          kind: 'derived',
+          sourceId: `${id}-line`,
+          op: {
+            type: 'stitch-holes',
+            pitchMm: 3.85,
+            mode: 'fit-whole',
+            corners: 'continuous',
+            ironLabel: 'KS Blade 3.85 mm',
+          },
+        },
+      },
+    ],
   };
 }

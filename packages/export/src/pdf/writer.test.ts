@@ -340,7 +340,7 @@ describe('a dimension on paper', () => {
       return RectOps.unionAll(text.glyphs.flatMap((glyph) => PathOps.bbox(glyph) ?? []))!;
     };
     const number = inkOf('30.0');
-    const caption = inkOf(part.name);
+    const caption = inkOf(part.texts[0]!.source);
 
     // The number is inside what the paginator places, so nothing lands on it…
     expect(RectOps.containsRect(part.boundsMm, number)).toBe(true);
@@ -412,7 +412,7 @@ describe('text labels on paper', () => {
     const scene = buildExportScene(evaluate(withLabel('Zszyć tutaj')), 'Test');
     const texts = scene.parts[0]!.texts;
 
-    expect(texts.map((t) => t.source)).toEqual(['Panel', 'Zszyć tutaj']);
+    expect(texts.map((t) => t.source)).toEqual(['Panel · 80 × 50 mm', 'Zszyć tutaj']);
     expect(texts[1]!.glyphs.length).toBeGreaterThan(0);
     expect(texts[1]!.sizeMm).toBe(4);
   });
@@ -437,7 +437,7 @@ describe('text labels on paper', () => {
     };
 
     const scene = buildExportScene(evaluate(hidden), 'Test');
-    expect(scene.parts[0]!.texts.map((t) => t.source)).toEqual(['Panel']);
+    expect(scene.parts[0]!.texts.map((t) => t.source)).toEqual(['Panel · 80 × 50 mm']);
   });
 });
 

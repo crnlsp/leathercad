@@ -58,7 +58,7 @@ update, and it opens.
 **To see a finished pattern first,** choose a template on the start screen, or *New project from
 template…* in the Project menu or under *+*. *Bifold wallet* is the wallet this page draws, with its
 lining and card pocket; the others are a long wallet, a passport cover, a card holder, a watch strap,
-a belt, a knife sheath, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
+a belt, a knife sheath, a bag with a gusset, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
 reaches the copy inside the app.
 
 ### Supported systems
@@ -126,6 +126,9 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    over. The printed sheet says so under the piece — *Pocket — cut 2, turn the template over for
    the second* — and Parts and the summary read *1 + 1 mirrored*. Ticking it on an odd count
    rounds the count up.
+
+Each piece's size, as it is cut, is beside its name on the board. It prints there too, in millimetres,
+unless the piece is narrower than the words.
 
 For a thumb scoop, draw the outline with **Polyline** (**P**) instead: click the corners, press
 **A** before a segment to make it an arc, then **L** to go straight again. Click the first point to
@@ -221,14 +224,14 @@ A pocket's holes have to meet the holes of the panel it is sewn to. Select the t
 click one, then Shift-click or Ctrl-click (⌘ on macOS) the other, on the board or in Parts — and
 choose **Sew together…** under *Seams* in Properties. With one selected, the second side starts on
 another piece's holes; for a piece folded onto itself, choose its own hole set and another stretch
-of it. Say where each side runs (*All round*, between two corners or ends, or part of a run from a
-corner), and the preview reads both at once: how many holes each side has, and how far the pairs
+of it. Each side starts on all of its line. Say where it runs otherwise (between two corners or ends,
+or part of a run from a corner), and the preview reads both at once: how many holes each side has, and how far the pairs
 **drift** apart along the line. **Sew** keeps it, one Undo step; *Edit* and *Unsew* sit beside the
 seam afterwards. The board highlights the paired holes and numbers every fifth pair, and the
 selection bar adds the seam's reading.
 
 Problems then says when the two sides have different numbers of holes (an error), when both sides
-are the same holes, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
+are the same holes or neither has any, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
 (a warning). A seam is kept in the file, and goes with its pieces when you
 copy them or save them as a template.
 
@@ -236,12 +239,34 @@ copy them or save them as a template.
 beside those paired holes on both pieces, inside the leather, on the board, the sheets, the PDF, the
 SVG and the DXF, to line the pieces up while gluing.
 
+**A gusset** — the strip round the sides and bottom of a bag — has to be as long as the stitching it
+is sewn to. In the seam, say which piece is the *Gusset* and how it is *Sewn*: its edge turned **out** and
+flat on the panel; its cut edge standing on the panel, or its edge turned **in**, which needs a longer
+strip; or round the panel's cut edge. Properties then
+says how long it must be along the seam and how far out it is, and **Fit gusset** makes a straight
+part of it that much longer or shorter. The outline you drew is kept: *Remove fit* brings it back, and
+the fit follows if you change the panel or the gusset's thickness. The figure is worked out and has not
+been checked in leather, so try it on scrap first.
+
+**A fold's allowance** — where one piece folds round another, as a wallet's outer round its lining, it
+has to be a little longer to lie flat. Give both pieces a *Thickness*, select the fold line, and choose
+the piece it *Folds with*. *Between* is the thickness of what lies between those two pieces, measured flat
+with the wallet open: notes behind the lining count, cards in the lining's own pockets do not. Properties
+says how much longer the outer one must be, and **Add allowance** opens its outline by that much at the
+fold; *Remove allowance* takes it out again. This figure is worked out too, and not yet checked in leather:
+try it on scrap first.
+
 ## 4. Save
 
 **Ctrl+S** (**⌘S** on macOS) saves the project as a `.lcp` file, as **Save** in the project menu
 (**☰**) does; there is no Save button. The project's tab wears a dot while there is unsaved work, and a screen reader hears *Unsaved changes* or *Saved*. If LeatherCAD or the computer
 stops unexpectedly, it offers your unsaved work back the next time it starts; if you close with
 unsaved changes, it asks first.
+
+If another program changes the file while it is open, such as a synced folder bringing in a
+version from another computer, LeatherCAD says so over the board. Saving then asks before it
+replaces that version: **Save as…** keeps both. If the file is moved or deleted, what you have open
+is the only copy, so it counts as unsaved.
 
 The project's name is the file's and the PDF footer's. To change it, open the project menu, **☰**,
 and choose **Rename…**, or right-click its tab; **Enter** keeps the new name, **Esc** puts the old one
@@ -364,8 +389,9 @@ not cut through both: move them apart, or *Export anyway*.
   by** takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each
   move is one Undo step.
-- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select; **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo;
-  **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
+- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select;
+  **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo, and half-way through a shape Ctrl+Z takes back
+  what you have drawn of it; **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
   and **Ctrl+Shift+S** make, open, save and save as; **Ctrl+E** exports the PDF and **Ctrl+P**
   prints; **Ctrl+C**, **Ctrl+V** and **Ctrl+D** copy, paste and duplicate on the board; **F8** and
   **Shift+F8** go through the problems; **F6** reaches the selection bar; **Delete** deletes;
@@ -403,8 +429,8 @@ not cut through both: move them apart, or *Export anyway*.
 - **Settings** (**Ctrl+,**): clear the recent projects, and choose how the legend and the tool
   rail start. They stay as you left them.
 - **Settings › My tools:** the pricking irons you own, by your own names, and the one a new hole
-  set takes; and the stitch margin and leather thickness new stitch lines, seam allowances and
-  folds start with. Each new thing keeps its own numbers, so a pattern sent to someone with other
+  set takes; the stitch margin new stitch lines and seam allowances start with; and the leather
+  thickness each new piece starts with. Each new thing keeps its own numbers, so a pattern sent to someone with other
   irons opens the same.
 - **Logs:** *Help → About LeatherCAD → Show log folder*. Nothing is ever uploaded; attach the log
   to a bug report.
@@ -416,6 +442,11 @@ not cut through both: move them apart, or *Export anyway*.
 
 What LeatherCAD does not do yet, so it does not surprise you on the bench. Bugs confirmed on one
 system are listed in each release's notes instead.
+
+**Without a pointer, only a rectangle can be drawn.** Press **R**, type its width and height and
+press **Enter**. Everything already in a project can be selected, moved and changed with the
+keys, a template's pieces too; a circle, an arc, a line, hardware, text, a measurement or
+a guide needs a mouse, a pen or a touchpad to place it.
 
 **The pocket check (*Holds*) is geometric.** It measures the stitching and the outline, nothing
 else:

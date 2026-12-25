@@ -286,7 +286,7 @@ test('a template pinned in the picker leads the start screen as soon as it close
 test('the start screen says how many templates there are', async () => {
   await onStartScreen(async (window) => {
     const all = window.getByTestId('start-template');
-    await expect(all).toHaveText(/^All \d+ templates…$/);
+    await expect(all).toHaveText(/^All templates \(\d+\)…$/);
     const said = Number(/\d+/.exec(await all.innerText())![0]);
     await all.click();
     await expect(window.locator('[data-template]')).toHaveCount(said);

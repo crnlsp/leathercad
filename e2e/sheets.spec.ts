@@ -240,9 +240,8 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
   await withPrintTest(async ({ window, pdf }) => {
     await window.getByTestId('view-sheets').click();
 
-    // No tool acts on paper, so no rail and no head of one; the way back is said.
+    // No tool acts on paper, so no rail; the way back is said.
     await expect(window.getByTestId('tool-rail')).toHaveCount(0);
-    await expect(window.getByTestId('work-head')).toHaveCount(0);
     await expect(window.getByTestId('design-note')).toHaveText(
       `Drawing tools are in Design · ${caption('Ctrl+1')}`,
     );

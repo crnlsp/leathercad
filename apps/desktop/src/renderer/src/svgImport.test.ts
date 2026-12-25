@@ -231,7 +231,7 @@ describe('what a project cannot hold is refused in the preview, before it is dra
       const reading = readSvg(drawing(shape), 'big', null);
       expect(reading).toMatchObject({ kind: 'refused', error: { code: 'BEYOND_LIMIT' } });
       expect(refusal(reading)).toBe(
-        `This drawing is too large to import: it reaches more than ${new Intl.NumberFormat('en').format(COORDINATE_LIMIT_MM)} mm from its origin, farther than a project holds.`,
+        `This drawing is too large to import: it reaches more than ${String(COORDINATE_LIMIT_MM)} mm from its origin, farther than a project holds.`,
       );
     }
   });

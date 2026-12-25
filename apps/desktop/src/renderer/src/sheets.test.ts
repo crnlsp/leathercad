@@ -185,11 +185,11 @@ describe('the plan of each revision, kept for the one on screen (PERF-001)', () 
     const onPaper = () => captionOnPaper(sheetPlanFor(store.getState().document.project), 'part-0');
 
     store.dispatch(setPartName('part-0', 'Gusset'));
-    expect(onPaper()).toBe('Gusset');
+    expect(onPaper()).toBe('Gusset · 200 × 40 mm');
     store.undo();
-    expect(onPaper()).toBe('Strap 0');
+    expect(onPaper()).toBe('Strap 0 · 200 × 40 mm');
     store.redo();
-    expect(onPaper()).toBe('Gusset');
+    expect(onPaper()).toBe('Gusset · 200 × 40 mm');
   });
 
   it('puts a resized outline on paper, and takes it off again on undo', () => {

@@ -43,6 +43,7 @@
     "trashBody": "{{file}} se moverá a la papelera, desde donde lo puedes restaurar. Su pestaña se cerrará.",
     "trashBodyUnsaved": "{{file}} se moverá a la papelera, desde donde lo puedes restaurar. Su pestaña se cerrará y se perderán los cambios sin guardar.",
     "trashConfirm": "Mover a la papelera",
+    "trashFailedTitle": "«{{name}}» no se ha movido a la papelera",
     "trashFailed": "No se pudo mover el archivo a la papelera. {{reason}}"
   },
   "outside": {
@@ -63,9 +64,9 @@
   "start": {
     "title": "Proyecto nuevo",
     "fromTemplate": "Todas las plantillas…",
-    "allTemplates_one": "{{count}} plantilla…",
-    "allTemplates_other": "Las {{count}} plantillas…",
-    "allTemplates_many": "{{count}} de plantillas…",
+    "allTemplates_one": "Todas las plantillas ({{count}})…",
+    "allTemplates_other": "Todas las plantillas ({{count}})…",
+    "allTemplates_many": "Todas las plantillas ({{count}})…",
     "open": "Abrir proyecto existente",
     "lede": "Crea un patrón, abre uno del disco o retoma el trabajo donde lo dejaste.",
     "pin": "Fijar {{name}}",
@@ -527,7 +528,7 @@
       "delete": "Eliminar",
       "deleteNote": "Los conjuntos de agujeros hechos con él conservan su paso nominal",
       "forNewPieces": "Para piezas nuevas",
-      "intro": "Tus tenedores y los valores con los que empieza cada nueva línea de puntadas, margen de costura y pliegue. Cambiar un valor aquí no cambia lo que ya está dibujado.",
+      "intro": "Tus tenedores y los valores con los que empieza cada nueva pieza, línea de puntadas y margen de costura. Cambiar un valor aquí no cambia lo que ya está dibujado.",
       "ironActions": "Acciones de {{name}}",
       "irons": "Tenedores",
       "makeDefault": "Usar {{name}} por defecto",
@@ -628,6 +629,12 @@
       "reload": "Volver a cargar abre el archivo tal como se guardó por última vez, y se pierden tus cambios."
     }
   },
+  "overwrite": {
+    "title": "¿Reemplazar la versión más reciente de «{{file}}»?",
+    "consequence": "Otro programa ha cambiado este archivo desde que lo abriste o lo guardaste aquí por última vez. Si lo reemplazas, se perderán esos cambios.",
+    "replace": "Reemplazar",
+    "saveAs": "Guardar como…"
+  },
   "unsavedProjects": {
     "title_one": "¿Guardar los cambios de {{count}} proyecto?",
     "title_other": "¿Guardar los cambios de {{count}} proyectos?",
@@ -656,7 +663,9 @@
       "seamIfKept": "se eliminará, salvo que conserves aquello de lo que dependen sus agujeros",
       "withSource": "se eliminará junto con aquello de lo que depende",
       "allowance": "volverá al tamaño con el que se dibujó, sin el margen de este pliegue",
-      "allowanceIfKept": "volverá al tamaño con el que se dibujó, salvo que lo conserves tal como está"
+      "allowanceIfKept": "volverá al tamaño con el que se dibujó, salvo que lo conserves tal como está",
+      "fit": "volverá a la longitud con la que se dibujó, sin ajustarse ya a esta costura",
+      "fitIfKept": "volverá a la longitud con la que se dibujó, salvo que lo conserves tal como está"
     },
     "seams": "Costuras",
     "missingSide": "Falta la pieza",
@@ -684,6 +693,9 @@
     "schema": "Este archivo de proyecto está dañado y no se puede abrir: su {{entry}} no sigue el formato de proyecto.",
     "schemaAt": "Este archivo de proyecto está dañado y no se puede abrir: su {{entry}} no sigue el formato de proyecto en {{where}}.",
     "unexpected": "Ha ocurrido un error que LeatherCAD no esperaba ({{reason}}).",
+    "openElsewhere": "«{{name}}» está abierto en otra pestaña, así que no se ha guardado nada encima. Elige otro nombre o cierra antes esa pestaña.",
+    "keptUnreadable": "El trabajo sin guardar que se conservó de la última vez no se puede leer, así que no se ha abierto.",
+    "keptUnreadableOf": "El trabajo sin guardar que se conservó de «{{name}}» no se puede leer, así que el proyecto se ha abierto tal como se guardó por última vez.",
     "unsavable": "Este proyecto no se guardó porque no se podría volver a abrir. No se escribió nada.",
     "unsavableAt": "Este proyecto no se guardó porque no se podría volver a abrir: un archivo de proyecto no admite el valor de {{where}}. No se escribió nada.",
     "system": {
@@ -775,6 +787,7 @@
     "noPieces": "Sin piezas",
     "assembly": "Mapa de montaje de {{name}}",
     "pieceTurned": "{{names}}, giro de 90°",
+    "tapeJoin": "Unión de hojas",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Girada 90°",
     "tapedMark": "Unida con cinta",
@@ -937,6 +950,7 @@
     "tiled_other": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} hojas, {{rows}} × {{columns}}.",
     "tiled_many": "«{{name}}» mide {{size}}, más que {{paper}} {{orientation}}: se imprime en {{count}} de hojas, {{rows}} × {{columns}}.",
     "tiledAcross": "a escala 1:1, con un solapamiento de {{overlap}}. Corta una hoja por la línea discontinua, colócala sobre la siguiente y alinea las cruces.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} con lo que está dibujado alrededor)",
     "tiledFits": "{{printed}} Cabe entera en {{paper}} {{orientation}}.",
     "tiledLead_one": "Esta pieza se imprime en varias hojas",
     "tiledLead_other": "Estas {{count}} piezas se imprimen en varias hojas",
@@ -1172,6 +1186,7 @@
     "holes_one": "{{count}} agujero · paso nominal {{pitch}}",
     "holes_other": "{{count}} agujeros · paso nominal {{pitch}}",
     "holes_many": "{{count}} de agujeros · paso nominal {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Pieza"
   },
   "spacing": {
@@ -1578,6 +1593,11 @@
       "description": "Los dos lados de esta costura son los mismos agujeros, así que no une nada.",
       "fix": "Elige el conjunto de agujeros de la otra pieza para el segundo lado, u otro tramo de esta si es un pliegue."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "La costura no tiene agujeros",
+      "description": "Ningún lado de esta costura tiene agujeros de puntadas, así que no une nada.",
+      "fix": "Elige para cada lado un tramo más largo, que tenga agujeros."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "La costura se sale de su línea",
       "description": "La costura necesita {{length}}, pero este lado solo tiene {{available}} en la dirección elegida.",
@@ -1590,7 +1610,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "El número de agujeros cosidos no coincide",
       "description": "{{a}} tiene {{countA}} agujeros en este tramo y {{b}} tiene {{countB}}, así que no se pueden coser agujero con agujero.",
-      "fix": "Cambia los tramos o el paso nominal para que los dos lados tengan el mismo número de agujeros."
+      "fix": "Si una pieza ha cambiado de tamaño, haz el mismo cambio en la otra. Si no, cambia los tramos o el paso nominal para que los dos lados tengan el mismo número de agujeros."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Los agujeros cosidos se desfasan",
@@ -1629,6 +1649,49 @@
       "title": "Un margen lo ha dejado atrás",
       "description": "{{featureName}} se dibujó más allá de {{foldName}}, donde el margen del pliegue ha desplazado el contorno {{allowance}} hacia fuera. Se ha quedado donde se dibujó.",
       "fix": "Comprueba que está donde lo quieres en la pieza alargada, y muévelo o acepta esto."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "No se puede ajustar el fuelle",
+      "reason": {
+        "side-missing": "Faltan los agujeros de puntadas de un lado de esta costura, así que no hay longitud que calcular.",
+        "same-piece": "Los dos lados de esta costura están en una misma pieza, así que ninguno es fuelle del otro.",
+        "joint-not-said": "Elige cómo se cose {{gusset}} a {{panel}} para calcular la longitud que necesita.",
+        "length-follows": "Un lado de esta costura toma su longitud del otro. Elige dónde empiezan y terminan los dos.",
+        "thickness-not-said": "Define el grosor del cuero en {{gusset}} para calcular la longitud que necesita.",
+        "gusset-not-straight": "Las puntadas de {{gusset}} no van en línea recta. Así solo se puede medir una tira recta.",
+        "margin-not-known": "Las puntadas de {{panel}} no siguen su contorno, así que no se sabe a qué distancia del borde se cose.",
+        "curve-not-read": "Las puntadas de {{panel}} tienen una curva dibujada a mano, y solo se pueden medir tramos rectos y esquinas redondeadas.",
+        "sharp-corner": "Las puntadas de {{panel}} tienen una esquina viva en esta costura, y una tira puesta de canto no puede doblarse a su alrededor. Redondea la esquina de {{panel}} con un radio mayor que su retiro de puntadas, o dobla en ángulo recto hacia fuera el borde del fuelle.",
+        "bend-too-tight": "{{panel}} gira en esta costura con una curva más cerrada de lo que permite el grosor de {{gusset}}.",
+        "outline-not-drawn": "El contorno de {{gusset}} depende de otro. Ajusta ese otro contorno.",
+        "opened-at-fold": "{{gusset}} ya tiene el margen de un pliegue, y un contorno solo se puede cambiar en un lugar.",
+        "already": "{{gusset}} ya tiene un ajuste a una costura, y solo puede ajustarse a una.",
+        "stitching-not-following": "Las puntadas de {{gusset}} no siguen su contorno, así que no cambiarían con él.",
+        "panel-fitted": "{{panel}} también tiene un ajuste, a otra costura. Quita antes ese ajuste.",
+        "no-straight-part": "{{gusset}} no tiene en esta costura ningún tramo recto que se pueda alargar o acortar.",
+        "too-short": "El tramo recto de {{gusset}} es más corto que lo que hay que quitarle.",
+        "not-square": "Los bordes de {{gusset}} no son paralelos en el punto donde se acortaría.",
+        "curve-crossed": "{{gusset}} tiene un borde curvo donde cambiaría de longitud. Los dos bordes deben ser rectos en ese punto.",
+        "crossed-again": "{{gusset}} vuelve a pasar por el punto donde cambiaría de longitud, así que no hay un único lugar donde cambiarla.",
+        "no-outline": "{{gusset}} no tiene un contorno que cambiar.",
+        "drawn-beyond": "{{about}} se dibujó a mano y se quedaría atrás al moverse el extremo de {{gusset}}, y también hay algo dibujado en su otro extremo. Haz que uno de los dos siga el contorno o dibújalo después de ajustar.",
+        "would-break": "{{about}} no se podría generar a partir del contorno ajustado."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Se muestra con el ajuste a una costura",
+      "description": "{{featureName}} se muestra con el ajuste a su costura, que no forma parte del dibujo. Quita el ajuste en la costura, haz este cambio y vuelve a ajustarlo."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "El fuelle no está ajustado",
+      "description": "{{gusset}} no puede tener la longitud que necesita su costura. {{reason}}",
+      "fix": "Corrígelo o quita el ajuste en la costura."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Un ajuste lo ha dejado atrás",
+      "out": "{{featureName}} se dibujó en el extremo que se desplazó {{change}} hacia fuera al ajustar el fuelle a {{panel}}. Se ha quedado donde se dibujó.",
+      "in": "{{featureName}} se dibujó en el extremo que se desplazó {{change}} hacia dentro al ajustar el fuelle a {{panel}}. Se ha quedado donde se dibujó.",
+      "fix": "Comprueba que está donde lo quieres en la pieza ajustada, y muévelo o acepta esto."
     }
   },
   "pieces": {
@@ -1897,7 +1960,10 @@
     "distribute": "Distribuir selección",
     "add-seam": "Coser {{name}} con {{other}}",
     "edit-seam": "Editar la costura entre {{name}} y {{other}}",
-    "remove-seam": "Descoser"
+    "remove-seam": "Descoser",
+    "change-gusset": "Cambiar el fuelle de una costura",
+    "fit-gusset": "Ajustar el fuelle",
+    "remove-gusset-fit": "Quitar el ajuste de un fuelle"
   },
   "fieldMenu": {
     "label": "Editar",
@@ -1968,12 +2034,37 @@
     "thicknessNotSaid_other": "Define el grosor del cuero en {{pieces}} para calcular el margen.",
     "thicknessNotSaid_many": "Define el grosor del cuero en {{pieces}} para calcular el margen.",
     "reading": "Margen: {{allowance}}. {{outer}} debe ser esa medida más larga que {{inner}} para plegarse a su alrededor y quedar plana.",
-    "note": "Para un pliegue de media vuelta: π × la distancia entre los centros de las dos capas. «Entre ambas» es lo que debe quedar dentro al cerrar, como billetes o tarjetas. No se cuentan la compresión en la curva ni la tensión de la costura. El contorno que dibujaste se conserva: al añadir el margen se abre por el pliegue, y se actualiza si cambia un grosor.",
+    "note": "Para un pliegue de media vuelta: π × la distancia entre los centros de las dos capas. «Entre ambas» es el grosor de lo que queda entre estas dos piezas, como billetes, medido en plano con el trabajo abierto: un fajo doblado mide el doble. Lo que va dentro de la pieza interior, como las tarjetas en sus bolsillos, no cuenta. No se cuentan la compresión en la curva, la tensión de la costura ni un rebajado que cruce el pliegue. El contorno que dibujaste se conserva: al añadir el margen se abre por el pliegue, y se actualiza si cambia un grosor.",
     "applied": "Margen: {{allowance}}, añadido en este pliegue. {{outer}} es esa medida más larga de lo que se dibujó, y su pliegue está en el centro de lo añadido.",
     "add": "Añadir margen",
     "remove": "Quitar margen",
     "asDrawn": "Estas son las medidas que dibujaste. El margen de {{fold}} hace la pieza {{allowance}} más larga.",
     "asDrawnFailed": "Estas son las medidas que dibujaste. No se pudo añadir el margen de {{fold}}."
+  },
+  "leather": {
+    "tryFirst": "Calculado, pero aún sin comprobar en cuero. Pruébalo antes en un retal."
+  },
+  "gusset": {
+    "side": "Fuelle",
+    "none": "Ninguna de las piezas",
+    "bendsRound": "{{gusset}} rodea {{panel}}",
+    "joint": "Unión",
+    "notSaid": "Sin indicar",
+    "joints": {
+      "turned": "Borde doblado en ángulo recto hacia fuera, plano sobre la otra pieza",
+      "on-panel": "Borde de corte apoyado de canto sobre la cara de la otra pieza, o borde doblado en ángulo recto hacia dentro",
+      "round-panel": "Alrededor del borde de corte de la otra pieza"
+    },
+    "longer": "{{gusset}} necesita {{needed}} en esta costura y tiene {{own}}, es decir, {{difference}} de menos. {{panel}} mide {{along}} a lo largo de sus puntadas.",
+    "shorter": "{{gusset}} necesita {{needed}} en esta costura y tiene {{own}}, es decir, {{difference}} de más. {{panel}} mide {{along}} a lo largo de sus puntadas.",
+    "right": "{{gusset}} necesita {{needed}} en esta costura, y eso es lo que mide. {{panel}} mide {{along}} a lo largo de sus puntadas.",
+    "fitted": "{{gusset}} ya tiene su ajuste: {{needed}} en esta costura. {{panel}} mide {{along}} a lo largo de sus puntadas.",
+    "note": "Medido a lo largo de la línea de puntadas, de un extremo al otro. Un fuelle se curva por su línea media, así que en cada esquina redondeada necesita una longitud mayor o menor que la de la otra pieza, según su propio grosor y por dónde pasa su cuero. Con el borde doblado en ángulo recto hacia fuera, o cosido por su pliegue, su línea de puntadas queda sobre la de la otra pieza y mide lo mismo. Con el borde doblado en ángulo recto hacia dentro, su pared pasa por fuera de las puntadas y necesita más. En una costura recta las dos miden lo mismo. El grosor de la otra pieza nunca hace el fuelle más largo. Los agujeros se reparten por igual en cada pieza, así que en una esquina redondeada puede que aun así no coincidan uno a uno. El ajuste cambia un tramo recto; el contorno que dibujaste se conserva, y el ajuste se actualiza si cambia un grosor o la otra pieza. Al descoser la costura se quita el ajuste.",
+    "fit": "Ajustar el fuelle",
+    "remove": "Quitar el ajuste",
+    "asDrawnLonger": "Estas son las medidas que dibujaste. El ajuste a {{panel}} hace la pieza {{change}} más larga.",
+    "asDrawnShorter": "Estas son las medidas que dibujaste. El ajuste a {{panel}} hace la pieza {{change}} más corta.",
+    "asDrawnFailed": "Estas son las medidas que dibujaste. No se pudo ajustar a {{panel}}."
   },
   "selectionBar": {
     "title": "Puntadas de {{piece}}",
@@ -2045,6 +2136,10 @@
     "sheath": {
       "name": "Funda de cuchillo",
       "description": "Para una hoja de hasta {{bladeLength}} de largo, {{bladeWidth}} de ancho y {{bladeSpine}} de grosor, en un cinturón de hasta {{sheathBelt}}. Plegada por el lomo y cosida sobre una vira, que mantiene el filo lejos del hilo. Para diestros. Solo el ajuste sujeta el cuchillo: prueba con un modelo de papel alrededor del tuyo y después con una muestra cosida."
+    },
+    "bag": {
+      "name": "Bolso con fuelle",
+      "description": "{{bagWidth}} de ancho, {{bagHeight}} de alto y unos {{bagDepth}} de fondo, con solapa, botón Sam Browne y una anilla a cada lado para una correa que añades tú. Los bordes del fuelle se doblan en ángulo recto hacia fuera y se cosen a la parte delantera y a la trasera. El fuelle sigue el tamaño de la parte delantera: dale el mismo tamaño a la trasera. Comprueba primero la construcción con una muestra cosida."
     },
     "keyFob": {
       "name": "Llavero",

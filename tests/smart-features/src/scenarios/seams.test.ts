@@ -297,6 +297,33 @@ describe('G — pieces sewn together', () => {
       );
   });
 
+  it('SF-G13 · two pockets sewn along a stretch with no holes on it are an error, never a match of 0 and 0', () => {
+    const nothing = { kind: 'between', fromAnchor: 'start', toAnchor: 'start' } as const;
+    const all = { kind: 'between', fromAnchor: 'start', toAnchor: 'end' } as const;
+    const pocket = (piece: string, x: number): Action[] => [
+      drawRectangle(piece, { x, y: 0, width: 100, height: 60 }),
+      stitchLeavingOpen(piece, 'top', 3),
+      punchHoles(piece),
+    ];
+    const seam = (stretch: typeof nothing | typeof all): Seam => ({
+      id: 'empty',
+      a: { holeSetId: holesOf('back'), stretch },
+      b: { holeSetId: holesOf('front'), stretch },
+    });
+    new Bench()
+      .do(...pocket('back', 0), ...pocket('front', 120), sew(seam(nothing)))
+      .expect([
+        {
+          code: 'SEAM_PAIRS_NO_HOLES',
+          severity: 'error',
+          ...onTheSeam,
+          facts: { seamId: 'empty' },
+        },
+      ])
+      .do(setSeam(seam(all)))
+      .expect([], 'sewn all along');
+  });
+
   it('SF-G12 · a fold sewing two opposite sides of one hole set together pairs them, and is not joining itself', () => {
     const side = (from: number) =>
       ({ kind: 'between', fromAnchor: from, toAnchor: (from + 1) % 4 }) as const;

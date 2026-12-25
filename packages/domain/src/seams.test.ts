@@ -290,6 +290,30 @@ describe('seam stretches (9.6a)', () => {
     ).toBe('ANCHOR_MISSING');
   });
 
+  it('reports SEAM_PAIRS_NO_HOLES when neither side has a hole, never a match of 0 and 0', () => {
+    const span = PathOps.polyline([
+      { x: 0, y: 0 },
+      { x: 40, y: 0 },
+    ]);
+    const p = project();
+    const [line, holes] = p.parts[0]!.features;
+    const op = { ...holeOp, startOffsetMm: 4, endOffsetMm: 4 };
+    const set = { ...holes, source: { kind: 'derived', sourceId: 'line', op } } as Feature;
+    const drawn = { ...line, source: { kind: 'path', path: span } } as Feature;
+    const bare: Project = {
+      ...p,
+      parts: [{ ...p.parts[0]!, features: [drawn, set, { ...set, id: 'holes2' }] }],
+    };
+    // From the start to the start: nowhere, where no hole is.
+    const stretch = { kind: 'between', fromAnchor: 'start', toAnchor: 'start' } as const;
+    const nowhere = (holeSetId: string) => ({ holeSetId, stretch });
+    const verdict = seamVerdict(bare, { id: 's', a: nowhere('holes'), b: nowhere('holes2') });
+    expect(verdict).toEqual({
+      ok: false,
+      problem: { code: 'SEAM_PAIRS_NO_HOLES', facts: { seamId: 's' } },
+    });
+  });
+
   it('reports SEAM_RUNS_OFF_THE_LINE instead of clamping an open side', () => {
     const p = project();
     const open: Project = {

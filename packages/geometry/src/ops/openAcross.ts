@@ -209,7 +209,7 @@ function isStraight(whole: LineSegment, through: readonly Vec2[]): boolean {
 }
 
 /** How far a point is from the line: positive on the side that moves. */
-function heightOf(point: Vec2, through: Vec2, away: Vec2): Mm {
+export function heightOf(point: Vec2, through: Vec2, away: Vec2): Mm {
   return dot(sub(point, through), away);
 }
 
@@ -234,7 +234,7 @@ export function reachAcross(
 }
 
 /** `reachAcross`, of one segment and a unit direction. */
-function reachOf(segment: Segment, through: Vec2, away: Vec2): { least: Mm; most: Mm } {
+export function reachOf(segment: Segment, through: Vec2, away: Vec2): { least: Mm; most: Mm } {
   if (segment.kind === 'line') {
     const [a, b] = [heightOf(segment.a, through, away), heightOf(segment.b, through, away)];
     return { least: Math.min(a, b), most: Math.max(a, b) };

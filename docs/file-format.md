@@ -41,6 +41,10 @@ The `mimetype` entry stored uncompressed as the first archive member is the ODF 
 `file(1)` and desktop environments identify the format from the first few hundred bytes without
 unzipping.
 
+An entry read is held to the CRC-32 the archive gives for it, and a file that fails is refused as
+damaged (QA3): one changed byte in a compressed entry can inflate, and parse, as a piece of another
+width.
+
 Every entry carries the same fixed timestamp, 1980-01-01 00:00, the earliest a ZIP date can hold:
 the real save time is in the manifest (§2), and a fixed one keeps an unchanged document
 byte-identical. A ZIP date is local wall time with no zone, so that date is built from local fields
@@ -422,6 +426,24 @@ open, whatever its fold reads. The version increases because the field changes w
 rule 2): a format-18 build would keep the field, not know it, and cut the piece short.
 `fixtures/format/v19.lcp` opens the v18 shell at its fold.
 
+### 4.1l Version 20 — a gusset fitted to its seam
+
+A seam may carry `"gusset"`: `{ "side": "a" | "b", "joint"?, "fit"? }` (9.1c). `side` is the strip,
+sewn round the piece on the other side. `joint` is how the two are joined: `"turned"`, `"on-panel"` or
+`"round-panel"`; absent, it is not said yet. `fit`, `"start"` or `"end"`, says that the strip's outline
+is made the length the seam needs, and which end of its stretch moves; absent, it is cut as drawn. **No
+length is in the file** (§3.3): what the strip needs is read on open, from the two pieces' stitching
+and the strip's thickness ([geometry.md](geometry.md) §9b). So a corrected formula changes what a file
+draws and not the file.
+
+A side, joint or end that is not one of these is refused. A seam whose gusset cannot be read or fitted
+opens, and the outline says so.
+
+The v19→v20 migration changes nothing: no older seam says it has a gusset, and no piece changes length
+on open. The version increases because `fit` changes what is cut (§4.5 rule 2): a format-19 build would
+keep the field, not know it, and cut the strip as it was drawn. `fixtures/format/v20.lcp` adds to v19 a
+front with round corners and a 360 mm strip fitted round it.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.
@@ -597,9 +619,13 @@ has gone is taken off the list when it is chosen. `session` is the tabs open whe
 closed (8.12), in the strip's order, and the index of the one in front: each a project's `path`, a
 `kept` copy's name, or both, with its `view` and its `camera` (centre in millimetres, zoom in
 percent). A start opens them again, the files still on disk. By the same rule it holds only paths
-chosen in the app's dialogs, at most thirty. A kept copy is unsaved work written as the window
+chosen in the app's dialogs, at most thirty of them; tabs with a kept copy are not counted, since
+nothing else holds their work. A kept copy is unsaved work written as the window
 closed with *Keep unsaved projects* on: an ordinary `.lcp` named for its tab in `unsaved/` beside
-this file, let go at the next start once nothing names it. `pinnedFiles` are the recent projects
+this file, let go at the next start once nothing names it. A start that opens one goes on naming it
+until newer work of that tab is on disk, a recovery copy or a save, so a crash soon after loses
+nothing (QA3). `seen` beside it is its project file's modification time as the app last knew it:
+if the file has moved on by the next start, the maker is told. `pinnedFiles` are the recent projects
 pinned to the top of the list, in the order pinned, kept by *Clear list*. The maker's project
 templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, each named as the
 maker named it; the ones that ship are inside the app. `templates/templates.json` keeps what the
@@ -714,7 +740,7 @@ size — belongs in preferences.
   middle of a drag, and never again until it changes.
 - **Where.** `stateDirectory()/recovery/<pid>-<start>-<tab>.lcp`: one file per tab of a session,
   the tab's ULID naming it, never beside the project, and never under a project's name. Two
-  running copies of the app never touch each other's file. 1.5 wrote one per session,
+  sessions never touch each other's file. 1.5 wrote one per session,
   `<pid>-<start>.lcp`; such a copy is still found and offered.
 - **How.** Every write goes through a temporary file and a `rename()` over the target. `rename`
   within a filesystem is atomic, so a crash mid-write leaves the previous copy whole. **The same
@@ -731,8 +757,16 @@ size — belongs in preferences.
   copy of. The worker answers in the order it was asked, so writes still reach the main process in
   that order; a copy whose tab was saved, reloaded or closed while it was made is not written; and a
   window that cannot start the worker makes the bytes itself, so a save is never lost to it.
-- **On startup.** A copy whose process is no longer running belongs to a session that did not end
-  cleanly. Each that loads is offered, newest first, one after another, each into a tab of its
+- **One after another, and never blindly.** A tab's saves run in turn, so the newest lands last
+  (QA3). A file is open in one tab: *Save as…* over one another tab holds is refused, and so is
+  *Rename…* onto its name, even when that file has gone from the disk (R19). A rename waits for
+  the saves being written, and a save for the renames before it; and a project with no name takes its
+  file's only once that file is written. The main
+  process remembers each project file's modification time as the app last read or wrote it, and
+  writes nothing over a file that has moved on since; the maker is asked, *Save as…*, *Replace it* or
+  *Cancel*. A file marked read-only is refused.
+- **On startup.** One LeatherCAD runs at a time (8.11), so a copy that is not this session's belongs
+  to one that did not end cleanly, whatever program has its process number now (QA3). Each that loads is offered, newest first, one after another, each into a tab of its
   own.
   - *Recover* opens it **untitled and unsaved**, so it can never be saved over the file it came
     from.
@@ -773,7 +807,7 @@ place.
    produces geometry identical within `EPS_POINT`. This is what proves §3.3 is safe.
 4. **Migration chain.** Every `fixtures/format/v<N>.lcp` opens and produces the expected document.
 5. **Rejection.** A file with `formatVersion` above current is refused with the right error.
-6. **Corruption.** Truncated ZIP, missing `document.json`, malformed JSON, wrong mimetype — each
+6. **Corruption.** Truncated ZIP, any byte changed, missing `document.json`, malformed JSON, wrong mimetype — each
    produces a specific, actionable error rather than a crash.
 7. **Unknown-field preservation.** A document with extra properties survives a load/save cycle,
    byte for byte, at any object in it. It also survives the commands that copy the objects they

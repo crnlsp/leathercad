@@ -50,6 +50,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   SEAM_HAS_NO_LENGTH: (_, t) => t('problems.SEAM_HAS_NO_LENGTH.description'),
   SEAM_SIDE_MISSING: (_, t) => t('problems.SEAM_SIDE_MISSING.description'),
   SEAM_JOINS_ITSELF: (_, t) => t('problems.SEAM_JOINS_ITSELF.description'),
+  SEAM_PAIRS_NO_HOLES: (_, t) => t('problems.SEAM_PAIRS_NO_HOLES.description'),
   SEAM_RUNS_OFF_THE_LINE: (f, t) =>
     t('problems.SEAM_RUNS_OFF_THE_LINE.description', {
       length: reading(f.lengthMm),
@@ -100,6 +101,28 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       featureName: f.featureName,
       foldName: f.foldName,
       allowance: reading(f.allowanceMm),
+    }),
+  GUSSET_FIT_REFUSED: (f, t) =>
+    t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+      gusset: f.gussetName,
+      panel: f.panelName,
+      about: 'aboutName' in f ? f.aboutName : '',
+    }),
+  GUSSET_FITTED: (f, t) => t('problems.GUSSET_FITTED.description', f),
+  GUSSET_NOT_FITTED: (f, t) =>
+    t('problems.GUSSET_NOT_FITTED.description', {
+      gusset: f.gussetName,
+      // The same sentence *Fit gusset* gives, so the two never differ.
+      reason: t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+        gusset: f.gussetName,
+        panel: f.panelName,
+      }),
+    }),
+  DRAWN_BEYOND_FIT: (f, t) =>
+    t(`problems.DRAWN_BEYOND_FIT.${f.changeMm > 0 ? 'out' : 'in'}`, {
+      featureName: f.featureName,
+      panel: f.panelName,
+      change: reading(Math.abs(f.changeMm)),
     }),
 
   FEATURE_LOCKED: (f, t) => t('problems.FEATURE_LOCKED.description', f),
@@ -158,7 +181,11 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       ? t(`problems.ANCHOR_MISSING.${f.anchor}`)
       : f.available < 1
         ? t('problems.ANCHOR_MISSING.noCorners')
-        : t('problems.ANCHOR_MISSING.description', { anchor: f.anchor, available: f.available }),
+        : t('problems.ANCHOR_MISSING.description', {
+            // Named as Properties and the board number them, from 1.
+            anchor: f.anchor + 1,
+            available: f.available,
+          }),
   SOURCE_FAILED: (f, t) => t('problems.SOURCE_FAILED.description', f),
   GEOMETRY_FAILED: (f, t) => t('problems.GEOMETRY_FAILED.description', f),
 
@@ -243,6 +270,7 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
     t('problems.SEAM_HOLES_DRIFT.fix', { limit: reading(SEAM_DRIFT_LIMIT_MM) }),
   SEAM_SIDE_MISSING: 'problems.SEAM_SIDE_MISSING.fix',
   SEAM_JOINS_ITSELF: 'problems.SEAM_JOINS_ITSELF.fix',
+  SEAM_PAIRS_NO_HOLES: 'problems.SEAM_PAIRS_NO_HOLES.fix',
   SEAM_RUNS_OFF_THE_LINE: 'problems.SEAM_RUNS_OFF_THE_LINE.fix',
   PARAMETER_INVALID: 'problems.PARAMETER_INVALID.fix',
   OFFSET_COLLAPSED: 'problems.OFFSET_COLLAPSED.fix',
@@ -258,6 +286,8 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',
   FOLD_ALLOWANCE_NOT_APPLIED: 'problems.FOLD_ALLOWANCE_NOT_APPLIED.fix',
   DRAWN_BEYOND_FOLD: 'problems.DRAWN_BEYOND_FOLD.fix',
+  GUSSET_NOT_FITTED: 'problems.GUSSET_NOT_FITTED.fix',
+  DRAWN_BEYOND_FIT: 'problems.DRAWN_BEYOND_FIT.fix',
   TEXT_GLYPH_MISSING: (f, t) =>
     t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'fixPart' : 'fixLabel'}`),
   TEXT_TOO_SMALL_TO_PRINT: 'problems.TEXT_TOO_SMALL_TO_PRINT.fix',

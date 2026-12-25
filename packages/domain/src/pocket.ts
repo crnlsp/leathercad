@@ -26,7 +26,7 @@ export interface PocketSize {
  * shared depth. Bottom turns do not count as side runs. Depth is perpendicular
  * to that chord, to the farthest stitching (not to the leather's opening).
  *
- * Curved sides, crossing sides, a bottom returning above the side ends, closed
+ * Curved sides, sides leaning more than 45° from square, crossing sides, a bottom returning above the side ends, closed
  * or degenerate paths return null: none has an unambiguous reading by this
  * rule. Collinear subdivision, reversal and rigid transforms change nothing.
  * Takes a validated geometry Path; inputs are never modified.
@@ -170,6 +170,9 @@ function sideEnd(path: Path): { point: Vec2; count: number } | null {
   const delta = sub(first.b, start);
   const length = Math.hypot(delta.x, delta.y);
   if (length <= EPS_LENGTH || delta.y <= EPS_LENGTH) return null;
+  // Leaning nearer to the opening than into the pocket, it is no side: read as
+  // one, a knife sheath's one long curve measured wider than its leather.
+  if (Math.abs(delta.x) > delta.y) return null;
   const direction = { x: delta.x / length, y: delta.y / length };
   let point = first.b;
   let count = 1;

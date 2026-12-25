@@ -1,8 +1,9 @@
-import { quantise } from '@leathercad/core';
+import { QUANTUM_MM, approxZero, quantise } from '@leathercad/core';
 import {
   cornersThroughEdit,
   evaluate,
   findFeature,
+  fitsIn,
   isOpened,
   lockRefusal,
   outlineOpenedAt,
@@ -89,9 +90,23 @@ export function pointEditingRefusal(project: Project, featureId: FeatureId): Pro
   if (feature.kind === 'text-label' || feature.source.kind !== 'path') {
     return problem('NOT_A_DRAWN_PATH', { featureId: feature.id, featureName: feature.name });
   }
-  return isShownElsewhere(project, feature)
-    ? problem('FOLD_ALLOWANCE_APPLIED', { featureId: feature.id, featureName: feature.name })
-    : null;
+  const about = { featureId: feature.id, featureName: feature.name };
+  if (isFittedElsewhere(project, feature)) return problem('GUSSET_FITTED', about);
+  return isShownElsewhere(project, feature) ? problem('FOLD_ALLOWANCE_APPLIED', about) : null;
+}
+
+/** The same of a gusset's outline that its seam makes longer or shorter (9.1c). */
+function isFittedElsewhere(project: Project, feature: Feature): boolean {
+  if (!fitsIn(project).has(feature.id)) return false;
+  return evaluate(project).parts.some((part) =>
+    part.features.some(
+      (entry) =>
+        entry.feature === feature &&
+        entry.ok &&
+        entry.fitted !== undefined &&
+        !approxZero(entry.fitted.changeMm, QUANTUM_MM),
+    ),
+  );
 }
 
 /**

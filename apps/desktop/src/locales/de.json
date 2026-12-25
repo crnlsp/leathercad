@@ -43,6 +43,7 @@
     "trashBody": "{{file}} wird in den Papierkorb verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen.",
     "trashBodyUnsaved": "{{file}} wird in den Papierkorb verschoben und kann dort wiederhergestellt werden. Der Tab wird geschlossen, und ungespeicherte Änderungen gehen verloren.",
     "trashConfirm": "In den Papierkorb verschieben",
+    "trashFailedTitle": "„{{name}}“ wurde nicht in den Papierkorb verschoben",
     "trashFailed": "Die Datei konnte nicht in den Papierkorb verschoben werden. {{reason}}"
   },
   "outside": {
@@ -63,8 +64,8 @@
   "start": {
     "title": "Neues Projekt",
     "fromTemplate": "Alle Vorlagen…",
-    "allTemplates_one": "{{count}} Vorlage…",
-    "allTemplates_other": "Alle {{count}} Vorlagen…",
+    "allTemplates_one": "Alle Vorlagen ({{count}})…",
+    "allTemplates_other": "Alle Vorlagen ({{count}})…",
     "open": "Vorhandenes Projekt öffnen",
     "lede": "Ein neues Schnittmuster entwerfen, ein vorhandenes öffnen oder die letzte Arbeit fortsetzen.",
     "pin": "{{name}} anheften",
@@ -518,7 +519,7 @@
       "delete": "Löschen",
       "deleteNote": "Mit diesem Eisen erstellte Nahtlochreihen behalten ihren Nennabstand",
       "forNewPieces": "Für neue Teile",
-      "intro": "Ihre Prickeisen und die Werte, mit denen jede neue Nahtlinie, Nahtzugabe und jeder neue Falz beginnt. Eine Änderung hier ändert nichts, was bereits gezeichnet ist.",
+      "intro": "Ihre Prickeisen und die Werte, mit denen jedes neue Teil, jede neue Nahtlinie und jede neue Nahtzugabe beginnt. Eine Änderung hier ändert nichts, was bereits gezeichnet ist.",
       "ironActions": "Aktionen für {{name}}",
       "irons": "Prickeisen",
       "makeDefault": "{{name}} als Standard festlegen",
@@ -618,6 +619,12 @@
       "reload": "Neu laden öffnet die Datei, wie sie zuletzt gespeichert wurde. Ihre Änderungen gehen verloren."
     }
   },
+  "overwrite": {
+    "title": "Neuere Version von „{{file}}“ ersetzen?",
+    "consequence": "Ein anderes Programm hat diese Datei geändert, seit Sie sie hier geöffnet oder zuletzt gespeichert haben. Wenn Sie sie ersetzen, gehen diese Änderungen verloren.",
+    "replace": "Ersetzen",
+    "saveAs": "Speichern unter…"
+  },
   "unsavedProjects": {
     "title_one": "Änderungen an {{count}} Projekt speichern?",
     "title_other": "Änderungen an {{count}} Projekten speichern?",
@@ -643,7 +650,9 @@
       "seamIfKept": "wird gelöscht, sofern Sie nicht behalten, wovon ihre Löcher abhängen",
       "withSource": "wird zusammen mit dem gelöscht, wovon es abhängt",
       "allowance": "erhält wieder die gezeichnete Größe, ohne die Zugabe dieses Falzes",
-      "allowanceIfKept": "erhält wieder die gezeichnete Größe, sofern Sie es nicht unverändert behalten"
+      "allowanceIfKept": "erhält wieder die gezeichnete Größe, sofern Sie es nicht unverändert behalten",
+      "fit": "erhält wieder die gezeichnete Länge und ist nicht mehr an diese Naht angepasst",
+      "fitIfKept": "erhält wieder die gezeichnete Länge, sofern Sie es nicht unverändert behalten"
     },
     "seams": "Nähte",
     "missingSide": "Fehlendes Teil",
@@ -671,6 +680,9 @@
     "schema": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht nicht dem Projektformat.",
     "schemaAt": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht bei {{where}} nicht dem Projektformat.",
     "unexpected": "Es ist ein Fehler aufgetreten, mit dem LeatherCAD nicht gerechnet hat ({{reason}}).",
+    "openElsewhere": "„{{name}}“ ist in einem anderen Tab geöffnet. Daher wurde die Datei nicht überschrieben. Wählen Sie einen anderen Namen oder schließen Sie zuerst den anderen Tab.",
+    "keptUnreadable": "Nicht gespeicherte Arbeit, die beim letzten Mal automatisch gesichert wurde, ist nicht lesbar und wurde daher nicht geöffnet.",
+    "keptUnreadableOf": "Die für „{{name}}“ automatisch gesicherte, nicht gespeicherte Arbeit ist nicht lesbar. Das Projekt ist daher so geöffnet, wie es zuletzt gespeichert wurde.",
     "unsavable": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe. Es wurde nichts geschrieben.",
     "unsavableAt": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe: Den Wert bei {{where}} kann eine Projektdatei nicht enthalten. Es wurde nichts geschrieben.",
     "system": {
@@ -756,6 +768,7 @@
     "noPieces": "Keine Teile",
     "assembly": "Übersichtsplan für {{name}}",
     "pieceTurned": "{{names}}, um 90° gedreht",
+    "tapeJoin": "Bögen zusammenkleben",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Um 90° gedreht",
     "tapedMark": "Zusammenzukleben",
@@ -907,6 +920,7 @@
     "tiled_one": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bogen, {{rows}} × {{columns}}.",
     "tiled_other": "„{{name}}“ ist {{size}} groß, größer als {{paper}} im {{orientation}}: Druck auf {{count}} Bögen, {{rows}} × {{columns}}.",
     "tiledAcross": "im Maßstab 1:1 mit {{overlap}} Überlappung. Schneiden Sie einen Bogen an einer gestrichelten Linie, legen Sie ihn über den nächsten und bringen Sie die Kreuze zur Deckung.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} mit dem, was darum herum gezeichnet ist)",
     "tiledFits": "{{printed}} Passt vollständig auf {{paper}} im {{orientation}}.",
     "tiledLead_one": "Dieses Teil wird über mehrere Bögen gedruckt",
     "tiledLead_other": "Diese {{count}} Teile werden über mehrere Bögen gedruckt",
@@ -1126,6 +1140,7 @@
     "cutMirrored": "{{name}} {{drawn}} + {{turned}} gespiegelt",
     "holes_one": "{{count}} Loch · Nennabstand {{pitch}}",
     "holes_other": "{{count}} Löcher · Nennabstand {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Teil"
   },
   "spacing": {
@@ -1524,6 +1539,11 @@
       "description": "Beide Seiten dieser Naht sind dieselben Löcher; sie verbindet also nichts.",
       "fix": "Wählen Sie als zweite Seite die Nahtlöcher des anderen Teils oder, bei einem Falz, einen anderen Abschnitt desselben Teils."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "Naht hat keine Löcher",
+      "description": "Auf keiner Seite dieser Naht liegt ein Nahtloch. Sie verbindet daher nichts.",
+      "fix": "Wählen Sie für jede Seite einen längeren Abschnitt, auf dem Löcher liegen."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "Naht läuft über ihre Linie hinaus",
       "description": "Die Naht braucht {{length}}, aber auf dieser Seite sind es in der gewählten Richtung nur {{available}}.",
@@ -1536,7 +1556,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "Lochzahlen der Naht stimmen nicht überein",
       "description": "{{a}} hat auf diesem Abschnitt {{countA}} Löcher, {{b}} hat {{countB}}. Sie lassen sich daher nicht Loch auf Loch zusammennähen.",
-      "fix": "Ändern Sie die Abschnitte oder den Nennabstand, damit beide Seiten gleich viele Löcher haben."
+      "fix": "Wenn sich die Größe eines Teils geändert hat, ändern Sie das andere genauso. Ändern Sie andernfalls die Abschnitte oder den Nennabstand, damit beide Seiten gleich viele Löcher haben."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Nahtlöcher laufen auseinander",
@@ -1575,6 +1595,49 @@
       "title": "Durch eine Zugabe zurückgeblieben",
       "description": "{{featureName}} wurde jenseits von {{foldName}} gezeichnet, wo die Falzzugabe den Umriss um {{allowance}} nach außen verschoben hat. Das Element blieb dort, wo es gezeichnet wurde.",
       "fix": "Prüfen Sie, ob es auf dem längeren Teil richtig liegt, und verschieben Sie es oder akzeptieren Sie dies."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Seitenstreifen kann nicht angepasst werden",
+      "reason": {
+        "side-missing": "Auf einer Seite dieser Naht fehlen die Nahtlöcher. Es lässt sich daher keine Länge ermitteln.",
+        "same-piece": "Beide Seiten dieser Naht liegen auf demselben Teil. Keine davon ist also ein Seitenstreifen für die andere.",
+        "joint-not-said": "Wählen Sie, wie {{gusset}} an {{panel}} genäht wird, um die nötige Länge zu ermitteln.",
+        "length-follows": "Eine Seite dieser Naht übernimmt ihre Länge von der anderen. Wählen Sie für beide, wo sie beginnen und enden.",
+        "thickness-not-said": "Legen Sie für {{gusset}} die Lederstärke fest, um die nötige Länge zu ermitteln.",
+        "gusset-not-straight": "Die Nahtlinie auf {{gusset}} ist nicht gerade. Nur ein gerader Streifen lässt sich so messen.",
+        "margin-not-known": "Die Nahtlinie auf {{panel}} folgt nicht dem Umriss. Daher ist nicht bekannt, wie weit vom Rand genäht wird.",
+        "curve-not-read": "Die Nahtlinie auf {{panel}} enthält eine von Hand gezeichnete Kurve. Messen lassen sich nur gerade Abschnitte und abgerundete Ecken.",
+        "sharp-corner": "Die Nahtlinie auf {{panel}} hat an dieser Naht eine scharfe Ecke, um die sich ein hochkant stehender Streifen nicht biegen lässt. Runden Sie die Ecke von {{panel}} mit einem Radius ab, der größer ist als der dortige Nahtabstand zum Rand, oder winkeln Sie den Rand des Seitenstreifens rechtwinklig nach außen ab.",
+        "bend-too-tight": "{{panel}} hat an dieser Naht eine engere Biegung, als die Stärke von {{gusset}} zulässt.",
+        "outline-not-drawn": "Der Umriss von {{gusset}} folgt einem anderen. Passen Sie den an, dem er folgt.",
+        "opened-at-fold": "{{gusset}} hat bereits eine Falzzugabe, und ein Umriss lässt sich nur an einer Stelle ändern.",
+        "already": "{{gusset}} ist bereits an eine Naht angepasst, und mehr als eine ist nicht möglich.",
+        "stitching-not-following": "Die Nahtlinie auf {{gusset}} folgt nicht dem Umriss und würde sich daher nicht mit ihm ändern.",
+        "panel-fitted": "{{panel}} ist selbst an eine andere Naht angepasst. Entfernen Sie zuerst diese Anpassung.",
+        "no-straight-part": "{{gusset}} hat an dieser Naht keinen geraden Abschnitt, der sich verlängern oder kürzen ließe.",
+        "too-short": "Der gerade Abschnitt von {{gusset}} ist kürzer als das, was davon wegfallen muss.",
+        "not-square": "Die Kanten von {{gusset}} sind dort, wo gekürzt würde, nicht parallel.",
+        "curve-crossed": "{{gusset}} hat dort, wo sich die Länge ändern würde, eine gebogene Kante. Beide Kanten müssen dort gerade sein.",
+        "crossed-again": "{{gusset}} verläuft noch einmal über die Stelle, an der sich die Länge ändern würde. Es gibt daher keine eindeutige Stelle dafür.",
+        "no-outline": "{{gusset}} hat keinen Umriss, der sich ändern ließe.",
+        "drawn-beyond": "{{about}} ist von Hand gezeichnet und bliebe zurück, wenn sich das Ende von {{gusset}} bewegt, und auch am anderen Ende ist etwas gezeichnet. Lassen Sie eines von beiden dem Umriss folgen oder zeichnen Sie es erst nach dem Anpassen.",
+        "would-break": "{{about}} ließe sich aus dem angepassten Umriss nicht erstellen."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "An eine Naht angepasst dargestellt",
+      "description": "{{featureName}} wird an die Naht angepasst dargestellt. Diese Anpassung gehört nicht zur Zeichnung. Entfernen Sie sie bei der Naht, nehmen Sie diese Änderung vor und passen Sie danach neu an."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "Der Seitenstreifen ist nicht angepasst",
+      "description": "{{gusset}} kann nicht auf die Länge gebracht werden, die die Naht braucht. {{reason}}",
+      "fix": "Beheben Sie das oder entfernen Sie die Anpassung bei der Naht."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Durch eine Anpassung zurückgeblieben",
+      "out": "{{featureName}} wurde an dem Ende gezeichnet, das sich beim Anpassen des Seitenstreifens an {{panel}} um {{change}} nach außen verschoben hat. Das Element blieb dort, wo es gezeichnet wurde.",
+      "in": "{{featureName}} wurde an dem Ende gezeichnet, das sich beim Anpassen des Seitenstreifens an {{panel}} um {{change}} nach innen verschoben hat. Das Element blieb dort, wo es gezeichnet wurde.",
+      "fix": "Prüfen Sie, ob es auf dem angepassten Teil richtig liegt, und verschieben Sie es oder akzeptieren Sie dies."
     }
   },
   "pieces": {
@@ -1815,7 +1878,10 @@
     "distribute": "Auswahl verteilen",
     "add-seam": "{{name}} mit {{other}} zusammennähen",
     "edit-seam": "Naht zwischen {{name}} und {{other}} bearbeiten",
-    "remove-seam": "Naht auftrennen"
+    "remove-seam": "Naht auftrennen",
+    "change-gusset": "Seitenstreifen einer Naht ändern",
+    "fit-gusset": "Seitenstreifen anpassen",
+    "remove-gusset-fit": "Anpassung eines Seitenstreifens entfernen"
   },
   "fieldMenu": {
     "label": "Bearbeiten",
@@ -1885,12 +1951,37 @@
     "thicknessNotSaid_one": "Legen Sie für {{pieces}} die Lederstärke fest, um die Zugabe zu ermitteln.",
     "thicknessNotSaid_other": "Legen Sie für {{pieces}} die Lederstärke fest, um die Zugabe zu ermitteln.",
     "reading": "Zugabe: {{allowance}}. So viel länger als {{inner}} muss {{outer}} sein, um sich darum zu legen und flach aufzuliegen.",
-    "note": "Für einen Falz um eine halbe Drehung: π × Abstand zwischen den Mitten der beiden Lagen. „Dazwischen“ ist das, was mit eingeschlossen wird, etwa Geldscheine oder Karten. Stauchung an der Biegung und Zug der Naht sind nicht berücksichtigt. Der gezeichnete Umriss bleibt erhalten: Die Zugabe öffnet ihn am Falz und passt sich an, wenn sich eine Stärke ändert.",
+    "note": "Für einen Falz um eine halbe Drehung: π × Abstand zwischen den Mitten der beiden Lagen. „Dazwischen“ ist die Dicke dessen, was zwischen diesen beiden Teilen liegt, etwa Geldscheine, flach gemessen bei aufgeklapptem Werkstück: Ein gefalteter Stapel ist doppelt so dick. Was innerhalb des inneren Teils liegt, etwa Karten in seinen Fächern, zählt nicht. Stauchung an der Biegung, Zug der Naht und eine geschärfte Stelle quer über den Falz sind nicht berücksichtigt. Der gezeichnete Umriss bleibt erhalten: Die Zugabe öffnet ihn am Falz und passt sich an, wenn sich eine Stärke ändert.",
     "applied": "Zugabe: {{allowance}}, an diesem Falz hinzugefügt. {{outer}} ist um dieses Maß länger als gezeichnet, und der Falz liegt in der Mitte des Hinzugefügten.",
     "add": "Zugabe hinzufügen",
     "remove": "Zugabe entfernen",
     "asDrawn": "Das sind die Maße, die Sie gezeichnet haben. Mit der Zugabe von {{fold}} ist das Teil um {{allowance}} länger.",
     "asDrawnFailed": "Das sind die Maße, die Sie gezeichnet haben. Die Zugabe von {{fold}} konnte nicht hinzugefügt werden."
+  },
+  "leather": {
+    "tryFirst": "Berechnet, aber noch nicht in Leder geprüft. Probieren Sie es zuerst an einem Reststück aus."
+  },
+  "gusset": {
+    "side": "Seitenstreifen",
+    "none": "Keines der beiden Teile",
+    "bendsRound": "{{gusset}} läuft um {{panel}}",
+    "joint": "Verbindung",
+    "notSaid": "Keine Angabe",
+    "joints": {
+      "turned": "Rand rechtwinklig nach außen abgewinkelt, flach auf dem anderen Teil",
+      "on-panel": "Schnittkante steht auf der Fläche des anderen Teils, oder Rand rechtwinklig nach innen abgewinkelt",
+      "round-panel": "Um die Schnittkante des anderen Teils"
+    },
+    "longer": "{{gusset}} braucht an dieser Naht {{needed}} und hat {{own}}, ist also {{difference}} zu kurz. {{panel}} misst entlang der Nahtlinie {{along}}.",
+    "shorter": "{{gusset}} braucht an dieser Naht {{needed}} und hat {{own}}, ist also {{difference}} zu lang. {{panel}} misst entlang der Nahtlinie {{along}}.",
+    "right": "{{gusset}} braucht an dieser Naht {{needed}} und ist genau so lang. {{panel}} misst entlang der Nahtlinie {{along}}.",
+    "fitted": "{{gusset}} ist angepasst: {{needed}} an dieser Naht. {{panel}} misst entlang der Nahtlinie {{along}}.",
+    "note": "Gemessen entlang der Nahtlinie, von einem Ende zum anderen. Ein Seitenstreifen biegt sich um die Mitte seiner Stärke. An jeder abgerundeten Ecke braucht er daher mehr oder weniger Länge als das andere Teil, je nach seiner eigenen Stärke und danach, wo sein Leder verläuft. Ist sein Rand nach außen abgewinkelt oder wird er auf seinem Falz genäht, liegt seine Nahtlinie auf der des anderen Teils und ist gleich lang. Ist sein Rand nach innen abgewinkelt, verläuft seine Wand außen um die Naht herum und braucht mehr. An einer geraden Naht sind beide gleich lang. Die Stärke des anderen Teils macht den Seitenstreifen nie länger. Die Löcher sind auf jedem Teil gleichmäßig verteilt; an einer abgerundeten Ecke liegen sie daher unter Umständen weiterhin nicht genau Loch auf Loch. Beim Anpassen ändert sich ein gerader Abschnitt; der von Ihnen gezeichnete Umriss bleibt erhalten. Ändert sich eine Stärke oder das andere Teil, ändert sich die Anpassung mit. Wenn Sie die Naht auftrennen, entfällt die Anpassung.",
+    "fit": "Seitenstreifen anpassen",
+    "remove": "Anpassung entfernen",
+    "asDrawnLonger": "Dies sind die Maße, die Sie gezeichnet haben. Durch die Anpassung an {{panel}} wird das Teil {{change}} länger.",
+    "asDrawnShorter": "Dies sind die Maße, die Sie gezeichnet haben. Durch die Anpassung an {{panel}} wird das Teil {{change}} kürzer.",
+    "asDrawnFailed": "Dies sind die Maße, die Sie gezeichnet haben. Die Anpassung an {{panel}} war nicht möglich."
   },
   "selectionBar": {
     "title": "Naht von {{piece}}",
@@ -1960,6 +2051,10 @@
     "sheath": {
       "name": "Messerscheide",
       "description": "Für eine Klinge bis {{bladeLength}} Länge, {{bladeWidth}} Breite und {{bladeSpine}} Dicke, an einem Gürtel bis {{sheathBelt}} getragen. Am Klingenrücken gefaltet und über einen Keder genäht, der die Schneide vom Garn fernhält. Für Rechtshänder. Nur die Passung hält das Messer: Probieren Sie zuerst ein Papiermodell an Ihrem Messer, dann ein genähtes Muster."
+    },
+    "bag": {
+      "name": "Tasche mit Seitenstreifen",
+      "description": "{{bagWidth}} breit, {{bagHeight}} hoch und etwa {{bagDepth}} tief, mit Klappe, Knopfniete und einem Ring an jeder Seite für einen Riemen, den Sie ergänzen. Die Ränder des Seitenstreifens sind nach außen abgewinkelt und an Vorder- und Rückteil genäht. Der Seitenstreifen richtet sich nach der Größe des Vorderteils: Geben Sie dem Rückteil dieselbe. Prüfen Sie die Konstruktion zuerst an einem genähten Muster."
     },
     "keyFob": {
       "name": "Schlüsselanhänger",

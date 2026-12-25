@@ -2,14 +2,14 @@
  * What each part of row 3, the tool row (MS.5), adds to the row's width, in CSS
  * pixels, its spacing included: so the parts shown sum to the row they make.
  *
- * `head` is what the row always holds — the head cell, the gaps beside the
- * options and the row's own padding; `drawAs` is the "Draw as" before the
+ * `frame` is what the row always holds — its own padding and the gap after the
+ * options; `drawAs` is the "Draw as" before the
  * choices; `groupNames` Cut, Stitch and Mark; `choices` the boxed chips; and
  * `allKeys` the "? all keys" at the right. With no Draw as — a tool that draws
  * nothing, or the Sheets view — its three are 0.
  */
 export type WorkRowWidths = {
-  readonly head: number;
+  readonly frame: number;
   readonly drawAs: number;
   readonly groupNames: number;
   readonly choices: number;
@@ -39,7 +39,7 @@ export type WorkRowFit = {
  * caller; the edge itself is room enough.
  */
 export function fitWorkRow(widths: WorkRowWidths, room: number): WorkRowFit {
-  const chips = widths.head + widths.drawAs + widths.choices;
+  const chips = widths.frame + widths.drawAs + widths.choices;
   const named = chips + widths.groupNames;
   return {
     allKeys: named + widths.allKeys <= room,

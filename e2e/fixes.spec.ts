@@ -121,7 +121,7 @@ test('stitching too near the edge is offered the margin that clears it (9.17)', 
     const tooNear = problems.locator('[data-code="HOLE_TOO_CLOSE_TO_EDGE"]');
     await expect(tooNear).toHaveCount(1);
     const fix = problems.getByTestId('problem-fix');
-    await expect(fix).toHaveText('Move Stitch line 1.50 mm in');
+    await expect(fix).toHaveText('Set Stitch line 1.50 mm in from the edge');
     await fix.click();
     await expect(tooNear).toHaveCount(0);
     await window.getByTestId('undo').click();

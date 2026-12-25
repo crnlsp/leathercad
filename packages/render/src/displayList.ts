@@ -143,6 +143,17 @@ export type DisplayItem =
        * its place, or nothing where that has no room either.
        */
       readonly wrap?: CaptionWrap;
+      /**
+       * Said after `text` on its line, `gapPx` on, in a voice of its own: a
+       * piece's size after its name. Where the first ends is the backend's to
+       * know, which has the font. Left-aligned, unwrapped, unturned text only.
+       */
+      readonly then?: {
+        readonly text: string;
+        readonly weight: 400 | 500 | 600;
+        readonly colour: string;
+        readonly gapPx: number;
+      };
     }
   /**
    * Where something is wrong: a severity glyph with a short leader to its
@@ -292,7 +303,10 @@ export function boardTextItem(
   text: string,
   voice: { readonly weight: 400 | 500 | 600; readonly sizePx: number },
   colour: string,
-  placement: { readonly align?: CanvasTextAlign; readonly rotationRad?: number } = {},
+  placement: Pick<
+    Extract<DisplayItem, { kind: 'overlay-text' }>,
+    'align' | 'rotationRad' | 'then'
+  > = {},
 ): DisplayItem {
   return {
     kind: 'overlay-text',

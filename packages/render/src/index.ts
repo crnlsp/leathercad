@@ -61,7 +61,14 @@ export {
 } from './displayList.js';
 
 export type { Stitching } from './captions.js';
-export { CAPTION_GAP_MM, CAPTION_SIZE_MM, describePart, stitchingOf } from './captions.js';
+export {
+  CAPTION_GAP_MM,
+  CAPTION_SIZE_MM,
+  describePart,
+  describeSize,
+  stitchingOf,
+  titleOf,
+} from './captions.js';
 
 export type { Ring } from './leather.js';
 export { linkTickShape } from './leather.js';

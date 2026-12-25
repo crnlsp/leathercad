@@ -16,6 +16,9 @@ const platformBridge = {
   writeFile: (path: string, data: Uint8Array): Promise<void> =>
     ipcRenderer.invoke(IPC.writeFile, path, data),
 
+  writeProject: (path: string, data: Uint8Array, over: boolean): Promise<unknown> =>
+    ipcRenderer.invoke(IPC.writeProject, path, data, over),
+
   showOpenDialog: (options: unknown): Promise<string | null> =>
     ipcRenderer.invoke(IPC.showOpenDialog, options),
 
@@ -112,6 +115,7 @@ const platformBridge = {
   ): Promise<
     | { kind: 'renamed' | 'unchanged'; path: string }
     | { kind: 'exists'; file: string }
+    | { kind: 'open'; path: string }
     | { kind: 'invalid' }
   > => ipcRenderer.invoke(IPC.renameProjectFile, path, name),
 

@@ -2,11 +2,13 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { firstFocus, type DialogKind, type FocusStop } from './dialogFocus.js';
 import { useI18n } from './i18n.js';
@@ -49,6 +51,10 @@ interface DialogCancel {
  * `kind` says (`dialogFocus.ts`): Cancel where something is destroyed, the
  * main action elsewhere. Keys pressed in it stay in it, so a letter typed at
  * a dialog cannot switch tools behind it; Tab stays in it (`modalKeys.ts`).
+ *
+ * Drawn at the end of the page as it opens, so the newest is the one on top,
+ * wherever in the window it was asked for (QA2-2): quitting with the report
+ * open put its question under the report, where nobody saw it.
  *
  * Beside the ✕, *Report a problem* (U.36), as in the window's corner, which
  * the dialog covers: the report opens over it, and it stays as it is. Not in a
@@ -107,7 +113,9 @@ export function Dialog({
   // Print, while its printers are asked for — until the maker moves it.
   const waiting = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  // Before the dialog is painted, not after: a letter typed at it as it
+  // appeared went to the ✕ and was lost, up to 90 ms on a slow Mac.
+  useLayoutEffect(() => {
     const body = asking?.current ?? (bodyRef.current ? stopsIn(bodyRef.current)[0] : undefined);
     const stops: Record<FocusStop, HTMLElement | null | undefined> = {
       main: mainRef.current?.disabled === false ? mainRef.current : null,
@@ -145,7 +153,7 @@ export function Dialog({
     }
   }, [mainDisabled]);
 
-  return (
+  return createPortal(
     <div
       className="dialog-backdrop"
       onPointerDown={(event) => (pressedOutside.current = event.target === event.currentTarget)}
@@ -227,6 +235,7 @@ export function Dialog({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

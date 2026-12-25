@@ -754,6 +754,165 @@ Follow the [physical check](#physical-check-to-record), then: put the knife in a
 cuts on the welt and the thread, turn the sheath over and shake it, and wear it on a 40 mm belt. Record the
 knife's blade, spine and handle, and the leather's measured thickness.
 
+## Bag with a gusset — 9.31
+
+The choices below were made in drafting, on 2026-12-24, and **are for the maintainer to confirm**. **It has
+not been made in leather**, and neither has the gusset's length it uses (9.1c, [R20](roadmap.md)).
+Everything below is geometry and arithmetic; whether it closes is for a sewn sample.
+
+### What it is
+
+A small shoulder bag: a front and a back, and one strip that goes down one side, along the bottom and up the
+other between them. The strip's two long edges are folded out and sewn to the panels, so the seam is outside,
+where both faces can be reached with two needles. A flap sewn to the back comes over the mouth onto a stud. A ring at each side takes a
+strap, which is not drawn.
+
+| Piece | Cut, mm | Qty | Leather | Stitching |
+|---|---|---|---|---|
+| Front | 230 × 160, bottom corners 40 | 1 | 2.0 mm | 130 holes round three sides |
+| Back | The same | 1 | 2.0 mm | The same 130; a row of 53 for the flap |
+| Gusset | 72 × 503.10 | 1 | 1.5 mm, its flanges skived to 1.0 | 130 holes down each long edge; two rows of 5 at each end |
+| Flap | 210 × 170, tip corners 30 | 1 | 2.0 mm, its sewn end skived to 1.0 for 10 mm | 53 |
+| Ring tab | 24 × 60, folded to 30 | 2 | 1.5 mm | Two rows of 5 at each end |
+
+The leather is vegetable-tanned, since the gusset is shaped damp. The iron is 3.85 mm and the inset 4 mm. The
+grain runs up the front, the back and the flap, along the gusset and along the tabs. To buy: two 25 mm
+D-rings with wire up to 4 mm, one screw stud, and a strap with a hook at each end.
+
+### The choices
+
+| # | Chosen | Instead of | Why |
+|---|---|---|---|
+| 1 | One strip round three sides | Three strips joined at the corners | No joins, and it suits round corners |
+| 2 | The gusset's edges turned **out**, the seam outside | Turned in, or sewn inside out and turned | Both sides of the seam can be reached. Turned in, the wall is pushed outside the stitching and comes 6.3 mm a corner short |
+| 3 | 230 × 160 mm, about 58 deep, corners of 40 | Another size | A common small bag; the front, the back and the flap each fit one sheet. The corners are wide so the flange has less to stretch |
+| 4 | Panels and flap 2 mm, gusset and tabs 1.5 | One leather | The gusset has to bend at its folds and round the corners |
+| 5 | A flap onto a screw stud | A zip, a magnetic snap, a turn lock | No second seam at the mouth, and one hole on each piece |
+| 6 | Rings on tabs sewn to the gusset | Rings on the back, or a strap sewn in | The strap pulls in line with the sides, and can be changed |
+| 7 | The strap is not drawn | A strap piece | It is a plain strip longer than any sheet, or bought ready |
+| 8 | No lining and no pocket | Either | Fewer pieces for a first bag |
+
+### Where the figures come from
+
+**Read on 2026-12-24, all from search results quoting the pages, none of which was opened:**
+
+| Figure | Source |
+|---|---|
+| A small crossbody bag about 22 × 15 × 7 cm, with a gusset, a flap and ring mounts | [Instructables](https://www.instructables.com/Leather-Crossbody-Bag-1) |
+| Bodies of 1.8 to 2 mm | [Barge Bag](https://www.rmleathersupply.com/products/ds-071-the-barge-bag-digital-pattern) and [Binnacle Bag](https://www.rmleathersupply.com/products/ds-085-the-binnacle-bag-digital-pattern), two published patterns |
+| Thin the gusset's edge from a line about 1/2 in from it, so it folds and bunches less; wet it, bend it, and turn the edges to 90° | Leatherworker.net, in threads on [gusset corners](https://leatherworker.net/forum/topic/41698-gusset-corners/) and [U-shaped gussets](https://leatherworker.net/forum/topic/86381-u-shape-gusset/); the results did not say which thread said what |
+| Hold it round the corners with clips, glued, and take them off as the sewing reaches them | The same |
+| Whether the edges go in or out is the maker's: "usually up as the gusset sits into the bag … but it can be done the other way" | The same |
+| 1 in rings on tabs sewn and riveted to the side gussets | [Leodis Leather](https://abzala.com/images/pattern/bags/leodis-leather/messenger-bag-leodis-leather/messenger-bag-leodis-leather.pdf) |
+| A stud's screw hole 4 mm, 5 at most, its head about 6.5 mm; a hole and a slit in the flap | One maker, and [Shepherd's Arts](https://shepherds-arts.co.uk/products/sam-browne-stud-brass) for the hole and slit |
+
+**Our own, with no source found:** the 1.5 mm gusset, the 8 mm flange and skiving it to 1 mm, the 40 mm
+corner, where the rings and the stud sit, the flap's length and its 5 mm to spare, the 6 mm hole and 5 mm
+slit, and the grain along the gusset.
+
+### The gusset
+
+*Fit gusset* cut it (9.1c, [geometry](geometry.md) §9b): with its edge turned, the seam's stitch line lies on the
+panel's, so the two are one length.
+
+```
+the panel's stitch line    2 · (160 − 40) + (230 − 2 · 40) + π · (40 − 4) = 503.10 mm
+the gusset                 503.10 mm, at any thickness; 130 = 130 holes, 3.84 mm apart, on both seams
+```
+
+**Depth.** The folds are 56 mm apart, and each square bend adds a little beyond them. From the front's inside to the back's:
+56 + (2 − π/4) · 1.5 = **57.8 mm**. The strip is 72 mm wide: 56, and 8 for each flange.
+
+**The flange.** The stitching is 4 mm in from its edge, and 3.4 mm clear of the bend. Its hatched band is where to
+skive, on the flesh side, and **its inner line is the fold**. It is a skive band and not a fold line because a band
+follows the gusset's edge when it is fitted, and a fold line is drawn: one the length of the strip is on both its
+ends, and *Fit gusset* refuses that.
+
+**Round the corners the flange has to stretch.** At each one its cut edge goes round a radius of 40 mm where the
+stitching goes round 36, so it needs 4 · π/2 = **6.3 mm more than it has**, and the fold, at 32, has 6.3 mm too much. Work it
+damp and take the ease up over the whole bend. **Do not snip it:** the cut edge shows, and a snip would run
+toward the thread 4 mm in. A larger corner spreads the same ease over more leather. Whether 1 mm leather takes this much is the first thing to try on scrap.
+
+### What it holds
+
+- **Inside:** 212.2 mm wide, 151.1 from the bottom to the mouth and 57.8 deep. The gusset's wall stands 8.9 mm in
+  from the panel's cut edge.
+- **A paperback of 198 × 129 mm** stands on its long edge, up on the round corners by 11.3 mm, with 10.8 left under the
+  mouth.
+
+### The flap and the rings
+
+```
+the flap    15 on the back + 65.0 over the mouth + 65 down to the stud = 145.0; its hole is 150 from the sewn end
+the ring    30 mm from the tab's end to its fold; half a turn round 4 mm wire takes 4.3
+            its wire sits 14 − (14 − 4.3) = 4.3 mm below the mouth
+```
+
+- **The 5 mm to spare** are for a full bag and for leather that bends more thickly than drawn. The tip hangs 90 mm below the mouth.
+- **The flap is 210 wide,** 1.1 mm a side less than the inside, so the rings and the strap come up beside it.
+- **The folded tab with its ring stands 7 mm off the gusset,** and the flanges beside it 7.4.
+- **Each ring pulls on two rows of five holes,** through 1.5 mm leather. Nothing here says what they carry.
+
+### Seams
+
+| Declared seam | Holes | Drift |
+|---|---|---|
+| Gusset to the front, turned, fitted, every tenth pair marked | 130 = 130 | under 0.01 mm |
+| Gusset to the back, turned, every tenth pair marked | 130 = 130 | under 0.01 mm |
+| Flap to the back | 53 = 53 | under 0.01 mm |
+| The two rows of a tab to each end of the gusset, four seams | 5 = 5 | under 0.01 mm |
+
+**Nothing is stitched across a concave join**, so 9.11 is not needed: every stitch line follows a straight edge or the
+outside of a round corner.
+
+### When it is changed
+
+| Changed | What happens |
+|---|---|
+| Width, height or bottom corners of the front **and** back | The gusset follows, and both seams pair. The rings' rows keep their distance from each end. A property test holds it from 150 × 100 to 330 × 260 mm, with corners from 4 to 60 |
+| Their width, without the flap's | The flap's seam says its holes do not match. Give the flap as much |
+| The front alone | The gusset follows it, and the back's seam says its holes do not match |
+| Their height | The stud stays where it was from the bottom. **Nothing warns.** The printed *Mouth to the stud's hole* reads 63.0 when it is right |
+| Any thickness | The gusset's length does not change, and should not: the edge is turned. The depth and the flap's reach do, by a millimetre or two, and **nothing says so** |
+| The gusset's width, for another depth | Its flanges and both seams follow. The rings' four seams say their holes do not match, until their rows' start and end offsets are typed again. The flap has to be as much longer, and **nothing says that** |
+
+### Making it
+
+1. Skive the hatched bands on the flesh side: both flanges, and the flap's sewn end.
+2. Punch every stitching hole and the flap's hole, with the pieces flat, but not the stud's. Cut the flap's slit from its hole.
+3. Fold each tab round its ring, grain out, and sew it to the grain side of the gusset, one at each end, **before the
+   gusset goes in**.
+4. Sew the flap's end to the grain side of the back.
+5. Damp the gusset, fold both edges up toward the grain, bend it to the panel's shape, and let it dry clipped to the front.
+6. Glue and clip it to the front, flesh to flesh, the marked holes together. Sew from one mouth to the other. Then the
+   back.
+7. Bring the flap over the filled bag, and mark the stud through its hole before punching it.
+8. Trim the edges flush and burnish them.
+
+### Limits to know
+
+- **The gusset follows the front only.** Give the back the same size.
+- **Four things are drawn, not derived:** the stud, the flap's hole and its slit, and the tab's fold. They stay
+  centred at another width; nothing places them from the mouth or the tip.
+- **The corners are where it can go wrong.** See *The flange*.
+
+### Paper
+
+| Paper | Portrait | Landscape |
+|---|---|---|
+| A4 | 5 sheets | 6 |
+| Letter | 6 | 6 |
+
+Only the gusset is taped, across one join. It stands upright on the board: a taped piece is never turned, and lying
+down it would take one sheet more on portrait paper.
+
+### Still to do in leather
+
+Fold and stretch a skived flange round one corner of 40 mm in scrap first. Then follow the
+[physical check](#physical-check-to-record) and 9.1c's procedure in the
+[print log](print-verification-log.md): sew the gusset without easing, and note where its ends come to at the mouth, the
+depth, whether the flap reaches the stud with the bag full, and the leathers' measured thicknesses.
+
 ## Key fob — fold-linked rivet holes
 
 The 140 × 26 mm strap, fold at x = 70 mm and 4 mm rivet holes at x = 14 and x = 126 mm keep their

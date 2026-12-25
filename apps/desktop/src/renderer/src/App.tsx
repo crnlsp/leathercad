@@ -96,6 +96,7 @@ import {
   useProjectFile,
   type ExportFormat,
   type ExportReport,
+  type OverAnswer,
 } from './useProjectFile.js';
 import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
@@ -113,10 +114,15 @@ import {
 import { StartScreen } from './StartScreen.js';
 import { importedName } from './templates.js';
 import {
+  KeptWorkUnreadableError,
+  OpenElsewhereError,
   ProjectTabs,
+  changedOutside,
   isDirty,
   isUnnamed,
+  keptCopyOf,
   newTab,
+  outsideAnswered,
   projectNameOf,
   tabName,
   type ProjectTab,
@@ -134,8 +140,9 @@ import { nextDiagnostic } from './problemNavigation.js';
 import { PropertyPanel } from './PropertyPanel.js';
 import { SheetsParts, SheetsProperties } from './SheetsPanels.js';
 import { selectedParts } from './sheetContents.js';
-import { ToolOptions, WorkHead, useWorkRowFit } from './ToolOptions.js';
+import { ToolOptions, useWorkRowFit } from './ToolOptions.js';
 import { ToolPalette } from './ToolPalette.js';
+import { OverwriteDialog } from './OverwriteDialog.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
@@ -522,6 +529,40 @@ export function App({
     },
     [i18n],
   );
+  // A save that would replace what another program wrote (QA3), asked about
+  // with its project in view, wherever the save came from: Ctrl+S, *Save all*,
+  // the question before closing. One at a time; a second is not saved.
+  const [pendingOver, setPendingOver] = useState<{
+    file: string;
+    resolve: (answer: OverAnswer) => void;
+  } | null>(null);
+  const askingOver = useRef(false);
+  const askOver = useCallback(
+    (about: ProjectTab): Promise<OverAnswer> => {
+      if (askingOver.current) return Promise.resolve('cancel');
+      askingOver.current = true;
+      tabs.activate(about.id);
+      return new Promise((resolve) =>
+        setPendingOver({
+          file: fileName(about.file.path ?? ''),
+          resolve: (answer) => {
+            askingOver.current = false;
+            setPendingOver(null);
+            resolve(answer);
+          },
+        }),
+      );
+    },
+    [tabs],
+  );
+  // Read: on to the project's board, as when there is nothing to tell (QA2-6).
+  const closeOpened = useCallback(() => {
+    setOpened([]);
+    requestAnimationFrame(() => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
+      document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+    });
+  }, []);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -532,6 +573,7 @@ export function App({
     setStartError,
     startTab,
     noteOpened,
+    askOver,
   );
   // Read from the tab, which the store's mirror re-renders for.
   const dirty = isDirty(tab);
@@ -597,6 +639,20 @@ export function App({
       );
     },
     [tabs],
+  );
+
+  /**
+   * *Reload*, once its unsaved work is saved or let go. Saved elsewhere, that
+   * is this tab now, and the file asked for opens in one of its own.
+   */
+  const reloadTab = useCallback(
+    async (about: ProjectTab) => {
+      const path = about.file.path;
+      if (!(await confirmDiscard('reload', about))) return;
+      if (path === null || about.file.path === path) await file.reload(about);
+      else await file.openPath(path);
+    },
+    [confirmDiscard, file],
   );
 
   // The projects closed this session that had a file, the last closed last:
@@ -743,7 +799,9 @@ export function App({
   // do Undo and Redo of it, so the two never part. Only a change with a
   // history behind it — reading the file again starts a history afresh, and a
   // project opened under another name keeps its file's. A name taken in the
-  // folder leaves the file as it is, and says so.
+  // folder leaves the file as it is, and says so. Nor does the file it has
+  // follow a name given by a save to another: that save would write over it.
+  const { renameFile, savingElsewhere } = file;
   const namesSeen = useRef(new Map<string, string>());
   useEffect(() => {
     const named = tabs.active;
@@ -754,23 +812,20 @@ export function App({
     const path = named.file.path;
     if (last === undefined || last === name || path === null || isUnnamed(name)) return;
     if (!storeState.canUndo && !storeState.canRedo) return;
-    if (projectNameOf(path) === name) return;
-    void getPlatformHost()
-      .renameProjectFile(path, name)
+    if (projectNameOf(path) === name || savingElsewhere(named)) return;
+    void renameFile(named, path, name)
       .then((outcome) => {
-        if (outcome.kind === 'renamed') {
-          tabs.update(named.id, (each) => {
-            each.file = { ...each.file, path: outcome.path };
-          });
-        } else if (outcome.kind === 'exists') {
+        if (outcome.kind === 'exists') {
           setNotice({
             title: t('rename.title'),
             text: t('rename.followExists', { name, file: outcome.file }),
           });
+        } else if (outcome.kind === 'open') {
+          setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
         }
       })
       .catch(() => undefined);
-  }, [storeState, tabs, t]);
+  }, [renameFile, savingElsewhere, setRenameRefusal, storeState, tabs, t]);
 
   /**
    * An SVG pattern (9.20b): chosen in the app's own dialog, which grants the
@@ -1002,21 +1057,24 @@ export function App({
         // A project with a file renames its file too (8.12) — never over
         // another: then nothing is renamed, and the maker is told why. A
         // name cleared leaves the file as it is; the tab shows its name.
+        // A save under way first: it would write the old name again (QA3).
+        await file.saved(named);
         const path = named.file.path;
         if (path !== null && next.trim() !== '') {
           try {
-            const outcome = await getPlatformHost().renameProjectFile(path, next);
+            const outcome = await file.renameFile(named, path, next);
             if (outcome.kind === 'exists') {
               setRenameRefusal(t('rename.exists', { file: outcome.file }));
+              return false;
+            }
+            if (outcome.kind === 'open') {
+              setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
               return false;
             }
             if (outcome.kind === 'invalid') {
               setRenameRefusal(t('rename.invalid', { name: next.trim() }));
               return false;
             }
-            tabs.update(named.id, (each) => {
-              each.file = { ...each.file, path: outcome.path };
-            });
           } catch (error) {
             setRenameRefusal(t('rename.failed', { reason: fileErrorText(error, t) }));
             return false;
@@ -1030,7 +1088,7 @@ export function App({
         if (pendingRename.current === run) pendingRename.current = null;
       });
     },
-    [renaming, setRenameRefusal, t, tabs],
+    [file, renaming, setRenameRefusal, t, tabs],
   );
   // General says how many are listed, so it asks as Settings opens.
   useEffect(() => {
@@ -1055,17 +1113,28 @@ export function App({
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
+        let unread: unknown = null;
         for (const entry of session.tabs) {
           const restore = { view: entry.view, camera: entry.camera };
-          if (entry.data !== null) {
-            opened.push(file.restoreKept(entry.data, entry.path, restore)?.id);
-          } else if (entry.path !== null) {
+          if (entry.data !== null && entry.kept !== null) {
+            const copy = { id: entry.kept, data: entry.data };
+            try {
+              opened.push(file.restoreKept(copy, entry.path, restore).id);
+              continue;
+            } catch {
+              // Its file as last saved, then, if it has one; and it is said.
+              unread = new KeptWorkUnreadableError(entry.path);
+            }
+          }
+          if (entry.path === null) opened.push(undefined);
+          else {
             await openPath(entry.path, restore);
             opened.push(tabs.byPath(entry.path)?.id);
           }
         }
         const front = session.active === null ? undefined : opened[session.active];
         if (front !== undefined) tabs.activate(front);
+        if (unread !== null) file.failed(unread);
       } catch {
         // A start without its tabs is better than a start that fails over them.
       }
@@ -1080,17 +1149,18 @@ export function App({
 
   /**
    * The open tabs, as the next start should find them (8.12): each with a
-   * file, its view, and where its board is looking. `kept` names the tabs
-   * whose unsaved work was just written for it, as the window closes.
+   * file, its view, and where its board is looking. `keptAs` names the copy
+   * that holds a tab's unsaved work: the one it was handed over in, as the
+   * tabs change, and the one just written for it as the window closes.
    */
   const sessionOf = useCallback(
-    (kept: ReadonlySet<string> = new Set()): KeptSession => {
-      const listed = tabs.tabs.filter((each) => each.file.path !== null || kept.has(each.id));
+    (keptAs: (tab: ProjectTab) => string | null = keptCopyOf): KeptSession => {
+      const listed = tabs.tabs.filter((each) => each.file.path !== null || keptAs(each) !== null);
       const shown = tabs.active === null ? -1 : listed.indexOf(tabs.active);
       return {
         tabs: listed.map((each) => ({
           path: each.file.path,
-          kept: kept.has(each.id) ? each.id : null,
+          kept: keptAs(each),
           view: each.view,
           camera: cameraOf(each),
         })),
@@ -1128,7 +1198,9 @@ export function App({
     const left = unsaved.filter((each) => !kept.has(each.id));
     for (const each of left) if (!(await confirmDiscard('close', each))) return;
     closing.current = true;
-    await host.keepSession(sessionOf(kept)).catch(() => undefined);
+    await host
+      .keepSession(sessionOf((each) => (kept.has(each.id) ? each.id : null)))
+      .catch(() => undefined);
     window.close();
   }, [confirmDiscard, sessionOf, tabs, version]);
 
@@ -1228,9 +1300,7 @@ export function App({
       getPlatformHost().onProjectChanged((path, change) => {
         const changed = tabs.byPath(path);
         if (changed === undefined) return;
-        tabs.update(changed.id, (each) => {
-          each.file = { ...each.file, outside: change };
-        });
+        tabs.update(changed.id, (each) => changedOutside(each, change));
       }),
     [tabs],
   );
@@ -1243,6 +1313,9 @@ export function App({
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
       if (closing.current) return;
+      // A size typed and not entered is unsaved work too: leaving its field
+      // enters it, as Ctrl+S does (QA3).
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       // Where every board is looking now, for the next start (8.12).
       keepSessionNow();
       if (!tabs.tabs.some(isDirty)) return;
@@ -1257,12 +1330,16 @@ export function App({
       void confirmDiscardAll().then((proceed) => {
         if (!proceed) return;
         closing.current = true;
-        window.close();
+        // Work let go is let go: no copy it was handed over in brings it back.
+        void getPlatformHost()
+          .keepSession(sessionOf(() => null))
+          .catch(() => undefined)
+          .then(() => window.close());
       });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [confirmDiscardAll, keepSessionNow, keepUnsaved, keepUnsavedThenClose, tabs]);
+  }, [confirmDiscardAll, keepSessionNow, keepUnsaved, keepUnsavedThenClose, sessionOf, tabs]);
 
   // Whether a newer release exists (8.9): asked only when the maker presses
   // *Check now* in Settings or the version in the status bar. The main
@@ -1310,6 +1387,16 @@ export function App({
 
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
+
+  // Both are of the project they were opened for. Another one coming to the
+  // front — opened from the file manager — took its place in the dialog, with
+  // the copies chosen for the first (QA2-3).
+  const [outputOf, setOutputOf] = useState(tab.id);
+  if (outputOf !== tab.id) {
+    setOutputOf(tab.id);
+    setPrinting(false);
+    setExporting(null);
+  }
 
   // A cursor in this tab's diagnostic list, not a selected feature: the same
   // feature can have multiple problems, and another tab may reuse its ids.
@@ -1486,17 +1573,23 @@ export function App({
     navigateProblems,
   ]);
 
+  // A shape under way is taken back before a finished step is; the board knows.
+  const undo = useCallback(() => {
+    if (canvasRef.current === null) store.undo();
+    else canvasRef.current.undo();
+  }, [store]);
+
   // macOS's native menu (8.7) sends what the platform keeps there; each runs
   // the handler its key and its button run.
   useEffect(
     () =>
       getPlatformHost().onMenuAction((action) => {
-        if (action === 'undo') store.undo();
+        if (action === 'undo') undo();
         else if (action === 'redo') store.redo();
         else if (action === 'about') setAboutOpen(true);
         else openSettings();
       }),
-    [store, openSettings],
+    [store, undo, openSettings],
   );
 
   const handleStatus = useCallback((next: CanvasStatus) => setStatus(next), []);
@@ -1820,6 +1913,15 @@ export function App({
 
   // An area that failed to draw tries again after the maker's next step (QA2):
   // an Undo, another selection, another tab or view.
+  const fileError = bridgeError === null ? tab.file.error : bridgeError.error;
+  const statusError =
+    storeState.resourceLimit !== null
+      ? { of: 'file-error', said: fileErrorText(storeState.resourceLimit, t) }
+      : status?.notice !== null && status?.notice !== undefined
+        ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
+        : fileError !== null
+          ? { of: 'file-error', said: fileErrorText(fileError, t) }
+          : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
@@ -1864,7 +1966,7 @@ export function App({
               label: there is nothing to undo. */}
                 <Tooltip
                   text={
-                    storeState.undoLabel === null
+                    storeState.undoLabel === null || status?.underway === true
                       ? null
                       : t('work.undoTooltip', { action: historyText(storeState.undoLabel, t) })
                   }
@@ -1875,8 +1977,8 @@ export function App({
                     className="tool quiet icon-only"
                     data-testid="undo"
                     aria-label={t('work.undo')}
-                    disabled={!storeState.canUndo}
-                    onClick={() => store.undo()}
+                    disabled={!storeState.canUndo && status?.underway !== true}
+                    onClick={undo}
                   >
                     <Icon of="undo" />
                   </button>
@@ -1991,12 +2093,11 @@ export function App({
           are the bar above's; nothing here is about files. */}
             <div
               ref={workBar}
-              className={layout.railNames ? 'work-bar' : 'work-bar rail-collapsed'}
+              className="work-bar"
               data-testid="work-bar"
               role="region"
               aria-label={t('work.region')}
             >
-              {view === 'design' && <WorkHead toolId={activeTool} names={layout.railNames} />}
               {view === 'design' ? (
                 <ToolOptions
                   toolId={toolId}
@@ -2180,18 +2281,9 @@ export function App({
                       <OutsideChangeBar
                         change={tab.file.outside}
                         file={fileName(tab.file.path)}
-                        onReload={() =>
-                          void confirmDiscard('reload', tab).then((proceed) =>
-                            proceed ? file.reload(tab) : undefined,
-                          )
-                        }
+                        onReload={() => void reloadTab(tab)}
                         onSave={() => void file.save(tab)}
-                        onKeep={() =>
-                          tabs.update(tab.id, (each) => {
-                            const { outside: _outside, ...rest } = each.file;
-                            each.file = rest;
-                          })
-                        }
+                        onKeep={() => tabs.update(tab.id, outsideAnswered)}
                       />
                     )}
                   </CanvasHost>
@@ -2315,19 +2407,17 @@ export function App({
               </span>
 
               <span className="status-left">
-                {storeState.resourceLimit !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(storeState.resourceLimit, t)}
+                {statusError !== null && (
+                  // One line of the bar: the whole of it under the pointer (QA-8).
+                  <span
+                    className="status-error"
+                    data-testid={statusError.of}
+                    role="alert"
+                    title={statusError.said}
+                  >
+                    {statusError.said}
                   </span>
-                ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice" role="alert">
-                    {describeProblem(status.notice, t)}
-                  </span>
-                ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
-                  </span>
-                ) : null}
+                )}
                 {tab.file.error === null && storeState.resourceLimit === null && (
                   <WrittenNote written={file.written} />
                 )}
@@ -2543,16 +2633,11 @@ export function App({
         )}
 
         {opened.length > 0 && (
-          <AreaBoundary
-            area="dialog"
-            testArea="opened-notice"
-            retryOn={[]}
-            onClose={() => setOpened([])}
-          >
+          <AreaBoundary area="dialog" testArea="opened-notice" retryOn={[]} onClose={closeOpened}>
             <MessageDialog
               title={t('file.thicknessTitle')}
               testId="opened-notice"
-              onClose={() => setOpened([])}
+              onClose={closeOpened}
             >
               {opened.map((said, i) => (
                 <p key={i}>{said}</p>
@@ -2598,10 +2683,7 @@ export function App({
                 save: () => void file.save(menuTab),
                 saveAs: () => void file.save(menuTab, true),
                 saveAsTemplate: () => saveTabAsTemplate(menuTab),
-                reload: () =>
-                  void confirmDiscard('reload', menuTab).then((proceed) =>
-                    proceed ? file.reload(menuTab) : undefined,
-                  ),
+                reload: () => void reloadTab(menuTab),
                 duplicate: () => file.duplicate(menuTab),
                 showInFolder: () => {
                   if (menuTab.file.path !== null) {
@@ -2655,7 +2737,7 @@ export function App({
                     .then(() => tabs.close(doomed.id))
                     .catch((error: unknown) =>
                       setNotice({
-                        title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
+                        title: t('tabMenu.trashFailedTitle', { name: tabName(doomed, t) }),
                         text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
                       }),
                     );
@@ -2806,7 +2888,19 @@ export function App({
           </AreaBoundary>
         )}
 
-        {pendingDiscard !== null && (
+        {pendingOver !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="overwrite"
+            retryOn={[]}
+            onClose={() => pendingOver.resolve('cancel')}
+          >
+            <OverwriteDialog file={pendingOver.file} onAnswer={pendingOver.resolve} />
+          </AreaBoundary>
+        )}
+
+        {/* Its *Save* can ask about the file itself: one question at a time. */}
+        {pendingDiscard !== null && pendingOver === null && (
           <AreaBoundary
             area="dialog"
             testArea="unsaved-changes"

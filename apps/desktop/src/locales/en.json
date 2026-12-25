@@ -43,6 +43,7 @@
     "trashBody": "{{file}} goes to the Trash, where you can restore it. Its tab closes.",
     "trashBodyUnsaved": "{{file}} goes to the Trash, where you can restore it. Its tab closes, and its unsaved changes are lost.",
     "trashConfirm": "Move to Trash",
+    "trashFailedTitle": "“{{name}}” was not moved to the Trash",
     "trashFailed": "The file could not be moved to the Trash. {{reason}}"
   },
   "outside": {
@@ -63,8 +64,8 @@
   "start": {
     "title": "New project",
     "fromTemplate": "All templates…",
-    "allTemplates_one": "{{count}} template…",
-    "allTemplates_other": "All {{count}} templates…",
+    "allTemplates_one": "All templates ({{count}})…",
+    "allTemplates_other": "All templates ({{count}})…",
     "open": "Open existing project",
     "lede": "Start a new pattern, open one from disk, or pick up where you left off.",
     "pin": "Pin {{name}}",
@@ -518,7 +519,7 @@
       "delete": "Delete",
       "deleteNote": "Hole sets made with it keep their pitch",
       "forNewPieces": "For new pieces",
-      "intro": "Your irons, and the values each new stitch line, seam allowance and fold starts with. Changing a value here doesn’t change what is already drawn.",
+      "intro": "Your irons, and the values each new piece, stitch line and seam allowance starts with. Changing a value here doesn’t change what is already drawn.",
       "ironActions": "Actions for {{name}}",
       "irons": "Irons",
       "makeDefault": "Make {{name}} the default",
@@ -606,7 +607,7 @@
   },
   "recovery": {
     "decline": "Not now",
-    "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. Recover opens it as a new, unsaved project, and leaves the original file alone. Not now deletes the saved copy when you quit LeatherCAD.",
+    "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. “Recover” opens it as a new, unsaved project, and leaves the original file alone. If you choose “Not now”, the saved copy is deleted when you quit LeatherCAD.",
     "recover": "Recover",
     "title": "LeatherCAD did not close properly"
   },
@@ -617,6 +618,12 @@
       "close": "If you close without saving, your changes are lost.",
       "reload": "Reloading opens the file as last saved, and your changes are lost."
     }
+  },
+  "overwrite": {
+    "title": "Replace the newer “{{file}}”?",
+    "consequence": "Another program has changed this file since you opened or last saved it here. Replacing it loses those changes.",
+    "replace": "Replace it",
+    "saveAs": "Save as…"
   },
   "unsavedProjects": {
     "title_one": "Save changes to {{count}} project?",
@@ -643,7 +650,9 @@
       "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows",
       "allowance": "will go back to the size it was drawn, without this fold’s allowance",
-      "allowanceIfKept": "will go back to the size it was drawn, unless you keep it as it is"
+      "allowanceIfKept": "will go back to the size it was drawn, unless you keep it as it is",
+      "fit": "will go back to the length it was drawn, no longer fitted to this seam",
+      "fitIfKept": "will go back to the length it was drawn, unless you keep it as it is"
     },
     "seams": "Seams",
     "seam": "{{a}} · {{b}}",
@@ -673,6 +682,9 @@
     "schema": "This project file is damaged and can’t be opened: its {{entry}} doesn’t follow the project format.",
     "schemaAt": "This project file is damaged and can’t be opened: its {{entry}} doesn’t follow the project format, at {{where}}.",
     "unexpected": "Something went wrong that LeatherCAD didn’t expect ({{reason}}).",
+    "openElsewhere": "“{{name}}” is open in another tab, so nothing was saved over it. Choose another name, or close that tab first.",
+    "keptUnreadable": "Unsaved work kept from last time can’t be read, so it wasn’t opened.",
+    "keptUnreadableOf": "The unsaved work kept for “{{name}}” can’t be read, so the project is open as it was last saved.",
     "unsavable": "This project wasn’t saved, because it wouldn’t open again. Nothing was written.",
     "unsavableAt": "This project wasn’t saved, because it wouldn’t open again: the value at {{where}} is one a project file can’t hold. Nothing was written.",
     "system": {
@@ -758,6 +770,7 @@
     "noPieces": "No pieces",
     "assembly": "Assembly map of {{name}}",
     "pieceTurned": "{{names}}, turned 90°",
+    "tapeJoin": "Tape join",
     "tapedLabel": "{{name}} · {{sheets}}",
     "turnedMark": "Turned 90°",
     "tapedMark": "Taped",
@@ -909,6 +922,7 @@
     "tiled_one": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheet, {{rows}} × {{columns}}.",
     "tiled_other": "\"{{name}}\" is {{size}}, larger than {{paper}} {{orientation}}: printed on {{count}} sheets, {{rows}} × {{columns}}.",
     "tiledAcross": "at 1:1, overlapping by {{overlap}}. Cut one sheet on a dashed line, lay it over the next, and match the crosses.",
+    "tiledDrawn": "{{piece}} ({{onPaper}} with what is drawn round it)",
     "tiledFits": "{{printed}} It fits whole on {{paper}} {{orientation}}.",
     "tiledLead_one": "This part is printed across sheets",
     "tiledLead_other": "These {{count}} parts are printed across sheets",
@@ -1135,6 +1149,7 @@
     "cutMirrored": "{{name}} {{drawn}} + {{turned}} mirrored",
     "holes_one": "{{count}} hole · pitch {{pitch}}",
     "holes_other": "{{count}} holes · pitch {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Part"
   },
   "spacing": {
@@ -1533,6 +1548,11 @@
       "description": "Both sides of this seam are the same holes, so it joins nothing.",
       "fix": "Choose the other piece’s hole set for the second side, or another stretch of this one for a fold."
     },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "Seam has no holes",
+      "description": "Neither side of this seam has a stitch hole on it, so it joins nothing.",
+      "fix": "Choose a longer stretch for each side, one with holes on it."
+    },
     "SEAM_RUNS_OFF_THE_LINE": {
       "title": "Seam runs past its line",
       "description": "The seam needs {{length}}, but this side has only {{available}} in the chosen direction.",
@@ -1545,7 +1565,7 @@
     "SEAM_HOLE_COUNT_MISMATCH": {
       "title": "Sewn hole counts differ",
       "description": "{{a}} has {{countA}} holes on this stretch; {{b}} has {{countB}}, so they can’t be sewn hole to hole.",
-      "fix": "Change the stretches or the pitch so both sides have the same number of holes."
+      "fix": "If one piece has changed size, give the other the same change. Otherwise change the stretches or the pitch so both sides have the same number of holes."
     },
     "SEAM_HOLES_DRIFT": {
       "title": "Sewn holes drift apart",
@@ -1584,6 +1604,49 @@
       "title": "Left behind by an allowance",
       "description": "{{featureName}} was drawn past {{foldName}}, where the fold’s allowance moved the outline {{allowance}} out. It stayed where it was drawn.",
       "fix": "Check it is where you want it on the longer piece, and move it or accept this."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Cannot fit the gusset",
+      "reason": {
+        "side-missing": "The stitching on one side of this seam is missing, so there is no length to read.",
+        "same-piece": "Both sides of this seam are on one piece, so neither is a gusset to the other.",
+        "joint-not-said": "Choose how {{gusset}} is sewn to {{panel}} to read the length it needs.",
+        "length-follows": "One side of this seam takes its length from the other. Choose where both of them start and end.",
+        "thickness-not-said": "Set the leather’s thickness on {{gusset}} to read the length it needs.",
+        "gusset-not-straight": "The stitching on {{gusset}} is not straight. Only a straight strip can be measured this way.",
+        "margin-not-known": "The stitching on {{panel}} does not follow its outline, so how far in it is sewn is not known.",
+        "curve-not-read": "The stitching on {{panel}} has a hand-drawn curve, and only straight parts and round corners can be measured.",
+        "sharp-corner": "The stitching on {{panel}} has a sharp corner on this seam, which a strip standing on its edge cannot bend round. Round the piece’s corner by more than its stitch margin, or turn the gusset’s edge out.",
+        "bend-too-tight": "{{panel}} turns more tightly on this seam than the thickness of {{gusset}} lets it bend.",
+        "outline-not-drawn": "The outline of {{gusset}} follows another. Fit the one it follows.",
+        "opened-at-fold": "{{gusset}} has a fold’s allowance, and an outline can be changed in one place only.",
+        "already": "{{gusset}} is already fitted to a seam, and it can be fitted to only one.",
+        "stitching-not-following": "The stitching on {{gusset}} does not follow its outline, so it would not change with it.",
+        "panel-fitted": "{{panel}} is itself fitted to another seam. Remove that fit first.",
+        "no-straight-part": "{{gusset}} has no straight part on this seam that could be made longer or shorter.",
+        "too-short": "The straight part of {{gusset}} is shorter than what must come off it.",
+        "not-square": "The edges of {{gusset}} are not parallel where it would be cut shorter.",
+        "curve-crossed": "{{gusset}} has a curved edge where it would change length. Both edges must be straight there.",
+        "crossed-again": "{{gusset}} comes back past the place where it would change length, so there is no one place to change it.",
+        "no-outline": "{{gusset}} has no outline to change.",
+        "drawn-beyond": "{{about}} was drawn by hand and would be left behind when the end of {{gusset}} moves, and there is something drawn at its other end too. Have one follow the outline, or draw it after fitting.",
+        "would-break": "{{about}} could not be made from the fitted outline."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Shown fitted to a seam",
+      "description": "{{featureName}} is shown fitted to its seam, which is not part of the drawing. Remove the fit in the seam, make this change, and fit it again."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "The gusset is not fitted",
+      "description": "{{gusset}} cannot be made the length its seam needs. {{reason}}",
+      "fix": "Put that right, or remove the fit in the seam."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Left behind by a fit",
+      "out": "{{featureName}} was drawn on the end that moved {{change}} out when the gusset was fitted to {{panel}}. It stayed where it was drawn.",
+      "in": "{{featureName}} was drawn on the end that moved {{change}} in when the gusset was fitted to {{panel}}. It stayed where it was drawn.",
+      "fix": "Check it is where you want it on the fitted piece, and move it or accept this."
     }
   },
   "pieces": {
@@ -1726,7 +1789,7 @@
   "fixes": {
     "shorten": "Shorten {{name}} by {{length}}",
     "lengthen": "Lengthen {{name}} by {{length}}",
-    "margin": "Move {{name}} {{margin}} in",
+    "margin": "Set {{name}} {{margin}} in from the edge",
     "hint": "Point at a fix to preview it."
   },
   "history": {
@@ -1824,7 +1887,10 @@
     "distribute": "Distribute selection",
     "add-seam": "Sew {{name}} to {{other}}",
     "edit-seam": "Edit seam between {{name}} and {{other}}",
-    "remove-seam": "Unsew"
+    "remove-seam": "Unsew",
+    "change-gusset": "Change a seam’s gusset",
+    "fit-gusset": "Fit gusset",
+    "remove-gusset-fit": "Remove a gusset’s fit"
   },
   "fieldMenu": {
     "label": "Edit",
@@ -1895,12 +1961,37 @@
     "thicknessNotSaid_one": "Set the leather’s thickness on {{pieces}} to read the allowance.",
     "thicknessNotSaid_other": "Set the leather’s thickness on {{pieces}} to read the allowance.",
     "reading": "Allowance: {{allowance}}. {{outer}} must be this much longer than {{inner}} to fold round it and lie flat.",
-    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is what it must close round, such as notes or cards. Compression at the bend and the stitching’s pull are not counted. The outline you drew is kept: adding the allowance opens it at the fold, and it follows if a thickness changes.",
+    "note": "For a fold of half a turn: π × the distance between the middles of the two layers. Between is the thickness of what lies between these two pieces, measured flat with the work open, such as notes: a folded stack is twice that. What lies inside the inner piece, such as cards in its pockets, does not count. Compression at the bend, the stitching’s pull and a skive across the fold are not counted. The outline you drew is kept: adding the allowance opens it at the fold, and it follows if a thickness changes.",
     "applied": "Allowance: {{allowance}}, added at this fold. {{outer}} is this much longer than it was drawn, and its fold is in the middle of what was added.",
     "add": "Add allowance",
     "remove": "Remove allowance",
     "asDrawn": "These are the sizes you drew. The allowance of {{fold}} makes the piece {{allowance}} longer than them.",
     "asDrawnFailed": "These are the sizes you drew. The allowance of {{fold}} could not be added."
+  },
+  "leather": {
+    "tryFirst": "Worked out, not yet checked in leather. Try it on scrap first."
+  },
+  "gusset": {
+    "side": "Gusset",
+    "none": "Neither piece",
+    "bendsRound": "{{gusset}} bends round {{panel}}",
+    "joint": "Sewn",
+    "notSaid": "Not said",
+    "joints": {
+      "turned": "Edge turned out, flat on the panel",
+      "on-panel": "Cut edge on the panel’s face, or edge turned in",
+      "round-panel": "Round the panel’s cut edge"
+    },
+    "longer": "{{gusset}} needs {{needed}} along this seam and has {{own}}, so it is {{difference}} too short. {{panel}} is {{along}} along its stitching.",
+    "shorter": "{{gusset}} needs {{needed}} along this seam and has {{own}}, so it is {{difference}} too long. {{panel}} is {{along}} along its stitching.",
+    "right": "{{gusset}} needs {{needed}} along this seam, and is that long. {{panel}} is {{along}} along its stitching.",
+    "fitted": "{{gusset}} is fitted: {{needed}} along this seam. {{panel}} is {{along}} along its stitching.",
+    "note": "Measured along the stitch line, from one end to the other. A gusset bends round its middle, so round each corner it needs more or less than the panel by its own thickness and where its leather runs. With its edge turned out, or sewn on its fold, its stitch line lies on the panel’s and is as long. With its edge turned in, its wall runs round outside the stitching and needs more. On a straight seam the two are the same. The panel’s thickness never makes the gusset longer. The holes are spaced evenly along each piece, so round a corner they may still not meet one for one. Fitting changes a straight part; the outline you drew is kept, and it follows if a thickness or the panel changes. Unsewing the seam takes the fit off.",
+    "fit": "Fit gusset",
+    "remove": "Remove fit",
+    "asDrawnLonger": "These are the sizes you drew. Fitting it to {{panel}} makes the piece {{change}} longer than them.",
+    "asDrawnShorter": "These are the sizes you drew. Fitting it to {{panel}} makes the piece {{change}} shorter than them.",
+    "asDrawnFailed": "These are the sizes you drew. It could not be fitted to {{panel}}."
   },
   "selectionBar": {
     "title": "Stitching of {{piece}}",
@@ -1970,6 +2061,10 @@
     "sheath": {
       "name": "Knife sheath",
       "description": "For a blade up to {{bladeLength}} long, {{bladeWidth}} wide and {{bladeSpine}} thick, worn on a belt up to {{sheathBelt}}. Folded along the spine and sewn over a welt, which keeps the edge off the thread. Right-handed. Only its fit holds the knife: try a paper mock-up round yours, then a sewn sample."
+    },
+    "bag": {
+      "name": "Bag with a gusset",
+      "description": "{{bagWidth}} wide, {{bagHeight}} tall and about {{bagDepth}} deep, with a flap, a stud and a ring at each side for a strap you add. The gusset’s edges are turned out and sewn to the front and back. It follows the front’s size: give the back the same. Check construction with a sewn sample first."
     },
     "keyFob": {
       "name": "Key fob",

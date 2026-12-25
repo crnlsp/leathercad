@@ -80,6 +80,12 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-G1'],
     transition: ['SF-G11'],
   },
+  SEAM_PAIRS_NO_HOLES: {
+    positive: ['SF-G13'],
+    negative: ['SF-G1'],
+    notApplicable: ['SF-D2'],
+    transition: ['SF-G13'],
+  },
   // ——— Seam outcomes: a declared seam that cannot be walked ———
   SEAM_SIDE_MISSING: {
     positive: ['SF-G7', 'SF-X2'],
@@ -93,12 +99,18 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-D2'],
     transition: { gap: 'lengthening the line it follows until the seam fits' },
   },
-  // ——— DR9: what is drawn past a fold moves with its allowance ———
+  // ——— DR9: what is drawn past a fold moves with its allowance, or on a gusset with its fit ———
   DRAWN_BEYOND_FOLD: {
     positive: ['SF-N2', 'SF-N3'],
     negative: ['SF-N1', 'SF-N2'],
     notApplicable: ['SF-N2'],
     transition: ['SF-N2', 'SF-N3'],
+  },
+  DRAWN_BEYOND_FIT: {
+    positive: ['SF-P4'],
+    negative: ['SF-P1', 'SF-P4'],
+    notApplicable: ['SF-P1', 'SF-P4'],
+    transition: ['SF-P4'],
   },
   // ——— DR2: everything in a part lies on its material ———
   HOLE_TOO_CLOSE_TO_EDGE: {

@@ -52,6 +52,27 @@ const PRINT_TEST: [string, number, number][] = [
   ['Strap', 275, 25],
 ];
 
+describe('a piece cut twice', () => {
+  it('is named in the interface without the paper’s English (QA-8)', () => {
+    const once = project([
+      ['Pocket', 96, 60],
+      ['Strap', 275, 25],
+    ]);
+    const plan = sheetPlanFor({
+      ...once,
+      parts: once.parts.map((part) => ({ ...part, quantity: 2 })),
+    });
+    const said = [
+      ...sheetContents(plan).map((sheet) => describeSheetContents(sheet, i18n)),
+      describeTaped(plan, i18n) ?? '',
+      ...plan.pagination.tiled.map((entry) => describeTiled(entry, t)),
+    ].join(' ');
+    expect(said).toContain('Pocket');
+    expect(said).toContain('Strap taped');
+    expect(said).not.toContain('cut 2');
+  });
+});
+
 describe('the pieces that will not be on the paper', () => {
   const hiding = (...names: string[]): Project => {
     const all = project(PRINT_TEST);
@@ -185,9 +206,10 @@ describe('the sheet plan, in English', () => {
   it('says what was tiled, and which paper would hold it whole', () => {
     const tiled = (fitsOn: TiledPart['fitsOn']): TiledPart =>
       ({
-        part: { name: 'Panel' },
+        part: { title: 'Panel' },
         widthMm: 250,
         heightMm: 180,
+        pieceMm: { widthMm: 250, heightMm: 180 },
         rows: 1,
         columns: 2,
         on: { paper: { name: 'A4' }, orientation: 'portrait' },
@@ -198,6 +220,11 @@ describe('the sheet plan, in English', () => {
     );
     expect(describeTiled(tiled([]), t)).toBe(
       '"Panel" is 250.0 × 180.0 mm, larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
+    );
+    // A dimension beside it is not leather, and can be why it does not fit.
+    const panel = { ...tiled([]), pieceMm: { widthMm: 185, heightMm: 180 } };
+    expect(describeTiled(panel, t)).toBe(
+      '"Panel" is 185.0 × 180.0 mm (250.0 × 180.0 mm with what is drawn round it), larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
     );
   });
 });

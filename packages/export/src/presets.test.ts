@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { exportDxf } from './dxf/writer.js';
 import { drawingBoundsOf } from './fileScene.js';
 import { EXPORT_INTENTS, EXPORT_PRESETS, EXPORT_ROLES, intentOf, rolesNamed } from './presets.js';
-import { buildExportScene, type ExportScene } from './scene.js';
+import { buildExportScene, type ExportPart, type ExportScene, type ExportText } from './scene.js';
 import { exportSvg } from './svg/writer.js';
 
 /**
@@ -143,6 +143,10 @@ const rolesIn = (scene: ExportScene): Set<LayerRole> =>
 const same = (a: readonly LayerRole[], b: readonly LayerRole[]) =>
   a.length === b.length && a.every((role) => b.includes(role));
 
+/** A piece's own words, set above it: its name, and its size where that fits. */
+const isCaption = ({ name }: ExportPart, { source }: ExportText): boolean =>
+  source === name || source.startsWith(`${name} · `);
+
 describe('the presets table', () => {
   it('has the three intents the docs name', () => {
     expect(EXPORT_INTENTS).toEqual(['template-print', 'laser-cut', 'stitch-guide']);
@@ -207,7 +211,7 @@ describe('a scene built for some roles (6.4)', () => {
         // drawn; everything else is the project's, and arrives unchanged.
         const wordsOf = (s: ExportScene, role: LayerRole) =>
           s.parts.flatMap((part) =>
-            part.texts.filter((text) => text.role === role && text.source !== part.name),
+            part.texts.filter((text) => text.role === role && !isCaption(part, text)),
           );
         for (const role of roles) {
           expect(pathsOf(scene, role)).toEqual(pathsOf(everything, role));
@@ -215,7 +219,7 @@ describe('a scene built for some roles (6.4)', () => {
         }
         // A part that is drawn at all has a caption exactly when annotation is asked for.
         for (const part of scene.parts) {
-          const captioned = part.texts.some((text) => text.source === part.name);
+          const captioned = part.texts.some((text) => isCaption(part, text));
           expect(captioned).toBe(roles.includes('annotation'));
         }
       }),
@@ -230,7 +234,7 @@ describe('a scene built for some roles (6.4)', () => {
           // The caption sits outside the box by design (ExportPart.texts).
           const drawn = [
             ...part.paths.map((item) => item.path),
-            ...part.texts.filter((text) => text.source !== part.name).flatMap((t) => t.glyphs),
+            ...part.texts.filter((text) => !isCaption(part, text)).flatMap((t) => t.glyphs),
           ];
           const boxes = drawn.flatMap((path) => PathOps.bbox(path) ?? []);
           expect(boxes.length).toBeGreaterThan(0);

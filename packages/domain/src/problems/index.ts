@@ -20,6 +20,8 @@ export type {
   Diagnostic,
   DrawnContour,
   FoldAllowanceObstacle,
+  GussetFitObstacle,
+  GussetReadingObstacle,
   ParameterName,
   PlacedThing,
   Problem,

@@ -109,3 +109,29 @@ it('bounds aggregate document values, including unknown metadata, before schema 
   });
   expect(() => loadProject(bytes)).toThrowError(ResourceLimitError);
 });
+
+/**
+ * A file damaged on its way — a failing disk, a cut-off copy — is refused
+ * (QA3). One changed byte used to open as a piece of another width.
+ */
+describe('a damaged archive', () => {
+  it('never opens as another design: any one byte changed is refused, or changes nothing', () => {
+    const file = resolve(import.meta.dirname, '../../../fixtures/projects/card-holder.lcp');
+    const sound = new Uint8Array(readFileSync(file));
+    const design = JSON.stringify(loadProject(sound).project);
+    const changed: number[] = [];
+    // Every byte, one bit each; the bit moves along, so all eight are tried.
+    for (let at = 0; at < sound.length; at++) {
+      const damaged = sound.slice();
+      damaged[at] = damaged[at]! ^ (1 << (at % 8));
+      try {
+        if (JSON.stringify(loadProject(damaged).project) !== design) changed.push(at);
+      } catch (error) {
+        if (!(error instanceof InvalidProjectFileError || error instanceof ResourceLimitError)) {
+          throw error;
+        }
+      }
+    }
+    expect(changed).toEqual([]);
+  });
+});

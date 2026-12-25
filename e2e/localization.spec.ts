@@ -214,8 +214,8 @@ for (const tag of LANGUAGES) {
 
 /**
  * What of a tool's name and key cap is drawn outside where it belongs: each
- * rail button's outside the button or the rail, and the tool row's head's
- * outside the head; a box that scrolls its contents; a rail that scrolls.
+ * rail button's outside the button or the rail; a box that scrolls its
+ * contents; a rail that scrolls.
  * R17 found the key cap past the rail's edge in French and German, and the
  * name cut in Russian.
  */
@@ -243,13 +243,11 @@ async function toolNamesOutside(window: Page): Promise<string[]> {
       return found;
     };
     const rail = document.querySelector<HTMLElement>('[data-testid="tool-rail"]');
-    const head = document.querySelector<HTMLElement>('[data-testid="work-head"]');
-    if (rail === null || head === null) return ['no rail or head'];
+    if (rail === null) return ['no rail'];
     return [
       ...[...rail.querySelectorAll<HTMLElement>('button[data-testid^="tool-"]')].flatMap((button) =>
         outside(button, [button, rail]),
       ),
-      ...outside(head, [head]),
       ...(rail.scrollWidth > rail.clientWidth ? ['rail scrolls across'] : []),
       ...(rail.scrollHeight > rail.clientHeight ? ['rail scrolls down'] : []),
     ];
@@ -257,7 +255,7 @@ async function toolNamesOutside(window: Page): Promise<string[]> {
 }
 
 for (const tag of LANGUAGES) {
-  test(`${tag} tool names and keys fit the rail and its head wherever they show names`, async () => {
+  test(`${tag} tool names and keys fit the rail wherever it shows them`, async () => {
     const { app, window } = await openApp({ size: [1920, 1080], env: ENGLISH_SYSTEM });
     try {
       await switchLanguage(window, tag);
@@ -279,7 +277,7 @@ for (const tag of LANGUAGES) {
         await expect(rail.getByTestId('tool-points')).toContainText(
           CATALOGUES[tag].tools.points.name,
         );
-        // The head names the tool in use, so each takes its turn there.
+        // The tool in use is drawn differently, so each takes its turn.
         const outside: string[] = [];
         for (const tool of await tools.all()) {
           await tool.click();

@@ -1,4 +1,4 @@
-import { formatMm, formatNumber } from '@leathercad/core';
+import { formatMm, formatNumber, type Mm } from '@leathercad/core';
 import type { Part } from '@leathercad/domain';
 import {
   isContiguous,
@@ -65,7 +65,7 @@ export function describeNotPrinted(
 
 /** Which pieces are taped across sheets: `Strap taped`, `3 pieces taped`. Null when none is. */
 export function describeTaped(plan: SheetPlan, i18n: I18n): string | null {
-  const names = plan.pagination.tiled.map((entry) => entry.part.name);
+  const names = plan.pagination.tiled.map((entry) => entry.part.title);
   if (names.length === 0) return null;
   return names.length <= 2
     ? i18n.t('sheets.taped', { names: i18n.list(names) })
@@ -151,12 +151,16 @@ export function describePrintStatus(
 
 /**
  * A part printed across sheets, for the export notice: its size, the paper it
- * outgrew, its grid, and the paper that would hold it whole.
+ * outgrew, its grid, and the paper that would hold it whole. A dimension beside
+ * the piece takes paper too, and can be why it is taped, so both sizes are said.
  */
 export function describeTiled(entry: TiledPart, t: Translate): string {
+  const sizeOf = (of: { readonly widthMm: Mm; readonly heightMm: Mm }) =>
+    `${formatNumber(of.widthMm, 1)} × ${formatMm(of.heightMm, 1)}`;
+  const [piece, onPaper] = [sizeOf(entry.pieceMm), sizeOf(entry)];
   const printed = t('exportNotice.tiled', {
-    name: entry.part.name,
-    size: `${formatNumber(entry.widthMm, 1)} × ${formatMm(entry.heightMm, 1)}`,
+    name: entry.part.title,
+    size: piece === onPaper ? piece : t('exportNotice.tiledDrawn', { piece, onPaper }),
     paper: entry.on.paper.name,
     orientation: t(`sheets.orientation.${entry.on.orientation}`),
     count: entry.rows * entry.columns,

@@ -245,6 +245,15 @@ test('in forced colours the ring is still a solid line', async () => {
     await expect(window.getByTestId('toggle-parts')).toBeFocused();
     await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-style', 'solid');
     await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-width', '2px');
+    const ring = await window.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.color = 'Highlight';
+      document.body.append(probe);
+      const system = getComputedStyle(probe).color;
+      probe.remove();
+      return system;
+    });
+    await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-color', ring);
 
     // A list's option at hand takes the system's highlight, not the window's colour.
     await openSettings(window);

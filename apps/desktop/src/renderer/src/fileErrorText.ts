@@ -10,6 +10,7 @@ import type { Translate } from '../../shared/i18n.js';
 import { REFUSAL } from '../../shared/refusals.js';
 import { PdfWriterError } from './pdfWriter.js';
 import { refusalOf } from './platformBridge.js';
+import { KeptWorkUnreadableError, OpenElsewhereError, projectNameOf } from './projectTabs.js';
 import { describeProblemWithSubject } from './problemText.js';
 
 /**
@@ -39,6 +40,14 @@ export function fileErrorText(error: unknown, t: Translate): string {
     const { refusal } = error.reason;
     const where = refusal.kind === 'schema' ? refusal.where[0] : undefined;
     return where === undefined ? t('file.unsavable') : t('file.unsavableAt', { where });
+  }
+  if (error instanceof OpenElsewhereError) {
+    return t('file.openElsewhere', { name: projectNameOf(error.path) });
+  }
+  if (error instanceof KeptWorkUnreadableError) {
+    return error.file === null
+      ? t('file.keptUnreadable')
+      : t('file.keptUnreadableOf', { name: projectNameOf(error.file) });
   }
   if (error instanceof PdfWriterError) {
     return t(error.kind === 'failed' ? 'file.pdfFailed' : 'file.pdfUnavailable', {

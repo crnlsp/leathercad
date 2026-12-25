@@ -22,6 +22,24 @@ export interface ProjectFileState {
    * last read or wrote it (8.12). Asked about over the board until answered.
    */
   readonly outside?: OutsideChange;
+  /** *Keep mine* was the answer: the next save writes over the other version unasked. */
+  readonly mine?: true;
+}
+
+/** A save to a file another tab holds (QA3): refused, or each would write over the other's work. */
+export class OpenElsewhereError extends Error {
+  constructor(readonly path: string) {
+    super(`Open in another tab: ${path}`);
+    this.name = 'OpenElsewhereError';
+  }
+}
+
+/** Unsaved work kept for this start that does not load (QA3). */
+export class KeptWorkUnreadableError extends Error {
+  constructor(readonly file: string | null) {
+    super('A kept copy of unsaved work could not be read');
+    this.name = 'KeptWorkUnreadableError';
+  }
 }
 
 /**
@@ -41,6 +59,12 @@ export interface ProjectTab {
    * construction.
    */
   savedDocument: unknown;
+  /**
+   * The copy this unsaved work was handed over in as the app started (8.12),
+   * and the document it holds. The session goes on naming it until newer work
+   * is on disk — a recovery copy, or a save — so a crash loses nothing (QA3).
+   */
+  kept: { readonly id: string; readonly document: unknown } | null;
   /** When the file was first created, kept through each save. */
   createdUtc: string | undefined;
   view: CanvasView;
@@ -64,6 +88,7 @@ export function newTab(id: string, store: DocumentStore, untitled = 0): ProjectT
     untitled,
     file: { path: null, error: null },
     savedDocument: store.getState().document,
+    kept: null,
     createdUtc: undefined,
     view: 'design',
     cameras: {
@@ -127,9 +152,34 @@ export function nextUntitled(tabs: readonly ProjectTab[]): number {
   return number;
 }
 
-/** Whether the project differs from what was last saved or opened. */
+/**
+ * Whether the project differs from what was last saved or opened. A gesture or
+ * a preview still under way has changed nothing yet: opening *Sew together…*
+ * marked a saved project unsaved, and closing it asked (A6).
+ */
 export function isDirty(tab: ProjectTab): boolean {
-  return tab.savedDocument !== tab.store.getState().document;
+  return tab.savedDocument !== tab.store.committedDocument;
+}
+
+/** The kept copy that still holds this tab's latest work on disk, or null. */
+export function keptCopyOf(tab: ProjectTab): string | null {
+  return isDirty(tab) && tab.kept !== null ? tab.kept.id : null;
+}
+
+/**
+ * Another program did something to a tab's file (8.12): asked about over the
+ * board. With the file gone, what is open is the only copy there is, so the
+ * project is unsaved from then on, whatever was saved before (QA3).
+ */
+export function changedOutside(tab: ProjectTab, change: OutsideChange): void {
+  tab.file = { path: tab.file.path, error: tab.file.error, outside: change };
+  if (change === 'gone') tab.savedDocument = null;
+}
+
+/** The maker's answer over the board, *Keep mine* or *Dismiss*: the file is left as it is. */
+export function outsideAnswered(tab: ProjectTab): void {
+  const { path, error, outside } = tab.file;
+  tab.file = { path, error, ...(outside === 'changed' ? { mine: true } : {}) };
 }
 
 /**

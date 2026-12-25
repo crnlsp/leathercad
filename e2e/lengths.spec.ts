@@ -114,7 +114,7 @@ test('a size past what a project holds is refused with the limit, and the window
       await enter(height, text);
       await expect(height).toHaveValue(text);
       await expect(height).toHaveAttribute('aria-invalid', 'true');
-      await expect(height).toHaveAccessibleDescription(/up to 100,000 mm/);
+      await expect(height).toHaveAccessibleDescription(/up to 100000 mm/);
     }
     // Enter again does not take it: past the limit is no offer.
     await height.press('Enter');

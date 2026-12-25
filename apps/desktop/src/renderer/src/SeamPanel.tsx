@@ -1,4 +1,4 @@
-import { removeSeam, type DocumentStore } from '@leathercad/document';
+import { removeSeam, removeSeamRefusal, type DocumentStore } from '@leathercad/document';
 import {
   seamVerdict,
   type Project,
@@ -11,11 +11,14 @@ import { useEffect, useRef } from 'react';
 
 import { useCornerFocus } from './cornerFocus.js';
 import { written } from '../../shared/lengths.js';
+import { GussetFields } from './GussetFields.js';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
 import { describeProblem } from './problemText.js';
+import { ReasonedButton } from './ReasonedButton.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import {
+  asPreviewed,
   seamStretchName,
   defaultSide,
   holeSets,
@@ -83,7 +86,9 @@ export function SeamPanel({
   if (draft === null && onSew === null && seams.length === 0) return null;
   const name = (side: SeamSide) =>
     sets.find((h) => h.feature.id === side.holeSetId)?.part.name ?? t('seams.missing');
-  const verdict = draft === null ? null : seamVerdict(project, draft.seam);
+  // What the preview made of it: an edit can take the gusset off with its piece (9.1c).
+  const sewn = draft === null ? null : asPreviewed(project, draft.seam);
+  const verdict = sewn === null ? null : seamVerdict(project, sewn);
   return (
     <section
       ref={panel}
@@ -117,7 +122,7 @@ export function SeamPanel({
             }}
           />
           <p aria-live="polite">
-            <SeamReading project={project} seam={draft.seam} />
+            <SeamReading project={project} seam={asPreviewed(project, draft.seam)} />
           </p>
           {verdict?.ok === true && (
             <p className="panel-note" data-testid="seam-lengths">
@@ -171,6 +176,12 @@ export function SeamPanel({
               <p>
                 <SeamReading project={project} seam={seam} />
               </p>
+              <GussetFields
+                project={project}
+                seam={seam}
+                names={{ a: name(seam.a), b: name(seam.b) }}
+                dispatch={(command) => store.dispatch(command)}
+              />
               <div className="toolbar">
                 <button className="tool" type="button" onClick={() => onHighlight(seam.id)}>
                   {t('seams.show')}
@@ -183,14 +194,14 @@ export function SeamPanel({
                 >
                   {t('seams.edit')}
                 </button>
-                <button
-                  className="tool danger"
-                  type="button"
-                  data-testid="seam-unsew"
+                <ReasonedButton
+                  testId="seam-unsew"
+                  variant="destructive"
+                  reason={removeSeamRefusal(project, seam.id)}
                   onClick={() => store.dispatch(removeSeam(seam.id))}
                 >
                   {t('seams.unsew')}
-                </button>
+                </ReasonedButton>
               </div>
             </div>
           ))}

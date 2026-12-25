@@ -271,8 +271,6 @@ test('the project menu glyph starts 12 px in', async () => {
     // The rail's icons share the edge, with its names and without (MS.5).
     expect(await left('tool-select')).toBeGreaterThanOrEqual(11);
     expect(await left('tool-select')).toBeLessThanOrEqual(13);
-    // And the tool row's head, above them.
-    expect(await left('work-head')).toBe(await left('tool-select'));
     // And the status bar's first chip, below them (MS.7).
     expect(await left('toggle-parts')).toBeGreaterThanOrEqual(11);
     expect(await left('toggle-parts')).toBeLessThanOrEqual(13);
@@ -281,7 +279,6 @@ test('the project menu glyph starts 12 px in', async () => {
     expect(await left('view-design')).toBeLessThanOrEqual(13);
     expect(await left('tool-select')).toBeGreaterThanOrEqual(11);
     expect(await left('tool-select')).toBeLessThanOrEqual(13);
-    expect(await left('work-head')).toBe(await left('tool-select'));
     expect(await left('toggle-parts')).toBeGreaterThanOrEqual(11);
     expect(await left('toggle-parts')).toBeLessThanOrEqual(13);
   } finally {
@@ -410,7 +407,7 @@ test('print is green only while nothing needs fixing (MS.1)', async () => {
 
     // One warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     const indicator = window.getByTestId('print-problems');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
@@ -435,7 +432,7 @@ test('Print’s second half shows the problems, opens the drawer, and Print list
 
     // A warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
     await expect(indicator).toHaveText('1');

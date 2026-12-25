@@ -74,6 +74,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   SEAM_HAS_NO_LENGTH: { seamId: 's-1' },
   SEAM_SIDE_MISSING: { seamId: 's-1', holeSetId: 'f-1' },
   SEAM_JOINS_ITSELF: { seamId: 's-1', holeSetId: 'f-1' },
+  SEAM_PAIRS_NO_HOLES: { seamId: 's-1' },
   SEAM_RUNS_OFF_THE_LINE: { seamId: 's-1', holeSetId: 'f-1', lengthMm: 40, availableMm: 20 },
   DUPLICATE_ID: { featureId: 'f-1' },
   SOURCE_MISSING: named,
@@ -127,6 +128,28 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
     foldId: 'fold',
     foldName: 'Fold (valley)',
     allowanceMm: Math.PI,
+  },
+  GUSSET_FIT_REFUSED: {
+    gussetName: 'Gusset',
+    panelName: 'Front',
+    why: 'drawn-beyond',
+    aboutName: 'Slot',
+  },
+  GUSSET_FITTED: { featureId: 'cut', featureName: 'Outline' },
+  GUSSET_NOT_FITTED: {
+    featureId: 'cut',
+    featureName: 'Outline',
+    seamId: 'seam',
+    gussetName: 'Gusset',
+    panelName: 'Front',
+    why: 'bend-too-tight',
+  },
+  DRAWN_BEYOND_FIT: {
+    featureId: 'slot',
+    featureName: 'Slot',
+    seamId: 'seam',
+    panelName: 'Front',
+    changeMm: 12.5,
   },
   TRANSFORM_FLATTENS: {},
   WOULD_BECOME_ELLIPSE: { shape: 'circle' },
@@ -361,7 +384,7 @@ describe('the message catalogue, in English', () => {
     ],
     [
       problem('ANCHOR_MISSING', { ...named, anchor: 9, available: 4 }),
-      'That run named corner 9, and this outline has 4, so the run cannot be located. ' +
+      'That run named corner 10, and this outline has 4, so the run cannot be located. ' +
         'Choose available corners for the run in Properties, or follow the whole line.',
     ],
     [

@@ -138,6 +138,8 @@ export interface TabCameras {
 }
 
 export interface CanvasHandle {
+  /** Undo, from a button or a menu: the shape under way first, as the key does. */
+  undo(): void;
   /** Frames a millimetre rectangle, leaving the usual margin. */
   frame(bounds: Rect): void;
   /**
@@ -568,60 +570,6 @@ export function CanvasHost({
     );
   }, [store]);
 
-  useImperativeHandle(
-    ref,
-    (): CanvasHandle => ({
-      frame(bounds) {
-        // The same padding the double-click fit uses, so being taken to a
-        // problem looks like being taken to a part.
-        frameOnBoard(bounds);
-        invalidate();
-      },
-      step(direction) {
-        camera().stepZoom(direction);
-        invalidate();
-      },
-      zoomTo(percent) {
-        camera().zoomToPercent(percent);
-        invalidate();
-      },
-      fit: handleDoubleClick,
-      fitDrawing,
-      fitSelection() {
-        if (viewRef.current === 'sheets') return;
-        const box = selectionBounds();
-        if (box === null) return;
-        frameOnBoard(box);
-        invalidate();
-      },
-      selectionPoint() {
-        const canvas = canvasRef.current;
-        if (canvas === null) return null;
-        const rect = canvas.getBoundingClientRect();
-        const middle = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        if (viewRef.current === 'sheets') return middle;
-
-        const box = selectionBounds();
-        if (box === null) return middle;
-
-        const viewport = viewportRef.current;
-        const at = viewport.toScreen({
-          x: (box.minX + box.maxX) / 2,
-          y: (box.minY + box.maxY) / 2,
-        });
-        const x = rect.left + at.x / viewport.dpr;
-        const y = rect.top + at.y / viewport.dpr;
-        const inView = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-        return inView ? { x, y } : middle;
-      },
-      toggleSelectionBar() {
-        if (viewRef.current === 'sheets') return false;
-        return barRef.current?.toggleFocus() ?? false;
-      },
-    }),
-    [camera, handleDoubleClick, fitDrawing, frameOnBoard, invalidate, selectionBounds],
-  );
-
   // Settings the tools read at the moment they act. Refs rather than props
   // because the ToolContext below is built once and must not be rebuilt — a
   // new manager mid-drag would lose the half-drawn shape.
@@ -704,6 +652,64 @@ export function CanvasHost({
       tools,
     );
   }
+
+  useImperativeHandle(
+    ref,
+    (): CanvasHandle => ({
+      undo() {
+        const drawing = viewRef.current !== 'sheets' && managerRef.current?.takeBack() === true;
+        if (!drawing) store.undo();
+      },
+      frame(bounds) {
+        // The same padding the double-click fit uses, so being taken to a
+        // problem looks like being taken to a part.
+        frameOnBoard(bounds);
+        invalidate();
+      },
+      step(direction) {
+        camera().stepZoom(direction);
+        invalidate();
+      },
+      zoomTo(percent) {
+        camera().zoomToPercent(percent);
+        invalidate();
+      },
+      fit: handleDoubleClick,
+      fitDrawing,
+      fitSelection() {
+        if (viewRef.current === 'sheets') return;
+        const box = selectionBounds();
+        if (box === null) return;
+        frameOnBoard(box);
+        invalidate();
+      },
+      selectionPoint() {
+        const canvas = canvasRef.current;
+        if (canvas === null) return null;
+        const rect = canvas.getBoundingClientRect();
+        const middle = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        if (viewRef.current === 'sheets') return middle;
+
+        const box = selectionBounds();
+        if (box === null) return middle;
+
+        const viewport = viewportRef.current;
+        const at = viewport.toScreen({
+          x: (box.minX + box.maxX) / 2,
+          y: (box.minY + box.maxY) / 2,
+        });
+        const x = rect.left + at.x / viewport.dpr;
+        const y = rect.top + at.y / viewport.dpr;
+        const inView = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        return inView ? { x, y } : middle;
+      },
+      toggleSelectionBar() {
+        if (viewRef.current === 'sheets') return false;
+        return barRef.current?.toggleFocus() ?? false;
+      },
+    }),
+    [camera, handleDoubleClick, fitDrawing, frameOnBoard, invalidate, selectionBounds, store],
+  );
 
   // The pointer the tool asks for, from the tool the props name. Not
   // `managerRef.current.activeTool`: the manager only switches in the effect
@@ -840,7 +846,11 @@ export function CanvasHost({
     );
     // Where a taped piece's sheets will join (7.4b): screen furniture read from
     // the sheet plan the PDF writes, over the pattern and under the tool.
-    renderDisplayList(context, tapeJoins(sheetPlanFor(document.project)), view);
+    renderDisplayList(
+      context,
+      tapeJoins(sheetPlanFor(document.project), i18nRef.current.t('sheetsView.tapeJoin')),
+      view,
+    );
     // The tool overlay is ephemeral feedback and never touches the document.
     renderDisplayList(context, seamOverlayRef.current, view);
     renderDisplayList(context, cornerNumbersRef.current, view);
@@ -1009,7 +1019,17 @@ export function CanvasHost({
       // or about to be, goes into its first chip (U.16, R-13): the key lands
       // there, and Tab, Enter and Esc are the chips'. With no corner placed the
       // shape starts at the pointer.
-      if (!onSheets && typesSize(event) && onBoard && managerRef.current?.beginSizing() === true) {
+      // Shift types the digit on some keyboards, where Shift+1 is still Fit: it
+      // starts no shape, and is a size only for one already under way.
+      const shortcut =
+        event.shiftKey && command !== null && managerRef.current?.underway() !== true;
+      if (
+        !onSheets &&
+        typesSize(event) &&
+        !shortcut &&
+        onBoard &&
+        managerRef.current?.beginSizing() === true
+      ) {
         // The chips exist and are placed before the key goes to one of them.
         flushSync(() => setDrawing(managerRef.current?.sizing() ?? null));
         frames.paintNow();
@@ -1048,7 +1068,7 @@ export function CanvasHost({
       if (command === 'undo' || command === 'redo') {
         event.preventDefault();
         if (command === 'redo') store.redo();
-        else store.undo();
+        else if (onSheets || managerRef.current?.takeBack() !== true) store.undo();
         return;
       }
       if (onSheets) return;

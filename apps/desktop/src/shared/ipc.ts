@@ -7,6 +7,7 @@
 export const IPC = {
   readFile: 'platform:readFile',
   writeFile: 'platform:writeFile',
+  writeProject: 'platform:writeProject',
   showOpenDialog: 'platform:showOpenDialog',
   showSaveDialog: 'platform:showSaveDialog',
   openInExternalViewer: 'platform:openInExternalViewer',

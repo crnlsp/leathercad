@@ -575,6 +575,25 @@ export class ToolManager {
     return this.active.underway?.() ?? false;
   }
 
+  /**
+   * Undo, while a shape is under way: its last point, or the whole of it for a
+   * shape made of two clicks. The step before it is finished work, and undoing
+   * that from under the shape lost it for good once the shape was made. False
+   * when nothing is under way, and the undo is the document's.
+   */
+  takeBack(): boolean {
+    if (!this.underway()) return false;
+    const press = (key: string, ...commands: readonly ToolKey[]): boolean =>
+      this.active.onKey?.(this.context, {
+        key,
+        code: '',
+        means: new Set<string>(commands),
+        shiftKey: false,
+        ctrlKey: false,
+      }) === true;
+    return press('', 'takeBack') || press('Escape');
+  }
+
   /** Whether the active tool awaits an arc's through-point (Q52). */
   arcPending(): boolean {
     return this.active.arcPending?.() ?? false;

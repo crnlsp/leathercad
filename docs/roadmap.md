@@ -80,22 +80,22 @@ open, in [the 1.8 plan](superpowers/plans/2026-12-09-release-1.8.md) (2026-12-09
 
 On 2026-11-29 the maintainer moved 1.7's two conditional items here, since neither condition held
 at the release candidate, and on 2026-12-01 the two parts of R17's hand checks not done for 1.7.
-Those two and 7.6c moved on to [*Later*](#also-later-each-already-decided-in-principle) on 2026-12-24;
-9.11 follows if the bag (9.31) does not need it.
-
-- ☐ **9.11 Robust offsetting, written here** (conditional) — only if a template or a maker's pattern needs stitching across a concave join.
+Those two, 7.6c and 9.11 moved on to *Later* on 2026-12-24: 9.11 to [*Robust
+shapes*](#robust-shapes), the rest to [*Also later*](#also-later-each-already-decided-in-principle).
 
 ### Depth — leather has thickness
 
 Moved from *Later* whole. A pattern drawn flat comes out short wherever leather wraps or folds
 over leather.
 
-- ☐ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
-  leathercraft forum, and the fold-line model already carries the fields for it. In steps, each
-  checked on real leather and recorded: the length a fold needs, as a reading from its thickness and
-  what lies inside it; then that length applied to the outline, as a derivation; then a gusset's
-  length along its seam (9.6). Thickness belongs to the piece (E1). The reading (9.1a) and the length
-  applied (9.1b) are built; neither has been checked in leather.
+- ✅ **9.1 Thickness and wrap compensation** — the gusset problem. The most requested thing in every
+  leathercraft forum, and the fold-line model already carries the fields for it. In steps: the length
+  a fold needs, as a reading from its thickness and what lies inside it (9.1a); then that length
+  applied to the outline, as a derivation (9.1b); then a gusset's length along its seam (9.6), read and
+  fitted (9.1c). Thickness belongs to the piece (E1). **Built, and not checked in leather**, by the
+  maintainer's decision of 2026-12-24: there is no way to test in leather for this release. The app
+  says so beside each figure, and the checks are **R20**, in [*Collected from makers, and
+  decided*](#collected-from-makers-and-decided).
 - ✅ **9.21 Skive bands** — where to thin the leather: a band derived inward from an edge at a width,
   and printed. Today a marking line whose purpose is *Skive* is drawn by hand; a band follows the
   edge as a stitch line does, a new row in the derivation table ([domain-model](domain-model.md)
@@ -107,19 +107,25 @@ over leather.
 
 **Done when:**
 - a fold reports the allowance it needs; applied, the outline grows by that, and undo removes it;
-- a bifold cut from such a pattern closes flat — a physical check, recorded as a print check is;
+- a seam says how long its gusset must be; fitted, the gusset is that long, and undo restores it;
+- a bifold cut from such a pattern closes flat, and a bag its gusset fits — physical checks, which no
+  release waits for since 2026-12-24 (R20);
 - the grain arrow prints, and turns with its piece.
 
 **Not in it:** folding or draping simulation; stretch; anything 3D.
 
 ### Depth — the first day, anywhere
 
-- ☐ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
+- ✅ **9.31 Templates for what makers make** — a long wallet, a watch strap, a belt, a sheath, a passport cover and a bag with a gusset, beside today's four; each audited as the bifold was (8.14b). 9.25 waits for them.
 - ✅ **9.32 Inches and Letter** — readings shown in inches when chosen, leather area in square feet, and new projects on the paper a preference sets, from the locale at first run; tool sizes, leather thickness and paper stay in millimetres ([product-spec](product-spec.md) §8).
 - ✅ **9.33 Help that leads somewhere** — Help opens the [getting started](getting-started.md) guide, and *Report a problem* opens an issue filled with the version and system; About's link styled as the app's.
 - ✅ **Q51 The offered languages, complete** — German, Spanish, French, Polish and Russian translated in full, and Portuguese (Brazil) added; a language is shown as a preview while it is short of 95 %; and the names templates give their pieces stay as written.
 - ✅ **Q52 Polyline arcs say how they work** — the hint names the through-point; L, Esc or a second A cancels a pending arc instead of taking the next click.
 - ✅ **Q53 "✓ Seam allowance" only when one was added** — today it ticks for an outline cut as drawn.
+- ✅ **9.37 Every piece says its size** — the width and height it is cut at, after its name: on the board, quietly
+  and in the maker's unit, and on paper in millimetres, where a rule checks it. Zoomed out, and always on paper,
+  only where the words are no longer than the piece is wide, so a size never crowds the board or costs a sheet.
+  Asked for by the maintainer on 2026-12-25, during QA.
 
 ### Polish — one set of frames
 
@@ -141,7 +147,7 @@ In this order: the frame and the select first, which the rest are built from.
 Added on 2026-12-01 by the maintainer. The last step before `develop` goes to `main`, once every
 other 1.8 item is ✅.
 
-- ☐ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
+- ✅ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
   screen with throwaway settings and Print never pressed.
   - **Functional paths:** every journey, tool and dialog; save, open, recover; print and export.
   - **Non-functional paths:** speed against the PERF budgets; memory over a long session;
@@ -163,6 +169,7 @@ decision changes them.
 |---|---|---|
 | — **R8** | R1's other platforms: no platform but Linux has a full A–H row in [`print-verification-log.md`](print-verification-log.md) | **A level-3 item, collected from makers** (2026-10-31). It was monitored by decision on 2026-10-18: moved out of 1.5 unverified, as it had moved out of 1.3.5's R1 on 2026-10-09. The maintainer measures prints on Arch only, so a row for another platform comes from a maker with that system and a printer, through the print-report form (until the form exists, an issue with the readings A–H): through *Print* on macOS, and on Windows from the default viewer at *Actual size*. Until one arrives the log says neither platform is verified. It never holds a release; to make one wait, the maintainer would have to mark it planned, which is a decision of its own ([`release-checklist.md`](release-checklist.md), *What a failure holds, by level*) |
 | — **R10** | U.7's window edited flag is unverified on macOS, the one platform that shows it: it was checked on Linux, where Electron ignores it, and through the test host and a mock of `setDocumentEdited` | **A level-3 item, collected from makers** (2026-10-31). It was monitored by decision on 2026-10-18: moved out of 1.5 unverified, since no Mac is at hand. A maker with a Mac reports it through the print-report form (until the form exists, an issue): check 12 of [`release-checklist.md`](release-checklist.md) on a real Mac, with the packaged dmg: an edit sets the window's edited dot, *Save* clears it. Tick this only then, saying the macOS version and the date — never from Linux, the test host or a mock. Check 13, ⌘A outside a field ([#97](https://github.com/crnlsp/leathercad/issues/97)), fits the same session |
+| — **R20** | 9.1's leather checks: no row of [`print-verification-log.md`](print-verification-log.md) says that a fold's allowance (9.1a), the outline opened by it (9.1b) or a gusset's length (9.1c) came out right in leather, or on paper | **Collected from makers** (2026-12-24). It was the maintainer's to cut before 9.1 could be done, and was moved out of 1.8 by decision, since there is no way to test in leather for this release. The formulas and what they assume are in [`geometry.md`](geometry.md) §9a and §9b, with the figures makers publish. A maker with calipers, a printer and an hour follows one of the three procedures in the log and reports its row through the print-report form (until the form exists, an issue with the readings). Until one arrives the app says beside each figure that it is not checked in leather and to try it on scrap first, and nothing says it was verified. It never holds a release. A row that fails sends that formula back to be revisited |
 | — | Code signing | **Not done, by decision** (2026-09-24). LeatherCAD is free and open source and signing costs money every year, so installers ship unsigned; [`getting-started.md`](getting-started.md) says how to open them and how to check a download against its build provenance. If it is ever wanted, a certificate comes first: since 2023 its key must live in hardware or a cloud signing service, so a `.pfx` in CI secrets no longer serves. Candidates: SignPath Foundation (free for open source), Azure Trusted Signing (`azureSignOptions` in electron-builder), a Certum open-source certificate. Signing would also give `enableEmbeddedAsarIntegrityValidation` its point ([ADR 0014](adr/0014-electron-builder-and-release-please.md#consequences)) |
 
 **What the QA pass could not test,** kept here until someone does: physical 1:1 prints on real
@@ -183,7 +190,7 @@ The numbers are Phase 9's from the 1.0 record, continued from 9.12 on 2026-10-17
 that moved: DXF (9.4) into 1.1 as 6.5, Windows and macOS (9.8) into 1.0, and nesting (9.9) to *Not
 planned*. *Pieces that fit* and *Problems that explain themselves* moved into 1.7 whole on
 2026-11-03, with most of *Start from something* and *Bring patterns in*, 9.11, 7.6c and Q21; 9.11 and 7.6c
-went on to 1.8 on 2026-11-29, and 7.6c came back on 2026-12-24.
+went on to 1.8 on 2026-11-29, and both came back on 2026-12-24.
 
 ### Start from something
 
@@ -243,7 +250,10 @@ layers, which needs layers (*Exploring*).
 Alongside the others: pure geometry that nothing here waits on, and that *Bring patterns in* gains
 most from.
 
-- **9.5 Boolean operations** — built together with 9.11 (in 1.8, conditional), since both have to
+- **9.11 Robust offsetting, written here** (conditional), moved here from 1.8 on 2026-12-24 — only if a
+  template or a maker's pattern needs stitching across a concave join. None of 9.31's six templates does,
+  the bag included ([template audit](template-audit.md)).
+- **9.5 Boolean operations** — built together with 9.11, since both have to
   find and remove the loops an operation creates.
 
 **Done when:** [geometry](geometry.md) §6.3's rules hold — integers at the quantum, `offsetPath`
@@ -314,6 +324,29 @@ None is in a release until it is moved into one.
   and a printer to measure the gauge
   ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
   *Print* saves a PDF there.
+- **What 1.8's QA found and left** (R19, 2026-12-24). None is an S1; the one S2 is not new in 1.8 and is in
+  *Known limitations*. Each with its evidence in
+  [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md), and in this order:
+  - *Every tool from the keyboard* (A3, S2): only a rectangle can be drawn without a pointer.
+    The maintainer accepted this for 1.8 (2026-12-25).
+  - *A recovery that says everything*: copies that cannot be written (L11), a copy that cannot be read
+    kept past the next start (L12), and files left out when many are opened together (L13, L16).
+  - *Properties from the keyboard*: where the focus goes after Enter (A4), the zoom buttons it covers
+    below 1280 px (A8), and a field's border too faint against the panel (A11).
+  - *Said aloud*: undo, redo, deleting and a tool chosen by letter (A5); a cut status message, from the
+    keys (F4).
+  - *Speed on large boards*: moving one piece rebuilds every piece's print geometry (Q6-3, before 1.8
+    too), then skive bands (Q6-2), then fitted gussets and fold allowances (Q6-1, Q6-6).
+  - *A curve's length, to its own tolerance*: `cubic.ts`'s `length` can read up to 1.7 nm short on a 2 m curve
+    that turns sharply within its last micrometres, because whole and halves agree before either sees the
+    turn. Found by the deep property run (seed 962364597, `reverse preserves length`: −103,0 · 2.57e-322,0 ·
+    0,0 · 0,0.000213756); 1.7.2 has it too. Pin the case, and refine towards the slow end; not a looser test.
+  - *One file, one tab, on every disk*: letter case (R8), links and their like (R10); and recovery copies
+    told apart when two apps cannot see each other (R9). And a file *Save as…* made keeps its name through
+    Undo and Redo (R13).
+  - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
+    where there is no pocket (R7).
+  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

@@ -193,7 +193,7 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    - the PDF's page count.
 
    All three are the same.
-3. **The pocket's printed caption** reads *— cut 2*.
+3. **The pocket's printed caption** reads *— cut 2* and its size, and a rule laid across the pocket reads the same.
 4. **Print and cut out** the pieces, then:
    - the outer measures **200.0 × 95.0**;
    - the lining measures **196.0 × 91.0**;
@@ -416,7 +416,7 @@ what LeatherCAD gives Orca; Orca adds its own, such as *push button* and *opens 
 anything said twice, and for a stop that says only *push button*.
 
 1. Turn Orca on (Super+Alt+S on GNOME), then start LeatherCAD. Press Tab round the start screen:
-   *Project menu*, *New tab*, *All 9 templates…*, *Open existing project*, a card for each template,
+   *Project menu*, *New tab*, *All templates (10)…*, *Open existing project*, a card for each template,
    *Report a problem*, *Help*.
 2. Press Ctrl+N and draw a rectangle with the mouse: *Panel selected* and *Unsaved changes*.
 3. Press V, then the right arrow: *Moved 1.0 mm right.* Press Ctrl+S and save it as *Belt*: *Saved
