@@ -8,6 +8,7 @@ import {
   approxZero,
   formatNumber,
   type Mm,
+  type Radians,
 } from '@leathercad/core';
 import {
   MatOps,
@@ -150,6 +151,12 @@ export type ResolvedFeature =
 export interface ResolvedPart {
   readonly part: Part;
   readonly features: readonly ResolvedFeature[];
+  /**
+   * How far the rectangle its outline is, was grown from or mirrors is turned
+   * (9.37): what its size is read along (`pieceSize`). Worked out here, where
+   * an original in another piece is at hand. Absent when it is not turned.
+   */
+  readonly outlineTurnedRad?: Radians;
 }
 
 export interface ResolvedProject {
@@ -253,11 +260,39 @@ export function evaluate(project: Project): ResolvedProject {
 
   return {
     project,
-    parts: project.parts.map((part) => ({
-      part,
-      features: part.features.map((feature) => resolveTop(feature, scope)),
-    })),
+    parts: project.parts.map((part) => {
+      const features = part.features.map((feature) => resolveTop(feature, scope));
+      const outline = features.find(
+        ({ feature }) => feature.kind === 'cut-contour' && feature.role === 'outer',
+      );
+      const turned = outline?.ok === true ? turnOf(outline.feature, scope) : undefined;
+      return turned === undefined
+        ? { part, features }
+        : { part, features, outlineTurnedRad: turned };
+    }),
   };
+}
+
+/**
+ * How far the rectangle a feature is, was grown from or mirrors is turned;
+ * `undefined` when nothing turned it. Asked only of a feature that resolved,
+ * so everything it follows is there and goes round in no circle.
+ */
+function turnOf({ source }: Feature, scope: Scope): Radians | undefined {
+  if (source.kind === 'shape') {
+    const turned = source.shape.type === 'rect' ? source.shape.rotation : 0;
+    // A turn too small to draw (`pathForShape`) is none.
+    return approxZero(turned, EPS_ANGLE) ? undefined : turned;
+  }
+  if (source.kind !== 'derived') return undefined;
+
+  const turned = turnOf(scope.byId.get(source.sourceId)!, scope);
+  if (source.op.type !== 'mirror') return turned;
+  const { axis } = source.op;
+  const fold = axis.kind === 'fold' ? scope.resolved.get(scope.byId.get(axis.foldId)!) : undefined;
+  const { angleRad } = axisLineOf(axis, fold?.ok === true ? fold.path : undefined)!;
+  // A line at θ reflected about one at φ lies at 2φ − θ.
+  return 2 * angleRad - (turned ?? 0);
 }
 
 /**
@@ -769,13 +804,23 @@ function foldPathOf(feature: Feature, scope: Scope, visiting: Set<FeatureId>): P
 function mirrorMatrix(axis: MirrorAxis, glideMm: Mm, foldFrom: Path | undefined): Mat2x3 {
   if (axis.kind === 'line') return glideMatrix(axis.origin, axis.angleRad, glideMm);
 
-  // `foldPathOf` threw if it was missing, so this is only reachable with one.
-  const line = straightLineOf(foldFrom!);
+  const line = axisLineOf(axis, foldFrom);
   if (line === null) throw new Failure(problem('FOLD_NOT_STRAIGHT', {}));
 
   // No glide about a fold: it would slide one half of the piece along the
   // spine relative to the other.
-  return glideMatrix(line.origin, Vec2Ops.angleOf(line.direction), 0);
+  return glideMatrix(line.origin, line.angleRad, 0);
+}
+
+/** The line a mirror reflects about, or `null` for a fold that does not lie on one. */
+function axisLineOf(
+  axis: MirrorAxis,
+  foldFrom: Path | undefined,
+): { readonly origin: Vec2; readonly angleRad: Radians } | null {
+  if (axis.kind === 'line') return axis;
+  // `foldPathOf` threw if it was missing, so this is only reachable with one.
+  const line = straightLineOf(foldFrom!);
+  return line === null ? null : { origin: line.origin, angleRad: Vec2Ops.angleOf(line.direction) };
 }
 
 /**

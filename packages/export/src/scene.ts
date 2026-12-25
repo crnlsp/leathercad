@@ -255,6 +255,9 @@ interface PartInk {
    * What it was drawn from, three entries a feature: its path, its holes and
    * its words, or nothing for a feature that failed. Evaluation hands back the
    * same objects for geometry that did not change (`domain/src/evaluate.ts`).
+   * Before them, how far its outline is turned: the caption's size is read
+   * along it, and a mirrored outline can keep its path while its original
+   * stops being a rectangle.
    */
   readonly drawnFrom: readonly unknown[];
   readonly paths: readonly ExportPath[];
@@ -279,9 +282,12 @@ const inks: Readonly<Record<StitchHoleMarks, WeakMap<readonly Feature[], PartInk
 const printed = new WeakMap<PartInk, ExportPart>();
 
 function inkOf(resolvedPart: ResolvedPart, holeMarks: StitchHoleMarks): PartInk {
-  const drawnFrom = resolvedPart.features.flatMap((entry) =>
-    entry.ok ? [entry.path, entry.holes, entry.text] : [undefined, undefined, undefined],
-  );
+  const drawnFrom = [
+    resolvedPart.outlineTurnedRad,
+    ...resolvedPart.features.flatMap((entry) =>
+      entry.ok ? [entry.path, entry.holes, entry.text] : [undefined, undefined, undefined],
+    ),
+  ];
   const known = inks[holeMarks].get(resolvedPart.part.features);
   if (known !== undefined && sameObjects(known.drawnFrom, drawnFrom)) return known;
 

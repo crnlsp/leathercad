@@ -223,4 +223,76 @@ describe('a piece’s size on paper (9.37)', () => {
       ),
     );
   });
+
+  it('is its original’s on a mirrored piece, and never the one an edit to that left behind', () => {
+    // The original's outline, 5 mm round a stitch line turned `rotation`.
+    const stitched = (rotation: number): Feature[] => {
+      const { source } = outline(90) as Extract<Feature, { kind: 'cut-contour' }>;
+      if (source.kind !== 'shape' || source.shape.type !== 'rect')
+        throw new Error('not a rectangle');
+      return [
+        {
+          ...base('stitch'),
+          kind: 'stitch-line',
+          source: { kind: 'shape', shape: { ...source.shape, rotation } },
+        },
+        {
+          ...outline(90),
+          source: {
+            kind: 'derived',
+            sourceId: 'stitch',
+            op: { type: 'offset', distanceMm: 5, side: 'outward', run: { kind: 'whole' } },
+          },
+        } as Feature,
+      ];
+    };
+    const mirrored: Part = {
+      id: 'mirrored',
+      name: 'B',
+      quantity: 1,
+      features: [
+        {
+          ...outline(90),
+          id: 'counterpart',
+          source: {
+            kind: 'derived',
+            sourceId: 'outline',
+            op: {
+              type: 'mirror',
+              axis: { kind: 'line', origin: { x: 200, y: 0 }, angleRad: Math.PI / 2 },
+              glideMm: 0,
+            },
+          },
+        } as Feature,
+      ],
+    };
+    const captions = (features: readonly Feature[]) => {
+      const original: Part = { id: 'original', name: 'A', quantity: 1, features };
+      const parts = [original, mirrored];
+      const scene = sceneOf({ id: 'x', name: 'Test', settings: DEFAULT_SETTINGS, parts });
+      return [captionOf(scene, 'original'), captionOf(scene, 'mirrored')];
+    };
+
+    expect(captions(stitched(0))).toEqual(['A · 100 × 50 mm', 'B · 100 × 50 mm']);
+    expect(captions(stitched(Math.PI / 6))).toEqual(['A · 100 × 50 mm', 'B · 100 × 50 mm']);
+
+    // The stitch line deleted and the outline kept as drawn: the same path,
+    // with no rectangle to be read along any more. The counterpart's features
+    // are the objects they were, and so is all it is drawn from.
+    const turned = stitched(Math.PI / 6);
+    expect(captions(turned)).toEqual(['A · 100 × 50 mm', 'B · 100 × 50 mm']);
+    const alone: Part = { id: 'original', name: 'A', quantity: 1, features: turned };
+    const { parts } = evaluate({
+      id: 'x',
+      name: 'Test',
+      settings: DEFAULT_SETTINGS,
+      parts: [alone],
+    });
+    const entry = parts[0]!.features[1]!;
+    if (!entry.ok) throw new Error('the outline failed');
+    const kept = { ...entry.feature, source: { kind: 'path', path: entry.path } } as Feature;
+    const [a, b] = captions([kept]);
+    expect(a).not.toBe('A · 100 × 50 mm');
+    expect(b).toBe(a!.replace('A', 'B'));
+  });
 });

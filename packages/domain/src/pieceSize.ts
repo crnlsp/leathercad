@@ -1,4 +1,4 @@
-import { EPS_ANGLE, approxZero, type Mm, type Radians } from '@leathercad/core';
+import type { Mm } from '@leathercad/core';
 import { MatOps, PathOps, RectOps } from '@leathercad/geometry';
 
 import type { ResolvedPart } from './evaluate.js';
@@ -20,6 +20,9 @@ export interface PieceSize {
  * still 100 × 50, not the 112 × 93 it takes up. Any other outline has no sides
  * to read along, and is read as it lies.
  *
+ * A mirrored outline is read as the one it mirrors is, so the two of a pair
+ * are one size however either is turned (`ResolvedPart.outlineTurnedRad`).
+ *
  * Null with no outline to cut: none drawn, one that failed, or one hidden,
  * which is neither shown nor printed.
  */
@@ -28,24 +31,10 @@ export function pieceSize(part: ResolvedPart): PieceSize | null {
     ({ feature }) => feature.kind === 'cut-contour' && feature.role === 'outer',
   );
   if (outline?.ok !== true || !outline.feature.visible || !outline.path.closed) return null;
-  const turned = turnOf(part, outline.feature.id);
+  const { path } = outline;
+  const turnedRad = part.outlineTurnedRad;
   const box = PathOps.bbox(
-    approxZero(turned, EPS_ANGLE)
-      ? outline.path
-      : PathOps.transform(outline.path, MatOps.fromRotation(-turned)),
+    turnedRad === undefined ? path : PathOps.transform(path, MatOps.fromRotation(-turnedRad)),
   );
   return box === null ? null : { widthMm: RectOps.width(box), heightMm: RectOps.height(box) };
-}
-
-/** How far the rectangle an outline is, or was grown from in this part, is turned. */
-function turnOf(part: ResolvedPart, id: string): Radians {
-  const seen = new Set<string>();
-  for (let at: string | null = id; at !== null && !seen.has(at);) {
-    seen.add(at);
-    const wanted: string = at;
-    const source = part.features.find(({ feature }) => feature.id === wanted)?.feature.source;
-    if (source?.kind === 'shape') return source.shape.type === 'rect' ? source.shape.rotation : 0;
-    at = source?.kind === 'derived' && source.op.type === 'offset' ? source.sourceId : null;
-  }
-  return 0;
 }
