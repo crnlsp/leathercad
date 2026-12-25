@@ -252,6 +252,13 @@ const appliedFoldAllowance = z.looseObject({
   side: z.enum(['left', 'right']),
 });
 
+// Version 21 (9.3a): the hardware a hole is for, as values. That it covers its
+// hole is the command's to keep: a file where it does not still opens.
+const fastener = z.looseObject({
+  name: z.string().min(1, { message: 'hardware must have a name' }),
+  widthMm: positiveMm,
+});
+
 const featureBase = {
   id: z.string().min(1),
   name: z.string(),
@@ -294,10 +301,12 @@ const feature = z.discriminatedUnion('kind', [
   z.looseObject({
     ...featureBase,
     kind: z.literal('hardware-hole'),
-    hardwareType: z.enum(['rivet', 'snap', 'screw', 'eyelet', 'other']),
+    // `stud` since version 21.
+    hardwareType: z.enum(['rivet', 'snap', 'screw', 'eyelet', 'stud', 'other']),
+    fastener: fastener.optional(),
   }),
   // Version 11: a row of holes, always derived from a marking line (4.14).
-  z.looseObject({ ...featureBase, kind: z.literal('hole-row') }),
+  z.looseObject({ ...featureBase, kind: z.literal('hole-row'), fastener: fastener.optional() }),
   // Version 5. The only feature whose source is text, and the only one allowed
   // to be: `source` is overridden here, so a label cannot hold a path and
   // nothing else can hold words.

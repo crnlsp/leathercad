@@ -1046,3 +1046,111 @@ function stitchedPart(
     ],
   };
 }
+
+/**
+ * Version 21 — holes that know their hardware (9.3a).
+ *
+ * A clasp with a snap mirrored across its fold, whose counterpart says no
+ * hardware of its own, and a stud: a kind no older file has. The belt's row of
+ * holes says its rivets.
+ */
+export function fixtureProjectV21(): Project {
+  const previous = fixtureProjectV20();
+  const base = { visible: true, locked: false } as const;
+  return {
+    ...previous,
+    id: 'fixture-v21',
+    name: 'Format baseline v21',
+    parts: [
+      ...previous.parts.map((part) => ({
+        ...part,
+        features: part.features.map((feature) =>
+          feature.id === 'belt-holes' && feature.kind === 'hole-row'
+            ? {
+                ...feature,
+                name: 'Row of holes (Rivet 9 mm)',
+                fastener: { name: 'Rivet 9 mm', widthMm: 9 },
+              }
+            : feature,
+        ),
+      })),
+      {
+        id: 'part-clasp',
+        name: 'Clasp',
+        quantity: 1,
+        features: [
+          {
+            ...base,
+            id: 'clasp-cut',
+            kind: 'cut-contour',
+            role: 'outer',
+            name: 'Outline',
+            source: {
+              kind: 'shape',
+              shape: {
+                type: 'rect',
+                origin: { x: 0, y: 600 },
+                width: 120,
+                height: 40,
+                radii: uniformRadii(4),
+                rotation: 0,
+              },
+            },
+          },
+          {
+            ...base,
+            id: 'clasp-fold',
+            kind: 'fold-line',
+            direction: 'valley',
+            name: 'Fold (valley)',
+            source: {
+              kind: 'path',
+              path: polyline(
+                [
+                  { x: 60, y: 600 },
+                  { x: 60, y: 640 },
+                ],
+                false,
+              ),
+            },
+          },
+          {
+            ...base,
+            id: 'clasp-snap',
+            kind: 'hardware-hole',
+            hardwareType: 'snap',
+            name: 'Line 24 snap',
+            fastener: { name: 'Line 24 snap', widthMm: 14.3 },
+            source: {
+              kind: 'shape',
+              shape: { type: 'circle', centre: { x: 20, y: 620 }, radius: 2 },
+            },
+          },
+          {
+            ...base,
+            id: 'clasp-snap-2',
+            kind: 'hardware-hole',
+            hardwareType: 'snap',
+            name: 'Line 24 snap mirrored',
+            source: {
+              kind: 'derived',
+              sourceId: 'clasp-snap',
+              op: { type: 'mirror', axis: { kind: 'fold', foldId: 'clasp-fold' }, glideMm: 0 },
+            },
+          },
+          {
+            ...base,
+            id: 'clasp-stud',
+            kind: 'hardware-hole',
+            hardwareType: 'stud',
+            name: 'Stud 3 mm',
+            source: {
+              kind: 'shape',
+              shape: { type: 'circle', centre: { x: 45, y: 620 }, radius: 1.5 },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
