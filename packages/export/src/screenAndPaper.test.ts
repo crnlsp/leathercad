@@ -46,13 +46,13 @@ describe('screen and paper', () => {
     // (R-01), and paper keeps its glyphs in millimetres.
     const resolved = evaluate(dimensionedAlongTop());
     const onScreen = buildDisplayList(resolved, {
-      caption: (part) => ({ name: part.part.name, detail: null }),
+      caption: (part) => ({ name: part.part.name, size: null, detail: null }),
     }).items.flatMap((item) => (item.kind === 'overlay-text' ? [item] : []));
     const screenCaption = onScreen.find((text) => text.text === 'Panel')!;
     const screenNumber = onScreen.find((text) => text.text === '30.0')!;
 
     const onPaper = buildExportScene(resolved, 'Test').parts[0]!.texts;
-    const paperCaption = inkOf(onPaper.find((t) => t.source === 'Panel')!.glyphs);
+    const paperCaption = inkOf(onPaper.find((t) => t.source.startsWith('Panel'))!.glyphs);
     const paperNumber = inkOf(onPaper.find((t) => t.source === '30.0')!.glyphs);
 
     expect(screenCaption.at.y).toBeGreaterThan(screenNumber.at.y);

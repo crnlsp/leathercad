@@ -64,7 +64,9 @@ function extentOfItem(item: DisplayItem): Extent | null {
       return boxed(RectOps.fromPoints(item.points), item.radiusPx + EDGE_PX);
     case 'overlay-text': {
       // Whichever way it is aligned or turned.
-      const reach = (item.text.length * CHARACTER_EM + LINE_EM) * item.sizePx;
+      const after = item.then;
+      const characters = item.text.length + (after?.text.length ?? 0);
+      const reach = (characters * CHARACTER_EM + LINE_EM) * item.sizePx + (after?.gapPx ?? 0);
       return at(item.at, reach + (item.halo?.widthPx ?? 0) + EDGE_PX);
     }
     case 'document-text': {

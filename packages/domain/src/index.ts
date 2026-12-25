@@ -156,6 +156,7 @@ export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './a
 
 export type { Material } from './material.js';
 export { distanceToEdge, isOnMaterial, materialOf, openingsOf } from './material.js';
+export { pieceSize, type PieceSize } from './pieceSize.js';
 
 export type { EndOffsets } from './openRunOffsets.js';
 export { endOffsetsClearOfTheEdge } from './openRunOffsets.js';

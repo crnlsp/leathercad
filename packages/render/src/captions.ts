@@ -1,5 +1,5 @@
-import { EPS_LENGTH, approxEq, type Mm } from '@leathercad/core';
-import { turnedOver, type Part, type ResolvedPart } from '@leathercad/domain';
+import { EPS_LENGTH, approxEq, formatEditableLength, type Mm } from '@leathercad/core';
+import { turnedOver, type Part, type PieceSize, type ResolvedPart } from '@leathercad/domain';
 import { RectOps, type Rect } from '@leathercad/geometry';
 
 /**
@@ -21,6 +21,15 @@ export function describePart(part: Part): string {
   return turned === 1
     ? `${name} — cut 2, turn the template over for the second`
     : `${name} — cut ${part.quantity}, ${turned} with the template turned over`;
+}
+
+/**
+ * The size a piece is cut at, on paper: "95 × 60 mm", to a tenth, with no
+ * trailing zero. Millimetres whatever the maker reads on screen, as everything
+ * printed is: a rule laid on the piece checks the sheet.
+ */
+export function describeSize({ widthMm, heightMm }: PieceSize): string {
+  return `${formatEditableLength(widthMm, 'mm', 1)} × ${formatEditableLength(heightMm, 'mm', 1)} mm`;
 }
 
 /** What the maker called a part, never blank. */

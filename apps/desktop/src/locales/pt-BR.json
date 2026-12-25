@@ -1146,6 +1146,7 @@
     "holes_one": "{{count}} furo · passo nominal {{pitch}}",
     "holes_other": "{{count}} furos · passo nominal {{pitch}}",
     "holes_many": "{{count}} de furos · passo nominal {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Peça"
   },
   "spacing": {
