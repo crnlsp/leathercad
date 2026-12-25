@@ -680,7 +680,7 @@
     "schema": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht nicht dem Projektformat.",
     "schemaAt": "Diese Projektdatei ist beschädigt und kann nicht geöffnet werden: {{entry}} darin entspricht bei {{where}} nicht dem Projektformat.",
     "unexpected": "Es ist ein Fehler aufgetreten, mit dem LeatherCAD nicht gerechnet hat ({{reason}}).",
-    "openElsewhere": "„{{name}}“ ist in einem anderen Tab geöffnet. Daher wurde die Datei nicht überschrieben. Wählen Sie einen anderen Namen oder schließen Sie zuerst diesen Tab.",
+    "openElsewhere": "„{{name}}“ ist in einem anderen Tab geöffnet. Daher wurde die Datei nicht überschrieben. Wählen Sie einen anderen Namen oder schließen Sie zuerst den anderen Tab.",
     "keptUnreadable": "Nicht gespeicherte Arbeit, die beim letzten Mal automatisch gesichert wurde, ist nicht lesbar und wurde daher nicht geöffnet.",
     "keptUnreadableOf": "Die für „{{name}}“ automatisch gesicherte, nicht gespeicherte Arbeit ist nicht lesbar. Das Projekt ist daher so geöffnet, wie es zuletzt gespeichert wurde.",
     "unsavable": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe. Es wurde nichts geschrieben.",

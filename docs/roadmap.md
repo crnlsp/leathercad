@@ -143,7 +143,7 @@ In this order: the frame and the select first, which the rest are built from.
 Added on 2026-12-01 by the maintainer. The last step before `develop` goes to `main`, once every
 other 1.8 item is ✅.
 
-- ☐ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
+- ✅ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
   screen with throwaway settings and Print never pressed.
   - **Functional paths:** every journey, tool and dialog; save, open, recover; print and export.
   - **Non-functional paths:** speed against the PERF budgets; memory over a long session;
@@ -320,6 +320,29 @@ None is in a release until it is moved into one.
   and a printer to measure the gauge
   ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
   *Print* saves a PDF there.
+- **What 1.8's QA found and left** (R19, 2026-12-24). None is an S1; the one S2 is not new in 1.8 and is in
+  *Known limitations*. Each with its evidence in
+  [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md), and in this order:
+  - *Every tool from the keyboard* (A3, S2): only a rectangle can be drawn without a pointer.
+    The maintainer accepted this for 1.8 (2026-12-25).
+  - *A recovery that says everything*: copies that cannot be written (L11), a copy that cannot be read
+    kept past the next start (L12), and files left out when many are opened together (L13, L16).
+  - *Properties from the keyboard*: where the focus goes after Enter (A4), the zoom buttons it covers
+    below 1280 px (A8), and a field's border too faint against the panel (A11).
+  - *Said aloud*: undo, redo, deleting and a tool chosen by letter (A5); a cut status message, from the
+    keys (F4).
+  - *Speed on large boards*: moving one piece rebuilds every piece's print geometry (Q6-3, before 1.8
+    too), then skive bands (Q6-2), then fitted gussets and fold allowances (Q6-1, Q6-6).
+  - *A curve's length, to its own tolerance*: `cubic.ts`'s `length` can read up to 1.7 nm short on a 2 m curve
+    that turns sharply within its last micrometres, because whole and halves agree before either sees the
+    turn. Found by the deep property run (seed 962364597, `reverse preserves length`: −103,0 · 2.57e-322,0 ·
+    0,0 · 0,0.000213756); 1.7.2 has it too. Pin the case, and refine towards the slow end; not a looser test.
+  - *One file, one tab, on every disk*: letter case (R8), links and their like (R10); and recovery copies
+    told apart when two apps cannot see each other (R9). And a file *Save as…* made keeps its name through
+    Undo and Redo (R13).
+  - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
+    where there is no pocket (R7).
+  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

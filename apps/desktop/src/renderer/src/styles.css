@@ -5653,25 +5653,40 @@ button.problem-row,
 }
 
 /* In high contrast a fill is the system's to give: what the keys are on, and
-   what is chosen, take its highlight (A1, A9). Last, to outrank each one's own. */
+   what is chosen, take its highlight (A1, A9). Theirs to keep whole, or the
+   browser paints a box of the page's colour behind each word on it. An action
+   that cannot be chosen is not lit by the pointer here either. Last, to outrank
+   each one's own. */
 @media (forced-colors: active) {
-  .menu-item:is(:hover, :focus-visible),
+  .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
   .menu-item.select-option:is(:hover, :focus),
   .template-choice[data-selected='true'],
   .tool.active,
   .chip[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;
+    outline-color: Highlight;
+    forced-color-adjust: none;
   }
 
   :is(
-      .menu-item:is(:hover, :focus-visible),
+      .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
       .menu-item.select-option:is(:hover, :focus),
       .template-choice[data-selected='true'],
       .tool.active,
       .chip[aria-pressed='true']
     )
     * {
+    color: HighlightText;
+  }
+
+  /* The cap's own dark ground would hide the key on it, and the narrow rail's
+     own grey is too faint there. */
+  :is(.menu-item, .tool, .chip) kbd {
+    background: transparent;
+  }
+
+  .rail.collapsed .tool.active kbd {
     color: HighlightText;
   }
 }

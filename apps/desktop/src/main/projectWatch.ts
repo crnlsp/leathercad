@@ -80,6 +80,17 @@ export class ProjectWatch {
   moved(from: string, to: string): void {
     this.took(to, this.lastSeen(from));
     this.ours.delete(from);
+    // Watched under its new name at once: until the renderer says so, the old
+    // one would be news, a project moved away by someone else.
+    const seen = this.known.get(from);
+    if (seen === undefined) return;
+    this.known.delete(from);
+    this.known.set(to, seen);
+  }
+
+  /** Whether an open project has this file, there or gone. */
+  watches(path: string): boolean {
+    return this.known.has(path);
   }
 
   /**

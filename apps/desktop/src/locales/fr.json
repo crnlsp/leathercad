@@ -693,7 +693,7 @@
     "schema": "Ce fichier de projet est endommagé et ne peut pas être ouvert : son contenu {{entry}} ne respecte pas le format de projet.",
     "schemaAt": "Ce fichier de projet est endommagé et ne peut pas être ouvert : son contenu {{entry}} ne respecte pas le format de projet, à l’emplacement {{where}}.",
     "unexpected": "Une erreur que LeatherCAD n’avait pas prévue s’est produite ({{reason}}).",
-    "openElsewhere": "« {{name}} » est ouvert dans un autre onglet : rien n’a donc été enregistré par-dessus. Choisissez un autre nom, ou fermez d’abord cet onglet.",
+    "openElsewhere": "« {{name}} » est ouvert dans un autre onglet : rien n’a donc été enregistré par-dessus. Choisissez un autre nom, ou fermez d’abord l’autre onglet.",
     "keptUnreadable": "Le travail non enregistré conservé lors de la dernière utilisation est illisible : il n’a donc pas été ouvert.",
     "keptUnreadableOf": "Le travail non enregistré conservé pour « {{name}} » est illisible : le projet est donc ouvert dans son dernier état enregistré.",
     "unsavable": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert. Rien n’a été écrit.",

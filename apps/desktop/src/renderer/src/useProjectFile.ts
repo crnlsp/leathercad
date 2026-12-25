@@ -2,7 +2,7 @@ import { setProjectName, type Command, type Document } from '@leathercad/documen
 import { exportReadiness, type ExportReadiness, type Project } from '@leathercad/domain';
 import { exportDxf, exportSvg, type ExportRole, type TiledPart } from '@leathercad/export';
 import { LCP_EXTENSION, loadProject, type MigrationNote } from '@leathercad/persist';
-import type { PlatformHost, TabCamera, TemplateSave } from '@leathercad/platform';
+import type { FileRename, PlatformHost, TabCamera, TemplateSave } from '@leathercad/platform';
 import { useCallback, useRef, useState } from 'react';
 
 import { besideFile, suggestedFileName } from '../../shared/fileNames.js';
@@ -124,6 +124,13 @@ export function useProjectFile(
   save: (tab: ProjectTab, forcePrompt?: boolean) => Promise<boolean>;
   /** Resolves once no save of the tab is under way: what a rename of its file waits for. */
   saved: (tab: ProjectTab) => Promise<unknown>;
+  /** Whether a save under way will leave the tab on another file than it has. */
+  savingElsewhere: (tab: ProjectTab) => boolean;
+  /**
+   * Renames the tab's file, at `path`, to a project's name, once no save is
+   * writing; the tab has its new path when it answers.
+   */
+  renameFile: (tab: ProjectTab, path: string, name: string) => Promise<FileRename>;
   open: () => Promise<void>;
   /**
    * Opens a project the main process already granted — a launch, a second
@@ -235,12 +242,48 @@ export function useProjectFile(
     [onNewTab, onStartError, tabFor, tabs],
   );
 
-  // The file each save under way is writing, by its tab.
-  const writing = useRef(new Map<string, string>());
+  // The file each save under way is writing, by its tab, and when it is done.
+  const writing = useRef(new Map<string, { to: string; done: Promise<void> }>());
+  const savingElsewhere = useCallback((tab: ProjectTab): boolean => {
+    const save = writing.current.get(tab.id);
+    return save !== undefined && save.to !== tab.file.path;
+  }, []);
+
+  // Renames and saves never overlap: a file renamed to the name another tab is
+  // being saved to would be written over, and in no file at all (R19). A rename
+  // waits for the saves already writing, and a save for the renames before it.
+  const renaming = useRef<Promise<void> | null>(null);
+  const renameFile = useCallback(
+    (tab: ProjectTab, path: string, name: string): Promise<FileRename> => {
+      const before = renaming.current;
+      const run = (async () => {
+        await before;
+        await Promise.all([...writing.current.values()].map((save) => save.done));
+        const outcome = await host().renameProjectFile(tab.file.path ?? path, name);
+        if (outcome.kind === 'renamed' || outcome.kind === 'unchanged') {
+          tabs.update(tab.id, (each) => {
+            each.file = { ...each.file, path: outcome.path };
+          });
+        }
+        return outcome;
+      })();
+      const settled = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      renaming.current = settled;
+      void settled.then(() => {
+        if (renaming.current === settled) renaming.current = null;
+      });
+      return run;
+    },
+    [host, tabs],
+  );
 
   /** One save, from the question to the file. `ask` for a place: it has none, or *Save as…*. */
   const saveNow = useCallback(
     async (tab: ProjectTab, ask: boolean): Promise<boolean | 'elsewhere'> => {
+      let done = (): void => undefined;
       try {
         const platform = host();
         let target = tab.file.path;
@@ -267,20 +310,18 @@ export function useProjectFile(
           if (target === null) return false;
         }
 
+        while (renaming.current !== null) await renaming.current;
         // One file, one tab (R17): two would each write over the other's work,
         // and both say it is saved (QA3).
         const path = target;
         const taken =
           tabs.tabs.some((each) => each !== tab && each.file.path === path) ||
-          [...writing.current].some(([id, each]) => id !== tab.id && each === path);
+          [...writing.current].some(([id, each]) => id !== tab.id && each.to === path);
         if (taken) throw new OpenElsewhereError(path);
-        writing.current.set(tab.id, path);
-
-        // A project with no name is named after the file it is first saved as
-        // (8.12): its tab, the window's title and the next export say it.
-        if (isUnnamed(tab.store.getState().document.project.name)) {
-          tab.store.dispatch(setProjectName(projectNameOf(target)));
-        }
+        writing.current.set(tab.id, {
+          to: path,
+          done: new Promise((resolve) => (done = resolve)),
+        });
 
         // The document these bytes are made from is the one marked saved — not
         // whatever the store holds once the write returns. An edit landing
@@ -289,7 +330,16 @@ export function useProjectFile(
         // from before the gesture (Q36).
         // Made into bytes off the window's thread (PERF-009), from that
         // document as it is at this moment.
-        const written = tab.store.committedDocument;
+        const { store } = tab;
+        const committed = store.committedDocument;
+        // A project with no name is named after the file it is first saved as
+        // (8.12): its tab, the window's title and the next export say it. The
+        // project itself only once that file is written, or a save that failed
+        // would leave it named after another file than the one it has (R19).
+        const naming = isUnnamed(committed.project.name)
+          ? setProjectName(projectNameOf(path))
+          : null;
+        const written = naming === null ? committed : naming.apply(committed);
         const bytes = await encodeProject({
           project: written.project,
           applicationVersion: appVersion,
@@ -303,8 +353,17 @@ export function useProjectFile(
           if (answer === 'elsewhere') return 'elsewhere';
           await platform.writeProject(path, bytes, true);
         }
+        // Not over a drag or an Undo made meanwhile, which naming would throw
+        // away: the next save names it.
+        const now = store.getState();
+        const untouched = store.committedDocument === committed;
+        const settled = now.document === store.committedDocument && (untouched || !now.canRedo);
+        if (naming !== null && settled && isUnnamed(now.document.project.name)) {
+          store.dispatch(naming);
+        }
         tabs.update(tab.id, (each) => {
-          each.savedDocument = written;
+          each.savedDocument =
+            naming !== null && untouched && settled ? store.committedDocument : written;
           each.kept = null;
           each.file = { path, error: null };
         });
@@ -316,6 +375,7 @@ export function useProjectFile(
         return false;
       } finally {
         writing.current.delete(tab.id);
+        done();
       }
     },
     [appVersion, askOver, fail, host, t, tabs, wrote],
@@ -634,6 +694,8 @@ export function useProjectFile(
     duplicate,
     save,
     saved,
+    savingElsewhere,
+    renameFile,
     failed,
     open,
     openPath,

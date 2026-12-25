@@ -115,6 +115,7 @@ import { StartScreen } from './StartScreen.js';
 import { importedName } from './templates.js';
 import {
   KeptWorkUnreadableError,
+  OpenElsewhereError,
   ProjectTabs,
   changedOutside,
   isDirty,
@@ -798,7 +799,9 @@ export function App({
   // do Undo and Redo of it, so the two never part. Only a change with a
   // history behind it — reading the file again starts a history afresh, and a
   // project opened under another name keeps its file's. A name taken in the
-  // folder leaves the file as it is, and says so.
+  // folder leaves the file as it is, and says so. Nor does the file it has
+  // follow a name given by a save to another: that save would write over it.
+  const { renameFile, savingElsewhere } = file;
   const namesSeen = useRef(new Map<string, string>());
   useEffect(() => {
     const named = tabs.active;
@@ -809,23 +812,20 @@ export function App({
     const path = named.file.path;
     if (last === undefined || last === name || path === null || isUnnamed(name)) return;
     if (!storeState.canUndo && !storeState.canRedo) return;
-    if (projectNameOf(path) === name) return;
-    void getPlatformHost()
-      .renameProjectFile(path, name)
+    if (projectNameOf(path) === name || savingElsewhere(named)) return;
+    void renameFile(named, path, name)
       .then((outcome) => {
-        if (outcome.kind === 'renamed') {
-          tabs.update(named.id, (each) => {
-            each.file = { ...each.file, path: outcome.path };
-          });
-        } else if (outcome.kind === 'exists') {
+        if (outcome.kind === 'exists') {
           setNotice({
             title: t('rename.title'),
             text: t('rename.followExists', { name, file: outcome.file }),
           });
+        } else if (outcome.kind === 'open') {
+          setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
         }
       })
       .catch(() => undefined);
-  }, [storeState, tabs, t]);
+  }, [renameFile, savingElsewhere, setRenameRefusal, storeState, tabs, t]);
 
   /**
    * An SVG pattern (9.20b): chosen in the app's own dialog, which grants the
@@ -1062,18 +1062,19 @@ export function App({
         const path = named.file.path;
         if (path !== null && next.trim() !== '') {
           try {
-            const outcome = await getPlatformHost().renameProjectFile(path, next);
+            const outcome = await file.renameFile(named, path, next);
             if (outcome.kind === 'exists') {
               setRenameRefusal(t('rename.exists', { file: outcome.file }));
+              return false;
+            }
+            if (outcome.kind === 'open') {
+              setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
               return false;
             }
             if (outcome.kind === 'invalid') {
               setRenameRefusal(t('rename.invalid', { name: next.trim() }));
               return false;
             }
-            tabs.update(named.id, (each) => {
-              each.file = { ...each.file, path: outcome.path };
-            });
           } catch (error) {
             setRenameRefusal(t('rename.failed', { reason: fileErrorText(error, t) }));
             return false;

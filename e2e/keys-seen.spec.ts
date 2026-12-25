@@ -28,8 +28,15 @@ test('in high contrast, the item the keys are on and what is chosen are marked (
   await withApp(async (window) => {
     await window.emulateMedia({ forcedColors: 'active' });
     const highlight = await systemColour(window, 'Highlight');
-    const marked = (what: Locator): Promise<void> =>
-      expect(what).toHaveCSS('background-color', highlight);
+    const words = await systemColour(window, 'HighlightText');
+    /** Lit, and its words legible on it. */
+    const marked = async (what: Locator): Promise<void> => {
+      await expect(what).toHaveCSS('background-color', highlight);
+      await expect(what).toHaveCSS('color', words);
+      // Else the browser paints a box of the page's colour behind the words, and
+      // no other computed style shows it (1.8's QA, the second look).
+      await expect(what).toHaveCSS('forced-color-adjust', 'none');
+    };
 
     await window.getByTestId('project-menu').focus();
     await window.keyboard.press('Enter');
@@ -42,8 +49,30 @@ test('in high contrast, the item the keys are on and what is chosen are marked (
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('r');
     await marked(window.getByTestId('tool-rectangle'));
+    // And its key, with the names shown and on the narrow rail.
+    for (let shown = 0; shown < 2; shown++) {
+      await expect(window.getByTestId('tool-rectangle').locator('kbd')).toHaveCSS('color', words);
+      await window.getByTestId('rail-toggle').click();
+    }
     await expect(window.getByTestId('tool-select')).not.toHaveCSS('background-color', highlight);
   });
+});
+
+test('in high contrast, Delete in a piece’s menu is marked as the rest are (A1)', async () => {
+  const { app, window } = await openApp({ args: [project('bifold-wallet')] });
+  try {
+    await window.emulateMedia({ forcedColors: 'active' });
+    await window.getByTestId('parts-list').getByText('Outer').first().click({ button: 'right' });
+    await window.getByRole('menu').waitFor();
+    await window.keyboard.press('End');
+    const last = window.locator('[role="menuitem"]:focus');
+    await expect(last).toContainText('Delete');
+    await expect(last).toHaveCSS('background-color', await systemColour(window, 'Highlight'));
+    await expect(last).toHaveCSS('color', await systemColour(window, 'HighlightText'));
+    await expect(last).toHaveCSS('forced-color-adjust', 'none');
+  } finally {
+    await closeApp(app);
+  }
 });
 
 for (const [width, height] of [

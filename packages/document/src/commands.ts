@@ -495,12 +495,7 @@ function cornersUnder(feature: Feature, matrix: Mat2x3): readonly (number | null
   if (feature.kind === 'text-label' || feature.source.kind !== 'path') return null;
   if (MatOps.isSimilarity(matrix)) return null;
   const before = feature.source.path;
-  const itself = (_: unknown, i: number) => i;
-  const corners = cornersThroughEdit(before, {
-    path: transformKeepingRoundings(before, matrix),
-    vertexMap: PathOps.vertices(before).map(itself),
-    segmentMap: before.segments.map(itself),
-  });
+  const corners = cornersThroughEdit(before, transformKeepingRoundings(before, matrix));
   return corners.every((corner, i) => corner === i) ? null : corners;
 }
 
@@ -1082,7 +1077,7 @@ function transformSource(feature: Feature, matrix: Mat2x3, withSource: boolean):
       // but the source around it is the same one (file-format.md §4.3).
       source: {
         ...feature.source,
-        path: transformKeepingRoundings(feature.source.path, matrix),
+        path: transformKeepingRoundings(feature.source.path, matrix).path,
       },
     };
   }

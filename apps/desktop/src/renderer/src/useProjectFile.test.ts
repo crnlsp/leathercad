@@ -14,7 +14,7 @@ import { loadProject, UnsavableProjectError, type MigrationNote } from '@leather
 import type { PlatformHost, ProjectSave } from '@leathercad/platform';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createI18n, type Translate } from '../../shared/i18n.js';
 import { openedText } from './openedText.js';
@@ -65,8 +65,15 @@ function setup(answer: OverAnswer = 'cancel') {
   const told: MigrationNote[] = [];
   /** Where each save went; and the disk: how long each write takes, and another program's change. */
   const paths: string[] = [];
-  const disk: { slow: Promise<void>[]; changed: boolean; choose: string | null } = {
+  const renames: [string, string][] = [];
+  const disk: {
+    slow: Promise<void>[];
+    slowRename: Promise<void>;
+    changed: boolean;
+    choose: string | null;
+  } = {
     slow: [],
+    slowRename: Promise.resolve(),
     changed: false,
     choose: '/p/Wallet.pdf',
   };
@@ -84,6 +91,11 @@ function setup(answer: OverAnswer = 'cancel') {
       writes.push(data);
       paths.push(path);
       return 'saved';
+    },
+    renameProjectFile: async (path: string, name: string) => {
+      renames.push([path, name]);
+      await disk.slowRename;
+      return { kind: 'renamed', path: path.replace(/[^/]+$/, `${name}.lcp`) };
     },
     readFile: (path: string) => Promise.resolve(new Uint8Array(readFileSync(path))),
     noteRecentFile: () => Promise.resolve(),
@@ -116,6 +128,7 @@ function setup(answer: OverAnswer = 'cancel') {
     tabs,
     writes,
     paths,
+    renames,
     disk,
     asked,
     told,
@@ -201,6 +214,76 @@ describe('saving over what someone else may need', () => {
     disk.choose = '/p/Belt.lcp';
     expect(await Promise.all(pair.map((each) => saveAs(each)))).toEqual([true, false]);
     expect(paths).toEqual(['/p/Belt.lcp']);
+  });
+
+  it('gives a project its new file’s name only once that file is written', async () => {
+    const { store, tab, writes, disk, saveAs } = setup();
+    store.dispatch(setProjectName(''));
+    const unnamed = store.getState().document;
+    disk.choose = '/p/Strap v2.lcp';
+    disk.slow = [Promise.reject(new Error('read-only'))];
+    expect(await saveAs()).toBe(false);
+    // Named after a file that was never written, it would take that name to the one it has.
+    expect(store.getState().document).toBe(unnamed);
+    expect(tab.file.path).toBe('/p/Wallet.lcp');
+
+    expect(await saveAs()).toBe(true);
+    expect(tab.file.path).toBe('/p/Strap v2.lcp');
+    expect(store.getState().document.project.name).toBe('Strap v2');
+    expect(loadProject(writes[0]!).project.name).toBe('Strap v2');
+    expect(isDirty(tab)).toBe(false);
+  });
+
+  it('keeps an edit made while the first save was being written unsaved, and names the project', async () => {
+    const { store, tab, writes, disk, saveAs } = setup();
+    store.dispatch(setProjectName(''));
+    disk.choose = '/p/Strap.lcp';
+    let land = (): void => undefined;
+    disk.slow = [new Promise((resolve) => (land = resolve))];
+    const saving = saveAs();
+    await vi.waitFor(() => expect(disk.slow).toHaveLength(0));
+    store.dispatch(translateFeatures(['feat-1'], { x: 40, y: 0 }));
+    land();
+    expect(await saving).toBe(true);
+    expect(store.getState().document.project.name).toBe('Strap');
+    expect(loadProject(writes[0]!).project.name).toBe('Strap');
+    expect(isDirty(tab)).toBe(true);
+  });
+
+  it('renames a file only after a save under way elsewhere, which may be to that name', async () => {
+    const { tab, tabs, renames, disk, file, saveAs } = setup();
+    const other = newTab('tab-2', new DocumentStore(emptyDocument('other')));
+    tabs.open(other);
+    disk.choose = '/p/Strap.lcp';
+    let land = (): void => undefined;
+    disk.slow = [new Promise((resolve) => (land = resolve))];
+    const saving = saveAs(other);
+    await vi.waitFor(() => expect(disk.slow).toHaveLength(0));
+    const renaming = file().renameFile(tab, '/p/Wallet.lcp', 'Strap');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(renames).toEqual([]);
+    land();
+    await saving;
+    await renaming;
+    expect(renames).toEqual([['/p/Wallet.lcp', 'Strap']]);
+  });
+
+  it('refuses to save to a name a rename under way gives another project', async () => {
+    const { tab, tabs, writes, disk, file, saveAs } = setup();
+    const other = newTab('tab-2', new DocumentStore(emptyDocument('other')));
+    tabs.open(other);
+    disk.choose = '/p/Strap.lcp';
+    let land = (): void => undefined;
+    disk.slowRename = new Promise((resolve) => (land = resolve));
+    const renaming = file().renameFile(tab, '/p/Wallet.lcp', 'Strap');
+    const saving = saveAs(other);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    land();
+    await renaming;
+    expect(await saving).toBe(false);
+    expect(tab.file.path).toBe('/p/Strap.lcp');
+    expect(other.file.error).toBeInstanceOf(OpenElsewhereError);
+    expect(writes).toEqual([]);
   });
 
   it('asks before replacing another program’s version, and on Cancel writes nothing', async () => {

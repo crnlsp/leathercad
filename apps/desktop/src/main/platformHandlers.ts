@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { RESOURCE_LIMITS } from '@leathercad/core';
 import type { OpenSession, RecentOutcome } from '@leathercad/platform';
@@ -23,7 +23,7 @@ import { readListed } from './readListed.js';
 import { PrinterCorrections } from './printerCorrections.js';
 import { saveProjectFile } from './saveProject.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
-import { renameProjectFile } from './renameFile.js';
+import { projectFileName, renameProjectFile } from './renameFile.js';
 import { showSaveDialog } from './savePath.js';
 import { isProjectPath, readSession, shownPath, type PreferencesStore } from './preferences.js';
 import type { RecoveryStore } from './recovery.js';
@@ -311,6 +311,11 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.renameProjectFile, async (_event, path: unknown, name: unknown) => {
     const from = guard(grants, path, 'write');
     if (typeof name !== 'string') return { kind: 'invalid' };
+    // Not onto the file of another open project, even one that has gone from
+    // the disk: two tabs would each write over the other's work.
+    const file = projectFileName(name);
+    const to = file === null ? from : join(dirname(from), file);
+    if (to !== from && projectWatch.watches(to)) return { kind: 'open', path: to };
     const outcome = await renameProjectFile(from, name);
     if (outcome.kind === 'renamed') {
       grants.grant(outcome.path);

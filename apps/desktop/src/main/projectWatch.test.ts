@@ -115,6 +115,30 @@ describe('a project changed outside the app', () => {
     await vi.waitFor(() => expect(heard).toEqual([[path, 'gone']]), { timeout: 5_000 });
   });
 
+  it('is not news when the app renamed it, and the new name is watched at once', async () => {
+    const path = aProject('Belt.lcp');
+    const to = join(dir, 'Strap.lcp');
+    await watch.watch([path]);
+    renameSync(path, to);
+    watch.moved(path, to);
+    await watch.look(path);
+    await watch.look(to);
+    expect(heard).toEqual([]);
+    expect([watch.watches(path), watch.watches(to)]).toEqual([false, true]);
+
+    unlinkSync(to);
+    await watch.look(to);
+    expect(heard).toEqual([[to, 'gone']]);
+  });
+
+  it('still counts a project open when its file has gone', async () => {
+    const path = aProject('Belt.lcp');
+    await watch.watch([path]);
+    unlinkSync(path);
+    await watch.look(path);
+    expect(watch.watches(path)).toBe(true);
+  });
+
   it('says nothing about a file no longer watched', async () => {
     const path = aProject('Belt.lcp');
     const other = aProject('Wallet.lcp');
