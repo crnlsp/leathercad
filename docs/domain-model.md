@@ -1362,9 +1362,14 @@ decisions still open. No schema is fixed here before its slice.
   (U.13). A general requirements engine is not planned.
 - **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
   problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
-  pitch and stretch, otherwise the stored sources of its subject, what that follows and the piece's
-  cut outlines — never a measured fact (invariant 4), never words (ADR 0018). Points compare up to
-  one translation, so moving a piece keeps an acceptance.
+  pitch and stretch, otherwise the stored sources of its subject and of the piece's cut outlines,
+  with all that these are read from: a mirrored piece's original, a fold mirrored about, what a
+  fold's allowance or a gusset's fit is read from — never a measured fact (invariant 4), never words
+  (ADR 0018). Each piece's points compare up to a translation of its own, and a mirror between two
+  pieces up to both, so moving any piece keeps an acceptance and moving something on one does not
+  (`domain/src/sameCause.ts`). **Turning** one does not keep it: a piece turned has its accepted
+  warnings said again, as in 1.7 and 1.8, and turning a mirrored piece's original does that for the
+  mirrored piece too.
   `diagnose` marks a warning `accepted` while both match, numbers to the storage quantum; it is
   listed and not counted (`countBySeverity`, `badgesOf`). Only a warning: an error is never
   accepted, whatever the file says (`domain/src/accepted.ts`).

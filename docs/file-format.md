@@ -210,10 +210,18 @@ edit and save with its unknown fields (`pockets.test.ts`).
 `acceptedWarnings?: { problemKey, cause }[]` is project-level. `problemKey` is the domain's identity
 of a problem (domain model §8); `cause` is plain JSON of what the warning was found from — a
 pocket's requirement, a seam's two sides' pitch and stretch, or else the stored sources of the
-problem's subject, of what it follows, and of its piece's cut outlines. Every value in it is one the
-project itself stores: never a measured value (§3.3, invariant 4), never a name. Points are
-compared up to one translation, so a moved piece keeps its acceptance. Nothing is drawn,
-cut or printed from it, so the format version is kept (§4.5 rule 3), and the released 1.6 schema
+problem's subject and of its piece's cut outlines, and of all that these are read from. A feature on
+another piece names it (`piece`); an outline opened at a fold holds what its `allowance` is read
+from, and one fitted to a seam what its `fit` is. Every value in it is one the project itself stores:
+never a measured value (§3.3, invariant 4), never a name. A path's `segments` are held as one text,
+each kind and its numbers in order (`line 0,0 100,0 line ~ 100,50`, `~` standing for where the last
+one ended), written exactly: a large outline is held again by every warning accepted on its piece,
+and as objects a hundred of them were more values than a file may hold. 1.7 and 1.8 wrote the
+objects, which are still read; they open a file holding the text, and say its warning once more.
+Each piece's points are compared up to a translation of its own, so a moved piece keeps its
+acceptance. 1.7 and 1.8 held only what was on the subject's own piece, with no allowance or fit:
+such an entry still matches where there is nothing else to hold, and otherwise its warning is said
+once more. Nothing is drawn, cut or printed from it, so the format version is kept (§4.5 rule 3), and the released 1.6 schema
 carries it through open, edit and save (`accepted.test.ts`). An entry whose cause no longer matches
 is kept, not pruned, and simply marks nothing.
 

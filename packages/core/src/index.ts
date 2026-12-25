@@ -42,6 +42,8 @@ export {
 export {
   COORDINATE_LIMIT_MM,
   QUANTUM_MM,
+  FILE_DECIMALS,
+  FILE_STEP,
   quantise,
   quantiseAtLeast,
   quantiseAtMost,

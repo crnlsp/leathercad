@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { acceptance, diagnose, type Feature, type Project } from '@leathercad/domain';
+import { acceptance, diagnose, type Cause, type Feature, type Project } from '@leathercad/domain';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
@@ -48,6 +48,37 @@ describe('accepted warnings in the file (9.16)', () => {
       saveProject({ ...old, name: 'Edited in 1.6' } as Project, options),
     ).project;
     expect(reopened.acceptedWarnings).toEqual(accepted().acceptedWarnings);
+  });
+
+  it('on a mirrored piece hold through a save, and an older file’s are read and said once more', () => {
+    const p = loadProject(
+      readFileSync(resolve(import.meta.dirname, '../../../fixtures/projects/card-holder.lcp')),
+    ).project;
+    const punched = { type: 'circle', centre: { x: 3.3, y: 30 }, radius: 2 };
+    const hole = {
+      ...{ id: 'rivet', name: 'Rivet', visible: true, locked: false },
+      ...{ kind: 'hardware-hole', hardwareType: 'rivet' },
+      source: { kind: 'shape', shape: punched },
+    } as Feature;
+    const axis = { kind: 'line', origin: { x: -20.1, y: 7 / 3 }, angleRad: 1 / 3 };
+    const op = { type: 'mirror', axis, glideMm: 10 / 7 };
+    const outline = p.parts[0]!.features.find((f) => f.kind === 'cut-contour')!;
+    const left = { ...p.parts[0]!, features: [outline, hole] };
+    const features = left.features.map(
+      (f) =>
+        ({ ...f, id: `${f.id}-2`, source: { kind: 'derived', sourceId: f.id, op } }) as Feature,
+    );
+    const pair: Project = { ...p, parts: [left, { ...left, id: 'right', features }] };
+    const said = (project: Project) => diagnose(project).find((d) => d.featureId === 'rivet-2')!;
+    const entry = acceptance(pair, said(pair));
+    const reopened = (acceptedWarnings: Project['acceptedWarnings'] & object) =>
+      said(loadProject(saveProject({ ...pair, acceptedWarnings }, options)).project);
+    expect(reopened([entry]).accepted).toBe(true);
+
+    // As 1.7 and 1.8 wrote it: the counterpart's own two features, and no original.
+    const [cut, rivet] = features.map(({ id, kind, source }) => ({ id, kind, source }));
+    const old = { problemKey: entry.problemKey, cause: [rivet, cut] as unknown as Cause };
+    expect(reopened([old]).accepted).toBeUndefined();
   });
 
   it('refuse an entry without a key', () => {

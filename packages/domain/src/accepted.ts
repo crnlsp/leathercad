@@ -1,18 +1,19 @@
-import { approxEq, QUANTUM_MM } from '@leathercad/core';
-
+import { asCause } from './cause.js';
 import {
   findFeature,
   type AcceptedWarning,
   type Cause,
-  type Feature,
   type FeatureId,
   type Part,
   type Project,
   type Seam,
   type SeamGusset,
 } from './feature.js';
-import { outlineOpenedAt } from './foldOpening.js';
+import { isOpened, outlineOpenedAt, type OpenedOutline } from './foldOpening.js';
+import { referencesOf } from './graph.js';
+import { fitsIn, followedBy, type GussetInUse } from './gussetFit.js';
 import { problemKey, subjectOf, type Diagnostic, type Problem } from './problems/index.js';
+import { causeComparison, type CauseFeature } from './sameCause.js';
 
 /**
  * Accepting a warning (9.16): the maker has weighed it, and it stays quiet
@@ -28,20 +29,27 @@ import { problemKey, subjectOf, type Diagnostic, type Problem } from './problems
  *   a new one.
  * - **DR7** (a seam): each side's hole set, its iron's pitch and its stretch,
  *   and what is said of a gusset that stands edge to edge.
- * - **DR9** (drawn past a fold with an allowance): the stored parameters below,
- *   and everything the allowance is read from, since a new allowance is what
- *   puts the drawn feature in the wrong place.
- *   Of a gusset fitted to its seam, what the fit is read from: how it is
- *   joined and how thick it is, both stretches, and the panel's sources.
- * - **Anything else**: the stored parameters it was found from — the source
- *   of the feature it names and of each feature that one follows, and the
- *   piece's cut outlines. Never a measured fact (invariant 4: nothing computed
- *   is stored), and never a name, so a rename is not a new problem.
+ * - **Anything else**: the stored source of the feature it names, of the
+ *   piece's cut outlines, and of all that these are read from.
  *
- * Stored values are kept as they are; where the piece sits is left out by
- * comparing coordinates up to one translation, so moving the piece keeps an
- * acceptance while a changed inset or a reshaped outline brings it back.
- * Numbers compare to the storage quantum.
+ * *Read from* goes across pieces and through what moves an outline: a mirrored
+ * piece's original, the leather and the nesting behind a fold's allowance
+ * (9.1b), the seam and the panel behind a gusset's fit (9.1c). Never a measured
+ * fact (invariant 4: nothing computed is stored), and never a name, so a rename
+ * is not a new problem.
+ *
+ * Stored values are kept as they are, and `sameCause` leaves out where each
+ * piece sits: moving one keeps an acceptance, while a changed inset or a
+ * reshaped outline brings it back.
+ *
+ * All of it is asked again on every edit, for every warning accepted, and those
+ * of one piece read the same outline. So a source is copied once while it
+ * stands (`asCause`), the fits are found once, and an outline is compared once
+ * with each form it was accepted in.
+ *
+ * What is stored has grown since 1.8. An acceptance in an older file still
+ * holds where nothing it left out is read — no other piece, no allowance, no
+ * fit, no fold mirrored about; elsewhere its warning is said once more.
  */
 
 /** What to store to accept `diagnostic` in `project`. Only a warning can be accepted. */
@@ -51,7 +59,7 @@ export function acceptance(project: Project, diagnostic: Diagnostic): AcceptedWa
   }
   return {
     problemKey: problemKey(diagnostic.problem),
-    cause: causeOf(project, diagnostic.problem),
+    cause: causeOf(read(project), diagnostic.problem),
   };
 }
 
@@ -62,17 +70,30 @@ export function markAccepted(
 ): readonly Diagnostic[] {
   const stored = project.acceptedWarnings ?? [];
   if (stored.length === 0) return diagnostics;
+  const from = read(project);
+  const sameCause = causeComparison();
   return diagnostics.map((d) => {
     if (d.severity !== 'warning') return d;
     const key = problemKey(d.problem);
     const entries = stored.filter((entry) => entry.problemKey === key);
     if (entries.length === 0) return d;
-    const cause = causeOf(project, d.problem);
-    return entries.some((entry) => sameCause(entry.cause, cause)) ? { ...d, accepted: true } : d;
+    const cause = causeOf(from, d.problem);
+    return entries.some((entry) => sameCause(asCause(entry.cause), cause))
+      ? { ...d, accepted: true }
+      : d;
   });
 }
 
-function causeOf(project: Project, p: Problem): Cause {
+/** What causes are read from: a project, and each gusset fitted in it. */
+interface Read {
+  readonly project: Project;
+  readonly fits: ReadonlyMap<FeatureId, GussetInUse>;
+}
+
+const read = (project: Project): Read => ({ project, fits: fitsIn(project) });
+
+function causeOf(from: Read, p: Problem): Cause {
+  const { project } = from;
   switch (p.code) {
     case 'POCKET_TOO_NARROW':
     case 'POCKET_TOO_SHALLOW':
@@ -84,11 +105,7 @@ function causeOf(project: Project, p: Problem): Cause {
       const seam = project.seams?.find((s) => s.id === p.facts.seamId);
       if (seam === undefined) return null;
       const sides = [seam.a, seam.b].map((side) => {
-        const source = findFeature(project, side.holeSetId)?.feature.source;
-        const pitchMm =
-          source?.kind === 'derived' && source.op.type === 'stitch-holes'
-            ? source.op.pitchMm
-            : null;
+        const pitchMm = pitchOf(project, side.holeSetId);
         return { holeSetId: side.holeSetId, pitchMm, stretch: asCause(side.stretch) };
       });
       // A gusset that stands edge to edge pairs its holes with the panel's round
@@ -97,36 +114,18 @@ function causeOf(project: Project, p: Problem): Cause {
       if (gusset?.joint === undefined || gusset.joint === 'turned') return sides;
       return [...sides, gussetCause(project, seam, gusset)];
     }
-    case 'DRAWN_BEYOND_FIT': {
-      const seam = project.seams?.find((s) => s.id === p.facts.seamId);
-      if (seam?.gusset === undefined) return null;
-      const panel = seam.gusset.side === 'a' ? seam.b : seam.a;
-      return [
-        inputsOf(project, p),
-        gussetCause(project, seam, seam.gusset),
-        asCause(seam.a.stretch),
-        asCause(seam.b.stretch),
-        // The panel is another piece, moved about the board on its own.
-        fromItsFirstPoint(asCause(sourcesFollowed(project, panel.holeSetId))),
-      ];
-    }
-    case 'DRAWN_BEYOND_FOLD': {
-      const applied = outlineOpenedAt(project, p.facts.foldId);
-      const fold = findFeature(project, p.facts.foldId)?.feature;
-      const nesting = fold?.kind === 'fold-line' ? fold.nesting : undefined;
-      const other = project.parts.find((part) => part.id === nesting?.otherPartId);
-      return [
-        inputsOf(project, p),
-        asCause(fold?.source),
-        asCause(applied?.outline.foldAllowance.side),
-        asCause(applied?.part.leatherThicknessMm),
-        asCause(other?.leatherThicknessMm),
-        asCause(nesting?.betweenMm),
-      ];
-    }
     default:
-      return inputsOf(project, p);
+      return inputsOf(from, p);
   }
+}
+
+/** The pitch a hole set is punched at: a mirrored one's is its original's. */
+function pitchOf(project: Project, holeSetId: FeatureId): Cause {
+  for (const id of followedBy(project, holeSetId)) {
+    const source = findFeature(project, id)?.feature.source;
+    if (source?.kind === 'derived' && source.op.type === 'stitch-holes') return source.op.pitchMm;
+  }
+  return null;
 }
 
 /** What was said of a seam's gusset, and how thick it is. */
@@ -136,119 +135,76 @@ function gussetCause(project: Project, seam: Seam, gusset: SeamGusset): Cause {
   return [asCause(gusset.side), asCause(gusset.joint), asCause(gusset.fit), asCause(mm)];
 }
 
-/** The stored source of a feature and of each one it follows. */
-function sourcesFollowed(project: Project, id: FeatureId): readonly Feature['source'][] {
-  const seen = new Map<FeatureId, Feature['source']>();
-  let next: FeatureId | undefined = id;
-  while (next !== undefined && !seen.has(next)) {
-    const source: Feature['source'] | undefined = findFeature(project, next)?.feature.source;
-    if (source === undefined) break;
-    seen.set(next, source);
-    next = source.kind === 'derived' ? source.sourceId : undefined;
-  }
-  return [...seen.values()];
-}
-
-/** `cause` with every point measured from the first one in it. */
-function fromItsFirstPoint(cause: Cause): Cause {
-  let first: { readonly x: number; readonly y: number } | null = null;
-  const from = (c: Cause): Cause => {
-    if (isPoint(c)) {
-      first ??= c;
-      return { x: c.x - first.x, y: c.y - first.y };
-    }
-    if (c === null || typeof c !== 'object') return c;
-    if (Array.isArray(c)) return c.map(from);
-    return Object.fromEntries(Object.entries(c).map(([key, inner]) => [key, from(inner)]));
-  };
-  return from(cause);
-}
-
-/** The stored sources a problem was found from: its subject's chain, then the piece's cut outlines. */
-function inputsOf(project: Project, p: Problem): Cause {
-  const subject = subjectOf(p);
-  const owner: Part | undefined =
-    subject.featureId !== undefined
-      ? findFeature(project, subject.featureId)?.part
-      : project.parts.find((part) => part.id === subject.partId);
+/** What a problem was found from: its subject and what that follows, then the piece's cut outlines. */
+function inputsOf(from: Read, p: Problem): Cause {
+  const { project } = from;
+  const { featureId, partId } = subjectOf(p);
+  const owner =
+    featureId === undefined
+      ? project.parts.find((part) => part.id === partId)
+      : findFeature(project, featureId)?.part;
   if (owner === undefined) return null;
-  const byId = new Map(owner.features.map((f) => [f.id, f] as const));
-  const inputs: Feature[] = [];
-  const add = (f: Feature | undefined) => {
-    if (f !== undefined && !inputs.includes(f)) inputs.push(f);
-  };
-  // The subject and what it follows: a hole set, its stitch line, its outline.
-  for (
-    let f = subject.featureId === undefined ? undefined : byId.get(subject.featureId);
-    f !== undefined && !inputs.includes(f);
-    f = f.source.kind === 'derived' ? byId.get(f.source.sourceId) : undefined
-  ) {
-    add(f);
-  }
-  for (const f of owner.features) if (f.kind === 'cut-contour') add(f);
-  return inputs.map((f) => ({ id: f.id, kind: f.kind, source: asCause(f.source) }));
-}
-
-/** A plain copy of `value` as JSON would hold it; absent fields left out. */
-function asCause(value: unknown): Cause {
-  if (value === undefined || value === null) return null;
-  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
-    return value;
-  }
-  if (Array.isArray(value)) return value.map(asCause);
-  if (typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([, inner]) => inner !== undefined)
-        .map(([key, inner]) => [key, asCause(inner)]),
-    );
-  }
-  return null;
+  const subject = featureId === undefined ? [] : followedBy(project, featureId);
+  const cut = owner.features.filter((f) => f.kind === 'cut-contour').map((f) => f.id);
+  return featuresBehind(from, [...subject, ...cut]);
 }
 
 /**
- * Whether two causes are the same, up to one translation of every point in
- * them. Numbers within the storage quantum: no stored parameter differs by less.
+ * These features and everything their geometry is read from, on whatever piece
+ * it is: what each follows or is mirrored about, and what an allowance or a fit
+ * is read from where one moves them. The first is on the piece the warning is
+ * about; a feature on another names it, since `sameCause` lets each lie where
+ * it likes.
  */
-function sameCause(a: Cause, b: Cause): boolean {
-  return sameWithin(a, b, { shift: null });
+function featuresBehind({ project, fits }: Read, first: readonly FeatureId[]): Cause {
+  const home = findFeature(project, first[0] ?? '')?.part.id;
+  const found: CauseFeature[] = [];
+  // A set is walked in the order it was added to, additions made on the way included.
+  const wanted = new Set(first);
+  for (const id of wanted) {
+    const owner = findFeature(project, id);
+    if (owner === null) continue;
+    const { feature, part } = owner;
+    for (const followed of referencesOf(feature)) wanted.add(followed);
+    // A crease is moved with the outline it opens, or stays where that cannot be opened.
+    const opened = feature.kind === 'fold-line' ? outlineOpenedAt(project, id) : null;
+    if (opened !== null) wanted.add(opened.outline.id);
+    const fit = fits.get(id);
+    if (fit !== undefined) for (const measured of fitReads(fit)) wanted.add(measured);
+    found.push({
+      id,
+      kind: feature.kind,
+      source: asCause(feature.source),
+      ...(part.id === home ? {} : { piece: part.id }),
+      ...(isOpened(feature) ? { allowance: allowanceCause(project, part, feature) } : {}),
+      ...(fit === undefined ? {} : { fit: fitCause(fit) }),
+    });
+  }
+  return found;
 }
 
-/** A point as the model stores one: exactly `x` and `y`. */
-function isPoint(c: Cause): c is { readonly x: number; readonly y: number } {
-  if (c === null || typeof c !== 'object' || Array.isArray(c)) return false;
-  const keys = Object.keys(c);
-  return (
-    keys.length === 2 &&
-    typeof (c as { readonly x?: Cause }).x === 'number' &&
-    typeof (c as { readonly y?: Cause }).y === 'number'
-  );
+/** What an opened outline's allowance is read from, besides where the fold is. */
+function allowanceCause(project: Project, part: Part, { foldAllowance }: OpenedOutline): Cause {
+  const fold = findFeature(project, foldAllowance.foldId)?.feature;
+  const nesting = fold?.kind === 'fold-line' ? fold.nesting : undefined;
+  const other = project.parts.find((each) => each.id === nesting?.otherPartId);
+  return [
+    asCause(foldAllowance.side),
+    asCause(nesting),
+    asCause(part.leatherThicknessMm),
+    asCause(other?.leatherThicknessMm),
+  ];
 }
 
-function sameWithin(
-  a: Cause,
-  b: Cause,
-  translation: { shift: { readonly x: number; readonly y: number } | null },
-): boolean {
-  if (isPoint(a) && isPoint(b)) {
-    // The first point pair fixes the translation; every other must agree.
-    const shift = (translation.shift ??= { x: b.x - a.x, y: b.y - a.y });
-    return approxEq(a.x + shift.x, b.x, QUANTUM_MM) && approxEq(a.y + shift.y, b.y, QUANTUM_MM);
-  }
-  if (typeof a === 'number' && typeof b === 'number') return approxEq(a, b, QUANTUM_MM);
-  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return a === b;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    const right: readonly Cause[] = b;
-    return a.every((item: Cause, i) => sameWithin(item, right[i] ?? null, translation));
-  }
-  const left = a as { readonly [key: string]: Cause };
-  const right = b as { readonly [key: string]: Cause };
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every(
-      (key) => key in right && sameWithin(left[key] ?? null, right[key] ?? null, translation),
-    )
-  );
+/** The features a fit is measured on: both sides' stitching, and the panel's edge for its margin. */
+function fitReads({ project, seam }: GussetInUse): readonly FeatureId[] {
+  const panel = findFeature(project, (seam.gusset.side === 'a' ? seam.b : seam.a).holeSetId)?.part;
+  const edges = panel?.features.filter((f) => f.kind === 'cut-contour' && f.role === 'outer') ?? [];
+  return [seam.a.holeSetId, seam.b.holeSetId, ...edges.map((f) => f.id)];
 }
+
+const fitCause = ({ project, seam }: GussetInUse): Cause => [
+  gussetCause(project, seam, seam.gusset),
+  asCause(seam.a.stretch),
+  asCause(seam.b.stretch),
+];

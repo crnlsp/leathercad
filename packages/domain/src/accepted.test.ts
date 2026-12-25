@@ -8,6 +8,7 @@ import { diagnose } from './diagnose.js';
 import {
   DEFAULT_SETTINGS,
   type AcceptedWarning,
+  type Cause,
   type Feature,
   type PocketRequirement,
   type Project,
@@ -246,18 +247,302 @@ describe('accepting a warning (9.16)', () => {
     );
   });
 
+  /** A left piece, and a right one that mirrors all of it (3.7b) and has these of its own. */
+  const mirroredPair = (
+    features: readonly Feature[],
+    own: readonly Feature[] = [],
+    angleRad = Math.PI / 2,
+  ): Project => {
+    const counterpart = (feature: Feature): Feature =>
+      ({
+        ...feature,
+        id: `${feature.id}-2`,
+        source: {
+          kind: 'derived',
+          sourceId: feature.id,
+          op: {
+            type: 'mirror',
+            axis: { kind: 'line', origin: { x: -50, y: 0 }, angleRad },
+            glideMm: 0,
+          },
+        },
+      }) as Feature;
+    const left = { id: 'left', name: 'Left', quantity: 1, features };
+    const counterparts = features.map(counterpart);
+    const right = { ...left, id: 'right', name: 'Right', features: [...counterparts, ...own] };
+    return { ...project([]), parts: [left, right] };
+  };
+
+  const rectangle = (width: number, x = 0): Feature => ({
+    ...base('cut', 'Outline'),
+    kind: 'cut-contour',
+    role: 'outer',
+    source: {
+      kind: 'shape',
+      shape: {
+        type: 'rect',
+        origin: { x, y: 0 },
+        width,
+        height: 60,
+        radii: uniformRadii(0),
+        rotation: 0,
+      },
+    },
+  });
+  /** A 4 mm hole, its rim this far from the left edge. */
+  const rivet = (edgeMm: number): Feature => ({
+    ...base('hole', 'Rivet'),
+    kind: 'hardware-hole',
+    hardwareType: 'rivet',
+    source: {
+      kind: 'shape',
+      shape: { type: 'circle', centre: { x: edgeMm + 2, y: 30 }, radius: 2 },
+    },
+  });
+  const line = (kind: 'stitch-line' | 'marking-line', lengthMm: number) =>
+    ({
+      ...base('line', 'Line'),
+      kind,
+      source: {
+        kind: 'path',
+        path: PathOps.polyline(
+          [
+            { x: 20, y: 30 },
+            { x: 20 + lengthMm, y: 30 },
+          ],
+          false,
+        ),
+      },
+    }) as Feature;
+  const holesOn = (id: string, sourceId: string, pitchMm: number): Feature => ({
+    ...base(id, 'Holes'),
+    kind: 'stitch-hole-set',
+    source: {
+      kind: 'derived',
+      sourceId,
+      op: { type: 'stitch-holes', pitchMm, mode: 'fit-whole', corners: 'continuous' },
+    },
+  });
+  const punched = (pitchMm: number): Feature[] => [
+    rectangle(100),
+    line('marking-line', 40),
+    {
+      ...base('hole', 'Row'),
+      kind: 'hole-row',
+      source: { kind: 'derived', sourceId: 'line', op: { type: 'hole-row', pitchMm, radiusMm: 2 } },
+    },
+  ];
+
+  it.each<[string, string, Feature[], Feature[], Feature[]?]>([
+    [
+      'its hole moves',
+      'HOLE_TOO_CLOSE_TO_EDGE',
+      [rectangle(100), rivet(1)],
+      [rectangle(100), rivet(0.1)],
+    ],
+    [
+      'its outline changes',
+      'HOLE_TOO_CLOSE_TO_EDGE',
+      [rectangle(100), rivet(1)],
+      [rectangle(90), rivet(1)],
+    ],
+    [
+      'its outline moves under a hole drawn on the mirrored piece',
+      'HOLE_TOO_CLOSE_TO_EDGE',
+      [rectangle(100)],
+      [rectangle(100, 0.3)],
+      [{ ...rivet(-105), id: 'hole-2' }],
+    ],
+    ['its row is closer set', 'HOLES_OVERLAP', punched(3), punched(2)],
+    [
+      'the line it is holed along is shorter',
+      'HOLE_SPACING_DEVIATION',
+      [line('stitch-line', 5.8)],
+      [line('stitch-line', 5.4)],
+      [holesOn('hole-2', 'line-2', 4)],
+    ],
+  ])(
+    'on a mirrored piece it comes back when, on the original, %s: %s',
+    (_, code, was, is, own = []) => {
+      const said = (p: Project) => {
+        const found = diagnose(p).find((d) => d.problem.code === code && d.featureId === 'hole-2');
+        expect(found?.severity).toBe('warning');
+        return found!;
+      };
+      const before = mirroredPair(was, own);
+      const acceptedWarnings = [acceptance(before, said(before))];
+      expect(said({ ...before, acceptedWarnings }).accepted).toBe(true);
+      expect(said({ ...mirroredPair(is, own), acceptedWarnings }).accepted).toBeUndefined();
+    },
+  );
+
+  it('on a mirrored piece it comes back when either piece is turned', () => {
+    // As it does on a piece of its own: only where a piece lies is left out.
+    const said = (p: Project) => diagnose(p).find((d) => d.featureId === 'hole-2')!;
+    const drawn = [rectangle(100), rivet(1)];
+    const upright = mirroredPair(drawn);
+    const acceptedWarnings = [acceptance(upright, said(upright))];
+    // A mirror's angle is the counterpart turned, or its original.
+    const turned = said({ ...mirroredPair(drawn, [], Math.PI / 3), acceptedWarnings });
+    expect([turned.severity, turned.accepted]).toEqual(['warning', undefined]);
+  });
+
+  it('comes back when the fold its hole is mirrored about moves', () => {
+    const folded = (x: number): Project => {
+      const fold = {
+        ...base('fold', 'Fold'),
+        kind: 'fold-line',
+        direction: 'valley',
+        source: {
+          kind: 'path',
+          path: PathOps.polyline(
+            [
+              { x, y: 0 },
+              { x, y: 60 },
+            ],
+            false,
+          ),
+        },
+      } as Feature;
+      const op = { type: 'mirror', axis: { kind: 'fold', foldId: 'fold' }, glideMm: 0 } as const;
+      const counterpart = {
+        ...rivet(1),
+        id: 'hole-2',
+        source: { kind: 'derived', sourceId: 'hole', op },
+      } as Feature;
+      return project([rectangle(100), fold, rivet(1), counterpart]);
+    };
+    const said = (p: Project) => diagnose(p).find((d) => d.featureId === 'hole-2')!;
+    const acceptedWarnings = [acceptance(folded(50), said(folded(50)))];
+    expect(said({ ...folded(50), acceptedWarnings }).accepted).toBe(true);
+    // Half a millimetre nearer the far edge, and still a warning.
+    const moved = said({ ...folded(50.25), acceptedWarnings });
+    expect([moved.severity, moved.accepted]).toEqual(['warning', undefined]);
+
+    // And with the fold on another piece, as a file from before Q11 may hold it.
+    const apart = (x: number): Project => {
+      const [cut, fold, ...holes] = folded(x).parts[0]!.features;
+      const piece = { name: 'Piece', quantity: 1 };
+      const parts = [
+        { ...piece, id: 'a', features: [cut!, ...holes] },
+        { ...piece, id: 'b', features: [fold!] },
+      ];
+      return { ...project([]), parts };
+    };
+    const across = [acceptance(apart(50), said(apart(50)))];
+    expect(said({ ...apart(50), acceptedWarnings: across }).accepted).toBe(true);
+    const parted = said({ ...apart(50.25), acceptedWarnings: across });
+    expect([parted.severity, parted.accepted]).toEqual(['warning', undefined]);
+  });
+
+  it('on a line that follows another piece’s, as an older file may hold, it comes back when either moves', () => {
+    // A command refuses to make one (Q11), and a file from before that opens.
+    const across = (x: number, by: number): Project => {
+      const [cut, stitch, holes] = stitchedPanel(1, { x, y: 0 });
+      const near = [{ ...stitchedPanel(1, { x: by, y: 0 })[0]!, id: 'near' }, stitch!, holes!];
+      const piece = { name: 'Piece', quantity: 1 };
+      return {
+        ...project([]),
+        parts: [
+          { ...piece, id: 'a', features: [cut!] },
+          { ...piece, id: 'b', features: near },
+        ],
+      };
+    };
+    const said = (p: Project) => warningOf(p, 'HOLE_TOO_CLOSE_TO_EDGE');
+    const acceptedWarnings = [acceptance(across(0, 0), said(across(0, 0)))];
+    const accepted = (x: number, by: number) =>
+      said({ ...across(x, by), acceptedWarnings }).accepted;
+    expect(accepted(0, 0)).toBe(true);
+    expect(accepted(20, 20)).toBe(true);
+    expect(accepted(0.2, 0)).toBeUndefined();
+    expect(accepted(0, 0.2)).toBeUndefined();
+  });
+
+  it('on a seam’s mirrored side it comes back when the original’s pitch changes', () => {
+    const whole = { kind: 'between', fromAnchor: 'start', toAnchor: 'end' } as const;
+    /** 40 mm mirrored from the left, sewn to 41 mm: as many holes, 1 mm out by the last. */
+    const sewn = (pitchMm: number): Project => {
+      const pair = mirroredPair([line('stitch-line', 40), holesOn('hole', 'line', pitchMm)]);
+      const other = [{ ...line('stitch-line', 41), id: 'other' }, holesOn('others', 'other', 4)];
+      return {
+        ...pair,
+        parts: [...pair.parts, { id: 'b', name: 'B', quantity: 1, features: other }],
+        seams: [
+          {
+            id: 'seam',
+            a: { holeSetId: 'hole-2', stretch: whole },
+            b: { holeSetId: 'others', stretch: whole },
+          },
+        ],
+      };
+    };
+    const said = (p: Project) => warningOf(p, 'SEAM_HOLES_DRIFT');
+    const acceptedWarnings = [acceptance(sewn(4), said(sewn(4)))];
+    expect(said({ ...sewn(4), acceptedWarnings }).accepted).toBe(true);
+    expect(said({ ...sewn(4.1), acceptedWarnings }).accepted).toBeUndefined();
+  });
+
+  describe('an acceptance as 1.7 and 1.8 stored it', () => {
+    /** The subject, what it follows on its own piece, then the piece's cut outlines. */
+    const stored = (...features: Feature[]) =>
+      features.map(({ id, kind, source }) => ({ id, kind, source })) as unknown as Cause;
+    const holds = (p: Project, subject: string, cause: Cause) => {
+      const warning = diagnose(p).find((d) => d.featureId === subject && d.severity === 'warning')!;
+      const entry = saved({ problemKey: problemKey(warning.problem), cause });
+      return diagnose({ ...p, acceptedWarnings: [entry] }).some((d) => d.accepted === true);
+    };
+
+    it.each([false, true])('still holds on a piece that reads no other, drawn: %s', (drawn) => {
+      const [cut, stitch, holes] = stitchedPanel(1, undefined, { drawn });
+      const cause = stored(holes!, stitch!, cut!);
+      expect(holds(project([cut!, stitch!, holes!]), 'holes-1', cause)).toBe(true);
+    });
+
+    it('is said once more on a mirrored piece, whose original it did not hold', () => {
+      const pair = mirroredPair([rectangle(100), rivet(1)]);
+      const [cut, hole] = pair.parts[1]!.features;
+      expect(holds(pair, 'hole-2', stored(hole!, cut!))).toBe(false);
+    });
+  });
+
+  it('whatever a file holds as a cause is read, and accepts nothing by chance', () => {
+    const p = mirroredPair([rectangle(100), rivet(1)]);
+    const warning = diagnose(p).find((d) => d.featureId === 'hole-2')!;
+    const [{ id, kind }] = [p.parts[1]!.features[1]!];
+    fc.assert(
+      fc.property(fc.jsonValue(), fc.jsonValue(), (anything, source) => {
+        for (const cause of [anything, [{ id, kind, source }], [source, source, source, source]]) {
+          const entry = { problemKey: problemKey(warning.problem), cause } as AcceptedWarning;
+          const found = diagnose({ ...p, acceptedWarnings: [entry] });
+          expect(found.some((d) => d.accepted === true)).toBe(false);
+        }
+      }),
+    );
+  });
+
   it('stores nothing computed: every value in a cause is one the project itself stores', () => {
     const leaves = (value: unknown): unknown[] =>
       value !== null && typeof value === 'object' ? Object.values(value).flatMap(leaves) : [value];
-    for (const [features, code] of [
-      [stitchedPanel(1), 'HOLE_TOO_CLOSE_TO_EDGE'],
-      [stitchedPanel(1, { x: 3.3, y: -7.1 }, { drawn: true }), 'HOLE_TOO_CLOSE_TO_EDGE'],
-      [pocket(card(4)), 'POCKET_TOO_NARROW'],
+    const pair = mirroredPair([rectangle(100), rivet(1)]);
+    for (const [p, code] of [
+      [project(stitchedPanel(1)), 'HOLE_TOO_CLOSE_TO_EDGE'],
+      [project(stitchedPanel(1, { x: 3.3, y: -7.1 }, { drawn: true })), 'HOLE_TOO_CLOSE_TO_EDGE'],
+      [project(pocket(card(4))), 'POCKET_TOO_NARROW'],
+      // The counterpart's, found from another piece.
+      [{ ...pair, parts: pair.parts.toReversed() }, 'HOLE_TOO_CLOSE_TO_EDGE'],
     ] as const) {
-      const p = project([...features]);
       const stored = new Set(leaves(p.parts));
       const { cause } = acceptance(p, warningOf(p, code));
-      for (const value of leaves(cause))
+      // An outline drawn as a path is held as text: its words are its values.
+      const read = (value: unknown): unknown[] =>
+        typeof value === 'string' && value.includes(' ')
+          ? value
+              .split(/[ ,]/)
+              .filter((word) => word !== '~')
+              .map((word) => (/^[a-z]/.test(word) ? word : Number(word)))
+          : [value];
+      for (const value of leaves(cause).flatMap(read))
         expect(stored, `${code}: ${String(value)}`).toContain(value);
     }
   });
