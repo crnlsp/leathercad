@@ -3,7 +3,10 @@ import {
   alignmentMarks,
   grainMark,
   draftDimensionLine,
+  hardwareOriginals,
   isHolesAlongALine,
+  isPunched,
+  punchedBy,
   type Diagnostic,
   type Feature,
   type FeatureId,
@@ -53,7 +56,14 @@ import {
   roundHoleRadiusMm,
   slitsFor,
 } from './leather.js';
-import { CANVAS, DIMENSION_MARKS, GROUND, ROLE_STYLES, STATE } from './theme/index.js';
+import {
+  CANVAS,
+  DIMENSION_MARKS,
+  FASTENER_LINE,
+  GROUND,
+  ROLE_STYLES,
+  STATE,
+} from './theme/index.js';
 import { TRUE_SIZE_CSS_PX_PER_MM, cssPxPerMm, visibleBoundsMm, type ViewportView } from './view.js';
 
 /** What a piece is called on the board: its name and size, and the detail under them (R-01). */
@@ -179,6 +189,8 @@ export function buildDisplayList(
   // On top of everything, as a marker is.
   const padlock: DisplayItem[] = [];
 
+  const hardwareOf = hardwareOriginals(resolved.project);
+
   // Alignment marks (9.13) are the seam's, drawn on each piece they fall on.
   const marks = alignmentMarks(resolved);
 
@@ -187,6 +199,8 @@ export function buildDisplayList(
     // Bands and hatches: beneath every halo and line in the part, so nothing
     // drawn on top of a region is tinted by it.
     const beneath: DisplayItem[] = [];
+    // How wide each hole's hardware is, over every halo in the part.
+    const caps: DisplayItem[] = [];
     const partStart = items.length;
     // The leather: the outline, and the cut-outs it is left open at.
     let outline: Path | null = null;
@@ -262,6 +276,16 @@ export function buildDisplayList(
         values.push(number.box);
         drawn.push(number.box, ...drafted.arrowheads.flatMap((head) => PathOps.bbox(head) ?? []));
         continue;
+      }
+
+      // How wide the hardware is, round each hole it is for (9.3a). The board's
+      // alone: `packages/export` reads no fastener.
+      const fastener = isPunched(feature) ? hardwareOf(feature).fastener : undefined;
+      if (fastener !== undefined) {
+        for (const { centre } of punchedBy(entry)) {
+          const cap = Shapes.circle(centre, fastener.widthMm / 2);
+          caps.push(pathItem(entry.role, cap, FASTENER_LINE));
+        }
       }
 
       // A hole set is haloed along the line its holes are placed on — a halo
@@ -343,6 +367,7 @@ export function buildDisplayList(
         if (tick !== null) items.push(linkTickItem(entry.role, tick.at, tick.tangent));
       }
     }
+    items.push(...caps);
     for (const mark of marks) {
       if (mark.partId === part.part.id) items.push(pathItem('mark', alignmentTick(mark)));
     }
