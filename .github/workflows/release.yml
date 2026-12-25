@@ -111,8 +111,14 @@ jobs:
       # be found links the run, which lists them all.
       #
       # `shell: bash` is `pipefail`: without it a failed `gh api` would pass
-      # for an empty list. The jobs and the issues are only for the notes, so
-      # failing to read them warns and never stops the files.
+      # for an empty list. The issues are only for the notes, so failing to read
+      # them warns and never stops the files.
+      #
+      # `waiting` is the missing platforms whose job is not known to have run:
+      # GitHub cancels one it finds no machine for, and its `runner_id` stays 0.
+      # Nothing is known to be wrong with those, so the release waits (*Wait for
+      # a machine*). A job that cannot be read counts too: a draft can still be
+      # published, and a published release takes no file.
       - name: What built
         id: built
         shell: bash
@@ -130,11 +136,12 @@ jobs:
           jobs='[]'
           if [ "${#missing[@]}" -gt 0 ]; then
             jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
-              --jq '.jobs[] | {name, conclusion, html_url}' | jq -s .) || {
+              --jq '.jobs[] | {name, conclusion, html_url, runner_id}' | jq -s .) || {
               echo "::warning title=Failed jobs::The run's jobs could not be listed; the notes link the run instead."
               jobs='[]'
             }
           fi
+          waiting=()
 
           # An issue title is anyone's text, so it cannot open a tag, a link or the
           # marker the next step looks for.
@@ -155,11 +162,16 @@ jobs:
                   Windows) leg=windows-latest what='The Windows installer' ;;
                   macOS) leg=macos-latest what='The macOS dmg' ;;
                 esac
-                url=$(jq -r --arg leg "($leg)" 'first(.[]
+                job=$(jq -c --arg leg "($leg)" 'first(.[]
                   | select(.name | endswith($leg))
-                  | select(.conclusion | IN("failure", "cancelled", "timed_out"))
-                  | .html_url) // empty' <<< "$jobs")
-                echo "- **$platform:** $what did not build ([the failed job](${url:-$run_url}))."
+                  | select(.conclusion | IN("failure", "cancelled", "timed_out"))) // empty' <<< "$jobs")
+                url=$(jq -r '.html_url' <<< "$job")
+                why=''
+                if ! jq -e '(.runner_id // 0) != 0' <<< "$job" > /dev/null; then
+                  waiting+=("$platform")
+                  [ -z "$job" ] || why=': GitHub had no machine for it'
+                fi
+                echo "- **$platform:** $what did not build$why ([the failed job](${url:-$run_url}))."
               done
               if [[ " ${missing[*]} " == *' Linux '* ]]; then
                 echo
@@ -173,6 +185,7 @@ jobs:
               echo "$known"
             fi
           } > "$RUNNER_TEMP/notes.md"
+          echo "waiting=${waiting[*]}" >> "$GITHUB_OUTPUT"
 
       # Level 1: Linux is promised everywhere. This is before the attestation,
       # the upload and the publishing, so a release without Linux stays a draft
@@ -204,6 +217,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber release/*
+
+      # A platform GitHub had no machine for is not a platform that failed. 1.8.0
+      # went out without its dmg that way, and a published release takes no file.
+      # So the draft keeps what built and stops here: *Re-run failed jobs* builds
+      # the rest, attaches it and publishes, and publishing the draft by hand
+      # releases it as it is.
+      - name: Wait for a machine
+        if: ${{ steps.built.outputs.waiting != '' }}
+        env:
+          WAITING: ${{ steps.built.outputs.waiting }}
+        run: |
+          echo "::error title=$WAITING::No machine is known to have built this, so the release is still a draft. Re-run the failed jobs to finish and publish it."
+          exit 1
 
       # release-please made the release a draft (release-please-config.json
       # `draft`, with `force-tag-creation` so the tag exists for the next
