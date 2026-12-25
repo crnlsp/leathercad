@@ -8,7 +8,7 @@
 > Q34), SVG import (9.19, 9.20a–c), the iron's tooth (9.26), the interface (U.21–U.26), the
 > installer and release engineering (R11–R18), PERF-018, the findings Q21 and Q41–Q49, the QA fixes
 > QA1–QA12 and the main screen (MS.1–MS.7). Its two conditional items, 9.11 and 7.6c, and two of
-> R17's hand checks went on to [1.8](../roadmap.md#18--the-next-release). R8 and R10, level-3 items
+> R17's hand checks went on to [1.8](roadmap-1.8.md#18--depth-and-polish). R8 and R10, level-3 items
 > collected from makers, and the decision not to sign the installers stay in
 > [`docs/roadmap.md`](../roadmap.md#collected-from-makers-and-decided).
 > The record before it is [`roadmap-1.6.md`](roadmap-1.6.md).
