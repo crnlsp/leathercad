@@ -174,12 +174,8 @@ body {
  * removed**: one that is not docked opens over the board, and the parts tree
  * is the only route to a locked feature.
  */
-.workspace,
-.work-bar {
-  --rail-w: var(--rail-w-expanded);
-}
-
 .workspace {
+  --rail-w: var(--rail-w-expanded);
   --parts-w: var(--parts-width);
   --properties-w: var(--properties-width);
 
@@ -213,8 +209,7 @@ body {
   display: contents;
 }
 
-.workspace.rail-collapsed,
-.work-bar.rail-collapsed {
+.workspace.rail-collapsed {
   --rail-w: var(--rail-w-collapsed);
 }
 
@@ -1960,25 +1955,10 @@ body {
      pixels. */
   box-sizing: border-box;
   height: var(--work-bar-h);
-  padding: 0 14px 0 0;
+  padding: 0 14px 0 12px;
   font: var(--t-label);
   background: var(--shell-700);
   border-bottom: 1px solid var(--shell-line);
-}
-
-/* The rail's head (MS.5): as wide as the rail, in its colour and over the bar's
-   bottom line, so the rail rises into the row; its glyph above the rail's. */
-.work-head {
-  display: flex;
-  flex: none;
-  align-self: stretch;
-  align-items: center;
-  width: var(--rail-w);
-  margin-bottom: -1px;
-  padding: 0 12px;
-  border-right: 1px solid var(--shell-line);
-  background: var(--shell-800);
-  color: var(--text);
 }
 
 .tool-options {
@@ -2475,7 +2455,6 @@ body {
 /* One key cap for every key named beside an action: the start screen's
    New project card wears the one Open existing project has (QA7). */
 .tool kbd,
-.work-head kbd,
 .menu-item kbd,
 .start-card-name kbd {
   padding: 0 4px;
@@ -4550,7 +4529,6 @@ button.problem-row[aria-current='true'] {
 /* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
 .design-note {
   margin: 0;
-  padding-left: var(--space-4);
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -5378,14 +5356,12 @@ button.problem-row,
   align-items: center;
 }
 
-/* A tool's name and key at the rail's width, on the rail and in its head
-   (R17): a name too long for one line wraps at a space, and its key follows
+/* A tool's name and key at the rail's width (R17): a name too long for one line wraps at a space, and its key follows
    it — at the right of the last line, or under it when that line is full, as
    a single long word leaves it. So every name and key fits in every language
    without shortening either, and without the board giving up width; a name
    that fits keeps its one line. The icon stays with the first line. */
-.rail:not(.collapsed) .tool-face,
-.work-head .tool-face {
+.rail:not(.collapsed) .tool-face {
   flex: 1;
   align-items: flex-start;
 }

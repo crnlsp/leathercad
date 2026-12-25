@@ -11,9 +11,9 @@ import { fitWorkRow, type WorkRowFit, type WorkRowWidths } from './workRow.js';
 
 const EVERYTHING: WorkRowFit = { allKeys: true, groupNames: true, choices: 'chips' };
 
-/** English at 1024 px, as measured: the rail narrow, so the head is 56 px. */
+/** English at 1024 px, as measured when the row began with a 56 px cell. */
 const ENGLISH: WorkRowWidths = {
-  head: 102,
+  frame: 102,
   drawAs: 45,
   groupNames: 103,
   choices: 623,
@@ -48,7 +48,7 @@ describe('fitWorkRow', () => {
 
   const width = fc.integer({ min: 1, max: 600 });
   const widths = fc.record({
-    head: width,
+    frame: width,
     drawAs: width,
     groupNames: width,
     choices: width,
@@ -62,7 +62,7 @@ describe('fitWorkRow', () => {
   it("gives way in the spec's order", () => {
     fc.assert(
       fc.property(widths, (row) => {
-        const full = row.head + row.drawAs + row.groupNames + row.choices + row.allKeys;
+        const full = row.frame + row.drawAs + row.groupNames + row.choices + row.allKeys;
         expect(fitWorkRow(row, full)).toEqual(EVERYTHING);
         let before = 0;
         for (let room = full; room >= 0; room -= 1) {

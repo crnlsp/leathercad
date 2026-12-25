@@ -140,7 +140,7 @@ import { nextDiagnostic } from './problemNavigation.js';
 import { PropertyPanel } from './PropertyPanel.js';
 import { SheetsParts, SheetsProperties } from './SheetsPanels.js';
 import { selectedParts } from './sheetContents.js';
-import { ToolOptions, WorkHead, useWorkRowFit } from './ToolOptions.js';
+import { ToolOptions, useWorkRowFit } from './ToolOptions.js';
 import { ToolPalette } from './ToolPalette.js';
 import { OverwriteDialog } from './OverwriteDialog.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
@@ -2093,12 +2093,11 @@ export function App({
           are the bar above's; nothing here is about files. */}
             <div
               ref={workBar}
-              className={layout.railNames ? 'work-bar' : 'work-bar rail-collapsed'}
+              className="work-bar"
               data-testid="work-bar"
               role="region"
               aria-label={t('work.region')}
             >
-              {view === 'design' && <WorkHead toolId={activeTool} names={layout.railNames} />}
               {view === 'design' ? (
                 <ToolOptions
                   toolId={toolId}

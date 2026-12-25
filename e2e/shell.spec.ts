@@ -457,8 +457,8 @@ test('the project bar holds the project and its output; the work bar holds the w
       await expect(project.getByTestId(id), id).toHaveCount(1);
       await expect(work.getByTestId(id), id).toHaveCount(0);
     }
-    // The active tool and its options; its guidance is the status bar's (MS.5).
-    for (const id of ['work-head', 'tool-options', 'all-keys']) {
+    // The active tool's options; its guidance is the status bar's (MS.5).
+    for (const id of ['tool-options', 'all-keys']) {
       await expect(work.getByTestId(id), id).toHaveCount(1);
       await expect(project.getByTestId(id), id).toHaveCount(0);
     }

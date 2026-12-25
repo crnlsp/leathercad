@@ -5,14 +5,13 @@ import { flushSync } from 'react-dom';
 import { toolSize, typed } from '../../shared/lengths.js';
 import { DRAW_GROUPS } from './drawModes.js';
 import { useI18n } from './i18n.js';
-import { KeyCap, useKeyLabel } from './keyCaps.js';
+import { useKeyLabel } from './keyCaps.js';
 import { NumberField } from './NumberField.js';
 
 import { PUNCH_SIZES_MM } from './punches.js';
 import { FeatureMark } from './icons/marks.js';
 import type { Mark } from './icons/markFor.js';
-import { ToolIcon } from './icons/ToolIcon.js';
-import { DRAWING_TOOL_IDS, type ToolId } from './tools.js';
+import { DRAWING_TOOL_IDS } from './tools.js';
 import { Tooltip } from './Tooltip.js';
 import { fitWorkRow, type WorkRowFit } from './workRow.js';
 import { Select } from './Select.js';
@@ -206,31 +205,6 @@ export function ToolOptions({
   );
 }
 
-/**
- * The tool row's first cell (MS.5): as wide as the rail and above it, so the
- * rail rises into the row and the options that follow are plainly this tool's.
- * Its icon, name and key while the rail shows names; the icon alone while it is
- * narrow, the name kept for a screen reader.
- */
-export function WorkHead({ toolId, names }: { toolId: ToolId; names: boolean }) {
-  const { t } = useI18n();
-  return (
-    <div className="work-head" data-testid="work-head">
-      <span className="tool-face">
-        <ToolIcon toolId={toolId} size={names ? 16 : 20} />
-        {names ? (
-          <span className="tool-name">
-            {t(`tools.${toolId}.name`)}
-            <KeyCap command={`tool.${toolId}`} />
-          </span>
-        ) : (
-          <span className="visually-hidden">{t(`tools.${toolId}.name`)}</span>
-        )}
-      </span>
-    </div>
-  );
-}
-
 /** Everything shown: before the first measure, and while the row has room. */
 const WHOLE_ROW: WorkRowFit = { allKeys: true, groupNames: true, choices: 'chips' };
 
@@ -239,10 +213,10 @@ const WHOLE_ROW: WorkRowFit = { allKeys: true, groupNames: true, choices: 'chips
  * the row's parts as drawn, and the room the row has.
  *
  * The parts are read where they are always laid out whole, whatever is shown:
- * the head cell; Draw as's copy (`.draw-as-copy`), from the edges of its parts,
+ * Draw as's copy (`.draw-as-copy`), from the edges of its parts,
  * so its margins and gaps are counted as drawn; and "? all keys"'s copy
  * (`.work-hints-copy`, `OptionHints`'). Measured before the first paint, and
- * again when the window, the head, a copy, the words or the keys change.
+ * again when the window, a copy, the words or the keys change.
  * Widths are rounded out and the room down, so what is kept always fits.
  *
  * The row is given as a ref to set on it, not one to read: it is there only
@@ -261,13 +235,13 @@ export function useWorkRowFit(
 
   useLayoutEffect(() => {
     if (row === null) return;
-    const head = row.querySelector('.work-head');
     const copy = row.querySelector('.draw-as-copy');
     const keys = row.querySelector('.work-hints-copy');
     const measure = (): void => {
       const style = getComputedStyle(row);
       const gap = Number.parseFloat(style.columnGap) || 0;
-      const padding = Number.parseFloat(style.paddingRight) || 0;
+      const padding =
+        (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
       const width = (element: Element | null): number =>
         element === null ? 0 : element.getBoundingClientRect().width;
       let drawAs = 0;
@@ -290,8 +264,8 @@ export function useWorkRowFit(
       }
       const next = fitWorkRow(
         {
-          // The head, the gaps either side of the options, and the row's padding.
-          head: Math.ceil(width(head) + 2 * gap + padding),
+          // The gap after the options, and the row's padding.
+          frame: Math.ceil(gap + padding),
           drawAs: Math.ceil(drawAs),
           groupNames: Math.ceil(groupNames),
           choices: Math.ceil(choices),
@@ -312,7 +286,7 @@ export function useWorkRowFit(
     // is never seen running past the window, and a test that waits a frame
     // after a resize reads the row fitted to it.
     const observer = new ResizeObserver(() => flushSync(measure));
-    for (const element of [row, head, copy, keys]) if (element !== null) observer.observe(element);
+    for (const element of [row, copy, keys]) if (element !== null) observer.observe(element);
     return () => observer.disconnect();
     // The copy is there only while Draw as is; the words and the keys' labels
     // are what the widths are made of.
