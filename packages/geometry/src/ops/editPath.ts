@@ -19,6 +19,7 @@ import {
   split,
   start,
   tangentAt,
+  transform as transformSegment,
   type ArcSegment,
   type Segment,
 } from '../segment/index.js';
@@ -391,27 +392,36 @@ export function sharpenPathArc(p: Path, segmentIndex: number): PathEdit | null {
  * other arc stretches with the drawing, and so does every arc when a rounding
  * no longer fits between its sides. A transform that keeps circles round is
  * `transform`, roundings included.
+ *
+ * An arc that stretches is continued by the first of the curves it became.
  */
-export function transformKeepingRoundings(p: Path, m: Mat2x3): Path {
-  const plain = transform(p, m);
-  if (isSimilarity(m)) return plain;
-
+export function transformKeepingRoundings(p: Path, m: Mat2x3): PathEdit {
   const n = p.segments.length;
+  if (isSimilarity(m)) {
+    return {
+      path: transform(p, m),
+      vertexMap: identity(vertexCount(p)),
+      segmentMap: identity(n),
+    };
+  }
+
+  const images = p.segments.map((s) => transformSegment(s, m));
+  const plain = stretched(p, images, transform(p, m));
   const roundings = p.segments.map((_, i) => roundingUnder(p, i, m));
   if (roundings.every((rounding) => rounding === null)) return plain;
 
-  const segments: Segment[] = [];
+  const kept: (readonly Segment[])[] = [];
   for (let i = 0; i < n; i++) {
     const rounding = roundings[i]!;
-    const image = plain.segments[i]!;
+    const [image] = images[i]!;
     if (rounding !== null) {
-      segments.push(rounding);
+      kept.push([rounding]);
       continue;
     }
     const before = roundings[i > 0 ? i - 1 : p.closed ? n - 1 : 0] ?? null;
     const after = roundings[i < n - 1 ? i + 1 : p.closed ? 0 : n - 1] ?? null;
-    if (image.kind !== 'line' || (before === null && after === null)) {
-      segments.push(image);
+    if (image?.kind !== 'line' || (before === null && after === null)) {
+      kept.push(images[i]!);
       continue;
     }
     const side = line(
@@ -422,9 +432,24 @@ export function transformKeepingRoundings(p: Path, m: Mat2x3): Path {
     const onward = sub(side.b, side.a);
     const along = sub(image.b, image.a);
     if (tooShort(side) || onward.x * along.x + onward.y * along.y <= 0) return plain;
-    segments.push(side);
+    kept.push([side]);
   }
-  return makePath(segments, p.closed);
+  return stretched(p, kept, makePath(kept.flat(), p.closed));
+}
+
+/**
+ * `path`, and where the points and segments of `p` went on it, when each
+ * segment became the ones in `images`: a stretched arc can become several
+ * curves, and everything after it is then numbered on.
+ */
+function stretched(p: Path, images: readonly (readonly Segment[])[], path: Path): PathEdit {
+  const starts = [0];
+  for (const [i, image] of images.entries()) starts.push(starts[i]! + image.length);
+  return {
+    path,
+    vertexMap: starts.slice(0, vertexCount(p)),
+    segmentMap: starts.slice(0, p.segments.length),
+  };
 }
 
 /** The rounding at segment `index`, to the same radius between its two sides under `m`. */
