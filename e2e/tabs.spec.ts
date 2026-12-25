@@ -1,6 +1,7 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -8,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -249,6 +250,43 @@ test('the open tabs come back at the next start, the one in front in front', asy
   }
 });
 
+test('a tab whose file is gone at the next start is told, by its path', async () => {
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const folder = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const path = join(folder, 'Wallet.lcp');
+  const tab = (at: string) => ({ path: at, kept: null, view: 'design', camera: null });
+  mkdirSync(join(config, 'leathercad'), { recursive: true });
+  copyFileSync(resolve(import.meta.dirname, '../fixtures/projects/key-fob.lcp'), path);
+  const start = async (paths: readonly string[], run: (window: Page) => Promise<void>) => {
+    writeFileSync(
+      join(config, 'leathercad', 'preferences.json'),
+      JSON.stringify({ version: 2, session: { tabs: paths.map(tab), active: 0 } }),
+    );
+    const app = await launchApp({ env: { XDG_CONFIG_HOME: config }, startScreen: true });
+    try {
+      await run(await app.firstWindow());
+    } finally {
+      await closeApp(app);
+    }
+  };
+  const [belt, bag] = [join(folder, 'Belt.lcp'), join(folder, 'Bag.lcp')];
+
+  await start([belt, path], async (window) => {
+    const told = window.getByTestId('recent-gone');
+    await expect(told).toContainText(belt);
+    await expect(told).toContainText('its tab wasn’t opened');
+    await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveText(['Key fob']);
+    await window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
+  });
+  await start([belt, bag], async (window) => {
+    const told = window.getByTestId('recent-gone');
+    await expect(told).toContainText('2 projects are no longer there');
+    await expect(told).toContainText(belt);
+    await expect(told).toContainText(bag);
+  });
+});
+
 test('the app starts on its start screen, and a project opened again bounces its tab', async () => {
   const app = await launchApp({ startScreen: true });
   try {
@@ -456,14 +494,14 @@ test('a file changed outside the app is said over the board, and reloads on requ
   });
 });
 
-test('the start screen has Settings in the menu and Help in the corner, and F1 opens Help there (8.12)', async () => {
+test('the start screen has Settings in the menu and Help in the corner, and Help works there (8.12)', async () => {
   const app = await launchApp({ startScreen: true });
   try {
     const window = await app.firstWindow();
     await expect(window.getByTestId('start-screen')).toBeVisible();
     await expect(window.getByTestId('tab-strip').getByTestId('help-menu')).toHaveCount(0);
     await expect(window.getByTestId('status-bar').getByTestId('help-menu')).toBeVisible();
-    await window.keyboard.press('F1');
+    await window.getByTestId('help-menu').click();
     await expect(window.getByTestId('help-about')).toBeVisible();
     await window.keyboard.press('Escape');
     // With a project open, the corner is the same one, once.

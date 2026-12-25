@@ -350,9 +350,9 @@ export function snap(
         if (!entry.ok || !entry.feature.visible || entry.feature.locked) continue;
         if (excluded.has(entry.feature.id)) continue;
 
-        const closest = closestPointOnPath(entry.path, cursorMm);
+        const closest = PathOps.closestPointOnPath(entry.path, cursorMm);
         if (closest !== null) {
-          consider({ kind: 'on-path', point: closest, featureId: entry.feature.id }, order++);
+          consider({ kind: 'on-path', point: closest.point, featureId: entry.feature.id }, order++);
         }
       }
     }
@@ -491,42 +491,6 @@ function forEachNearby(
   for (let cx = minX; cx <= maxX; cx++) {
     for (let cy = minY; cy <= maxY; cy++) visitBucket(`${cx},${cy}`);
   }
-}
-
-/**
- * The nearest point on a path, by projecting onto its flattened polyline.
- *
- * Flattening is the approximation here, not the projection: at the export
- * tolerance the polyline is within 5 µm of the curve, which is far below the
- * pick radius the answer is compared against.
- */
-function closestPointOnPath(p: Path, at: Vec2): Vec2 | null {
-  const points = PathOps.flattenPath(p, 0.005);
-  if (points.length < 2) return null;
-
-  let best: Vec2 | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const projected = projectOntoSegment(at, points[i]!, points[i + 1]!);
-    const d = dist(projected, at);
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = projected;
-    }
-  }
-
-  return best;
-}
-
-function projectOntoSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
-  const abx = b.x - a.x;
-  const aby = b.y - a.y;
-  const lengthSq = abx * abx + aby * aby;
-  if (lengthSq === 0) return a;
-
-  const t = Math.min(1, Math.max(0, ((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSq));
-  return { x: a.x + abx * t, y: a.y + aby * t };
 }
 
 const round = (value: number, step: number): number => Math.round(value / step) * step;

@@ -8,8 +8,8 @@ import { openSettings } from './openSettings.js';
 /**
  * U.25: the window's rules that hold across every surface — a dialog keeps
  * the keys when its focus is lost (X19), the board says what is selected
- * (X21), a shrinking window keeps the selection in view (X34), and Settings
- * grows with the window (X37).
+ * (X21), and a shrinking window keeps the selection in view (X34). Settings'
+ * height (X37) is `settings.spec.ts`'s.
  */
 
 test('a dialog whose focus fell to the page keeps the window’s keys, and Escape closes it (X19)', async () => {
@@ -91,22 +91,6 @@ test('shrinking the window keeps the selected piece in view (X34)', async () => 
         expect(corner.y).toBeGreaterThanOrEqual(board.y);
         expect(corner.y).toBeLessThanOrEqual(board.y + board.height);
       }
-    },
-    { size: [1440, 900] },
-  );
-});
-
-test('Settings is taller where the window allows (X37)', async () => {
-  await withSample(
-    async (window, app) => {
-      await openSettings(window);
-      const dialog = window.getByTestId('settings-dialog');
-      expect((await dialog.boundingBox())?.height).toBe(720);
-      await window.getByTestId('settings-close').click();
-
-      await resizeWindow(app, window, 860, 600);
-      await openSettings(window);
-      expect((await dialog.boundingBox())?.height).toBe(600 - 64);
     },
     { size: [1440, 900] },
   );

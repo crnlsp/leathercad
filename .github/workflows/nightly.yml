@@ -1,8 +1,9 @@
 name: Nightly
 
 # The slow or outside-dependent checks that would make every pull request
-# wait: property tests at a hundred times their usual effort, the E2E suite on
-# Windows and macOS, the known-vulnerability scan, and the benchmark trend.
+# wait: property tests at a hundred times their usual effort, everything on
+# Windows and macOS (unit tests, E2E, installers), the Flatpak, the
+# known-vulnerability scan, and the benchmark trend.
 # None blocks anything. What fails becomes an issue, one per job, which the
 # first night that passes closes.
 #
@@ -43,10 +44,11 @@ jobs:
         run: gh workflow run nightly.yml --ref develop
 
   # What already passed at this commit, in an earlier run of this workflow.
-  # E2E and the benchmarks run only where it has not: on a night develop did
-  # not move, they would repeat a result already known. The property tests
-  # and the scan always run, because their answer changes without a commit: a
-  # fresh seed, a new advisory. To run E2E again at the same commit, push one.
+  # The platforms' jobs and the benchmarks run only where it has not: on a
+  # night develop did not move, they would repeat a result already known. The
+  # property tests and the scan always run, because their answer changes
+  # without a commit: a fresh seed, a new advisory. To run one of the others
+  # again at the same commit, push one.
   tested:
     name: Already passed at this commit
     if: github.event_name != 'schedule'
@@ -55,7 +57,9 @@ jobs:
     permissions:
       actions: read
     outputs:
+      unit: ${{ steps.passed.outputs.unit }}
       e2e: ${{ steps.passed.outputs.e2e }}
+      installers: ${{ steps.passed.outputs.installers }}
       bench: ${{ steps.passed.outputs.bench }}
     steps:
       - name: Jobs that passed here before
@@ -72,12 +76,23 @@ jobs:
                 --jq '.jobs[] | select(.conclusion == "success") | .name'
             done)
           echo "Passed at $GITHUB_SHA before: ${passed:-nothing}"
-          # The platforms E2E runs on, which become its matrix.
-          platforms=()
-          for os in windows-latest macos-latest; do
-            grep -qxF "E2E ($os)" <<< "$passed" || platforms+=("\"$os\"")
+          # The platforms a job has still to pass on, which become its matrix.
+          left() {
+            local platforms=() os
+            for os in windows-latest macos-latest; do
+              grep -qxF "$1$os$2" <<< "$passed" || platforms+=("\"$os\"")
+            done
+            (IFS=,; echo "[${platforms[*]}]")
+          }
+          echo "unit=$(left 'Unit tests on ' '')" >> "$GITHUB_OUTPUT"
+          echo "e2e=$(left 'E2E (' ')')" >> "$GITHUB_OUTPUT"
+          # installers.yml builds every platform or Linux alone, so one that
+          # has not passed builds them all again.
+          installers=false
+          for os in ubuntu-latest windows-latest macos-latest; do
+            grep -qxF "Installers / Build ($os)" <<< "$passed" || installers=true
           done
-          echo "e2e=[$(IFS=,; echo "${platforms[*]}")]" >> "$GITHUB_OUTPUT"
+          echo "installers=$installers" >> "$GITHUB_OUTPUT"
           if grep -qxF 'Benchmark trend' <<< "$passed"; then
             echo 'bench=false' >> "$GITHUB_OUTPUT"
           else
@@ -99,7 +114,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -138,6 +153,46 @@ jobs:
             echo 'END_OF_EXCERPT'
           } >> "$GITHUB_OUTPUT"
 
+  # The unit tests on the other two platforms the app ships on, for paths,
+  # line endings and locale (ci.yml `cross-platform`, which only a pull request
+  # into main runs).
+  unit:
+    name: Unit tests on ${{ matrix.os }}
+    needs: tested
+    if: needs.tested.outputs.unit != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.tested.outputs.unit) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # As ci.yml's: neither the Electron binary nor the git hook is needed.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - run: pnpm test
+
+  # Every installer, and the packaged app smoke-tested, from develop. A pull
+  # request into develop builds Linux's alone.
+  installers:
+    name: Installers
+    needs: tested
+    if: needs.tested.outputs.installers == 'true'
+    uses: ./.github/workflows/installers.yml # zizmor: ignore[self-repository]
+    with:
+      ref: ${{ github.sha }}
+
   # The suite a pull request runs on Linux only (ci.yml `e2e`), on the other
   # two platforms the app ships on: their dialogs, menus, paths, windows and
   # quitting differ. A test that cannot apply on one skips there, with
@@ -159,7 +214,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -231,7 +286,7 @@ jobs:
       # A fix goes in pnpm-workspace.yaml `overrides`; see ci.yml for when an
       # advisory goes in osv-scanner.toml instead.
       - name: osv-scanner
-        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
         with:
           scan-args: --config=osv-scanner.toml --lockfile=pnpm-lock.yaml
 
@@ -248,7 +303,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -277,7 +332,7 @@ jobs:
   # reports too.
   report:
     name: Report to issues
-    needs: [properties, e2e, vulnerabilities]
+    needs: [properties, unit, installers, e2e, vulnerabilities]
     if: ${{ always() && github.ref_name == 'develop' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -328,9 +383,17 @@ jobs:
             "$EXCERPT" \
             '```')"
 
+          # GitHub now and then has no macOS machine, and cancels the job.
+          no_runner='If it was cancelled, open the job: with "not acquired by Runner", GitHub had no machine and nothing was tested. The next night tries again.'
           for os in windows macos; do
-            report "E2E ($os-latest)" "nightly-e2e-$os" "Nightly E2E failed on $os-latest" \
-              "The run's \`e2e-report-*\` artifact is the Playwright report. Either the test is wrong, the app is, or the behaviour is the platform's own and the test skips it there, saying why."
+            report "Unit tests on $os-latest" "nightly-unit-$os" "Nightly unit tests did not pass on $os-latest" \
+              "Usually a path or a line ending. Make the test pass on every platform; never skip it on one. $no_runner"
+            report "E2E ($os-latest)" "nightly-e2e-$os" "Nightly E2E did not pass on $os-latest" \
+              "The run's \`e2e-report-*\` artifact is the Playwright report. Either the test is wrong, the app is, or the behaviour is the platform's own and the test skips it there, saying why. $no_runner"
+          done
+          for os in ubuntu windows macos; do
+            report "Installers / Build ($os-latest)" "nightly-installer-$os" "Nightly installer did not pass on $os-latest" \
+              "It builds, smoke-tests and installs what a maker downloads (installers.yml). A release cannot ship without it. $no_runner"
           done
 
           report 'Known vulnerabilities' nightly-vulnerabilities 'Nightly scan found a known vulnerability' \

@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { pocketSize } from '@leathercad/domain';
 import type { Path } from '@leathercad/geometry';
 
+import { written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { HelpTip } from './Tooltip.js';
 
@@ -25,23 +26,18 @@ export function PocketReading({
   /** What the pocket holds, under the reading in Properties. */
   children?: ReactNode;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const size = useMemo(() => (path === null ? null : pocketSize(path)), [path]);
   if (size === null && (compact || !stated)) return null;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const reading = size !== null && (
     <dl className="pocket-dimensions">
       <div>
         <dt>{t('pocket.width')}</dt>
-        <dd data-testid="pocket-width">
-          {t('pocket.value', { value: number.format(size.widthMm) })}
-        </dd>
+        <dd data-testid="pocket-width">{t('pocket.value', { value: written(size.widthMm) })}</dd>
       </div>
       <div>
         <dt>{t('pocket.depth')}</dt>
-        <dd data-testid="pocket-depth">
-          {t('pocket.value', { value: number.format(size.depthMm) })}
-        </dd>
+        <dd data-testid="pocket-depth">{t('pocket.value', { value: written(size.depthMm) })}</dd>
       </div>
     </dl>
   );

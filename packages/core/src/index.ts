@@ -49,14 +49,20 @@ export {
 
 export {
   MINUS,
+  MM_PER_INCH,
   formatAngle,
   formatEditable,
+  formatEditableLength,
+  formatLength,
   formatMm,
   formatNumber,
+  lengthIn,
+  lengthPrecision,
   parseNumber,
+  type LengthUnit,
 } from './format.js';
 
-export { MM_PER_INCH, parseLength, type LengthError } from './length.js';
+export { parseLength, type LengthError } from './length.js';
 
 export { assertFinite, invariant } from './guard.js';
 

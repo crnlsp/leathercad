@@ -88,7 +88,7 @@ conformance suite for the replacement.
   translations. Nothing below `apps/desktop`
   has words for the interface: a problem is a code and facts, an undo step a `HistoryLabel`, a
   part's print status a `PartPrintStatus`, and the app words each one. The paper's words — the PDF
-  footer, part captions — are the export's, and stay English while the vendored glyphs are Latin.
+  footer, part captions — are the export's, and stay English (ADR 0018).
   The Design board's captions are the app's: `buildDisplayList` takes a `caption` function and
   places what it returns (R-01). Pieces laid on one another share one stack of captions above
   the highest of them (`captionStacks`, U17), so no caption is written over another or over the
@@ -351,8 +351,8 @@ numbers must be ones a person could have chosen. It then runs `lp` through `exec
 shell ([ADR 0019](adr/0019-print-from-the-app.md), [printing.md](printing.md) §13).
 
 The main process reads, writes and opens only paths the user chose in one of the app's own dialogs
-during the session — the path returned, or that path with one of the dialog's filter extensions
-appended — and opens only a PDF in the external viewer (`apps/desktop/src/main/pathGrants.ts`). A
+during the session — a save dialog's with its extension added where the name typed has none, and
+asked about again if that names a file (`savePath.ts`) — and opens only a PDF in the external viewer (`apps/desktop/src/main/pathGrants.ts`). A
 project the operating system hands over (a launch, a second launch, macOS's `open-file`), one on
 the recent list or the last session's tabs — each chosen in a dialog once — is granted the same
 way. A renderer that runs something it should not still cannot reach any other file, with one
@@ -364,6 +364,12 @@ A path is granted, and handed to the renderer, as the file's real path: links fo
 case the disk keeps. The renderer finds a project open already by its path, so one file must have
 one: through a linked folder — or on macOS anywhere under `/var`, which Finder names by
 `/private/var` — the same project otherwise opened twice, two tabs to save over one file (R17).
+
+The start screen draws the recent projects (U.34), so a listed one is also read without being
+granted: `readRecent` gives the bytes of a path on the list and nothing else, and the window draws
+them in a worker, keeping the picture in memory only. A drive that is slow or gone must not hold the
+list or the maker's own saves, so these reads and the list's dates run three at a time, leaving one
+of the shared file threads free (`apps/desktop/src/main/bounded.ts`).
 
 Electron security posture, non-negotiable: `contextIsolation: true`, `nodeIntegration: false`,
 `sandbox: true`, a preload exposing only the typed `PlatformHost` channel, and a strict CSP with no
@@ -560,7 +566,9 @@ A canvas click selects a feature; clicking a part's heading in the parts panel s
 panel sets one and clears the other: a selection that is quietly both is one nobody can reason
 about, and the target-part rule would have two answers. The
 **target part** for anything that joins a part is the selected part, or the one part the selected
-features belong to — and selection only ever chooses *where* something goes, never *what* is created
+features belong to — unless what is drawn lies wholly on one other piece's leather and nowhere on
+the target's, and then it joins the piece it is on (`pieceUnder`): what was drawn last is still
+selected, and a rivet once joined the back while it was clicked on the front. Selection only ever chooses *where* something goes, never *what* is created
 ([Phase 4 reconciliation](superpowers/specs/2026-09-15-phase-4-reconciliation-design.md) §3.8).
 
 **A picked part is a real selection everywhere** (Q29). It stands for every feature in it

@@ -48,17 +48,17 @@ test('text a size field cannot read stays, and says why, until Escape or leaving
     await expect(width).toHaveValue('3-1/2"');
     await expect(width).toBeFocused();
     await expect(width).toHaveAttribute('aria-invalid', 'true');
-    await expect(width).toHaveAccessibleDescription(/3\.5in/);
+    await expect(width).toHaveAccessibleDescription(/3 1\/2in/);
     // The field keeps its own name while it says why.
     await expect(width).toHaveAccessibleName(/^Width/);
 
     await expectNoViolations(window);
 
     // Typing again clears the reason; a unit it does not know is named.
-    await width.fill('3.75 inch');
+    await width.fill('3.75 foot');
     await expect(width).not.toHaveAttribute('aria-invalid');
     await width.press('Enter');
-    await expect(width).toHaveAccessibleDescription(/“inch” is not a unit/);
+    await expect(width).toHaveAccessibleDescription(/“foot” is not a unit/);
 
     await width.press('Escape');
     await expect(width).toHaveValue(before);
@@ -114,7 +114,7 @@ test('a size past what a project holds is refused with the limit, and the window
       await enter(height, text);
       await expect(height).toHaveValue(text);
       await expect(height).toHaveAttribute('aria-invalid', 'true');
-      await expect(height).toHaveAccessibleDescription(/up to 100,000 mm/);
+      await expect(height).toHaveAccessibleDescription(/up to 100000 mm/);
     }
     // Enter again does not take it: past the limit is no offer.
     await height.press('Enter');

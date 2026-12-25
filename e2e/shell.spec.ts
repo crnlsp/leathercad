@@ -7,10 +7,12 @@ import { expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
+import { exportPdf } from './exportDialog.js';
 import { launchApp, placeAt, positionField, readPosition, withApp } from './launchApp.js';
 import { closeActiveTab, fromProjectMenu, renameProject } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
+import { expectChosen } from './select.js';
 
 let app: ElectronApplication;
 
@@ -380,7 +382,7 @@ test('exports a print-ready PDF at 1:1', async () => {
     await window.mouse.move(box!.x + 330, box!.y + 260, { steps: 5 });
     await window.mouse.up();
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
 
     // No error means nothing was oversized and nothing was silently scaled.
@@ -455,8 +457,8 @@ test('the project bar holds the project and its output; the work bar holds the w
       await expect(project.getByTestId(id), id).toHaveCount(1);
       await expect(work.getByTestId(id), id).toHaveCount(0);
     }
-    // The active tool and its options; its guidance is the status bar's (MS.5).
-    for (const id of ['work-head', 'tool-options', 'all-keys']) {
+    // The active tool's options; its guidance is the status bar's (MS.5).
+    for (const id of ['tool-options', 'all-keys']) {
       await expect(work.getByTestId(id), id).toHaveCount(1);
       await expect(project.getByTestId(id), id).toHaveCount(0);
     }
@@ -781,7 +783,7 @@ test('the options row is always there, so the drawing never jumps (F.2)', async 
 
     // The hardware tool asks a different question in the same row.
     await window.getByTestId('tool-hardware').click();
-    await expect(window.getByTestId('hardware-diameter')).toHaveValue('4');
+    await expectChosen(window.getByTestId('hardware-diameter'), '4');
     expect(await canvas.boundingBox()).toEqual(drawing);
   });
 });
@@ -1145,10 +1147,11 @@ test('deleting an outline asks what to do with what follows it', async () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Stitch line');
     await expect(dialog).toContainText('Stitch holes');
-    // One word for one thing, the glossary's (X26): what the button keeps frozen,
-    // the sentence above it says can be kept frozen.
-    await expect(dialog).toContainText('can be kept frozen');
-    await expect(dialog.getByTestId('delete-freeze')).toHaveText('Keep 1 frozen');
+    // What happens to each, in a maker's words (U.35): the stitch line can be
+    // kept, and its holes stay with it.
+    await expect(dialog).toContainText('will be deleted, unless you keep it as it is');
+    await expect(dialog).toContainText('will be deleted, unless you keep what it follows');
+    await expect(dialog.getByTestId('delete-freeze')).toHaveText('Keep 1 as it is');
     await expectFeatures(window, '3');
 
     await dialog.getByTestId('delete-all').click();
@@ -1172,7 +1175,7 @@ test('keeping a stitch line frozen leaves it in place, still carrying its holes'
     // still follow it.
     await expectFeatures(window, '2');
     await window.getByTestId('parts-list').getByText('Stitch line').click();
-    await expect(panel.getByTestId('frozen-note')).toContainText('Frozen from Outline');
+    await expect(panel.getByTestId('frozen-note')).toContainText('Kept from Outline');
 
     await window.getByTestId('undo').click();
     await expectFeatures(window, '3');
@@ -1284,8 +1287,10 @@ test('a fold line joins the panel it is drawn on', async () => {
     await expectFeatures(window, '2');
     await expect(window.getByTestId('parts-list')).toContainText('Fold (valley)');
 
-    // The new fold is selected. Its thickness is not set, and the field says
-    // so rather than claiming 0 mm; set it, then clear it again.
+    // The thickness is the piece's (9.1a), asked on its outline. It is not
+    // set, and the field says so rather than claiming 0 mm; set it, then clear
+    // it again.
+    await window.getByTestId('parts-list').getByText('Outline').click();
     const thickness = window.getByTestId('property-panel').getByLabel('Thickness');
     await expect(thickness).toHaveValue('');
     await expect(thickness).toHaveAttribute('placeholder', 'not set');
@@ -1413,7 +1418,7 @@ test('a tool says how it is used, on hover and on focus (F.1)', async () => {
     await polyline.hover();
     const tip = window.getByRole('tooltip', { name: /Enter finishes/ });
     await expect(tip).toBeVisible();
-    await expect(polyline).toHaveAttribute('aria-describedby', /.+/);
+    await expect(polyline).toHaveAccessibleDescription(/Enter finishes/);
 
     await window.mouse.move(600, 600);
     await expect(tip).toBeHidden();
@@ -1648,7 +1653,7 @@ test('export says what did not make it onto the paper', async () => {
     await inset.fill('60');
     await inset.press('Enter');
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
 
     const notice = window.getByTestId('export-notice');
@@ -1694,7 +1699,7 @@ test('exports a part named in Polish, which used to be impossible', async () => 
     await window.getByTestId('part-name').fill('Przegroda główna');
     await window.getByTestId('part-name').press('Enter');
 
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(target), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
 

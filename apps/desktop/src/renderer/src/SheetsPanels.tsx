@@ -7,8 +7,8 @@ import type { I18n } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { ToolIcon } from './icons/ToolIcon.js';
-import { PaperFields } from './PaperButton.js';
 import { PieceThumbnail, pieceName } from './PanelFold.js';
+import { ProjectPaper } from './PaperFields.js';
 import {
   describePrintStatus,
   describeSheetNumbers,
@@ -20,8 +20,8 @@ import { sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
 /**
- * The Sheets view's own panels (U.9, R-08): Parts as the sheets and what is on
- * each, Properties as the paper and where the picked piece prints.
+ * The Sheets view's own panels (U.9, R-08): Sheets, in Parts' place, as the sheets
+ * and what is on each, Properties as the paper and where the picked piece prints.
  *
  * The maker here is checking paper, not drawing: which sheet each piece lands
  * on, whether anything is taped, and the reminder to measure the box before
@@ -30,12 +30,12 @@ import { Tooltip } from './Tooltip.js';
  * nothing here is stored (invariant 4).
  */
 
-/** "Parts", and how many sheets it is spread over, with the panel's fold. */
+/** "Sheets", and how many sheets it is spread over, with the panel's fold. */
 function Title({ count, toggle }: { count: number; toggle: ReactNode }) {
   const { t } = useI18n();
   return (
     <header className="panel-title">
-      <h2>{t('parts.title')}</h2>
+      <h2>{t('view.sheets')}</h2>
       <span className="panel-count" data-testid="parts-count">
         {t('sheetsView.sheetCount', { count })}
       </span>
@@ -115,7 +115,7 @@ export function SheetsParts({
       className="panel parts sheets-parts"
       tabIndex={-1}
       data-testid="sheets-parts"
-      aria-label={t('parts.title')}
+      aria-label={t('view.sheets')}
     >
       <Title count={sheets.length} toggle={toggle} />
       <div className="sheets-list">
@@ -170,16 +170,8 @@ export function SheetsParts({
               <span>{t('sheetsView.notPrintedHeading')}</span>
             </h3>
             <ul className="sheets-pieces">
-              {notPrinted.map((part) => {
-                const status = printStatus.get(part.id)!;
-                return row(
-                  part.id,
-                  `${part.id}-none`,
-                  <span className="part-print-note">
-                    {t(`print.reason.${status.notPrinted!}`)}
-                  </span>,
-                );
-              })}
+              {/* Why is the row's own note, under the name. */}
+              {notPrinted.map((part) => row(part.id, `${part.id}-none`, null))}
             </ul>
           </section>
         )}
@@ -223,8 +215,8 @@ export function SheetsParts({
 
 /**
  * The paper, then where the picked piece prints, then the reminder to measure
- * (R-08). Paper and orientation are the paper button's own fields, so a
- * change here is the same one undo step.
+ * (R-08). The paper is the paper button's own control (U.29), so a change here
+ * is the same one undo step.
  */
 export function SheetsProperties({
   store,
@@ -251,18 +243,14 @@ export function SheetsProperties({
       aria-label={t('properties.title')}
     >
       <header className="panel-header">
-        <h2 className="header-name">{t('view.sheets')}</h2>
+        <h2 className="header-name">{t('sheets.paper')}</h2>
         {toggle}
       </header>
 
       <section className="panel-group" data-testid="sheets-paper-group">
-        <div className="panel-heading">{t('sheets.paper')}</div>
-        <PaperFields project={project} store={store} testPrefix="sheets-" />
+        <ProjectPaper project={project} store={store} testPrefix="sheets-" headed />
         <Fact label={t('properties.job.sheets')} testId="sheets-count">
           {plan.sheets.length}
-        </Fact>
-        <Fact label={t('sheetsView.scale')} testId="sheets-scale">
-          {t('sheetsView.scaleLocked')}
         </Fact>
       </section>
 

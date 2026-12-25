@@ -1,4 +1,4 @@
-import { approxEq, type Mm } from '@leathercad/core';
+import { approxEq, type LengthUnit, type Mm } from '@leathercad/core';
 import type { Vec2 } from '@leathercad/geometry';
 import type { Command, DocumentStore } from '@leathercad/document';
 import {
@@ -108,8 +108,8 @@ export interface ToolContext {
   readonly requestDeletePart?: (partId: PartId) => void;
   /**
    * The maker's starting values (U.13, Settings › My tools), read when a tool
-   * makes something: *Stitch + allowance* grows by the margin, and a fold
-   * carries the leather's thickness. A function, like `drawAs`, because they
+   * makes something: *Stitch + allowance* grows by the margin, and a new
+   * piece is as thick as the maker's leather. A function, like `drawAs`, because they
    * change under a context built once.
    *
    * Absent means the project's own settings, as before — a test harness, or a
@@ -137,6 +137,12 @@ export interface ToolContext {
    */
   readonly distanceWords?: (mm: Mm) => string;
   /**
+   * The unit a tool's own readout is in (9.32): the length beside the line
+   * being drawn. A function, like `drawAs`. Display only — what a tool makes is
+   * millimetres either way. Absent means millimetres.
+   */
+  readonly lengthUnit?: () => LengthUnit;
+  /**
    * A move was kept — a drag's or a nudge's — with what it read when it was
    * (3.17): the app says it through its live region (smart-guides spec §11).
    */
@@ -146,7 +152,7 @@ export interface ToolContext {
 /** What a tool takes from the maker's settings: values, never a reference to them. */
 export interface MakerDefaults {
   readonly stitchMarginMm: Mm;
-  /** `null` when the maker has not set one: a new fold then carries none. */
+  /** `null` when the maker has not set one: a new piece then says none. */
   readonly leatherThicknessMm: Mm | null;
 }
 
@@ -226,6 +232,9 @@ export interface Tool {
    * with no such state omits it.
    */
   underway?(): boolean;
+
+  /** Whether an arc's end is placed and the point it passes through is awaited (Q52): the hints say so. */
+  arcPending?(): boolean;
 
   /**
    * The size of what is being drawn, to be typed over (U.16, R-13): the
@@ -564,6 +573,30 @@ export class ToolManager {
   /** Whether the active tool has a shape under way (U.11). */
   underway(): boolean {
     return this.active.underway?.() ?? false;
+  }
+
+  /**
+   * Undo, while a shape is under way: its last point, or the whole of it for a
+   * shape made of two clicks. The step before it is finished work, and undoing
+   * that from under the shape lost it for good once the shape was made. False
+   * when nothing is under way, and the undo is the document's.
+   */
+  takeBack(): boolean {
+    if (!this.underway()) return false;
+    const press = (key: string, ...commands: readonly ToolKey[]): boolean =>
+      this.active.onKey?.(this.context, {
+        key,
+        code: '',
+        means: new Set<string>(commands),
+        shiftKey: false,
+        ctrlKey: false,
+      }) === true;
+    return press('', 'takeBack') || press('Escape');
+  }
+
+  /** Whether the active tool awaits an arc's through-point (Q52). */
+  arcPending(): boolean {
+    return this.active.arcPending?.() ?? false;
   }
 
   /** The active tool's sized shape in progress, if it has one (U.16). */

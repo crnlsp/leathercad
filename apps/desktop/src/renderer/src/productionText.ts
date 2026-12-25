@@ -1,6 +1,9 @@
+import { EPS_RATIO, MM_PER_INCH, formatEditable } from '@leathercad/core';
 import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, type ProductionSummary } from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
+import { toolSize, typed, written } from '../../shared/lengths.js';
+import { MM2_PER_CM2, MM2_PER_DM2, MM2_PER_FT2, MM2_PER_IN2 } from './areaText.js';
 
 /** One row of the summary, in words: what Properties shows and *Copy* writes. */
 export interface ProductionRow {
@@ -11,19 +14,34 @@ export interface ProductionRow {
   readonly details: readonly string[];
 }
 
-/** mm² as the cm² and dm² a maker prices leather in. */
-const MM2_PER_CM2 = 100;
-const CM2_PER_DM2 = 100;
 const MM_PER_M = 1000;
+const MM_PER_YARD = 36 * MM_PER_INCH;
 
 const roundTo = (value: number, places: number) => Number(value.toFixed(places));
-const metresOf = (summary: ProductionSummary) => roundTo(summary.threadMm / MM_PER_M, 1);
 
-function threadRule(summary: ProductionSummary, { t }: I18n): string {
+/** Yards of thread are shown to a tenth. */
+const YARD_STEP = 0.1;
+
+/**
+ * Thread, by the unit lengths are read in (9.32): metres, or yards with
+ * inches. The one place that says so. The estimate is a whole number of tenths
+ * of a metre and not of a yard, so yards round up: never less than it.
+ */
+function threadOf(summary: ProductionSummary, { units }: I18n) {
+  const tenths = Math.ceil(summary.threadMm / (MM_PER_YARD * YARD_STEP) - EPS_RATIO);
+  return units.length === 'in'
+    ? ({ in: 'Yards', length: roundTo(tenths * YARD_STEP, 1) } as const)
+    : ({ in: '', length: roundTo(summary.threadMm / MM_PER_M, 1) } as const);
+}
+
+function threadRule(summary: ProductionSummary, { t, units }: I18n): string {
   return t('production.threadRule', {
     factor: THREAD_STITCH_FACTOR,
-    stitching: Math.round(summary.stitchingMm),
-    round: THREAD_ROUND_MM / 10,
+    stitching: written(Math.round(summary.stitchingMm), 0),
+    round:
+      units.length === 'mm'
+        ? `${String(THREAD_ROUND_MM / 10)} cm`
+        : t('production.figureThreadYards', { length: YARD_STEP }),
   });
 }
 
@@ -31,7 +49,7 @@ function hardwareLines(summary: ProductionSummary, { t }: I18n): string[] {
   return summary.hardware.map((line) => {
     const words = {
       type: t(`hardware.${line.hardwareType}`),
-      diameter: line.diameterMm,
+      diameter: toolSize(typed(line.diameterMm, 4)),
       pieces: line.pieces,
     };
     return line.holes === line.pieces
@@ -70,8 +88,9 @@ export interface ProductionSheet {
  */
 export function productionSheet(summary: ProductionSummary, i18n: I18n): ProductionSheet {
   const { t, locale } = i18n;
-  // One decimal at most: a glance, not a quote. The tooltip and Copy keep the detail.
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(locale);
+  const thread = threadOf(summary, i18n);
+  const squareFeet = i18n.units.area === 'ft2';
   return {
     figures: [
       {
@@ -88,14 +107,20 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
       },
       {
         id: 'thread',
-        value: t('production.figureThread', { metres: number.format(metresOf(summary)) }),
+        value: t(`production.figureThread${thread.in}`, {
+          // One decimal at most: a glance, not a quote. The tooltip and Copy keep the detail.
+          length: formatEditable(thread.length, 1),
+        }),
         caption: t('production.figureThreadCaption'),
         tip: summary.threadMm === 0 ? t('production.noStitching') : threadRule(summary, i18n),
       },
       {
         id: 'leather',
-        value: number.format(summary.leatherMm2 / MM2_PER_CM2 / CM2_PER_DM2),
-        caption: t('production.figureLeatherUnit'),
+        value: squareFeet
+          ? // A wallet is a fraction of a square foot, which one decimal hides.
+            formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2)
+          : formatEditable(summary.leatherMm2 / MM2_PER_DM2, 1),
+        caption: t(squareFeet ? 'production.figureLeatherFeet' : 'production.figureLeatherUnit'),
         tip: t('production.leatherNote'),
       },
     ],
@@ -116,13 +141,13 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
 
 /**
  * The production summary's words (9.12): facts from the domain, worded here
- * (ADR 0018). A number is written as the language writes it, so a number is
- * passed, never formatted by hand.
+ * (ADR 0018). A count is written as the language groups it; a length or an
+ * area as every other one in the window, with a point and no grouping.
  */
 export function productionRows(summary: ProductionSummary, i18n: I18n): ProductionRow[] {
   const { t, locale } = i18n;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const cm2 = summary.leatherMm2 / MM2_PER_CM2;
+  const number = new Intl.NumberFormat(locale);
+  const thread = threadOf(summary, i18n);
 
   return [
     {
@@ -162,16 +187,22 @@ export function productionRows(summary: ProductionSummary, i18n: I18n): Producti
       value:
         summary.threadMm === 0
           ? t('production.none')
-          : t('production.threadValue', { metres: metresOf(summary) }),
+          : t(`production.threadValue${thread.in}`, { length: formatEditable(thread.length, 1) }),
       details: summary.threadMm === 0 ? [] : [threadRule(summary, i18n)],
     },
     {
       id: 'leather',
       label: t('production.leather'),
-      value: t('production.leatherValue', {
-        cm2: Math.round(cm2),
-        dm2: roundTo(cm2 / CM2_PER_DM2, 2),
-      }),
+      value:
+        i18n.units.area === 'ft2'
+          ? t('production.leatherValueFeet', {
+              in2: formatEditable(summary.leatherMm2 / MM2_PER_IN2, 0),
+              ft2: formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2),
+            })
+          : t('production.leatherValue', {
+              cm2: formatEditable(summary.leatherMm2 / MM2_PER_CM2, 0),
+              dm2: formatEditable(summary.leatherMm2 / MM2_PER_DM2, 2),
+            }),
       details: [t('production.leatherNote')],
     },
   ];

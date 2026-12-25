@@ -15,6 +15,8 @@ export {
   ALIGNMENT_MARK,
   DASH_LEGIBLE_PX,
   DIMENSION_MARKS,
+  GRAIN_ARROW,
+  SKIVE_HATCH,
   ROLE_STYLES,
   screenDash,
   type RoleStyle,

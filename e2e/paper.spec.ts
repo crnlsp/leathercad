@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
+import { exportPdf } from './exportDialog.js';
 import { launchApp } from './launchApp.js';
 import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces } from './counts.js';
+import { shownIn } from './select.js';
 
 /**
  * Slice 6.4a: choose the paper.
@@ -99,10 +101,8 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
     await on('2 × A4 portrait');
     await expect(paper).toHaveAttribute('data-sheets', '2');
     await paper.click();
-    await expect(window.getByTestId('paper-summary')).toHaveText(
-      '2 sheets · scale 100 %, locked · Strap taped',
-    );
-    await expect(window.getByTestId('paper').locator('option:checked')).toHaveText('A4 · 2 sheets');
+    await expect(window.getByTestId('paper-summary')).toHaveText('2 sheets · Strap taped');
+    await expect(shownIn(window.getByTestId('paper'))).toHaveText('A4 · 2 sheets');
     await window.getByTestId('paper-landscape').hover();
     await expect(window.getByRole('tooltip', { name: '1 sheet of A4, landscape' })).toBeVisible();
     await window.keyboard.press('Escape');
@@ -112,7 +112,7 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
     // Exported on A4 portrait: printed across two sheets at 1:1 (7.2a) — never
     // scaled, never left out — and the notice says so, with the way to print
     // it whole: turning the paper that is already in the printer.
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     const notice = window.getByTestId('export-notice');
     await expect(notice.getByTestId('export-tiled')).toContainText(
@@ -137,7 +137,7 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
     await on('1 × A4 landscape');
 
     // …and the export uses it: the sheet is A4 landscape and the strap is on it.
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
     await expect(window.getByTestId('export-notice')).toHaveCount(0);
@@ -147,7 +147,7 @@ test('a strap too long for A4 portrait is printed whole by turning the paper, an
 
     // A maker in North America loads Letter. 612 × 792 pt is exactly 8.5 × 11 in.
     await choosePaper(window, 'Letter', 'landscape');
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
     expect(pageSize(pdf)).toBe('792 x 612');

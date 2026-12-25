@@ -60,8 +60,9 @@ letter here and the value it must read, as `E = 93.0 bottom holes 1 to 25`. Prin
 paper is the procedure; the tables below remain the record. The labels sit inside their pieces, so
 every piece prints where it does without them (`paperChecks.test.ts` holds that, and regenerates
 them with `UPDATE_FIXTURES=1 pnpm test`): `paper-check-print-test.lcp` for A–H,
-`paper-check-alignment-marks.lcp` for 9.13, and `paper-check-mirrored-pair.lcp` for Q21, its pocket
-already cut as a mirrored pair.
+`paper-check-alignment-marks.lcp` for 9.13, `paper-check-mirrored-pair.lcp` for Q21, its pocket
+already cut as a mirrored pair, `paper-check-grain.lcp` for 9.22, its grains already said, and
+`paper-check-skive.lcp` for 9.21, its band already made.
 
 1. **Open** `fixtures/projects/print-test.lcp` in the LeatherCAD build under test. Note the version
    in Help › *About LeatherCAD*. The project is on A4 portrait, and the paper field before *Export PDF* says
@@ -262,6 +263,219 @@ and holes are byte for byte the same. None of that is the printer.
 | Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · S · T · U · V | Result |
 |---|---|---|---|---|---|
 | 2026-11-20 | `develop` at 0527c3a (1.7, after R18), `paper-check-*.lcp` | Linux (CachyOS), CUPS 2.4.20, libcupsfilters 2.2.1; none: the PDF written as *Print* writes it (`exportPdf`, upright, no correction) and sent to `lp` with *Print*'s own options (`print-scaling=none`, `fit-to-page=false`, `media=A4`) | Brother HL-L2442DW, driverless (IPP Everywhere), the printer's default settings, A4 | Every check read **under 1 mm** from expected; exact readings not noted; U legible, V yes; the two cut pockets stack | **Pass — every reading under 1 mm** (the maintainer's call: not read finely enough to place against 0.5 mm) |
+
+## A piece's grain — 9.22
+
+9.22 prints a grain arrow on a piece whose grain is said, in the marking role, and it turns with the
+piece when the sheet plan turns it (7.8). It is a new printed mark, so it is measured on paper. Until
+a row below carries real readings, 9.22's print is not verified.
+
+**What is checked automatically.** `packages/export/src/grain.test.ts` checks, for any grain, that
+the arrow's direction on the sheet is the piece's turn there plus its grain, on a strap printed as
+drawn and on one the plan turns; that the SVG and the DXF carry it in the `mark` layer and change
+nothing else; and `packages/export/__golden__/grain-strap.svg` holds its SVG. Every other export
+snapshot is unchanged. `packages/render/src/grainArrow.test.ts` checks that it stays within its
+room, clear of every edge. None of that is the printer.
+
+**The procedure**, about five minutes, with the steel rule of the procedure above:
+
+1. **Open** `fixtures/projects/card-holder.lcp` in the build under test (or print its twin,
+   `paper-check-grain.lcp`). Pick *Outer* in Parts and type `0` in *Grain* in Properties, then
+   *Pocket* and type `90`. Each piece shows a double-headed arrow at its middle. Note the version in
+   Help › *About LeatherCAD*.
+2. **Sheets** shows one A4 portrait sheet: *Outer* with a level arrow, *Pocket* with an upright one.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled.
+4. **Measure and read**, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | W | *Outer*'s arrow | Tip to tip | 40.0 mm |
+   | X | *Outer*'s arrow | Bottom cut edge to the arrow's line, at each tip | 35.0 mm, both |
+   | Y | *Pocket*'s arrow | Tip to tip | 28.4 mm |
+   | Z | *Pocket*'s arrow | Left cut edge to the arrow's line, at each tip | 52.5 mm, both |
+   | H | Both arrows | An open head at each end, touching neither a cut line nor a stitch hole | Yes |
+
+5. **Record** a row. The check passes when A, B, W, X, Y and Z are each within 0.5 mm of expected —
+   X and Z the same at both tips, so the arrow is square to its edge — and H is yes.
+
+| Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · W · X · Y · Z · H | Result |
+|---|---|---|---|---|---|
+| _pending_ | | | | | |
+
+## A skive band — 9.21
+
+9.21 prints a skive band — where the leather is thinned along an edge — as a hatched marking: its
+inner edge at the band's width from the cut edge, and ticks across it. It is a new printed mark, so
+it is measured on paper. Until a row below carries real readings, 9.21's print is not verified.
+
+**What is checked automatically.** `packages/domain/src/skiveBand.test.ts` checks, for any rounded
+panel and width, that the band's inner edge lies inside the outline at its width from the edge, that
+it follows the edge through a resize, that every tick runs from the inner edge to the edge and is
+never longer than the band is wide, and that a join the inset cannot make is refused by name.
+`packages/export/src/skiveBand.test.ts` checks that it prints in the `mark` layer of the SVG and the
+DXF, changes nothing else, and is absent from a laser cut; `packages/export/__golden__/skive-band-panel.svg`
+holds its SVG. Every other export snapshot is unchanged. None of that is the printer.
+
+**The procedure**, about five minutes, with the steel rule of the procedure above:
+
+1. **Open** `fixtures/projects/card-holder.lcp` in the build under test (or print its twin,
+   `paper-check-skive.lcp`). Pick *Pocket*'s outline, press *Add skive band*, and leave its width at
+   10 mm. Its run is the whole outline from Properties; the twin's is the pocket's open top edge
+   only. Note the version in Help › *About LeatherCAD*.
+2. **Sheets** shows one A4 portrait sheet, the pocket's band hatched.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled.
+4. **Measure and read**, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | S | *Pocket*'s top edge | Cut edge to the band's inner edge, at the middle | 10.0 mm |
+   | T | A tick at the middle of the band | End to end | 10.0 mm |
+   | H | The whole band | Hatched, ticks 3 mm apart or closer, none past the cut line | Yes |
+
+5. **Record** a row. The check passes when A, B, S and T are each within 0.5 mm of expected and H is
+   yes.
+
+| Date | Build | OS, viewer and scale setting | Printer, paper | Readings A · B · S · T · H | Result |
+|---|---|---|---|---|---|
+| _pending_ | | | | | |
+
+## A fold's allowance — 9.1a
+
+9.1a reads how much longer a fold's outer piece must be than its inner one. It prints nothing new
+and moves no outline, so this is a check in leather, not of the printer. Until a row below carries
+real readings, the formula ([geometry.md](geometry.md) §9a) is not verified.
+
+**What is checked automatically.** `foldAllowance.test.ts` holds the reading to the measured lengths
+of two concentric half circles, at any thickness and bend, and to the figures makers publish. None of
+that is leather, which compresses at a bend.
+
+**The procedure**, about half an hour, with calipers and the steel rule of the procedure above:
+
+1. **Measure** each leather's thickness with the calipers in three places, and take the middle one:
+   the outer's, *t_o*, and the lining's, *t_i*. Do not skive either at the fold.
+2. **Cut** from the leather, square, two strips 95 mm wide: the lining 200 mm long, as the shipped
+   *Bifold wallet* has it, and the outer 230 mm, too long on purpose.
+3. **Read** the allowance in the build under test: *Bifold wallet* from the templates, *Outer*'s and
+   *Lining*'s thickness set to *t_o* and *t_i*, and *Outer*'s fold folded round *Lining* with 0
+   between. Note the version in Help › *About LeatherCAD*.
+4. **Fold, empty.** Lay the lining on the outer, flesh to flesh, and clip them together along one
+   short edge, flush. Fold both in half, the outer outside, press the fold flat, and hold it until
+   the layers lie flat with no bulge in the lining. Mark the outer where the lining's free short
+   edge ends. Open it, and measure the outer from the clipped edge to the mark. The allowance found
+   is that length less 200 mm.
+5. **Fold, full.** Measure a stack of notes or card with the calipers, 3 to 4 mm. Repeat step 4 with
+   it between the two layers and reaching into the fold, and with its thickness typed as what lies
+   between.
+6. **Record** a row. The check passes when the empty fold is within **0.5 mm** of the reading. If it
+   is not, the formula is revisited before 9.1b, not tuned to fit. The full fold is recorded beside
+   its reading. A stack does not bend like leather, so a difference there is explained, not failed.
+
+| Date | Build | Leather (outer, inner), *t_o* · *t_i* | Empty: read · found | Between, *s* | Full: read · found | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs the maintainer, leather and calipers |
+
+## A fold's allowance, applied — 9.1b
+
+9.1b makes the outer piece's outline longer by what its fold reads, and prints and cuts it that way.
+It was built before 9.1a's check above was done, so this is a check of two things: that the paper is
+longer by the reading, and that a bifold cut from it closes flat. Do 9.1a's first. If that sends the
+formula back, wait for the new one: nothing here states the formula, so the steps stay as they are.
+Until a row below carries real readings, 9.1b is not verified on paper or in leather.
+
+**What is checked automatically.** `openAcross.test.ts` checks, for any line across any straight-sided
+outline, that it grows by exactly the distance square to the line. `foldOpening.test.ts` checks that a
+piece grows by exactly its fold's reading at any fold, angle and thickness, and that seams stopped
+either side of the fold still pair hole for hole. `packages/export/src/foldAllowance.test.ts` checks
+that the printed and the laser-cut outline are that much longer and the other piece is unchanged. None
+of that is the printer or leather.
+
+**The procedure**, about ten minutes for the paper and an hour for the leather, with calipers and the
+steel rule of the procedure above:
+
+1. **Measure** the two leathers as in 9.1a's step 1: *t_o* and *t_i*. Do not skive either at the fold.
+2. **Set up** in the build under test: *Bifold wallet* from the templates, *Outer*'s and *Lining*'s
+   thickness set to *t_o* and *t_i*, and *Outer*'s fold folded round *Lining* with 0 between. Write
+   down the allowance it reads, *R*, and press *Add allowance*. Note the version in Help › *About
+   LeatherCAD*.
+3. **Print** as step 3 above (on Windows, *Save PDF…* and print at *Actual size*). Never scaled. Tape
+   the sheets where a piece crosses from one to the next.
+4. **Measure and read** the paper, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | L | *Outer* | Short edge to short edge | 200.0 mm + *R* |
+   | N | *Lining* | Short edge to short edge | 200.0 mm |
+   | F | *Outer*'s fold | To each short edge | The same both sides |
+
+5. **Cut** *Outer* and *Lining* from the leather by the paper. Lay the lining on the outer, flesh to
+   flesh, clip both short edges flush, and fold the two in half with the outer outside, on its printed
+   fold. Press it flat.
+6. **Read** the leather: K, whether it closes flat, with no bulge in the lining and no pull on the
+   clips; and M, how far apart the two short edges are at the open side once the clips on one of them
+   are taken off, to the nearest half millimetre.
+7. **Record** a row. The paper passes when A, B, L and N are each within 0.5 mm of expected and F is
+   the same both sides within 0.5 mm. The leather passes when K is yes and M is 0.5 mm or less. A
+   leather failure with the paper passing is the formula's, and goes to 9.1a.
+
+| Date | Build | Leather (outer, inner), *t_o* · *t_i* · *R* | OS, viewer, scale setting; printer, paper | Paper A · B · L · N · F | Leather K · M | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs the maintainer, a printer, leather and calipers |
+
+## A gusset's length along its seam — 9.1c
+
+9.1c reads how long a gusset must be along its seam, and makes its outline that long. It was built and
+finished without the checks above or this one, by the maintainer's decision of 2026-12-24, and no
+release waits for it. Until a row below carries real readings, 9.1c is not verified on paper or in
+leather, and neither is the formula ([geometry.md](geometry.md) §9b). It does not use the fold's
+formula, so 9.1a's result says nothing of this one but that leather bends about its middle.
+
+**What is checked automatically.** `gusset.test.ts` checks the reading, for each joint, against the
+strip's middle laid out from the panel's cut edge and measured; that a straight seam needs nothing;
+and that a fitted gusset's two sides are then as they should be, wherever the piece is moved, turned
+or mirrored. `packages/export/src/gussetFit.test.ts` checks that the printed and the laser-cut strip
+are that long and the panel is unchanged. None of that is the printer or leather.
+
+**The procedure**, about a quarter of an hour for the paper and an hour and a half for the leather,
+with calipers and the steel rule of the procedure above. One joint makes a row; *round the panel's cut
+edge* is the one that differs most, so do that first.
+
+1. **Measure** the gusset's leather with the calipers in three places, and take the middle one: *t*.
+   Do not skive it.
+2. **Draw** in the build under test, from a blank *New project*. A rectangle: *Width* 160, *Height* 120,
+   its bottom two corner radii 20 and its top two 0, the piece named `Front`; *Stitch line*, *Edge
+   margin* 3, *Stitched sides* *Open at the top*; *Stitch holes*, *Corners* *Continuous*. A second:
+   *Width* 360, *Height* 40, named `Gusset`, *Thickness* *t*; the same, stitched along one long edge.
+   Note the version in Help › *About LeatherCAD*.
+3. **Sew and fit.** Select both hole sets and *Sew together…*, *Start* to *End* on both. In the seam,
+   *Gusset* *Gusset bends round Front* and *Sewn* as the joint under test. Write down what it needs,
+   *N*, and press *Fit gusset*.
+4. **Print** as step 3 of the first procedure (on Windows, *Save PDF…* and print at *Actual size*).
+   Never scaled. Tape the sheets where the strip crosses from one to the next.
+5. **Measure and read** the paper, to the nearest half millimetre:
+
+   | # | Where | What | Expected |
+   |---|---|---|---|
+   | A, B | The gauge | As above | 100.0 × 5.0 mm |
+   | G | *Gusset* | Short edge to short edge | *N* |
+   | P | *Front* | Width of the outline | 160.0 mm |
+
+6. **Cut** *Front* and *Gusset* from the leather by the paper, the strip about 20 mm longer than the
+   paper at one end and that end's cut line marked on it. Set the strip round the front as the joint
+   says, glue it or clip it every 20 mm along the stitch line from the unmarked end, flush with the
+   front's top edge, down the side, round the two corners and up the other side. Do not stretch it.
+7. **Read** the leather: E, how far the marked line is from the front's top edge on the far side, to
+   the nearest half millimetre, plus when the strip came out too long and minus when too short; and
+   K, whether the strip lies against the front all the way round with no gap and no pucker.
+8. **Record** a row. The paper passes when A, B, G and P are each within 0.5 mm of expected. The
+   leather passes when E is within 1 mm and K is yes. A leather failure with the paper passing is the
+   formula's, which is then revisited, not tuned to fit.
+
+| Date | Build | Joint, leather, *t* · *N* | OS, viewer, scale setting; printer, paper | Paper A · B · G · P | Leather E · K | Result |
+|---|---|---|---|---|---|---|
+| *pending* | | | | | | Not checked: needs a printer, leather and calipers |
 
 ## A card holder from blank — R16
 

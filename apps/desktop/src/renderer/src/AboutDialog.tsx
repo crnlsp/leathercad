@@ -1,7 +1,8 @@
 import type { UpdateStatus } from '@leathercad/platform';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import iconUrl from '../../../build/icon.svg';
+import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { MessageDialog } from './MessageDialog.js';
 import { getPlatformHost } from './platformBridge.js';
@@ -23,11 +24,7 @@ export function AboutDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const closeRef = useRef<HTMLButtonElement>(null);
   const noticesRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
   // The third-party notices, once read: their text, or null where a
   // development build wrote none (U.20).
   const [notices, setNotices] = useState<{ readonly text: string | null } | null>(null);
@@ -35,38 +32,15 @@ export function AboutDialog({
   const host = getPlatformHost();
   return (
     <>
-      <div className="dialog-backdrop" onClick={onClose}>
-        <div
-          className="dialog about-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="about-dialog-title"
-          data-testid="about-dialog"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.key === 'Escape') onClose();
-          }}
-        >
-          <div className="about-identity">
-            <img src={iconUrl} width={64} height={64} alt="" />
-            <div>
-              <h2 id="about-dialog-title">LeatherCAD</h2>
-              <p className="selectable" data-testid="about-version">
-                {t('about.version', { version: version ?? '…' })}
-              </p>
-            </div>
-          </div>
-          <UpdateLine status={updates} />
-          <p>{t('about.blurb')}</p>
-          {/* An https link: the window-open handler sends it to the browser. */}
-          <p>
-            <a href="https://github.com/crnlsp/leathercad" target="_blank" rel="noreferrer">
-              {t('about.source')}
-            </a>
-          </p>
-          <p className="dialog-note">{t('about.reporting')}</p>
-          <div className="dialog-actions">
+      <Dialog
+        title="LeatherCAD"
+        kind="tells"
+        testId="about-dialog"
+        className="about-dialog"
+        onClose={onClose}
+        cancel={{ label: t('actions.close'), testId: 'about-close' }}
+        secondary={
+          <>
             <button
               type="button"
               className="tool"
@@ -89,23 +63,31 @@ export function AboutDialog({
             >
               {t('about.notices')}
             </button>
-            <button
-              ref={closeRef}
-              type="button"
-              className="tool"
-              data-testid="about-close"
-              onClick={onClose}
-            >
-              {t('actions.close')}
-            </button>
-          </div>
+          </>
+        }
+      >
+        <div className="about-identity">
+          <img src={iconUrl} width={64} height={64} alt="" />
+          <p className="selectable" data-testid="about-version">
+            {t('about.version', { version: version ?? '…' })}
+          </p>
         </div>
-      </div>
+        <UpdateLine status={updates} />
+        <p>{t('about.blurb')}</p>
+        {/* An https link: the window-open handler sends it to the browser. */}
+        <p>
+          <a href="https://github.com/crnlsp/leathercad" target="_blank" rel="noreferrer">
+            {t('about.source')}
+          </a>
+        </p>
+        <p className="dialog-note">{t('about.reporting')}</p>
+      </Dialog>
       {notices !== null && (
         <MessageDialog
           title={t('about.notices')}
           testId="notices"
-          className="notices-dialog"
+          width="wide"
+          page
           onClose={() => {
             setNotices(null);
             noticesRef.current?.focus();
@@ -113,7 +95,13 @@ export function AboutDialog({
         >
           {/* In the interface's face: no monospace is vendored, and the
             notices' rules of = and - read well enough without one. */}
-          <pre className="notices-text" data-testid="notices-text" tabIndex={0}>
+          <pre
+            className="notices-text"
+            data-testid="notices-text"
+            role="region"
+            aria-label={t('about.notices')}
+            tabIndex={0}
+          >
             {notices.text ?? t('about.noticesInDevelopment')}
           </pre>
         </MessageDialog>

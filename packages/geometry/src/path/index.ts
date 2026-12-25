@@ -19,7 +19,14 @@ export {
 } from './path.js';
 
 export type { Orientation } from './area.js';
-export { area, isCounterClockwise, orientation, signedArea, withOrientation } from './area.js';
+export {
+  area,
+  centreOfArea,
+  isCounterClockwise,
+  orientation,
+  signedArea,
+  withOrientation,
+} from './area.js';
 
 export type { FillRule } from './contains.js';
 export {
@@ -32,6 +39,7 @@ export {
 
 export {
   flattenPath,
+  flattenedParameters,
   flattenSegment,
   flattenToPolyline,
   maxAngleStepForSagitta,

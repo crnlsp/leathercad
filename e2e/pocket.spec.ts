@@ -4,8 +4,9 @@ import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resizeWindow } from './windowSize.js';
 import { closeApp } from './closeApp.js';
-import { expectNoViolations, openApp } from './launchApp.js';
+import { expectNoViolations, openApp, showParts } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { choose, expectChosen } from './select.js';
 
 for (const size of [
   [1440, 900],
@@ -20,7 +21,7 @@ for (const size of [
       await resizeWindow(app, window, size[0], size[1]);
       const select = async (id: string) => {
         const row = window.getByTestId('feature-row-' + id);
-        if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
+        await showParts(window);
         await row.click();
         const toggle = window.getByTestId('toggle-properties');
         if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
@@ -82,10 +83,10 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     });
   const holdACard = async (window: Page) => {
     const row = window.getByTestId('feature-row-pocket-stitch');
-    if (!(await row.isVisible())) await window.getByTestId('toggle-parts').click();
+    await showParts(window);
     await row.click();
     const panel = window.getByTestId('property-panel');
-    await panel.getByTestId('pocket-holds').selectOption('id-1');
+    await choose(panel.getByTestId('pocket-holds'), 'id-1');
     return panel;
   };
 
@@ -97,7 +98,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     const ease = window.getByTestId('setting-pocket-ease').getByRole('textbox');
     await ease.fill('4');
     await ease.press('Enter');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     const panel = await holdACard(window);
     // The first requirement takes its ease from My tools.
@@ -127,7 +128,7 @@ test('a pocket says whether its card goes in, with the maker’s own ease (9.14b
     await window.keyboard.press('ControlOrMeta+z');
     await expect(fully).not.toBeChecked();
     await window.keyboard.press('ControlOrMeta+z');
-    await expect(panel.getByTestId('pocket-holds')).toHaveValue('none');
+    await expectChosen(panel.getByTestId('pocket-holds'), 'none');
     await expect(problems).toHaveCount(0);
   } finally {
     await closeApp(bifold.app);

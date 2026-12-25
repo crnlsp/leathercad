@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n.js';
 import {
   describeChoice,
+  describeNotPrinted,
   describePrintStatus,
+  describeSheetContents,
   describeSheetNumbers,
   describeSheetNumbersOnly,
   sheetsWords,
@@ -15,7 +17,8 @@ import {
   describeTapedAcross,
   describeTiled,
 } from './sheetWords.js';
-import { sheetPlanFor } from './sheets.js';
+import { sheetContents } from './sheetContents.js';
+import { printStatusFor, sheetPlanFor } from './sheets.js';
 
 /**
  * The sheet plan in English (ADR 0018): the words the export used to put it
@@ -49,7 +52,80 @@ const PRINT_TEST: [string, number, number][] = [
   ['Strap', 275, 25],
 ];
 
+describe('a piece cut twice', () => {
+  it('is named in the interface without the paper’s English (QA-8)', () => {
+    const once = project([
+      ['Pocket', 96, 60],
+      ['Strap', 275, 25],
+    ]);
+    const plan = sheetPlanFor({
+      ...once,
+      parts: once.parts.map((part) => ({ ...part, quantity: 2 })),
+    });
+    const said = [
+      ...sheetContents(plan).map((sheet) => describeSheetContents(sheet, i18n)),
+      describeTaped(plan, i18n) ?? '',
+      ...plan.pagination.tiled.map((entry) => describeTiled(entry, t)),
+    ].join(' ');
+    expect(said).toContain('Pocket');
+    expect(said).toContain('Strap taped');
+    expect(said).not.toContain('cut 2');
+  });
+});
+
+describe('the pieces that will not be on the paper', () => {
+  const hiding = (...names: string[]): Project => {
+    const all = project(PRINT_TEST);
+    return {
+      ...all,
+      parts: all.parts.map((part) => ({
+        ...part,
+        features: part.features.map((each) => ({ ...each, visible: !names.includes(part.name) })),
+      })),
+    };
+  };
+
+  const notPrinted = (of: Project, on?: 'file') =>
+    describeNotPrinted(of.parts, printStatusFor(of), i18n, on);
+
+  it('names each that is left off', () => {
+    expect(notPrinted(hiding())).toBeNull();
+    expect(notPrinted(hiding('Pocket'))).toBe("Pocket isn't printed.");
+    expect(notPrinted(hiding('Pocket', 'Strap'))).toBe("Pocket and Strap aren't printed.");
+  });
+
+  it('says it of a file for a cutter, which is not printed', () => {
+    expect(notPrinted(hiding('Pocket'), 'file')).toBe("Pocket isn't in the file.");
+    expect(notPrinted(hiding('Pocket', 'Strap'), 'file')).toBe(
+      "Pocket and Strap aren't in the file.",
+    );
+  });
+
+  it('counts them once there are too many to read', () => {
+    const many = project(['A', 'B', 'C', 'D', 'E'].map((name) => [name, 10, 10]));
+    const hidden = {
+      ...many,
+      parts: many.parts.map((part) => ({
+        ...part,
+        features: part.features.map((each) => ({ ...each, visible: false })),
+      })),
+    };
+    expect(notPrinted(hidden)).toBe("5 parts aren't printed.");
+    expect(notPrinted(hidden, 'file')).toBe("5 parts aren't in the file.");
+  });
+});
+
 describe('the sheet plan, in English', () => {
+  it('says what is on each sheet, and names the piece an assembly map is of (U.29)', () => {
+    const on = (parts: readonly [string, number, number][]) =>
+      sheetContents(sheetPlanFor(project(parts))).map((sheet) =>
+        describeSheetContents(sheet, i18n),
+      );
+    expect(on(PRINT_TEST)).toEqual(['Outer panel, Pocket', 'Strap', 'Strap']);
+    expect(on([['Gusset', 400, 300]]).slice(0, 2)).toEqual(['Assembly map of Gusset', 'Gusset']);
+    expect(on([])).toEqual(['No pieces']);
+  });
+
   it('counts sheets of a paper, as a maker says it', () => {
     expect(describeSheets(sheetPlanFor(project(PRINT_TEST)), t)).toBe('3 sheets of A4, portrait');
     expect(describeSheets(sheetPlanFor(project(PRINT_TEST, { orientation: 'landscape' })), t)).toBe(
@@ -130,9 +206,10 @@ describe('the sheet plan, in English', () => {
   it('says what was tiled, and which paper would hold it whole', () => {
     const tiled = (fitsOn: TiledPart['fitsOn']): TiledPart =>
       ({
-        part: { name: 'Panel' },
+        part: { title: 'Panel' },
         widthMm: 250,
         heightMm: 180,
+        pieceMm: { widthMm: 250, heightMm: 180 },
         rows: 1,
         columns: 2,
         on: { paper: { name: 'A4' }, orientation: 'portrait' },
@@ -143,6 +220,11 @@ describe('the sheet plan, in English', () => {
     );
     expect(describeTiled(tiled([]), t)).toBe(
       '"Panel" is 250.0 × 180.0 mm, larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
+    );
+    // A dimension beside it is not leather, and can be why it does not fit.
+    const panel = { ...tiled([]), pieceMm: { widthMm: 185, heightMm: 180 } };
+    expect(describeTiled(panel, t)).toBe(
+      '"Panel" is 185.0 × 180.0 mm (250.0 × 180.0 mm with what is drawn round it), larger than A4 portrait: printed on 2 sheets, 1 × 2. No supported paper holds it whole.',
     );
   });
 });

@@ -3,6 +3,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { closeApp } from './closeApp.js';
 import { launchApp, openSample, withApp, expectNoViolations } from './launchApp.js';
 import { resizeWindow } from './windowSize.js';
+import { shownIn } from './select.js';
 
 /**
  * U.6, R-05: Properties in the order of the work. A hole set reads iron,
@@ -191,7 +192,7 @@ test('"A hole on each corner" fits at 264 px, even while the panel scrolls (R-05
     expect((await panel.boundingBox())!.width).toBe(264);
     expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
     const corners = panel.getByTestId('corner-policy');
-    await expect(corners.locator('option:checked')).toHaveText('A hole on each corner');
+    await expect(shownIn(corners)).toHaveText('A hole on each corner');
     // The select's own width for its words, against the width it was given.
     const room = await corners.evaluate((select) => {
       const given = select.getBoundingClientRect().width;
@@ -219,5 +220,15 @@ test('with nothing selected, Properties says what the job is (R-05, §7 question
     await expect(summary.getByTestId('production-holes')).toHaveText('146holes');
 
     await expectNoViolations(window, 'the job, with nothing selected');
+  });
+});
+
+test('a tooltip shown over a Parts row is no part of the row, so its name still matches', async () => {
+  await withSample([1440, 900], async (window) => {
+    const eye = window.getByTestId('part-visible-pocket');
+    await eye.hover();
+    const tip = window.getByRole('tooltip');
+    await expect(tip).toBeVisible();
+    await expectNoViolations(window, 'a tooltip shown over a Parts row');
   });
 });

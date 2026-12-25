@@ -10,6 +10,7 @@ import { caption } from './keyCaption.js';
 import { freshStateHome, launchApp, openApp, openSample, recoveryCopies } from './launchApp.js';
 import { resizeWindow } from './windowSize.js';
 import { openSettings } from './openSettings.js';
+import { openSelect } from './select.js';
 
 /**
  * U.20: what Chromium and Electron still drew themselves in the dark window —
@@ -108,7 +109,7 @@ test('every tab stop rings in the accent, in the window and every dialog, and Ta
       await window.getByTestId(`settings-tab-${section}`).click();
       await expectRings(window, `Settings › ${section}`, DIALOG);
     }
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
@@ -117,13 +118,11 @@ test('every tab stop rings in the accent, in the window and every dialog, and Ta
     // Copies is a count in the app's own field: the window has no spin button.
     await expect(window.locator('input[type="number"]')).toHaveCount(0);
     if (process.platform !== 'win32') {
-      // The sheets' boxes and the orientation's dots in the accent, not Chromium's blue.
-      for (const control of [
-        preview.getByTestId('print-include').first(),
-        preview.getByTestId('print-portrait'),
-      ]) {
-        await expect(control).toHaveCSS('accent-color', 'rgb(201, 162, 39)');
-      }
+      // The sheets' boxes in the accent, not Chromium's blue.
+      await expect(preview.getByTestId('print-include').first()).toHaveCSS(
+        'accent-color',
+        'rgb(201, 162, 39)',
+      );
     }
     await preview.getByRole('button', { name: 'Cancel' }).click();
 
@@ -246,6 +245,15 @@ test('in forced colours the ring is still a solid line', async () => {
     await expect(window.getByTestId('toggle-parts')).toBeFocused();
     await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-style', 'solid');
     await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-width', '2px');
+    const ring = await window.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.color = 'Highlight';
+      document.body.append(probe);
+      const system = getComputedStyle(probe).color;
+      probe.remove();
+      return system;
+    });
+    await expect(window.getByTestId('toggle-parts')).toHaveCSS('outline-color', ring);
 
     // A list's option at hand takes the system's highlight, not the window's colour.
     await openSettings(window);
@@ -253,17 +261,18 @@ test('in forced colours the ring is still a solid line', async () => {
     const language = window.getByTestId('setting-language');
     await language.click();
     await window.keyboard.press('ArrowDown');
-    const [tag, atHand, highlight] = await window.evaluate(() => {
+    const atHand = window.locator('[role="option"]:focus');
+    await expect(atHand).toHaveCount(1);
+    const highlight = await window.evaluate(() => {
       const probe = document.createElement('div');
       probe.style.background = 'Highlight';
       document.body.append(probe);
       const system = getComputedStyle(probe).backgroundColor;
       probe.remove();
-      const option = document.activeElement!;
-      return [option.tagName, getComputedStyle(option).backgroundColor, system];
+      return system;
     });
-    expect(tag).toBe('OPTION');
-    expect(atHand).toBe(highlight);
+    // Its colour fades in, as a menu item's does.
+    await expect(atHand).toHaveCSS('background-color', highlight);
   } finally {
     await closeApp(app);
   }
@@ -280,20 +289,20 @@ test('the window is dark to Chromium: its scrollbars, lists and controls', async
     await expect(parts).toHaveCSS('scrollbar-width', 'thin');
     await expect(parts).toHaveCSS('scrollbar-color', 'rgb(107, 112, 121) rgba(0, 0, 0, 0)');
 
-    // A list's options are the app's to draw, and its keys are its own:
-    // Escape closes the list and leaves Settings open; a letter finds an option
-    // rather than choosing a tool.
+    // A list's keys are its own:
+    // a letter finds an option rather than choosing a tool, and Escape closes
+    // the list and leaves Settings open.
     await openSettings(window);
     await window.getByTestId('settings-tab-language').click();
     const language = window.getByTestId('setting-language');
-    await expect(language).toHaveCSS('appearance', 'base-select');
-    await language.click();
-    await expect.poll(() => language.evaluate((list) => list.matches(':open'))).toBe(true);
-    await window.keyboard.press('c');
+    const list = await openSelect(language);
+    await window.keyboard.press('p');
+    await expect(list.locator('[data-value="pl"]')).toBeFocused();
     await window.keyboard.press('Escape');
-    await expect.poll(() => language.evaluate((list) => list.matches(':open'))).toBe(false);
+    await expect(list).toHaveCount(0);
+    await expect(language).toBeFocused();
     await expect(window.getByTestId('settings-dialog')).toBeVisible();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(window.getByTestId('tool-circle')).not.toHaveClass(/active/);
   } finally {
     await closeApp(app);

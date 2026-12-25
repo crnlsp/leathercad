@@ -395,8 +395,14 @@ export const KEYMAP: readonly Command[] = [
     // `?` first: what the work bar's "all keys" shows (U.11), on any layout.
     keys: [{ char: '?' }, mod('Slash')],
   },
-  // F1 (U.7): the Help menu, where help is in most apps.
-  { id: 'help', does: 'shortcuts.help', group: 'window', scope: 'window', keys: [key('F1')] },
+  // F1 (9.33): the guide, as in most apps. The id is what a maker's own key is kept under.
+  {
+    id: 'help',
+    does: 'shortcuts.gettingStarted',
+    group: 'window',
+    scope: 'window',
+    keys: [key('F1')],
+  },
   {
     id: 'fullScreen',
     does: 'shortcuts.fullScreen',
@@ -856,6 +862,24 @@ export function shownKeys(
 }
 
 /**
+ * The keys the shortcut list's search finds a command by (U.32): those it
+ * shows, and a character this layout types only with Shift, which works all
+ * the same — zoom's `+`, where `=` is shown.
+ */
+export function searchedKeys(
+  id: CommandId,
+  layout: KeyboardLayout | null,
+  isMac: boolean,
+  keymap = current,
+): readonly Binding[] {
+  const keys = keymap.find((entry) => entry.id === id)?.keys ?? [];
+  return [
+    ...shownKeys(id, layout, isMac, keymap),
+    ...keys.filter((key) => 'char' in key && pressOn(key, layout, isMac) === null),
+  ];
+}
+
+/**
  * A binding pressed on a layout — a US one when it is not known — as a maker
  * would; null for a character it types only with Shift.
  */
@@ -944,6 +968,63 @@ export function keyLabel(
     ...(shift ? [t('keys.Shift')] : []),
     name,
   ].join('+');
+}
+
+/** What a binding is found by in the shortcut sheet's search (U.32), in lower case. */
+export interface KeyNames {
+  /** The names of each modifier held. */
+  readonly modifiers: readonly (readonly string[])[];
+  readonly key: readonly string[];
+}
+
+/**
+ * The words printed on keycaps, which a maker types to find a key whose label
+ * is a symbol or cut short. They are what keyboards say, not the interface's
+ * words, so they are not in the catalogue.
+ */
+const KEYCAP_WORDS: Readonly<Record<string, readonly string[]>> = {
+  Backspace: ['backspace'],
+  Delete: ['delete', 'del'],
+  Enter: ['enter', 'return'],
+  Escape: ['escape', 'esc'],
+  Space: ['space', 'spacebar'],
+  Tab: ['tab'],
+  ContextMenu: ['menu'],
+  ArrowUp: ['up', 'arrow'],
+  ArrowDown: ['down', 'arrow'],
+  ArrowLeft: ['left', 'arrow'],
+  ArrowRight: ['right', 'arrow'],
+  Home: ['home'],
+  End: ['end'],
+  PageUp: ['page', 'up', 'pageup', 'pgup'],
+  PageDown: ['page', 'down', 'pagedown', 'pgdn'],
+  Insert: ['insert', 'ins'],
+};
+
+/** A binding's names: the keycaps' words, and each part as the sheet shows it. */
+export function keyNames(
+  binding: Binding,
+  isMac: boolean,
+  layout: KeyboardLayout | null,
+  t: Translate,
+): KeyNames {
+  const code = 'code' in binding ? binding.code : null;
+  const shown =
+    code === null ? (binding as { char: string }).char : keyName(code, isMac, layout, t);
+  const shift = isMac ? ['shift', '⇧'] : ['shift', t('keys.Shift')];
+  const command = isMac ? ['cmd', 'command', '⌘'] : ['ctrl', 'control', t('keys.Ctrl')];
+  const alt = isMac ? ['option', 'alt', '⌥'] : ['alt', t('keys.Alt')];
+  const lower = (names: readonly string[]): string[] => names.map((name) => name.toLowerCase());
+  return {
+    modifiers: [
+      ...(binding.mod === true ? [command] : []),
+      ...('code' in binding && binding.alt === true ? [alt] : []),
+      ...('code' in binding && binding.shift === true ? [shift] : []),
+    ].map(lower),
+    key: lower(
+      code === 'Shift' ? shift : [shown, ...(code === null ? [] : (KEYCAP_WORDS[code] ?? []))],
+    ),
+  };
 }
 
 function keyName(

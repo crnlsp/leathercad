@@ -5,6 +5,7 @@ import {
   rectanglePart,
   rectShape,
 } from '@leathercad/document';
+import { findFeature } from '@leathercad/domain';
 import { PathOps, vec } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +19,8 @@ import {
   type DrawCommit,
   type DrawMode,
 } from './commitDrawn.js';
+import { createHardwareTool } from './hardwareTool.js';
+import { createTextTool } from './textTool.js';
 
 let counter = 0;
 const nextId = (): string => `id-${(counter += 1)}`;
@@ -86,21 +89,29 @@ describe('the drawing commit boundary', () => {
     expect(project.parts[0]!.features.map((f) => f.kind)).toEqual(['cut-contour', 'fold-line']);
   });
 
-  it('writes the maker’s leather thickness into a drawn fold, and none when they have not set one (U.13)', () => {
-    for (const [thickness, expected] of [
-      [1.4, { materialThicknessMm: 1.4 }],
-      [null, {}],
-    ] as const) {
-      const { ctx, store, draw } = harness('fold', () => ({
-        stitchMarginMm: 3.5,
-        leatherThicknessMm: thickness,
-      }));
-      store.select([addPanel(store, 'p1') as never]);
-      const id = draw.commit(ctx, nextId, 'Fold', line);
-      const fold = store.getState().document.project.parts[0]!.features.find((f) => f.id === id)!;
-      expect(fold).toMatchObject(expected);
-      if (thickness === null) expect(Object.keys(fold)).not.toContain('materialThicknessMm');
+  it('makes a new piece of the maker’s leather, and says no thickness when they have not (9.1a)', () => {
+    for (const mode of ['outline', 'stitch-allowance'] as const) {
+      for (const thickness of [1.4, null]) {
+        const { ctx, store, draw } = harness(mode, () => ({
+          stitchMarginMm: 3.5,
+          leatherThicknessMm: thickness,
+        }));
+        draw.commit(ctx, nextId, 'Panel', line);
+        const [piece] = store.getState().document.project.parts;
+        if (thickness === null) expect(piece).not.toHaveProperty('leatherThicknessMm');
+        else expect(piece!.leatherThicknessMm).toBe(thickness);
+      }
     }
+  });
+
+  it('leaves a piece as thick as it is when a fold is drawn on it (9.1a)', () => {
+    const { ctx, store, draw } = harness('fold', () => ({
+      stitchMarginMm: 3.5,
+      leatherThicknessMm: 1.4,
+    }));
+    store.select([addPanel(store, 'p1') as never]);
+    draw.commit(ctx, nextId, 'Fold', line);
+    expect(store.getState().document.project.parts[0]).not.toHaveProperty('leatherThicknessMm');
   });
 
   it('grows Stitch + allowance by the maker’s margin rather than the project’s (U.13)', () => {
@@ -411,5 +422,63 @@ describe('a drawn shape', () => {
       .map((feature) => (feature.source.kind === 'shape' ? feature.source.shape : null));
     expect(shapes[0]).toMatchObject({ origin: { x: 10.1235, y: -7 }, width: 40, height: 31 });
     expect(shapes[1]).toMatchObject({ centre: { x: 1.2346, y: 2.3457 }, radius: 5.0001 });
+  });
+});
+
+describe('whose leather it is on (1.8 QA)', () => {
+  const panelAt = (store: DocumentStore, id: string, x: number): void =>
+    store.dispatch(
+      addPart(rectanglePart(id as never, `${id}-cut` as never, id, rectShape(vec(x, 0), 100, 60))),
+    );
+  /** Two panels side by side, the second drawn last and so still selected. */
+  const pouch = (drawAs: DrawMode) => {
+    const made = harness(drawAs);
+    panelAt(made.store, 'front', 0);
+    panelAt(made.store, 'back', 120);
+    made.store.select(['back-cut' as never]);
+    return made;
+  };
+  const span = (x: number, to: number) =>
+    ({ kind: 'path', path: PathOps.polyline([vec(x, 30), vec(to, 30)]) }) as const;
+  const owner = (store: DocumentStore, id: string | null) =>
+    findFeature(store.getState().document.project, id as never)?.part.id;
+
+  it('joins the piece it was drawn on, not the one still selected', () => {
+    for (const [mode, source] of [
+      ['cut-out', { kind: 'shape', shape: rectShape(vec(10, 10), 20, 20) }],
+      ['marking', span(10, 90)],
+      ['fold', span(0, 100)],
+    ] as const) {
+      const { ctx, store, draw } = pouch(mode);
+      expect(owner(store, draw.commit(ctx, nextId, 'x', source))).toBe('front');
+    }
+  });
+
+  it('keeps to the selected piece when any of it is there, or it is on no one piece', () => {
+    for (const source of [span(130, 200), span(90, 130), span(105, 115), span(90, 110)]) {
+      const { ctx, store, draw } = pouch('marking');
+      expect(owner(store, draw.commit(ctx, nextId, 'x', source))).toBe('back');
+    }
+    const { ctx, store, draw } = pouch('marking');
+    panelAt(store, 'lining', 0);
+    store.select(['back-cut' as never]);
+    expect(owner(store, draw.commit(ctx, nextId, 'x', span(10, 90)))).toBe('back');
+  });
+
+  it('puts a rivet and a label on the piece that was clicked', () => {
+    const at = {
+      at: vec(50, 30),
+      atPx: { x: 0, y: 0 },
+      button: 0,
+      shiftKey: false,
+      altKey: false,
+      ctrlKey: false,
+    };
+    for (const make of [createHardwareTool, createTextTool]) {
+      const { ctx, store } = pouch('outline');
+      make(nextId).onPointerDown!(ctx, at);
+      const [placed] = store.getState().selection.features;
+      expect(owner(store, placed ?? null)).toBe('front');
+    }
   });
 });

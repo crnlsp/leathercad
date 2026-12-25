@@ -1303,6 +1303,14 @@ every sheet pdf.js draws is drawn as before; only *when* a thumbnail is drawn ch
 **Platform limit:** measured and run on Linux only. CI's Windows and macOS unit jobs run the
 `pdfPages.test.ts` guard; the E2E guard runs on Linux per pull request and nightly elsewhere.
 
+**Since U.29 (2026-12-22)** the list says each sheet in words and draws none, so `limitConcurrency`
+is gone with the thumbnails it bounded, and the E2E guard is now one canvas for 33 sheets. The
+loading task's cancellation and its guard are as they were. `node tools/perf-pdf.mjs <label>
+--preview` on the strap, develop `9fcc4c6` (six opens) and U.29 (three), on a shared 4-core Linux
+container under Xvfb: click to the sheet drawn 1,296–1,614 and 1,412–1,531 ms; renderer CPU over 3 s
+2,180–2,760 and 2,170–2,300 ms; post-GC heap after 20 opens 14.0–14.1 and 14.1 MiB. No gain beyond
+the noise; the task is not slower.
+
 ### PERF-014
 
 **Schedule canvas frames only when needed.** Idle CPU.

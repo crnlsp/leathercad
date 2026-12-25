@@ -7,6 +7,7 @@ import { expect, test, type ElectronApplication } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
+import { exportPdf } from './exportDialog.js';
 import { launchApp, placeAt, positionField } from './launchApp.js';
 import { fromProjectMenu, renameProject } from './projectMenu.js';
 import { expectFeatures, expectPieces } from './counts.js';
@@ -350,7 +351,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
 
     // ── And onto paper (A8) ──────────────────────────────────────────────────
-    await window.getByTestId('export-pdf').click();
+    await exportPdf(window);
     await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
     await expect(window.getByTestId('file-error')).toHaveCount(0);
     await expect(window.getByTestId('export-notice')).toHaveCount(0);

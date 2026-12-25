@@ -42,28 +42,6 @@ export function openPdf(data: Uint8Array, signal: AbortSignal): Promise<PDFDocum
 }
 
 /**
- * Runs at most `limit` of the tasks handed to it at once, the rest in the
- * order they came: the sheet list draws its pages a few at a time (PERF-013).
- */
-export function limitConcurrency(limit: number): <T>(task: () => Promise<T>) => Promise<T> {
-  if (!(limit >= 1)) throw new RangeError(`limit must be at least 1, not ${String(limit)}`);
-  let running = 0;
-  const waiting: Array<() => void> = [];
-  return async (task) => {
-    if (running < limit) running += 1;
-    else await new Promise<void>((resolve) => waiting.push(resolve));
-    try {
-      return await task();
-    } finally {
-      // The slot passes straight to the next in line, or is given back.
-      const next = waiting.shift();
-      if (next === undefined) running -= 1;
-      else next();
-    }
-  };
-}
-
-/**
  * Draws one page (from 1) into a canvas `widthPx` CSS pixels wide, sharp at
  * the screen's density, its view turned `turn` degrees clockwise. Resolves
  * false if it was cancelled, which `signal` does when the canvas is about to

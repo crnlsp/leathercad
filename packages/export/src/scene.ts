@@ -3,9 +3,12 @@ import {
   LAYER_ROLES,
   alignmentMarks,
   draftDimensionLine,
+  grainMark,
+  pieceSize,
   toothOutline,
   type Feature,
   type LayerRole,
+  type PieceSize,
   type ResolvedPart,
   type ResolvedProject,
 } from '@leathercad/domain';
@@ -26,8 +29,12 @@ import {
   ROLE_STYLES,
   alignmentTick,
   describePart,
+  describeSize,
+  titleOf,
+  grainArrow,
+  skiveTicks,
 } from '@leathercad/render';
-import { outlinesOf, placedText, type PlacedText } from '@leathercad/typography';
+import { outlinesOf, placedText, textWidthMm, type PlacedText } from '@leathercad/typography';
 
 /**
  * How a layer role is drawn on paper.
@@ -116,7 +123,10 @@ export interface ExportText {
  */
 export interface ExportPart {
   readonly id: string;
+  /** As the paper says it, in the paper's English: "Card pocket — cut 2". */
   readonly name: string;
+  /** The maker's own name for it, for what the interface says about it (ADR 0018). */
+  readonly title: string;
   readonly quantity: number;
   readonly paths: readonly ExportPath[];
   /**
@@ -174,7 +184,10 @@ export function buildExportScene(
     // The roles asked for (6.4) are chosen here, once, for every writer: the
     // PDF, the SVG and the DXF add no filter of their own. The box and the
     // caption follow what is left, so a page is the size of what it holds.
-    const marks = onlyWanted(ticks.get(resolvedPart.part.id) ?? [], wanted);
+    const marks = onlyWanted(
+      [...(ticks.get(resolvedPart.part.id) ?? []), ...grainOf(resolvedPart)],
+      wanted,
+    );
     const inked = onlyWanted(ink.paths, wanted);
     const kept = marks.length === 0 ? inked : [...inked, ...marks];
     const words = onlyWanted(ink.texts, wanted);
@@ -200,9 +213,12 @@ export function buildExportScene(
     const part: ExportPart = {
       id,
       name,
+      title: titleOf(resolvedPart.part),
       quantity,
       paths: kept,
-      texts: wanted.has('annotation') ? [captionFor(name, bounds), ...words] : words,
+      texts: wanted.has('annotation')
+        ? [captionFor(captionWords(name, pieceSize(resolvedPart), bounds), bounds), ...words]
+        : words,
       boundsMm: bounds,
     };
     if (whole) printed.set(ink, part);
@@ -210,6 +226,18 @@ export function buildExportScene(
   }
 
   return { projectName, parts };
+}
+
+/**
+ * A piece's grain arrow (9.22), in the marking role: beside its ink rather than
+ * in it, since the grain is the part's, not a feature's, and an ink is kept by
+ * its features. Drawn in the part's own coordinates, so it turns with the rest
+ * of the part when the sheet plan turns it.
+ */
+function grainOf(resolvedPart: ResolvedPart): ExportPath[] {
+  const mark = grainMark(resolvedPart);
+  if (mark === null) return [];
+  return grainArrow(mark).map((path) => ({ role: 'mark', path, style: PRINT_STYLES.mark }));
 }
 
 /**
@@ -326,6 +354,11 @@ function drawInk(
     }
 
     paths.push({ role: entry.role, path: entry.path, style: PRINT_STYLES[entry.role] });
+    // A skive band prints hatched (9.21): a marking, so a cutting export,
+    // which takes the cutting roles only, never has it.
+    for (const tick of skiveTicks(entry, resolvedPart)) {
+      paths.push({ role: entry.role, path: tick, style: PRINT_STYLES[entry.role] });
+    }
   }
 
   return { drawnFrom, paths, texts, boundsMm: boundsOf(paths, texts) };
@@ -391,16 +424,29 @@ function draftedOnPaper(
   return { paths, numberMoved: stays ? undefined : by };
 }
 
+/**
+ * What a piece's caption says on paper: "Card pocket — cut 2 · 95 × 60 mm", the
+ * size where the line is no longer than the piece is wide, and the name alone
+ * over a narrower one. So a size never takes room on the sheet that the piece
+ * did not — a caption past a piece's edge is packed for (Q12), and a keeper's
+ * put a bag on another sheet.
+ */
+function captionWords(name: string, size: PieceSize | null, bounds: Rect): string {
+  if (size === null) return name;
+  const words = `${name} · ${describeSize(size)}`;
+  return textWidthMm(words, CAPTION_SIZE_MM) <= RectOps.width(bounds) ? words : name;
+}
+
 /** The caption above a piece, so a printed sheet says what each one is. */
-function captionFor(name: string, bounds: Rect): ExportText {
-  const placed = placedText(name, CAPTION_SIZE_MM, {
+function captionFor(words: string, bounds: Rect): ExportText {
+  const placed = placedText(words, CAPTION_SIZE_MM, {
     x: bounds.minX,
     y: bounds.maxY + CAPTION_GAP_MM,
   });
 
   return {
     role: 'annotation',
-    source: name,
+    source: words,
     glyphs: outlinesOf(placed),
     sizeMm: CAPTION_SIZE_MM,
   };

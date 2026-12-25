@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { launchApp } from './launchApp.js';
 import { expectAccurate, inkOn, measurePrintTest, openPrintTest } from './printTest.js';
+import { choose, expectChosen } from './select.js';
 
 /**
  * 7.6: Print → LeatherCAD's Print Preview → the printer.
@@ -103,20 +105,24 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
     const preview = window.getByTestId('print-preview');
     await expect(preview).toBeVisible();
 
-    // The PDF itself, drawn by pdf.js: three sheets, and the first one large.
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(3);
-    await expect
-      .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
-      .toBeGreaterThan(1000);
+    // Three sheets, said in words (U.29), and the first one drawn by pdf.js
+    // from the PDF itself.
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(3);
+    await expect(preview.getByTestId('print-sheet').nth(1)).toHaveText('Sheet 2 Strap');
+    const drawing = preview.getByTestId('print-page').getByRole('img');
+    await expect(drawing).toHaveAccessibleName('Sheet 1 of 3');
+    await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
 
-    await expect(preview.getByTestId('print-printer')).toHaveValue('LeatherCAD_Test');
+    await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
-    await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
     await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     await expect(preview.getByTestId('export-tiled')).toContainText('Strap');
-    // Nothing that could scale is on offer: printer, paper, which way up and
-    // copies are every control there is, beside a checkbox for each sheet.
-    await expect(preview.locator('.print-options').locator('select, input')).toHaveCount(5);
+    // Nothing that could scale is on offer: printer, paper and copies are
+    // every field there is, beside which way up and a checkbox for each sheet.
+    await expect(preview.locator('.print-options').locator('[role="combobox"], input')).toHaveCount(
+      3,
+    );
 
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 3 sheets');
@@ -130,16 +136,18 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
 
     // From the keys (X19): Print is disabled while the job goes, and the
     // focus moves to Close rather than falling out of the dialog.
+    await expect(submit).toBeEnabled();
     await submit.focus();
     await window.keyboard.press('Enter');
     await expect(preview.getByTestId('print-result')).toHaveText(
       'Sent to LeatherCAD_Test as job LeatherCAD_Test-7.',
     );
-    const close = preview.getByRole('button', { name: 'Close' });
+    const close = preview.getByTestId('print-cancel');
+    await expect(close).toHaveText('Close');
     await expect(close).toBeFocused();
     // The window's keys stay behind the dialog: no new tab opens under it.
     const tabs = await window.getByTestId('project-tab').count();
-    await window.keyboard.press('Control+n');
+    await window.keyboard.press('ControlOrMeta+n');
     await expect(window.getByTestId('project-tab')).toHaveCount(tabs);
     await expect(preview).toBeVisible();
 
@@ -195,9 +203,9 @@ test('a landscape sheet goes to lp upright, turned a quarter on its paper, at 1:
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await preview.getByTestId('print-landscape').check();
+    await preview.getByTestId('print-paper-landscape').click();
     await expect(preview.getByTestId('print-summary')).toHaveText('1 sheet of A4, landscape');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(1);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(1);
 
     // Shown as the Sheets view shows it, landscape and the right way up: the
     // view turns the page, and what pdf.js draws is still the bytes sent.
@@ -324,7 +332,7 @@ test('a piece taped into a grid prints its map first, and the map is left out wi
 
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(7);
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(7);
     const include = preview.getByTestId('print-include');
     const submit = preview.getByTestId('print-submit');
     await expect(submit).toHaveText('Print 7 sheets');
@@ -340,4 +348,91 @@ test('a piece taped into a grid prints its map first, and the map is left out wi
     await closeApp(app);
     rmSync(cups.bin, { recursive: true, force: true });
   }
+});
+
+test('what Print says keeps up with what is chosen', async () => {
+  const cups = fakeCups(ONE_PRINTER);
+  const app = await launchApp({ env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` } });
+  try {
+    const window = await app.firstWindow();
+    await openPrintTest(app, window, cups.job);
+    await window.getByTestId('print').click();
+    const preview = window.getByTestId('print-preview');
+    const result = preview.getByTestId('print-result');
+    await expect(preview.getByTestId('print-submit')).toBeEnabled();
+
+    // The sheets that will come out, not the ones there are.
+    await preview.getByTestId('print-include').nth(1).uncheck();
+    await expect(preview.getByTestId('print-submit')).toHaveText('Print 2 sheets');
+    await expect(preview.getByTestId('print-summary')).toHaveText('2 of 3 sheets of A4, portrait');
+
+    // A job sent is news until something else is chosen, which has not been sent.
+    await preview.getByTestId('print-submit').click();
+    await expect(result).toContainText('Sent to LeatherCAD_Test');
+    await expect(preview.getByTestId('print-cancel')).toHaveText('Close');
+    await preview.getByTestId('print-include').nth(1).check();
+    await expect(result).toHaveText('');
+    await expect(preview.getByTestId('print-cancel')).toHaveText('Cancel');
+    await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
+
+    await preview.getByTestId('print-submit').click();
+    await expect(result).toContainText('Sent to LeatherCAD_Test');
+    await preview.getByTestId('print-paper-landscape').click();
+    await expect(result).toHaveText('');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('Print starts on the printer last printed to, while there is one', async () => {
+  const two = `case "$1" in
+  -e) echo LeatherCAD_Test; echo Workshop ;;
+  -d) echo 'system default destination: LeatherCAD_Test' ;;
+esac`;
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-printer-'));
+  const start = (lpstat: string) => {
+    const { bin, job } = fakeCups(lpstat);
+    const PATH = `${bin}:${process.env['PATH'] ?? ''}`;
+    return launchApp({ env: { PATH, XDG_CONFIG_HOME: config } }).then((app) => ({ app, job }));
+  };
+  const inPrint = async (
+    lpstat: string,
+    run: (preview: Locator, reopen: () => Promise<void>) => Promise<void>,
+  ): Promise<void> => {
+    const { app, job } = await start(lpstat);
+    try {
+      const window = await app.firstWindow();
+      await openPrintTest(app, window, job);
+      const open = () => window.getByTestId('print').click();
+      await open();
+      await run(window.getByTestId('print-preview'), async () => {
+        await window.keyboard.press('Escape');
+        await open();
+      });
+    } finally {
+      await closeApp(app);
+    }
+  };
+
+  await inPrint(two, async (preview, reopen) => {
+    const printer = preview.getByTestId('print-printer');
+    // Looked at and not printed to, it is not the last one used.
+    await choose(printer, 'Workshop');
+    await reopen();
+    await expectChosen(printer, 'LeatherCAD_Test');
+    await choose(printer, 'Workshop');
+    await preview.getByTestId('print-submit').click();
+    await expect(preview.getByTestId('print-result')).toContainText('Sent to Workshop');
+    await reopen();
+    await expectChosen(printer, 'Workshop');
+  });
+  await inPrint(two, async (preview) => {
+    await expectChosen(preview.getByTestId('print-printer'), 'Workshop');
+  });
+  // Gone from the system: the default, and no word of the other.
+  await inPrint(ONE_PRINTER, async (preview) => {
+    await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
+    await expect(preview).not.toContainText('Workshop');
+  });
+  rmSync(config, { recursive: true, force: true });
 });

@@ -9,6 +9,7 @@ import {
   PreferencesStore,
   RECENT_LIMIT,
   SESSION_LIMIT,
+  firstRunPreferences,
   parsePreferences,
   readSession,
   shownPath,
@@ -540,6 +541,22 @@ describe('the open tabs, for the next start (8.12)', () => {
     expect(read.active).toBe(1);
   });
 
+  it('keeps every tab with unsaved work, however many: only saved projects are counted (QA3)', () => {
+    const keptAs = (i: number) => `01JB5M00000000000000000${String(i).padStart(3, '0')}`;
+    const session = {
+      tabs: Array.from({ length: 80 }, (_, i) => ({
+        ...tab(`/p/${String(i)}.lcp`),
+        kept: i >= 40 ? keptAs(i) : null,
+      })),
+      active: 79,
+    };
+    const read = readSession(session);
+    expect(read.tabs.filter((each) => each.kept !== null)).toHaveLength(40);
+    expect(read.tabs.filter((each) => each.kept === null)).toHaveLength(30);
+    // The one in front is still the one in front, though tabs before it went.
+    expect(read.tabs[read.active!]?.kept).toBe(keptAs(79));
+  });
+
   it('reads a session written before views and kept work as its tabs', () => {
     expect(readSession({ projects: ['/p/a.lcp', '/p/b.lcp'], active: '/p/b.lcp' })).toEqual({
       tabs: [tab('/p/a.lcp'), tab('/p/b.lcp')],
@@ -606,5 +623,94 @@ describe('pinned projects (8.12)', () => {
     await store.forgetRecent('/p/wallet.lcp');
     expect(store.pinnedFiles).toEqual([]);
     expect(store.recentFiles).toEqual([]);
+  });
+});
+
+describe('units and the paper of new projects (9.32)', () => {
+  const metric = {
+    lengthUnit: 'mm',
+    leatherAreaUnit: 'dm2',
+    newProjectPaper: 'A4',
+    newProjectOrientation: 'portrait',
+  };
+  const american = {
+    lengthUnit: 'in',
+    leatherAreaUnit: 'ft2',
+    newProjectPaper: 'Letter',
+    newProjectOrientation: 'portrait',
+  };
+
+  it('starts a first run in the US or Canada in inches, square feet and on Letter', async () => {
+    for (const locale of ['en-US', 'en-CA', 'en_US.UTF-8']) {
+      rmSync(file, { force: true });
+      const store = new PreferencesStore(file);
+      await store.seedFirstRun([locale, 'de-DE']);
+      expect(store.preferences, locale).toEqual({ ...DEFAULT_PREFERENCES, ...american });
+      expect(new PreferencesStore(file).preferences, locale).toMatchObject(american);
+    }
+  });
+
+  it('starts a first run anywhere else in millimetres, dm² and on A4', () => {
+    for (const locales of [['en-GB', 'en-US'], ['pl-PL'], ['en'], ['en-USA'], ['C'], ['fr-CA'], []])
+      expect({ ...DEFAULT_PREFERENCES, ...firstRunPreferences(locales) }).toEqual(
+        DEFAULT_PREFERENCES,
+      );
+  });
+
+  it('changes no one’s units on updating: a file from before them stays metric', async () => {
+    writeFileSync(file, JSON.stringify({ version: 2, legendOpen: true, recentFiles: [] }));
+    const before = readFileSync(file, 'utf8');
+    const store = new PreferencesStore(file);
+    await store.seedFirstRun(['en-US']);
+    expect(store.preferences).toMatchObject(metric);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  it('is not a first run over a damaged file, or one that cannot be read', async () => {
+    writeFileSync(file, '{ not json');
+    const damaged = new PreferencesStore(file);
+    await damaged.seedFirstRun(['en-US']);
+    expect(damaged.preferences).toMatchObject(metric);
+    // A directory where the file should be: there, and unreadable.
+    const unreadable = new PreferencesStore(dir);
+    await unreadable.seedFirstRun(['en-US']);
+    expect(unreadable.preferences).toMatchObject(metric);
+  });
+
+  it('happens once: a later start under another locale changes nothing', async () => {
+    await new PreferencesStore(file).seedFirstRun(['pl-PL']);
+    const later = new PreferencesStore(file);
+    await later.seedFirstRun(['en-US']);
+    expect(later.preferences).toMatchObject(metric);
+  });
+
+  it('keeps each one the maker chose, and lets go of what it does not know', async () => {
+    const store = new PreferencesStore(file);
+    await store.update({ lengthUnit: 'in', newProjectPaper: 'A3', leatherAreaUnit: 'acres' });
+    expect(new PreferencesStore(file).preferences).toMatchObject({
+      ...metric,
+      lengthUnit: 'in',
+      newProjectPaper: 'A3',
+    });
+    expect(
+      parsePreferences(JSON.stringify({ version: 2, lengthUnit: 'cm', newProjectPaper: 'B4' })),
+    ).toMatchObject(metric);
+  });
+});
+
+describe('the printer last used', () => {
+  it('is none until a job is sent, and a damaged one is none', () => {
+    expect(DEFAULT_PREFERENCES.lastPrinter).toBeNull();
+    expect(parsePreferences(JSON.stringify({ selectionBar: false })).lastPrinter).toBeNull();
+    for (const lastPrinter of [7, '', {}, 'x'.repeat(256)]) {
+      expect(parsePreferences(JSON.stringify({ lastPrinter })).lastPrinter).toBeNull();
+      expect(validChanges({ lastPrinter })).toEqual({});
+    }
+  });
+
+  it('is kept over a restart', async () => {
+    const store = new PreferencesStore(file);
+    await store.update({ lastPrinter: 'Workshop' });
+    expect(new PreferencesStore(file).preferences.lastPrinter).toBe('Workshop');
   });
 });

@@ -3,8 +3,9 @@ import { copyFileSync, existsSync, mkdtempSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { drawAPanel, freshStateHome, openApp } from './launchApp.js';
@@ -26,10 +27,10 @@ const DESKTOP_DIR = resolve(ROOT, 'apps/desktop');
 /** The `electron` package's binary, as Playwright starts it. */
 const ELECTRON = createRequire(join(DESKTOP_DIR, 'package.json'))('electron') as string;
 
-/** A copy of the sample wallet, under a name the status bar can show. */
-function aProject(): string {
+/** A copy of a fixture, the sample wallet unless named, under a name the status bar can show. */
+function aProject(fixture = 'bifold-wallet'): string {
   const project = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'Wallet from Files.lcp');
-  copyFileSync(resolve(ROOT, 'fixtures/projects/bifold-wallet.lcp'), project);
+  copyFileSync(resolve(ROOT, `fixtures/projects/${fixture}.lcp`), project);
   return project;
 }
 
@@ -115,6 +116,64 @@ test('the same project by another path — through a linked folder — goes to i
     // The tab is named for the project in the file, the sample's.
     await expect(window.getByTestId('already-open')).toHaveText('Bifold wallet is open already');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+/** The names on the tabs, in the strip's order. */
+const tabNames = (window: Page): Promise<string[]> =>
+  window
+    .getByTestId('tab-strip')
+    .getByRole('tab')
+    .evaluateAll((tabs) => tabs.map((tab) => tab.textContent ?? ''));
+
+test('several projects opened together from the file manager each get a tab, in order', async () => {
+  // Files starts the app once for all it had selected; the first alone opened.
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const [belt, coaster] = [aProject('belt'), aProject('coaster')];
+  const { app, window } = await openApp({
+    args: [aProject(), belt],
+    env: { XDG_CONFIG_HOME: config },
+  });
+  try {
+    await expect.poll(() => tabNames(window)).toEqual(['Bifold wallet', 'Belt']);
+    // And to the running app: one open already comes forward, the other opens.
+    expectEndedCleanly(await launchAgain([belt, coaster], config, freshStateHome()));
+    await expect.poll(() => tabNames(window)).toEqual(['Bifold wallet', 'Belt', 'Coaster']);
+    await expect(window.getByTestId('project-name')).toHaveText('Coaster');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a project named by its file:// address opens, first launch and second', async () => {
+  // PCManFM fills the desktop entry's %U with addresses, as it may.
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const { app, window } = await openApp({
+    args: [pathToFileURL(aProject()).href],
+    env: { XDG_CONFIG_HOME: config },
+  });
+  try {
+    await expect.poll(() => tabNames(window)).toEqual(['Bifold wallet']);
+    const line = [pathToFileURL(aProject('coaster')).href];
+    expectEndedCleanly(await launchAgain(line, config, freshStateHome()));
+    await expect.poll(() => tabNames(window)).toEqual(['Bifold wallet', 'Coaster']);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a project handed over twice at once is still one tab', async () => {
+  // The second was asked for before the first was read, and two tabs would
+  // save over one file.
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const { app, window } = await openApp({ env: { XDG_CONFIG_HOME: config } });
+  try {
+    const project = aProject();
+    expectEndedCleanly(await launchAgain([project, project], config, freshStateHome()));
+    await expect(window.getByTestId('already-open')).toHaveText('Bifold wallet is open already');
+    expect(await tabNames(window)).toEqual(['Bifold wallet']);
   } finally {
     await closeApp(app);
   }

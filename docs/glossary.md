@@ -79,8 +79,13 @@ cut contour, and should have exactly one, plus any number of inner ones.
 *outside* it, so "inward" from a cut-out points away from the hole.
 
 **Fold line** — Where the leather bends rather than being cut. Carries a fold direction (mountain
-or valley) and, later, a bend allowance, because leather with thickness does not fold on a
-zero-radius line.
+or valley) and may say which piece it folds with, from which its **fold allowance** is read.
+
+**Fold allowance** — How much longer the outer of two layers must be than the inner to fold round it
+and lie flat, because leather with thickness does not fold on a zero-radius line: π × the distance
+between the middles of the two layers ([geometry.md](geometry.md) §9a). A difference between two
+pieces, not a length one piece needs alone. *Add allowance* opens the outer's outline at the fold by it
+and leaves the drawn outline as it was. A **seam allowance** is something else.
 
 **Marking line** — A non-cut, non-stitch guide printed on the template: glue-area boundaries, logo
 placement, alignment references.
@@ -97,15 +102,20 @@ and transferred to the leather, never cut: a notch in an edge that will be finis
 leather pieces; compare **registration mark**, which is about paper. Drawn by hand as a marking
 line whose purpose is *Alignment*, or derived from a seam's paired holes (9.13).
 
-**Gusset** — A side panel that gives a bag or case its depth. The classic source of thickness-math
-errors, because its length must account for the material thickness it wraps around.
+**Gusset** — A side panel that gives a bag or case its depth: a strip bent round the panel it is sewn
+to. The classic source of thickness-math errors, because it must be as long as the panel's
+*stitching*, not its cut edge, and longer again where its own leather runs outside that line round a
+corner ([geometry.md](geometry.md) §9b). A **seam** says which side is one, and how it is joined.
+*Fit gusset* makes its outline that long and leaves the drawn one as it was (9.1c).
 
 **Grain direction** — Leather is anisotropic; it stretches more across the backbone than along it.
-Parts will carry a grain direction — an arrow printed on the template, which turns with the piece
-on paper — so it can be oriented correctly on the hide. Not modelled yet (roadmap 9.22).
+A piece may carry a grain direction — an arrow printed on the template, which turns with the piece
+on paper — so it can be oriented correctly on the hide (9.22).
 
 **Skiving** — Thinning leather at an edge or fold. Marked today with a marking line whose purpose is
-*Skive*; a band that follows the edge at a width is roadmap 9.21. Never geometry to cut.
+*Skive* — drawn by hand, or, since 9.21, a **skive band**: derived inward from an outline at a
+width, so it follows the edge, printed hatched. It keeps the thickness the skiving leaves, which is not printed. Never
+geometry to cut.
 
 **Burnishing / edge finishing** — Not modelled geometrically. Mentioned only because "edge
 allowance" sometimes means the burnishing margin rather than the seam allowance; the app uses
@@ -214,7 +224,7 @@ verification strip (`contentAreaMm`). A4 portrait prints up to 190 × 268.5 mm, 
 instruction to print at 100 % in it, what the sheet is beside it, and LeatherCAD's mark (7.8).
 
 **Turned** — Printed a quarter turn from how it was drawn, words and all, because that took fewer
-sheets (7.8). Parts says *Sheet 1, turned* on the Sheets view.
+sheets (7.8). The Sheets view's own panel says *Sheet 1, turned*.
 
 **Taped piece** — A part too large for the printable area, printed as tiles across several sheets
 that overlap by 10 mm and are taped together on their join lines. Its sheets are "Sheets 2–3,

@@ -1,5 +1,6 @@
 import type { ParametricShape } from '@leathercad/domain';
 
+import type { Refusal } from '../outlineSizes.js';
 import { ArcEditor } from './ArcEditor.js';
 import { CircleEditor } from './CircleEditor.js';
 import { RectEditor } from './RectEditor.js';
@@ -20,16 +21,22 @@ import { RectEditor } from './RectEditor.js';
  */
 export function ShapeEditor({
   shape,
+  punched,
+  refuseSize,
   onChange,
 }: {
   shape: ParametricShape;
+  /** A hole a punch makes, not a line cut or drawn. */
+  punched?: boolean;
+  /** Why a rectangle's new width or height is refused by the piece it is the outline of. */
+  refuseSize?: (side: 'width' | 'height', size: number) => Refusal | null;
   onChange: (shape: ParametricShape) => void;
 }) {
   switch (shape.type) {
     case 'rect':
-      return <RectEditor shape={shape} onChange={onChange} />;
+      return <RectEditor shape={shape} refuseSize={refuseSize} onChange={onChange} />;
     case 'circle':
-      return <CircleEditor shape={shape} onChange={onChange} />;
+      return <CircleEditor shape={shape} punched={punched} onChange={onChange} />;
     case 'arc':
       return <ArcEditor shape={shape} onChange={onChange} />;
     default:

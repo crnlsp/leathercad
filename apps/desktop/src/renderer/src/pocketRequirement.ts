@@ -9,6 +9,7 @@ import {
 import type { Path } from '@leathercad/geometry';
 
 import type { I18n } from '../../shared/i18n.js';
+import { written } from '../../shared/lengths.js';
 
 /** What Properties' *Holds* menu offers (9.14b). */
 export type HoldsChoice = 'none' | PocketRequirement['content']['kind'];
@@ -45,13 +46,12 @@ export function withChoice(
  * `POCKET_TOO_NARROW` makes, with the width and what it was measured for.
  */
 export function acrossVerdict(widthMm: Mm, holds: PocketRequirement, i18n: I18n): string {
-  const number = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 2 });
   const verdict = fitsAcross(widthMm, holds) ? 'fits' : 'tooNarrow';
   const ease = holds.easeMm > EPS_LENGTH ? 'Ease' : '';
   return i18n.t(`pocket.holds.${verdict}${ease}`, {
-    width: number.format(widthMm),
-    content: number.format(contentSize(holds.content).widthMm),
-    ease: number.format(holds.easeMm),
+    width: written(widthMm),
+    content: written(contentSize(holds.content).widthMm),
+    ease: written(holds.easeMm),
   });
 }
 

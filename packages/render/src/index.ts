@@ -61,7 +61,14 @@ export {
 } from './displayList.js';
 
 export type { Stitching } from './captions.js';
-export { CAPTION_GAP_MM, CAPTION_SIZE_MM, describePart, stitchingOf } from './captions.js';
+export {
+  CAPTION_GAP_MM,
+  CAPTION_SIZE_MM,
+  describePart,
+  describeSize,
+  stitchingOf,
+  titleOf,
+} from './captions.js';
 
 export type { Ring } from './leather.js';
 export { linkTickShape } from './leather.js';
@@ -72,6 +79,7 @@ export { clearCanvas, renderDisplayList, tracePath } from './canvas2d/backend.js
 export { labelPrecisionFor, majorStepFor, niceTickStepMm, ticksInRange } from './ticks.js';
 
 export type { RulerStyle } from './canvas2d/grid.js';
+export { dimensionNumber } from './dimensionNumber.js';
 export { DEFAULT_RULER_STYLE, renderGrid, renderRulers } from './canvas2d/grid.js';
 
 export type { BuildOptions, Caption } from './buildDisplayList.js';
@@ -98,3 +106,5 @@ export { placeSelectionBar } from './selectionBar.js';
 export { cornerNumbers } from './cornerNumbers.js';
 export { seamOverlay } from './seamOverlay.js';
 export { alignmentTick } from './alignmentTick.js';
+export { grainArrow } from './grainArrow.js';
+export { skiveTicks } from './skiveTicks.js';

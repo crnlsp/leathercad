@@ -91,7 +91,7 @@ describe('PathGrants', () => {
 
     it('grants a name not on disk yet, as Save gives, in its real folder', () => {
       const grants = new PathGrants();
-      expect(grants.grant(join(linked, 'case'), ['lcp'])).toBe(join(real, 'case'));
+      expect(grants.grant(join(linked, 'case.lcp'))).toBe(join(real, 'case.lcp'));
       expect(grants.allows(join(real, 'case.lcp'), 'write')).toBe(true);
     });
 
@@ -103,37 +103,6 @@ describe('PathGrants', () => {
 
     it('grants a path as it is when nothing on disk names it otherwise', () => {
       expect(new PathGrants().grant(wallet)).toBe(wallet);
-    });
-  });
-
-  describe("a save dialog's filters", () => {
-    // Save and Export append the extension when the name typed has none.
-    it('also allow the path with a filter extension appended', () => {
-      const grants = new PathGrants();
-      const typed = join(dir, 'wallet');
-      grants.grant(typed, ['lcp']);
-      expect(grants.allows(typed, 'write')).toBe(true);
-      expect(grants.allows(`${typed}.lcp`, 'write')).toBe(true);
-      expect(grants.allows(`${typed}.pdf`, 'write')).toBe(false);
-      expect(grants.allows(`${typed}.lcp.lcp`, 'write')).toBe(false);
-    });
-
-    it('never let an extension name another file', () => {
-      const grants = new PathGrants();
-      const typed = join(dir, 'wallet');
-      grants.grant(typed, ['/../../.bashrc', 'lcp/../x', '..', '']);
-      expect(grants.allows(resolve('/work/.bashrc'), 'write')).toBe(false);
-      expect(grants.allows(`${typed}./../../.bashrc`, 'write')).toBe(false);
-      expect(grants.allows(join(dir, 'x'), 'write')).toBe(false);
-      expect(grants.allows(`${typed}.`, 'write')).toBe(false);
-    });
-
-    it('ignore a wildcard, and a leading dot', () => {
-      const grants = new PathGrants();
-      const typed = join(dir, 'wallet');
-      grants.grant(typed, ['*', '.pdf']);
-      expect(grants.allows(`${typed}.pdf`, 'write')).toBe(true);
-      expect(grants.allows(`${typed}.*`, 'write')).toBe(false);
     });
   });
 

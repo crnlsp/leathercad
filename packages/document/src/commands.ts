@@ -3,6 +3,7 @@ import {
   approxEq,
   cleanName,
   formatEditable,
+  quantise,
   type Mm,
   type Ulid,
 } from '@leathercad/core';
@@ -14,6 +15,7 @@ import type {
   FeatureId,
   FeatureKind,
   FoldLine,
+  FoldNesting,
   HardwareHole,
   MarkingLine,
   PocketRequirement,
@@ -28,13 +30,17 @@ import type {
   PaperName,
   Problem,
   Project,
+  ProjectSettings,
+  ResolvedFeature,
   Run,
 } from '@leathercad/domain';
 import {
   DEFAULT_SETTINGS,
   additionRefusal,
   anchorsOf,
+  asDrawn,
   cornerDistances,
+  cornersThroughEdit,
   dependentsOf,
   endOffsetsClearOfTheEdge,
   seamsDependingOn,
@@ -43,6 +49,8 @@ import {
   findFeature,
   followRefusal,
   isHolesAlongALine,
+  fitsIn,
+  isOpened,
   keepsItsSize,
   lockRefusal,
   motionBetween,
@@ -59,6 +67,7 @@ import {
   Vec2Ops,
   decomposeGlide,
   glideMatrix,
+  transformKeepingRoundings,
   type Mat2x3,
   type Path,
   type Rect,
@@ -66,14 +75,28 @@ import {
 } from '@leathercad/geometry';
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
+import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
+import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
+import { keptCentred } from './keptCentred.js';
 import { renumberCorners } from './pathPoints.js';
 
 export function emptyProject(id: Ulid, name = 'Untitled'): Project {
   return { id, name, settings: DEFAULT_SETTINGS, parts: [] };
 }
 
-export function emptyDocument(id: Ulid, name?: string): Document {
-  return { project: emptyProject(id, name) };
+/**
+ * A new project's document. `paper` is what the maker starts projects on
+ * (9.32), copied in: from then on it is the project's own.
+ */
+export function emptyDocument(
+  id: Ulid,
+  name?: string,
+  paper?: Pick<ProjectSettings, 'paper' | 'orientation'>,
+): Document {
+  const project = emptyProject(id, name);
+  if (paper === undefined) return { project };
+  const { paper: size, orientation } = paper;
+  return { project: { ...project, settings: { ...project.settings, paper: size, orientation } } };
 }
 
 /** Adds a part, optionally with its features already in place. */
@@ -138,7 +161,7 @@ export function deleteFeatures(ids: Iterable<FeatureId>, resolution?: DeleteReso
       if (requested.length === 0) return document;
       const outcome = resolveDelete(document.project, requested, resolution);
       if (outcome === null || outcome.gone.size === 0) return document;
-      return { project: applyOutcome(document.project, outcome) };
+      return { project: applyOutcome(outcome.project, outcome) };
     },
   };
 }
@@ -239,10 +262,15 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
     // A piece's outline typed somewhere else, or turned, is the piece moved or
     // turned (Q30): the rule dragging and flipping follow. Everything in the
     // piece goes the way the outline did, refused whole if any of it cannot,
-    // and the outline then takes exactly the numbers typed. A new width or
-    // corner is a reshape of the outline alone, as it always was.
+    // and the outline then takes exactly the numbers typed.
     const motion = outlineMotion(document.project, id, shape);
-    if (motion === null) return { project: reshape(document.project) };
+    if (motion === null) {
+      // A new width or height keeps what was centred on the piece centred, and
+      // a line from edge to edge reaching both (9.31), refused whole likewise.
+      const moves = outlineResize(document.project, id, shape);
+      if (movesRefusal(document.project, moves) !== null) return document;
+      return { project: reshape(transformEach(document, moves).project) };
+    }
 
     const { features } = pieceScope(document.project, [id]);
     if (transformRefusal(document.project, features, motion) !== null) return document;
@@ -373,6 +401,33 @@ export function transformFeatures(
 }
 
 /**
+ * Why a new size typed for `id` is refused, or null: something centred on the
+ * piece, or running from edge to edge, would have to move with it and is
+ * locked (9.31), as Scale refuses a piece with a lock in it. What is locked and
+ * would stay where it is refuses nothing. The fields ask before `setShape` acts,
+ * so the two cannot disagree (X1).
+ */
+export function resizeRefusal(
+  project: Project,
+  id: FeatureId,
+  shape: ParametricShape,
+): Problem | null {
+  return movesRefusal(project, outlineResize(project, id, shape));
+}
+
+/** What a piece's outline typed to another size takes with it: see `keptCentred`. */
+function outlineResize(project: Project, id: FeatureId, shape: ParametricShape): Moves {
+  const outline = findFeature(project, id)?.feature;
+  return outline !== undefined &&
+    isOutline(outline) &&
+    outline.source.kind === 'shape' &&
+    outline.source.shape.type === 'rect' &&
+    shape.type === 'rect'
+    ? keptCentred(project, id, outline.source.shape, shape)
+    : new Map();
+}
+
+/**
  * The transform each feature a gesture takes is given. Every gesture gives
  * all of them one matrix but a piece's scale, which keeps what is made to a
  * size its size (Q31).
@@ -400,6 +455,7 @@ function transformEach(document: Document, moves: Moves): Document {
       ...document.project,
       parts: document.project.parts.map((part) => ({
         ...part,
+        ...grainMovedWith(part, moves),
         features: part.features.map((feature) => {
           const matrix = moves.get(feature.id);
           return matrix === undefined
@@ -418,7 +474,64 @@ function transformEach(document: Document, moves: Moves): Document {
 
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
-  return movedAnything(document.project, next.project) ? next : document;
+  return movedAnything(document.project, next.project)
+    ? {
+        project: withFitsTurnedOver(
+          document.project,
+          cornersKept(document.project, next.project, moves),
+          moves,
+        ),
+      }
+    : document;
+}
+
+/**
+ * Where each corner of a drawn path went under `matrix`, or null when all are
+ * where they were. An uneven scale keeps a rounding round
+ * (`transformKeepingRoundings`); one it cannot keep is a corner no longer, and
+ * the corners after it are numbered anew.
+ */
+function cornersUnder(feature: Feature, matrix: Mat2x3): readonly (number | null)[] | null {
+  if (feature.kind === 'text-label' || feature.source.kind !== 'path') return null;
+  if (MatOps.isSimilarity(matrix)) return null;
+  const before = feature.source.path;
+  const corners = cornersThroughEdit(before, transformKeepingRoundings(before, matrix));
+  return corners.every((corner, i) => corner === i) ? null : corners;
+}
+
+/** What is attached to a stretched path's corners, still attached to the same ones (ADR 0010). */
+function cornersKept(before: Project, after: Project, moves: Moves): Project {
+  let project = after;
+  for (const feature of before.parts.flatMap((part) => part.features)) {
+    const matrix = moves.get(feature.id);
+    const corners = matrix === undefined ? null : cornersUnder(feature, matrix);
+    if (corners === null) continue;
+    // Refused before it came here if a corner in use were lost: `refusedEach`.
+    const kept = renumberCorners(project, findFeature(project, feature.id)!.feature, corners);
+    if ('project' in kept) project = kept.project;
+  }
+  return project;
+}
+
+/**
+ * A piece's grain, turned or mirrored the way its outline is (9.22): the grain
+ * is in the piece's own frame, and whatever turns the piece on the board turns
+ * the leather it is cut from with it. Nothing when the grain is not said or
+ * the outline stays where it is.
+ */
+function grainMovedWith(part: Part, moves: Moves): Pick<Part, 'grainDeg'> {
+  const outline = part.features.find(isOutline);
+  const matrix = outline === undefined ? undefined : moves.get(outline.id);
+  if (part.grainDeg === undefined || matrix === undefined) return {};
+  const radians = (part.grainDeg * Math.PI) / 180;
+  const turned = MatOps.applyDirection(matrix, { x: Math.cos(radians), y: Math.sin(radians) });
+  return { grainDeg: grainDegrees((Vec2Ops.angleOf(turned) * 180) / Math.PI) };
+}
+
+/** Degrees folded onto `[0, 180)` and quantised (invariant 8): a grain has no head. */
+function grainDegrees(degrees: number): number {
+  const folded = quantise(((degrees % 180) + 180) % 180);
+  return folded >= 180 ? 0 : folded;
 }
 
 /** A scale about a fixed point, by a factor along each axis: what Scale asks for. */
@@ -763,6 +876,7 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
   const byId = new Map(
     project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
   );
+  const fits = fitsIn(project);
 
   for (const part of project.parts) {
     for (const feature of part.features) {
@@ -866,6 +980,25 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
         continue;
       }
 
+      // Scale reads its sizes off the board, where the outline is longer than
+      // it was drawn, and scales the drawing: it would land on neither (9.1b).
+      if (isOpened(feature) && !MatOps.isIsometry(matrix)) {
+        refused.push({ featureId: feature.id, problem: allowanceApplied(feature) });
+        continue;
+      }
+      if (fits.has(feature.id) && !MatOps.isIsometry(matrix)) {
+        const about = { featureId: feature.id, featureName: feature.name };
+        refused.push({ featureId: feature.id, problem: problem('GUSSET_FITTED', about) });
+        continue;
+      }
+
+      const corners = cornersUnder(feature, matrix);
+      if (corners !== null) {
+        const kept = renumberCorners(project, feature, corners);
+        if ('problem' in kept) refused.push({ featureId: feature.id, problem: kept.problem });
+        continue;
+      }
+
       if (feature.source.kind !== 'shape') continue;
 
       const result = transformShape(feature.source.shape, matrix);
@@ -876,6 +1009,13 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
   }
 
   return refused;
+}
+
+function allowanceApplied(feature: Feature): Problem {
+  return problem('FOLD_ALLOWANCE_APPLIED', {
+    featureId: feature.id,
+    featureName: feature.name,
+  });
 }
 
 /**
@@ -908,6 +1048,16 @@ function carriedMirror(
 }
 
 function transformFeature(feature: Feature, matrix: Mat2x3, withSource = false): Feature {
+  const moved = transformSource(feature, matrix, withSource);
+  // A side is left or right of the way the fold runs, which turning the piece
+  // over swaps (9.1b): the same half of the leather still moves out.
+  if (!isOpened(moved) || !MatOps.isMirrored(matrix)) return moved;
+  const { foldAllowance } = moved;
+  const side = foldAllowance.side === 'left' ? 'right' : 'left';
+  return { ...moved, foldAllowance: { ...foldAllowance, side } };
+}
+
+function transformSource(feature: Feature, matrix: Mat2x3, withSource: boolean): Feature {
   // A label transforms through its parameters, exactly as a parametric shape
   // does: it stays a label you can retype, rather than becoming outlines.
   if (feature.kind === 'text-label') {
@@ -925,7 +1075,10 @@ function transformFeature(feature: Feature, matrix: Mat2x3, withSource = false):
       ...feature,
       // The source is kept and its path replaced: a moved path is new geometry,
       // but the source around it is the same one (file-format.md §4.3).
-      source: { ...feature.source, path: PathOps.transform(feature.source.path, matrix) },
+      source: {
+        ...feature.source,
+        path: transformKeepingRoundings(feature.source.path, matrix).path,
+      },
     };
   }
 
@@ -1239,6 +1392,34 @@ export function addHoleRow(partId: PartId, featureId: FeatureId, sourceId: Featu
   });
 }
 
+/**
+ * What a new skive band starts as (9.21): 10 mm in from the edge, skived to
+ * 0.6 mm. A start the maker edits in Properties, as a row's 25 mm is — no
+ * setting holds a skive's width, and what is left depends on the leather.
+ */
+const NEW_BAND = { widthMm: 10, thicknessLeftMm: 0.6 } as const;
+
+/**
+ * A skive band along an outline or a cut-out (9.21, E6): where the leather is
+ * thinned, derived from the edge as a stitch line is, so it follows the edge.
+ */
+export function addSkiveBand(
+  partId: PartId,
+  featureId: FeatureId,
+  sourceId: FeatureId,
+  run: Run = { kind: 'whole' },
+): Command {
+  return addDerived(partId, sourceId, {
+    id: featureId,
+    kind: 'marking-line',
+    purpose: 'skive',
+    name: MARKING_NAMES.skive,
+    visible: true,
+    locked: false,
+    source: { kind: 'derived', sourceId, op: { type: 'skive-band', ...NEW_BAND, run } },
+  });
+}
+
 /** Changes what a derived feature does — the inset, the pitch, the run. */
 export function setDerivation(id: FeatureId, op: Derivation): Command {
   return command({ action: 'edit-derivation' }, (document) => {
@@ -1385,6 +1566,41 @@ export function setPartMirroredPair(id: PartId, mirrored: boolean): Command {
   }));
 }
 
+/**
+ * Says which way a piece's grain runs (9.22), in degrees in its own frame, or
+ * unsays it with `null`. Stored folded onto `[0, 180)`, since a grain runs
+ * both ways.
+ */
+export function setPartGrain(id: PartId, grainDeg: number | null): Command {
+  if (grainDeg !== null && !Number.isFinite(grainDeg)) {
+    throw new RangeError(`a grain needs a finite angle, received ${grainDeg}`);
+  }
+  return command({ action: grainDeg === null ? 'clear-grain' : 'set-grain' }, (document) => ({
+    project: mapPart(document.project, id, (part) => {
+      const { grainDeg: _said, ...unsaid } = part;
+      return grainDeg === null ? unsaid : { ...unsaid, grainDeg: grainDegrees(grainDeg) };
+    }),
+  }));
+}
+
+/**
+ * Says how thick a piece's leather is (9.1a, E1), quantised, or unsays it with
+ * `null`. Refused at once when it is not more than zero: leather has thickness.
+ */
+export function setPartThickness(id: PartId, thicknessMm: Mm | null): Command {
+  const leatherThicknessMm = thicknessMm === null ? null : quantise(thicknessMm);
+  if (leatherThicknessMm !== null && !(leatherThicknessMm > 0)) {
+    throw new RangeError(`leather needs a thickness more than zero, received ${thicknessMm}`);
+  }
+  const action = leatherThicknessMm === null ? 'clear-thickness' : 'set-thickness';
+  return command({ action }, (document) => ({
+    project: mapPart(document.project, id, (part) => {
+      const { leatherThicknessMm: _said, ...unsaid } = part;
+      return leatherThicknessMm === null ? unsaid : { ...unsaid, leatherThicknessMm };
+    }),
+  }));
+}
+
 function mapPart(project: Project, id: PartId, update: (part: Part) => Part): Project {
   return {
     ...project,
@@ -1454,11 +1670,8 @@ export function addFoldLine(
   featureId: FeatureId,
   source: GeometrySource,
   direction: FoldLine['direction'] = 'valley',
-  // The maker's leather, written in when the fold is made (U.13): evaluation
-  // never reads a preference, so a file folds the same on every machine.
-  materialThicknessMm?: Mm,
 ): Command {
-  return addFeature(partId, foldLine(featureId, source, direction, materialThicknessMm));
+  return addFeature(partId, foldLine(featureId, source, direction));
 }
 
 /** A fold's record, as `addFoldLine` adds it and an import makes it. */
@@ -1466,7 +1679,6 @@ export function foldLine(
   id: FeatureId,
   source: GeometrySource,
   direction: FoldLine['direction'],
-  materialThicknessMm?: Mm,
 ): Feature {
   return {
     id,
@@ -1476,7 +1688,6 @@ export function foldLine(
     visible: true,
     locked: false,
     source,
-    ...(materialThicknessMm === undefined ? {} : { materialThicknessMm }),
   };
 }
 
@@ -1651,6 +1862,7 @@ export function addAllowancePart(
   outlineId: FeatureId,
   source: GeometrySource,
   allowanceMm?: Mm,
+  leatherThicknessMm?: Mm,
 ): Command {
   return {
     label: { action: 'add', name: 'Pocket' },
@@ -1661,6 +1873,7 @@ export function addAllowancePart(
         id: partId,
         name: freshPieceName(document.project, 'Pocket'),
         quantity: 1,
+        ...(leatherThicknessMm === undefined ? {} : { leatherThicknessMm }),
         features: [
           {
             id: stitchId,
@@ -1916,14 +2129,31 @@ export function setFoldDirection(id: FeatureId, direction: FoldLine['direction']
   }));
 }
 
-/** Undefined means "inherit from the part" — see `FoldLineEditor`. */
-export function setFoldThickness(id: FeatureId, materialThicknessMm: Mm | undefined): Command {
-  return setFeatureField(id, 'fold-line', { action: 'change-fold-thickness' }, (fold) => {
-    if (materialThicknessMm === undefined) {
-      const { materialThicknessMm: _dropped, ...rest } = fold;
+/**
+ * Says which piece a fold folds with, which of the two is outside, and what
+ * lies between them (9.1a, E3); undefined unsays it. What lies between is
+ * quantised. Refused, changing nothing, for a piece that is not in the project
+ * or is the fold's own.
+ */
+export function setFoldNesting(id: FeatureId, nesting: FoldNesting | undefined): Command {
+  if (nesting !== undefined && !(Number.isFinite(nesting.betweenMm) && nesting.betweenMm >= 0)) {
+    throw new RangeError(
+      `what a fold closes round must be zero or more, received ${nesting.betweenMm}`,
+    );
+  }
+  const label = { action: 'change-fold-nesting' } as const;
+  if (nesting === undefined) {
+    return setFeatureField(id, 'fold-line', label, (fold) => {
+      const { nesting: _dropped, ...rest } = fold;
       return rest;
-    }
-    return { ...fold, materialThicknessMm };
+    });
+  }
+  const said = { ...nesting, betweenMm: quantise(nesting.betweenMm) };
+  const set = setFeatureField(id, 'fold-line', label, (fold) => ({ ...fold, nesting: said }));
+  return command(label, (document) => {
+    const other = document.project.parts.find((part) => part.id === nesting.otherPartId);
+    if (other === undefined || other.features.some((f) => f.id === id)) return document;
+    return set.apply(document);
   });
 }
 
@@ -1972,16 +2202,43 @@ export interface PlannedDependent {
    * and a feature that fails to build has no geometry to keep.
    */
   readonly freezable: boolean;
+  /**
+   * Still there if the maker keeps what can be kept: frozen itself, or following
+   * something that is. A dimension measuring a deleted line is not.
+   */
+  readonly staysIfKept: boolean;
+}
+
+/**
+ * An outline whose length something being deleted decides: a fold's allowance
+ * (9.1b), or the seam it is fitted to as a gusset (9.1c).
+ */
+export interface PlannedAllowance {
+  readonly from: 'fold' | 'seam';
+  readonly featureId: FeatureId;
+  readonly name: string;
+  readonly partId: PartId;
+  readonly partName: string;
+  /** Could be kept as long as it is now, as drawn geometry; if not, it goes back as drawn. */
+  readonly freezable: boolean;
 }
 
 export interface DeletePlan {
   /** The requested features that exist, in document order. */
   readonly requested: readonly FeatureId[];
+  /**
+   * The outlines that lose their fold, or the seam they are fitted to. Neither
+   * choice deletes one, nor what follows it: it is drawn without it, and only
+   * its length is at stake.
+   */
+  readonly allowances: readonly PlannedAllowance[];
   readonly dependents: readonly PlannedDependent[];
   readonly seams: readonly {
     readonly seamId: string;
     readonly aPartName?: string;
     readonly bPartName?: string;
+    /** Still sewn if the maker keeps what can be kept: both its hole sets stay. */
+    readonly staysIfKept: boolean;
   }[];
 }
 
@@ -1991,6 +2248,59 @@ export interface DeletePlan {
  */
 export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePlan {
   const wanted = new Set(ids);
+  const planned = (from: PlannedAllowance['from'], id: FeatureId, kept: Project | null) => {
+    const { part, feature } = findFeature(project, id)!;
+    const about = { featureId: id, name: feature.name, partId: part.id, partName: part.name };
+    return { from, ...about, freezable: kept !== null };
+  };
+  const allowances = [
+    ...openedAtAny(project, wanted).map((outline) =>
+      planned('fold', outline.id, withOpeningKept(project, outline)),
+    ),
+    ...fitsLosing(project, goingWith(project, wanted)).map(({ outline, seam }) =>
+      planned('seam', outline.id, withFitKept(project, seam)),
+    ),
+  ];
+  return { ...planWithoutAllowances(settled(project, wanted, 'keep'), wanted), allowances };
+}
+
+/** Whether a delete changes nothing beyond what was asked for, so there is nothing to ask. */
+export function takesNothingElse(plan: DeletePlan): boolean {
+  return plan.allowances.length + plan.dependents.length + plan.seams.length === 0;
+}
+
+/** What is being deleted and everything that depends on it. */
+function goingWith(project: Project, ids: ReadonlySet<FeatureId>): ReadonlySet<FeatureId> {
+  return new Set([...ids, ...dependentsOf(project, ids)]);
+}
+
+/**
+ * The project with every outline opened at a fold being deleted settled, so
+ * that nothing depends on the fold through one: kept as long as it is where
+ * that can be done and is asked for, and otherwise back as it was drawn. The
+ * same for a gusset fitted to a seam that loses a side: one that is not kept
+ * goes back with its seam.
+ */
+function settled(
+  project: Project,
+  ids: ReadonlySet<FeatureId>,
+  allowance: 'keep' | 'remove',
+): Project {
+  const without = openedAtAny(project, ids).reduce(
+    (from, outline) =>
+      (allowance === 'keep' ? withOpeningKept(from, outline) : null) ??
+      withOpeningRemoved(from, outline),
+    project,
+  );
+  if (allowance === 'remove') return without;
+  const losing = new Set(fitsLosing(without, goingWith(without, ids)).map(({ seam }) => seam.id));
+  return withFitsKept(without, (seam) => !losing.has(seam.id));
+}
+
+function planWithoutAllowances(
+  project: Project,
+  wanted: ReadonlySet<FeatureId>,
+): Omit<DeletePlan, 'allowances'> {
   const entries = project.parts.flatMap((part) =>
     part.features.map((feature) => ({ part, feature })),
   );
@@ -1998,7 +2308,13 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
   const requestedSet = new Set(requested);
 
   const dependentIds = dependentsOf(project, requested);
-  const seams = seamsDependingOn(project, [...requested, ...dependentIds]).map((seam) => {
+  const touched = seamsDependingOn(project, [...requested, ...dependentIds]);
+  /** The seams, once what goes though the maker keeps what they can is known. */
+  const seamsWith = (gone: ReadonlySet<FeatureId>): DeletePlan['seams'] => {
+    const lost = new Set(seamsDependingOn(project, gone));
+    return touched.map((seam) => ({ ...named(seam), staysIfKept: !lost.has(seam) }));
+  };
+  const named = (seam: (typeof touched)[number]) => {
     const a = entries.find((e) => e.feature.id === seam.a.holeSetId)?.part.name;
     const b = entries.find((e) => e.feature.id === seam.b.holeSetId)?.part.name;
     return {
@@ -2006,8 +2322,10 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
       ...(a === undefined ? {} : { aPartName: a }),
       ...(b === undefined ? {} : { bPartName: b }),
     };
-  });
-  if (dependentIds.length === 0) return { requested, dependents: [], seams };
+  };
+  if (dependentIds.length === 0) {
+    return { requested, dependents: [], seams: seamsWith(requestedSet) };
+  }
 
   const resolved = new Map(
     evaluate(project)
@@ -2015,7 +2333,7 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
       .map((entry) => [entry.feature.id, entry] as const),
   );
 
-  const dependents = dependentIds.map((id): PlannedDependent => {
+  const planned = dependentIds.map((id): Omit<PlannedDependent, 'staysIfKept'> => {
     const { part, feature } = entries.find((e) => e.feature.id === id)!;
     const direct = feature.source.kind === 'derived' && requestedSet.has(feature.source.sourceId);
     return {
@@ -2039,7 +2357,9 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
     };
   });
 
-  return { requested, dependents, seams };
+  const { gone } = keepDependents(project, requested, planned, resolved);
+  const dependents = planned.map((d) => ({ ...d, staysIfKept: !gone.has(d.featureId) }));
+  return { requested, dependents, seams: seamsWith(gone) };
 }
 
 /**
@@ -2053,7 +2373,11 @@ export function planDelete(project: Project, ids: Iterable<FeatureId>): DeletePl
  */
 export function deleteRefusal(project: Project, ids: Iterable<FeatureId>): Problem | null {
   const plan = planDelete(project, ids);
-  return lockRefusal(project, [...plan.requested, ...plan.dependents.map((d) => d.featureId)]);
+  return lockRefusal(project, [
+    ...plan.requested,
+    ...plan.allowances.map((a) => a.featureId),
+    ...plan.dependents.map((d) => d.featureId),
+  ]);
 }
 
 /**
@@ -2082,7 +2406,7 @@ export function deletePart(partId: PartId, resolution?: DeleteResolution): Comma
       );
       if (outcome === null) return document;
 
-      const project = applyOutcome(document.project, outcome);
+      const project = applyOutcome(outcome.project, outcome);
       return { project: { ...project, parts: project.parts.filter((p) => p.id !== partId) } };
     },
   };
@@ -2153,7 +2477,10 @@ export function duplicatePart(
         : { action: 'duplicate', name: part.name };
     },
     apply: (document) => {
-      const part = document.project.parts.find((p) => p.id === partId);
+      // A gusset is copied as long as it is: the seam it is fitted to is not
+      // copied with it, and would leave the copy as it was drawn (9.1c).
+      const source = withFitsKept(document.project, () => false);
+      const part = source.parts.find((p) => p.id === partId);
       if (part === undefined) return document;
       if (featureIds.length < part.features.length) return document;
 
@@ -2219,6 +2546,12 @@ export function repointed(
         b: { ...b, featureId: into(b.featureId) },
       },
     };
+  }
+
+  if (isOpened(feature)) {
+    const { foldAllowance } = feature;
+    const foldId = into(foldAllowance.foldId);
+    return { ...feature, id, foldAllowance: { ...foldAllowance, foldId } };
   }
 
   if (feature.source.kind !== 'derived') return { ...feature, id };
@@ -2700,7 +3033,9 @@ function counterpartOf(
   };
 
   return {
-    ...feature,
+    // Its original's fold allowance comes through the geometry it mirrors, and
+    // must not be added a second time (9.1b).
+    ...(isOpened(feature) ? asDrawn(feature) : feature),
     id,
     name: `${feature.name} mirrored`,
     // A counterpart's own, not its original's: it starts visible and free
@@ -2744,6 +3079,10 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
 }
 
 interface DeleteOutcome {
+  /** What it is done to: the project, with the outlines that lose their fold settled. */
+  readonly project: Project;
+  /** Outlines kept as long as their deleted fold's allowance made them. */
+  readonly allowancesKept: number;
   /** Every feature that goes, requested or not. */
   readonly gone: ReadonlySet<FeatureId>;
   /** Features kept as drawn geometry, by id. */
@@ -2768,22 +3107,44 @@ function resolveDelete(
   const gone = new Set(plan.requested);
   const frozen = new Map<FeatureId, Feature>();
 
-  if (plan.dependents.length === 0 && plan.seams.length === 0)
-    return { gone, frozen, requestedCount: plan.requested.length };
+  const requestedCount = plan.requested.length;
+  if (takesNothingElse(plan)) return { project, gone, frozen, requestedCount, allowancesKept: 0 };
   if (resolution === undefined) return null;
 
   if (resolution === 'delete-dependents') {
     for (const dependent of plan.dependents) gone.add(dependent.featureId);
-    return { gone, frozen, requestedCount: plan.requested.length };
+    const without = settled(project, new Set(ids), 'remove');
+    return { project: without, gone, frozen, requestedCount, allowancesKept: 0 };
   }
 
-  const byId = new Map(
-    project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
-  );
+  const kept = settled(project, new Set(ids), 'keep');
   const resolved = new Map(
-    evaluate(project)
+    evaluate(kept)
       .parts.flatMap((part) => part.features)
       .map((entry) => [entry.feature.id, entry] as const),
+  );
+  return {
+    project: kept,
+    ...keepDependents(kept, plan.requested, plan.dependents, resolved),
+    requestedCount,
+    allowancesKept: plan.allowances.filter((a) => a.freezable).length,
+  };
+}
+
+/**
+ * *Keep what can be kept*: what goes and what is frozen. One function for the
+ * plan and the command, so the dialog cannot say a feature stays that goes.
+ */
+function keepDependents(
+  project: Project,
+  requested: readonly FeatureId[],
+  dependents: readonly Omit<PlannedDependent, 'staysIfKept'>[],
+  resolved: ReadonlyMap<FeatureId, ResolvedFeature>,
+): Pick<DeleteOutcome, 'gone' | 'frozen'> {
+  const gone = new Set(requested);
+  const frozen = new Map<FeatureId, Feature>();
+  const byId = new Map(
+    project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
   );
 
   // A counterpart folded about a deleted fold is frozen by capturing the fold's
@@ -2794,7 +3155,7 @@ function resolveDelete(
     if (captured !== null) capturedAxes.set(feature.id, captured);
   }
 
-  for (const dependent of plan.dependents) {
+  for (const dependent of dependents) {
     // Asked **before** `direct`, which only knows the *derives* edge: a
     // counterpart depends on its fold through the **references** edge, so it
     // is a direct dependent of the fold without its `sourceId` saying so.
@@ -2831,14 +3192,14 @@ function resolveDelete(
 
   // Whatever still follows something that is going — and not through a frozen
   // feature, which no longer follows anything — goes with it.
-  const afterFreeze = applyOutcome(project, { gone: new Set(), frozen, requestedCount: 0 });
+  const afterFreeze = applyOutcome(project, { gone: new Set(), frozen });
   for (const id of dependentsOf(afterFreeze, gone)) gone.add(id);
 
-  return { gone, frozen, requestedCount: plan.requested.length };
+  return { gone, frozen };
 }
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */
-function applyOutcome(project: Project, outcome: DeleteOutcome): Project {
+function applyOutcome(project: Project, outcome: Pick<DeleteOutcome, 'gone' | 'frozen'>): Project {
   const removed = new Set(seamsDependingOn(project, outcome.gone));
   return {
     ...project,
@@ -2876,7 +3237,7 @@ function deleteLabel(
     ...what,
     dependents:
       outcome.gone.size - outcome.requestedCount + seamsDependingOn(project, outcome.gone).length,
-    frozen: outcome.frozen.size,
+    frozen: outcome.frozen.size + outcome.allowancesKept,
   };
 }
 

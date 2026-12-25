@@ -84,7 +84,7 @@ test('the outer’s stitching reads as Properties reads it, every step done (U.1
     // Outline first, stitched, punched: nothing left to offer.
     await expect(step(window)).toHaveCount(0);
     await expect(window.getByTestId('selection-bar-steps')).toHaveText(
-      /Next.*Stitch line.*Stitch holes.*Seam allowance/,
+      /Next.*Stitch line.*Stitch holes.*Cut edge/,
     );
     await expect(bar(window)).toHaveAccessibleName('Stitching of Outer');
 
@@ -301,7 +301,7 @@ test('off in Settings › Appearance means off, and stays off after a restart (U
     await openSettings(first.window);
     await first.window.getByTestId('settings-tab-appearance').click();
     await first.window.getByTestId('setting-selection-bar').uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     await expect(bar(first.window)).toHaveCount(0);
   } finally {
     await closeApp(first.app);

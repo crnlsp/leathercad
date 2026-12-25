@@ -1,37 +1,58 @@
-import type { RefObject } from 'react';
-
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { MenuButton } from './Menu.js';
 import { helpMenu } from './menus.js';
+import { getPlatformHost } from './platformBridge.js';
+import { Tooltip } from './Tooltip.js';
 
 /**
- * **?** in the status bar's corner (MS.3), on the project screen and the
- * start screen: the Help menu, which F1 opens through `helpRef`. It opens
- * upwards, since nothing is below it.
+ * The status bar's corner, on the project screen and the start screen:
+ * *Report a problem* (U.36), and **?** (MS.3), the Help menu, which opens
+ * upwards, since nothing is below it. Help's guide opens in the system browser
+ * (9.33), and its *Report a problem…* is the button's own dialog.
  */
 export function HelpButton({
-  helpRef,
   onShortcuts,
   onAbout,
+  onReport,
 }: {
-  helpRef: RefObject<HTMLButtonElement | null>;
   onShortcuts: () => void;
   onAbout: () => void;
+  onReport: () => void;
 }) {
   const { t } = useI18n();
   return (
     <span className="status-help">
+      <Tooltip text={t('report.title')}>
+        <button
+          type="button"
+          className="tool quiet icon-only"
+          aria-label={t('report.title')}
+          data-testid="report-open"
+          onClick={onReport}
+        >
+          <Icon of="report" />
+        </button>
+      </Tooltip>
       <MenuButton
         label={t('projectBar.help')}
         tooltip={t('projectBar.helpTooltip')}
-        keys="help"
         testId="help-menu"
         className="tool quiet icon-only"
         align="end"
         above
-        triggerRef={helpRef}
-        entries={helpMenu({ shortcuts: onShortcuts, about: onAbout }, t)}
+        entries={helpMenu(
+          {
+            gettingStarted: () =>
+              void getPlatformHost()
+                .openGettingStarted()
+                .catch(() => undefined),
+            shortcuts: onShortcuts,
+            reportProblem: onReport,
+            about: onAbout,
+          },
+          t,
+        )}
       >
         <Icon of="help" />
       </MenuButton>

@@ -37,6 +37,39 @@ export interface Seam {
   readonly b: SeamSide;
   /** Absent: no marks, as every seam before format 13. */
   readonly marks?: SeamMarks;
+  /** Absent: neither piece is said to be a gusset, as every seam before format 20. */
+  readonly gusset?: SeamGusset;
+}
+
+/**
+ * How a gusset meets the panel it is sewn to (9.1c), which decides the line its
+ * leather runs along and so how long it must be (docs/geometry.md §9b):
+ *
+ * - `turned`: the gusset's edge is turned and lies flat on the panel, so the
+ *   two stitch lines are one line and its length is the panel's;
+ * - `on-panel`: its cut edge stands on the panel's face, its outside flush with
+ *   the panel's cut edge;
+ * - `round-panel`: it runs round the panel's cut edge, its inside against it.
+ */
+export type GussetJoint = 'turned' | 'on-panel' | 'round-panel';
+
+/**
+ * That one side of a seam is a gusset, a strip that bends round the other
+ * piece (9.1c). Only what the maker said: what length it needs is read from the
+ * stitching and the leather each time (`gussetReading`), never stored.
+ */
+export interface SeamGusset {
+  readonly side: 'a' | 'b';
+  /** Absent: not said yet. No joint is assumed, because the length depends on it. */
+  readonly joint?: GussetJoint;
+  /**
+   * Which end of its own stretch, as it is walked, moves out or in to make the
+   * gusset the length it needs. Absent: it is cut as it is drawn.
+   *
+   * A derivation, as `CutContour.foldAllowance` is: the outline's `source`
+   * stays exactly what the maker drew.
+   */
+  readonly fit?: 'start' | 'end';
 }
 
 /**
@@ -155,6 +188,20 @@ export type Derivation =
       readonly pitchMm: Mm;
       /** The record holds a radius, as a hardware hole's does; the panel asks for a diameter. */
       readonly radiusMm: Mm;
+    }
+  | {
+      /**
+       * Where the leather is thinned along an edge (9.21, E6): a band inward
+       * from an outline's run, `widthMm` wide, through the same run and
+       * inset a stitch line takes — so it follows the edge as one does. Its
+       * inner edge is that inset; the band is what lies between the two.
+       * Printed hatched and never cut. `thicknessLeftMm` is what the skiving
+       * leaves at the edge: a fact the maker states, which nothing derives.
+       */
+      readonly type: 'skive-band';
+      readonly widthMm: Mm;
+      readonly thicknessLeftMm: Mm;
+      readonly run: Run;
     }
   | {
       /**
@@ -366,7 +413,7 @@ export interface FeatureBase {
   /**
    * The name of what this feature followed, if a delete froze it into drawn
    * geometry (ADR 0009). Kept as a name rather than an id because the feature
-   * it names is gone — the panel still has to be able to say "Frozen from
+   * it names is gone — the panel still has to be able to say "Kept from
    * Outline". Absent on anything that was never frozen.
    */
   readonly frozenFrom?: string;
@@ -380,6 +427,26 @@ export interface CutContour extends FeatureBase {
    * and cut-outs.
    */
   readonly role: 'outer' | 'inner';
+  /**
+   * The fold this outline is opened at by the fold's allowance (9.1b), on an
+   * outer contour drawn in its own part. Absent: it is cut as it is drawn.
+   */
+  readonly foldAllowance?: AppliedFoldAllowance;
+}
+
+/**
+ * A fold's allowance, applied to the outline that crosses it (9.1b, E4).
+ *
+ * A derivation held by the outline itself, because a part has one outer
+ * contour (S5) and this is it: `source` stays exactly what the maker drew, and
+ * evaluation splits it at the fold and moves one side out. How far is never
+ * here. It is read from the pieces' thickness each time (`foldAllowance`), so
+ * a thicker inner makes a longer outer with nothing to keep in step.
+ */
+export interface AppliedFoldAllowance {
+  readonly foldId: FeatureId;
+  /** Which side of the fold moves out, facing the way the fold was drawn. */
+  readonly side: 'left' | 'right';
 }
 
 /**
@@ -421,16 +488,29 @@ export interface StitchLine extends FeatureBase {
   readonly holds?: PocketRequirement;
 }
 
+/**
+ * Two pieces folded together, one round the other (9.1a, E3), said by the
+ * maker on a fold of either. Never inferred: the board does not stack pieces.
+ */
+export interface FoldNesting {
+  /** Which layer the fold's own piece is; the other piece is the other one. */
+  readonly layer: 'outer' | 'inner';
+  /** A piece since deleted is kept, and reported, as a seam's holes are (D2). */
+  readonly otherPartId: PartId;
+  /** What lies between the two layers, measured flat: notes, or 0 for nothing. */
+  readonly betweenMm: Mm;
+}
+
 /** Where the leather bends rather than being cut. */
 export interface FoldLine extends FeatureBase {
   readonly kind: 'fold-line';
   readonly direction: 'mountain' | 'valley';
   /**
-   * Stored now though nothing consumes it yet: it costs nothing, and it is
-   * what makes thickness compensation an additive change rather than a
-   * migration. See docs/domain-model.md §3.4.
+   * The layer it folds round, or inside (9.1a): what its allowance is read
+   * from (`foldAllowance`). Absent: the maker has not said. Metadata: it
+   * changes nothing drawn, cut or printed.
    */
-  readonly materialThicknessMm?: Mm;
+  readonly nesting?: FoldNesting;
 }
 
 /**
@@ -539,6 +619,18 @@ export interface Part {
    * over. Only on an even count; absent for a piece cut alike.
    */
   readonly mirroredPair?: true;
+  /**
+   * Which way the grain runs (9.22, E5): degrees counter-clockwise from +X in
+   * the piece's own frame, which is the board's, in `[0, 180)` — a grain has
+   * no head. Absent: not said, and nothing is drawn.
+   */
+  readonly grainDeg?: number;
+  /**
+   * How thick the leather is (9.1a, E1): one hide, one thickness, more than
+   * zero. Copied from Settings › My tools when the piece is made. Absent: not
+   * said — never 0, which would claim leather with no thickness.
+   */
+  readonly leatherThicknessMm?: Mm;
   readonly features: readonly Feature[];
 }
 

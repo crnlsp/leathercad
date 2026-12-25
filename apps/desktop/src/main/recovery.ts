@@ -30,31 +30,23 @@ const ID = /^\d+-\d+(?:-[0-9A-Z]{26})?$/;
 const TAB = /^[0-9A-Z]{26}$/;
 
 /**
- * Whether a process is running. Signal 0 checks without sending anything; a
- * process that exists but is not ours (EPERM) is running too.
- */
-export function processIsAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
-
-/**
  * The recovery copies of crash recovery (slice 5.3b), in one directory.
  *
  * **One file per tab of a session** (8.12), named for the process, the moment
- * it started and the tab, so two copies of the app running at once never
- * overwrite or delete each other's, and each open project has its own. A copy is written atomically — a temporary file renamed into place —
- * so a reader only ever sees a whole one, and a crash mid-write leaves the
- * previous copy intact. A copy whose process is no longer running belongs to a
- * session that did not end cleanly; that is what startup offers.
+ * it started and the tab, so each open project has its own and no session
+ * writes over another's. A copy is written atomically — a temporary file
+ * renamed into place — so a reader only ever sees a whole one, and a crash
+ * mid-write leaves the previous copy intact. A copy that is not this session's
+ * belongs to one that did not end cleanly; that is what startup offers.
+ *
+ * Not this session's is enough, because one LeatherCAD runs at a time (8.11).
+ * Asking whether the copy's process was still running was not (QA3): numbers
+ * are used again, so another program with the dead app's hid its copies, and
+ * where the app has the same number at every start they were never offered.
  *
  * It never reads or writes anything but its own `<pid>-<start>.lcp` files, so
  * it cannot touch a project, wherever that is. No Electron here: the directory,
- * the session and the liveness check are given, so it is tested on real files.
+ * and the session are given, so it is tested on real files.
  */
 export class RecoveryStore {
   /** This session: `<pid>-<start>`, moved on each time its renderer dies. */
@@ -62,8 +54,6 @@ export class RecoveryStore {
   /** The tabs this session has written a copy for, since its renderer last died. */
   private readonly tabs = new Set<string>();
   private readonly adopted = new Set<string>();
-  /** Copies of this session's own renderers that died: offered, never cleared. */
-  private readonly orphaned = new Set<string>();
   /** How many of this session's renderers have died: each next one is named past them. */
   private deaths = 0;
   /** Set by a clean exit: from here on, a copy that lands is removed. */
@@ -76,7 +66,6 @@ export class RecoveryStore {
   constructor(
     private readonly directory: string,
     private readonly session: { readonly pid: number; readonly startedAt: number },
-    private readonly isAlive: (pid: number) => boolean = processIsAlive,
   ) {
     this.id = `${String(session.pid)}-${String(session.startedAt)}`;
   }
@@ -121,7 +110,8 @@ export class RecoveryStore {
    * The newest copy a crashed session left, or null.
    *
    * Sweeps a dead session's half-written temporary files on the way — they are
-   * never read — and leaves a live session's alone, since it may be mid-write.
+   * never read — and leaves this process's alone: a window that died may have
+   * asked for a write still under way.
    * A copy this session has already answered for is not offered again.
    */
   async findAbandoned(): Promise<AbandonedCopy | null> {
@@ -130,18 +120,16 @@ export class RecoveryStore {
 
     for (const name of names) {
       const scrap = SCRAP.exec(name);
-      if (scrap !== null && !this.isAlive(Number(scrap[1]))) {
+      if (scrap !== null && !this.isThisProcess(Number(scrap[1]), Number(scrap[2]))) {
         await unlink(join(this.directory, name)).catch(() => undefined);
       }
     }
 
     const candidates: { id: string; modified: Date }[] = [];
     for (const name of names) {
-      const copy = COPY.exec(name);
-      if (copy === null) continue;
+      if (!COPY.test(name)) continue;
       const id = name.slice(0, -'.lcp'.length);
       if (this.isOwn(id) || this.adopted.has(id)) continue;
-      if (!this.orphaned.has(id) && this.isAlive(Number(copy[1]))) continue;
       const info = await stat(join(this.directory, name)).catch(() => null);
       if (info !== null) candidates.push({ id, modified: info.mtime });
     }
@@ -170,7 +158,7 @@ export class RecoveryStore {
     // window's adoptions went: to the next window.
     const asker = this.id;
     return this.inOrder(() => {
-      (this.id === asker ? this.adopted : this.orphaned).add(id);
+      if (this.id === asker) this.adopted.add(id);
       return Promise.resolve();
     });
   }
@@ -192,15 +180,13 @@ export class RecoveryStore {
   /**
    * The window's renderer died, taking its unsaved work with it. The process
    * lives on — to a quit, or on macOS to a new window — so the dead renderer's
-   * copy, and any it had taken over, are set aside: offered to the next window
-   * though this process lives, never cleared by it, and kept at quit for the
-   * next start unless a window takes them over again. The next window writes
+   * copy, and any it had taken over, are set aside: offered to the next window,
+   * never cleared by it, and kept at quit for the next start unless a window
+   * takes them over again. The next window writes
    * and clears a copy of its own.
    */
   rendererGone(): void {
-    for (const tab of this.tabs) this.orphaned.add(`${this.id}-${tab}`);
     this.tabs.clear();
-    for (const id of this.adopted) this.orphaned.add(id);
     this.adopted.clear();
     // A start time no other process of this pid can have: this one is running.
     const next = this.session.startedAt + ++this.deaths;
@@ -256,6 +242,11 @@ export class RecoveryStore {
   /** A copy this session is writing: its session part is this one's. Never offered to itself. */
   private isOwn(id: string): boolean {
     return id === this.id || id.startsWith(`${this.id}-`);
+  }
+
+  /** Whether a session's name is one of this process's: its own, or a window's of it that died. */
+  private isThisProcess(pid: number, startedAt: number): boolean {
+    return pid === this.session.pid && startedAt >= this.session.startedAt;
   }
 
   private checkTab(tab: string): void {

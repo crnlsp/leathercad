@@ -515,6 +515,7 @@ const looking = (css: number, centreMm = { x: 50, y: 30 }, dpr = 1): ViewportVie
 /** What the app says a piece is called: the words are its own (ADR 0018). */
 const words = (part: ResolvedPart): Caption => ({
   name: `${part.part.name} ×2`,
+  size: '100 × 60 mm',
   detail: '52 holes · 3.85 mm',
 });
 
@@ -634,9 +635,41 @@ describe('part captions on the board (R-01)', () => {
     expect(lines(40)).toBe(2);
   });
 
+  it('says the size after the name, quietly, on its line', () => {
+    const [name] = texts(
+      buildDisplayList(resolved([outline]), { caption: words, pxPerMm: atPercent(60) }),
+    );
+    expect(name!.then).toEqual({
+      text: '100 × 60 mm',
+      weight: 400,
+      colour: GROUND.label,
+      gapPx: 8,
+    });
+  });
+
+  it('keeps the size below 40 % only over a piece as wide as the words', () => {
+    // An overview has the sizes with room for them, and is no more crowded
+    // than by the names: 100 mm is 151 px at 40 %, and 57 px at 15 %.
+    const said = (percent: number) =>
+      texts(
+        buildDisplayList(resolved([outline]), { caption: words, pxPerMm: atPercent(percent) }),
+      )[0]!.then?.text;
+    expect(said(39.9)).toBe('100 × 60 mm');
+    expect(said(15)).toBeUndefined();
+  });
+
+  it('says no size where the app has none to give', () => {
+    const [name] = texts(
+      buildDisplayList(resolved([outline]), {
+        caption: (part) => ({ name: part.part.name, size: null, detail: null }),
+      }),
+    );
+    expect(name!.then).toBeUndefined();
+  });
+
   it('says the name alone when the app has no detail to give', () => {
     const list = buildDisplayList(resolved([outline]), {
-      caption: (part) => ({ name: part.part.name, detail: null }),
+      caption: (part) => ({ name: part.part.name, size: null, detail: null }),
     });
     expect(texts(list).map((text) => text.text)).toEqual(['Panel']);
   });
@@ -812,7 +845,7 @@ describe('a dimension’s value on the board (R-01)', () => {
         const drawn = texts(
           buildDisplayList(resolved, {
             pxPerMm: zoom,
-            caption: (part) => ({ name: part.part.name, detail: 'detail' }),
+            caption: (part) => ({ name: part.part.name, size: null, detail: 'detail' }),
           }),
         );
         const number = drawn.find((item) => item.text === '30.0')!;
@@ -822,6 +855,21 @@ describe('a dimension’s value on the board (R-01)', () => {
         expect(detail.at.y - 3.5 / zoom).toBeGreaterThan(number.at.y + (12.5 + 4) / zoom);
       }),
     );
+  });
+});
+
+describe('a dimension’s value in the unit the maker reads (9.32)', () => {
+  const read = (options: Parameters<typeof buildDisplayList>[1]) =>
+    texts(buildDisplayList(evaluate(dimensioned()), options)).map((item) => item.text);
+
+  it('names inches, so it is never taken for the bare millimetres that print', () => {
+    expect(read({ lengthUnit: 'in' })).toEqual(['1.18 in']);
+  });
+
+  it('is the number that prints, in millimetres', () => {
+    const resolved = evaluate(dimensioned());
+    expect(buildDisplayList(resolved, { lengthUnit: 'mm' })).toEqual(buildDisplayList(resolved));
+    expect(read({})).toEqual(['30.0']);
   });
 });
 
@@ -1364,6 +1412,7 @@ describe('captions of stacked pieces (U17)', () => {
     evaluate({ id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts });
   const named = (part: ResolvedPart): Caption => ({
     name: part.part.name,
+    size: '10 × 10 mm',
     detail: `${part.part.name} holes`,
   });
   /** Each caption's reach, bottom to top, in mm: its line boxes, 3.5 px under a baseline and 12.5 px over it. */

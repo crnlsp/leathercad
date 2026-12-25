@@ -21,6 +21,7 @@ export { LAYER_ROLES, isCutting } from './layerRole.js';
 
 export type {
   AcceptedWarning,
+  AppliedFoldAllowance,
   Cause,
   CutContour,
   Feature,
@@ -28,11 +29,14 @@ export type {
   FeatureId,
   Seam,
   SeamAnchor,
+  SeamGusset,
   SeamId,
   SeamMarks,
   SeamSide,
   FeatureKind,
   FoldLine,
+  FoldNesting,
+  GussetJoint,
   GeometrySource,
   Guide,
   HardwareHole,
@@ -99,6 +103,7 @@ export { acceptance } from './accepted.js';
 export type { AlignmentMark } from './alignmentMarks.js';
 export { alignmentMarks } from './alignmentMarks.js';
 export {
+  gussetReading,
   seamVerdict,
   SEAM_DRIFT_LIMIT_MM,
   seamChangeRefusal,
@@ -118,6 +123,25 @@ export { diagnosticTarget, MIN_FRAME_MM, type DiagnosticTarget } from './diagnos
 export { exportReadiness, type ExportReadiness, type OmittedFeature } from './exportReadiness.js';
 export { overlappingParts } from './overlappingParts.js';
 export { turnedOver } from './mirroredPair.js';
+export type { GrainMark } from './grain.js';
+export { grainMark } from './grain.js';
+export { skiveHatch } from './skiveBand.js';
+export type { FoldAllowance } from './foldAllowance.js';
+export { foldAllowance } from './foldAllowance.js';
+export type { OpenedOutline } from './foldOpening.js';
+export {
+  asDrawn,
+  drawnBeyond,
+  isOpened,
+  openingLine,
+  openingMm,
+  outlineOpenedAt,
+} from './foldOpening.js';
+export { projectAsDrawn, unfitted } from './projectAsDrawn.js';
+export type { GussetReading } from './gusset.js';
+export { gussetSetOutMm } from './gusset.js';
+export type { FittedSeam } from './gussetFit.js';
+export { drawnBeyondFit, fitsIn, gussetSide, isFitted } from './gussetFit.js';
 export {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,
@@ -131,7 +155,8 @@ export type { CornerSite } from './anchors.js';
 export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './anchors.js';
 
 export type { Material } from './material.js';
-export { distanceToEdge, isOnMaterial, materialOf } from './material.js';
+export { distanceToEdge, isOnMaterial, materialOf, openingsOf } from './material.js';
+export { pieceSize, type PieceSize } from './pieceSize.js';
 
 export type { EndOffsets } from './openRunOffsets.js';
 export { endOffsetsClearOfTheEdge } from './openRunOffsets.js';
@@ -157,6 +182,9 @@ export type {
   CompatibilityRule,
   Diagnostic,
   DrawnContour,
+  FoldAllowanceObstacle,
+  GussetFitObstacle,
+  GussetReadingObstacle,
   InvariantId,
   ParameterName,
   Problem,

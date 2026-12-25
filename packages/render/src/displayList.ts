@@ -1,3 +1,4 @@
+import type { CaptionWrap } from './wrapLines.js';
 import type { Mm } from '@leathercad/core';
 import { LAYER_ROLES, type LayerRole } from '@leathercad/domain';
 import type { Path, Vec2 } from '@leathercad/geometry';
@@ -136,8 +137,23 @@ export type DisplayItem =
        * view shows it — a sheet's caption, inside its sheet at any zoom
        * (U.24g). Further lines go away from `at`: down from a `top`
        * baseline, up from a `bottom` one. Unturned text only.
+       *
+       * Zoomed out until a word is wider than that, or the lines are taller
+       * than `heightMm`, it would run over its neighbours: `short` is drawn in
+       * its place, or nothing where that has no room either.
        */
-      readonly wrap?: { readonly widthMm: number; readonly lineHeightPx: number };
+      readonly wrap?: CaptionWrap;
+      /**
+       * Said after `text` on its line, `gapPx` on, in a voice of its own: a
+       * piece's size after its name. Where the first ends is the backend's to
+       * know, which has the font. Left-aligned, unwrapped, unturned text only.
+       */
+      readonly then?: {
+        readonly text: string;
+        readonly weight: 400 | 500 | 600;
+        readonly colour: string;
+        readonly gapPx: number;
+      };
     }
   /**
    * Where something is wrong: a severity glyph with a short leader to its
@@ -287,7 +303,10 @@ export function boardTextItem(
   text: string,
   voice: { readonly weight: 400 | 500 | 600; readonly sizePx: number },
   colour: string,
-  placement: { readonly align?: CanvasTextAlign; readonly rotationRad?: number } = {},
+  placement: Pick<
+    Extract<DisplayItem, { kind: 'overlay-text' }>,
+    'align' | 'rotationRad' | 'then'
+  > = {},
 ): DisplayItem {
   return {
     kind: 'overlay-text',

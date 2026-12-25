@@ -9,7 +9,11 @@ import {
   shapePart,
 } from '@leathercad/document';
 import {
+  evaluate,
   findFeature,
+  isOnMaterial,
+  materialOf,
+  pathForShape,
   problem,
   type FeatureId,
   type GeometrySource,
@@ -17,8 +21,8 @@ import {
   type Problem,
 } from '@leathercad/domain';
 
-import { quantise, type Mm } from '@leathercad/core';
-import { Vec2Ops } from '@leathercad/geometry';
+import { quantise } from '@leathercad/core';
+import { PathOps, SegmentOps, Vec2Ops, type Vec2 } from '@leathercad/geometry';
 
 import type { ToolContext } from '../tool.js';
 
@@ -162,6 +166,10 @@ function fileDrawn(
 ): FeatureId | null {
   const mode = modeOf(ctx);
   const featureId = nextId() as FeatureId;
+  // A new piece is of the maker's leather (9.1a, E1), written in when it is
+  // made: evaluation never reads a preference, so a file reads the same on
+  // every machine.
+  const leatherThicknessMm = ctx.makerDefaults?.().leatherThicknessMm ?? undefined;
 
   if (mode === 'outline') {
     // A new part, always, and the selection is never consulted: an outline is
@@ -172,7 +180,9 @@ function fileDrawn(
         : pathPart(nextId() as PartId, featureId, name, source.path);
 
     // Numbered by the command, "Panel 2" beside a "Panel" (X35).
-    ctx.dispatch(addNewPiece(part));
+    ctx.dispatch(
+      addNewPiece(leatherThicknessMm === undefined ? part : { ...part, leatherThicknessMm }),
+    );
     ctx.store.select([featureId]);
     return featureId;
   }
@@ -189,6 +199,7 @@ function fileDrawn(
         outlineId,
         source,
         ctx.makerDefaults?.().stitchMarginMm,
+        leatherThicknessMm,
       ),
     );
     // The stitch line is selected, not the edge: it is the thing the maker
@@ -197,12 +208,10 @@ function fileDrawn(
     return featureId;
   }
 
-  const partId = targetPart(ctx);
+  const partId = pieceUnder(ctx, placesOf(source));
   if (partId === null) return null;
 
-  ctx.dispatch(
-    commandFor(mode, partId, featureId, source, ctx.makerDefaults?.().leatherThicknessMm ?? null),
-  );
+  ctx.dispatch(commandFor(mode, partId, featureId, source));
   ctx.store.select([featureId]);
   return featureId;
 }
@@ -212,7 +221,6 @@ function commandFor(
   partId: PartId,
   featureId: FeatureId,
   source: DrawnSource,
-  thicknessMm: Mm | null,
 ) {
   switch (mode) {
     case 'cut-out':
@@ -220,7 +228,7 @@ function commandFor(
     case 'stitch':
       return addDrawnStitchLine(partId, featureId, source);
     case 'fold':
-      return addFoldLine(partId, featureId, source, 'valley', thicknessMm ?? undefined);
+      return addFoldLine(partId, featureId, source);
     case 'marking':
       return addMarkingLine(partId, featureId, source);
   }
@@ -252,6 +260,40 @@ export function targetPart(ctx: ToolContext): PartId | null {
   }
 
   return parts.size === 1 ? [...parts][0]! : null;
+}
+
+/**
+ * The part something placed at these points joins: `targetPart`, unless none of
+ * it is on that piece's leather and all of it is on exactly one other's.
+ *
+ * What is drawn stays selected, so the piece last drawn is still the target
+ * when the maker goes back to the one before it. A rivet clicked in the middle
+ * of a pouch's front then joined its back: the front was cut without its hole,
+ * and the back's sheet carried a stray circle. Null exactly when `targetPart`
+ * is, so what a tool says before the click is still true at it.
+ */
+export function pieceUnder(ctx: ToolContext, at: readonly Vec2[]): PartId | null {
+  const chosen = targetPart(ctx);
+  if (chosen === null) return null;
+  const pieces = evaluate(ctx.store.getState().document.project).parts.map((piece) => ({
+    id: piece.part.id,
+    material: materialOf(piece),
+  }));
+  const own = pieces.find(({ id }) => id === chosen);
+  // A piece with no outline yet has no leather to be off.
+  if (own === undefined || own.material.outer === null) return chosen;
+  if (at.some((point) => isOnMaterial(own.material, point))) return chosen;
+  const under = pieces.filter(({ material }) => at.every((point) => isOnMaterial(material, point)));
+  return under.length === 1 ? under[0]!.id : chosen;
+}
+
+/** Where a drawn source lies, for telling whose leather it is on: its points and its sides' middles. */
+function placesOf(source: DrawnSource): readonly Vec2[] {
+  const path = source.kind === 'path' ? source.path : pathForShape(source.shape);
+  return [
+    ...PathOps.vertices(path),
+    ...path.segments.map((segment) => SegmentOps.pointAt(segment, 0.5)),
+  ];
 }
 
 /**

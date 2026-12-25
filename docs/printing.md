@@ -173,6 +173,12 @@ the Sheets view, the PDF, the SVG and the DXF draw the same marks, and a preset 
 laser cut — has none. They are never a notch in the cut edge, which would be a flaw where the
 edge is burnished, and are not the registration crosses of §7, which join sheets of paper.
 
+**A piece's caption says its size** (9.37): "Card pocket — cut 2 · 95 × 60 mm", the width and height it is cut
+at, in millimetres whatever the maker reads on screen, to a tenth. They are the outline's, allowance and
+all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A piece narrower than those words
+keeps its name alone: a caption past a piece's edge takes room on the sheet (Q12), and a size must never
+cost one. A laser cut has no captions, and so no sizes.
+
 **Text on paper is outlines, not a font.** Every string printed — part captions, measurement values,
 text labels, the verification strip's words — is laid out once in millimetres and written as
 filled glyph paths from the vendored typeface. Nothing then depends on a viewer's or a cutter
@@ -230,7 +236,8 @@ Stored in mm; converted to points only in the PDF writer.
 Plus user-defined custom sizes, which matter for roll printers and A4+ formats.
 
 **What 1.0 offers** (slice 6.4a): A5, A4, A3, Letter and Legal, portrait or landscape, chosen in the
-header beside *Export PDF* and stored in the project (`ProjectSettings.paper`, `.orientation`). A2,
+header beside *Export PDF* and stored in the project (`ProjectSettings.paper`, `.orientation`). The
+header's paper button, Sheets, Print and the export dialog all edit that one setting (U.29, U.30). A2,
 Tabloid and custom sizes are later.
 
 ### 5.2 Tile grid
@@ -304,7 +311,7 @@ before any tiled one:
   - The turn is exact: (x, y) becomes (−y, x), by a matrix with no rounding in it. No scale.
   - The part's words turn with it. Its name reads up its left side, from the sheet's right edge,
     as drafting reads a turned dimension, so the cut-out template is the same shape either way.
-  - Parts says *Sheet 1, turned* on the Sheets view, since the board shows the part as drawn
+  - The Sheets panel says *Sheet 1, turned*, since the board shows the part as drawn
     (Design's Parts tree no longer says where a part prints, U.8).
   - This lifts roadmap 7.2's "never turn until the model knows the grain", by decision
     (2026-10-01). A cut-out template carries nothing of the sheet it was printed on, and a taped
@@ -398,7 +405,7 @@ a second on the 33-sheet strap with no frame painted and no click answered. The 
 and served from `app://leathercad` under the page's CSP unchanged: `script-src 'self'` covers
 `worker-src`), sends it the sheet plan, the options and the moment to date the file with, and gets
 the bytes back transferred, not copied. Cancelling is `terminate()`: closing the Print Preview,
-changing the paper or the printer's correction, or asking for another *Export PDF* ends the worker
+changing the paper or the printer's correction, or closing the export dialog ends the worker
 mid-write, and a file for a plan nobody wants is never shown or written. Writing to disk is still
 the main process's `writeFileAtomic`, after the bytes exist, so a failed or cancelled export leaves
 no file.
@@ -722,8 +729,19 @@ measures the file: the panel 100.0 mm, its 25 holes 3.875 mm apart, the strap 27
 dimension under the panel. Rendered by librsvg at 254 dpi (2026-10-07), the print test came out
 2750 × 817 px: 275 × 81.6 mm, the right way up, its arcs bulging the right way.
 
-**The export dialog** (6.4). *Export SVG…* and *Export DXF…* open a dialog before the save
-dialog: the three intents as radio buttons, each with a line saying what it holds; the layers — the
+**One export dialog** (U.30). Every file is made through it: *Export PDF* and Ctrl+E open it on
+PDF, the menu beside the button on SVG or DXF. The format can be changed there; the Print Preview's
+*Save PDF…* is not an export of a choice, and saves the bytes it shows without it. Switching the
+format keeps the layers and the paper chosen. *Export…* has the focus, so the common export is one Enter. On PDF it holds the
+project's paper (the control of §5.1) and no layers: paper gets every role. It stays open until a
+file is written; a cancelled save changes nothing, a failed one is said in it, and while a PDF is
+being written its choices are disabled and closing it ends the writer (§6.2a). A PDF that no app on
+the computer opens is still written: the status bar says both. For every format it names the
+pieces that will not be there — a hidden one, usually — as Print does, and it says when a PDF's sheet
+is the scale check alone. A save dialog starts in the folder the project's file is in, on the
+project's name, with a dash for what no file name may hold (`shared/fileNames.ts`).
+
+**What it asks of an SVG or a DXF** (6.4): the three intents as radio buttons, each with a line saying what it holds; the layers — the
 domain's roles, `construction` aside, which no feature has — as checkboxes, ticked as the intent
 says and adjustable from there (*Laser cut*, then *Stitch holes* is the "plus stitch holes if
 lasered" of the domain model, and says under it that each is cut as its iron's tooth, and that a
@@ -733,9 +751,9 @@ that **reports the page** the file will have, from `drawingBoundsOf` — the box
 layers draw, which §10 already defines, so a laser cut's page is the cut outline's box and not the
 captions' — or says there is nothing to export and greys *Export…*. It reports and does not
 compute: the roles are the preset's or the maker's, the scene is the one `exportSvg` and
-`exportDxf` read, and the size is that scene's own. Focus starts on the chosen intent, the
-arrows move through the intents, Tab reaches the layers and then *Export…*, and Esc leaves
-without writing.
+`exportDxf` read, and the size is that scene's own. Focus starts on *Export…*, so Enter
+exports as chosen (U.27's rule for a dialog that destroys nothing); Shift+Tab reaches the
+layers and the intents, whose arrows move through them, and Esc leaves without writing.
 
 **Bounds.** The page is the whole drawing's box, as the maker arranged it on the board, of the
 layers chosen, and the dialog says its size. Exporting only some parts, or a window of the board,
@@ -860,13 +878,14 @@ of what prints:
 
 | Choice | What it does |
 |---|---|
-| Printer | One `lpstat -e` lists; the system default first |
-| Paper, orientation | The project's own page setup, `setPageSetup`: one undo step, and the PDF is written again |
-| Which sheets | Ticked in the sheet list; sent as `-P`, so CUPS leaves the rest out of the same file |
+| Printer | One `lpstat -e` lists. Print starts on the one a job was last sent to from this computer (`lastPrinter` in `preferences.json`), or on the system default when that one is gone |
+| Paper, orientation | The project's own page setup, in the one control the paper field and Sheets have too (`ProjectPaper`, U.29): `setPageSetup`, one undo step, and the PDF is written again |
+| Which sheets | Ticked in the sheet list, which says what is on each, and counted beside the paper (*5 of 6 sheets*); sent as `-P`, so CUPS leaves the rest out of the same file |
 | Copies | 1–99, `-n` |
 | Calibration (7.5) | The chosen printer's correction, *Calibrate this printer…* and *Remove correction* (§8.2): measured on paper, never typed as a percentage |
 
-Scale is shown as *100 % — locked*: there is no fit, shrink or percentage anywhere. Every job is:
+Scale is shown as *100 % · locked*, the one wording wherever the paper is set: there is no fit,
+shrink or percentage anywhere. Every job is:
 
 ```bash
 lp -d <printer> -t <project> -n <copies> -P <sheets> \

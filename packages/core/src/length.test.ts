@@ -2,10 +2,19 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { EPS_LENGTH, approxEq } from './epsilon.js';
-import { formatEditable, formatNumber, parseNumber } from './format.js';
-import { MM_PER_INCH, parseLength, type LengthError } from './length.js';
-import { COORDINATE_LIMIT_MM } from './quantise.js';
-import type { Result } from './result.js';
+import {
+  MM_PER_INCH,
+  formatEditable,
+  formatEditableLength,
+  formatLength,
+  formatNumber,
+  lengthPrecision,
+  parseNumber,
+  type LengthUnit,
+} from './format.js';
+import { parseLength, type LengthError } from './length.js';
+import { COORDINATE_LIMIT_MM, QUANTUM_MM, quantise } from './quantise.js';
+import { unwrap, type Result } from './result.js';
 
 const mm = (text: string): number => {
   const result = parseLength(text);
@@ -101,6 +110,36 @@ describe('parseLength — what a maker types', () => {
     expect(mm('-1e3')).toBe(-1000);
   });
 
+  it('reads a mixed number, spaced or as one character, wherever a number goes', () => {
+    const inches = (text: string): number => unwrap(parseLength(text, 'in')) / 25.4;
+    for (const [text, value] of [
+      ['1 1/2', 1.5],
+      ['1 1/2"', 1.5],
+      ['1  11/16 in', 1.6875],
+      ['½', 0.5],
+      ['2½', 2.5],
+      ['2 ⅞ inches', 2.875],
+      ['-1 1/2', -1.5],
+      ['2*1 1/2', 3],
+      ['1 1/2/3', 0.5],
+      ['10 - 3 1/2', 6.5],
+      ['5 1/2 - 1/4', 5.25],
+      ['5 1/2 - 3 1/4', 2.25],
+      ['3/2-1/4', 1.25],
+      ['1 1/2in + 1/4in', 1.75],
+    ] as const)
+      expect(inches(text), text).toBeCloseTo(value, 9);
+    // In the unit shown, as any bare number is.
+    expect(mm('1 1/2')).toBe(1.5);
+    expect(mm('1 1/2cm')).toBe(15);
+  });
+
+  it('knows an inch by its names and its marks', () => {
+    for (const text of ['2.5"', '2.5”', '2.5“', '2.5″', '2.5 inch', '2.5inches', '2.5 INCH'])
+      expect(mm(text), text).toBe(63.5);
+    expect(failure(parseLength("1'"))).toEqual({ kind: 'syntax' });
+  });
+
   it('knows an inch as 25.4 mm exactly', () => {
     expect(MM_PER_INCH).toBe(25.4);
     expect(mm('1in')).toBe(25.4);
@@ -123,14 +162,21 @@ describe('parseLength — what it refuses, and why', () => {
       '95)',
       '9 5',
       '1..5',
-      '3 1/2in',
+      '3 3/2',
+      '3 1/0',
+      '3.5 1/2',
+      '3 1/2.5',
+      '1/2 1/2',
+      '10/3 1/2',
+      '10/3½',
+      '½ ½',
+      '3.5½',
       '.',
     ])
       expect(failure(parseLength(text)), text).toEqual({ kind: 'syntax' });
   });
 
   it('names a unit it does not know', () => {
-    expect(failure(parseLength('3.75 inch'))).toEqual({ kind: 'unit', unit: 'inch' });
     expect(failure(parseLength('2ft'))).toEqual({ kind: 'unit', unit: 'ft' });
     expect(failure(parseLength('1m'))).toEqual({ kind: 'unit', unit: 'm' });
   });
@@ -183,12 +229,42 @@ describe('parseLength — what it refuses, and why', () => {
     expect(mm(`${'('.repeat(20)}1${')'.repeat(20)}`)).toBe(1);
   });
 
-  it('reads a long run of digits in linear time, not quadratic', () => {
+  it('reads a long run of digits, or of spaces, in linear time, not quadratic', () => {
+    const gap = ' '.repeat(200_000);
+    expect(mm(`1${gap}1${gap}/${gap}2`)).toBe(1.5);
+    expect(failure(parseLength(`1${gap}1${gap}`, 'in'))).toEqual({ kind: 'syntax' });
+    // The dashed fraction inches refuse, and a sum they do not.
+    expect(failure(parseLength(`3${gap}-${gap}1${gap}/${gap}2`, 'in'))).toEqual({ kind: 'mixed' });
+    expect(unwrap(parseLength(`3/${gap}2${gap}-${gap}1/4`, 'in'))).toBeCloseTo(31.75, 9);
     expect(failure(parseLength(`${'9'.repeat(200_000)}x`))).toEqual({ kind: 'unit', unit: 'x' });
   }, 1_000);
 });
 
 describe('parseLength — properties', () => {
+  it('stores a mixed number as the fraction it is, to one storage quantum', () => {
+    const fraction = fc
+      .integer({ min: 2, max: 128 })
+      .chain((bottom) => fc.tuple(fc.integer({ min: 0, max: bottom - 1 }), fc.constant(bottom)));
+    fc.assert(
+      fc.property(
+        fc.nat(3000),
+        fraction,
+        fc.constantFrom('mm' as const, 'in' as const),
+        fc.constantFrom('', 'in', '"', ' inches', 'mm', ' cm'),
+        fc.boolean(),
+        (whole, [top, bottom], bare, named, negative) => {
+          const read = parseLength(
+            `${negative ? '-' : ''}${String(whole)} ${String(top)}/${String(bottom)}${named}`,
+            bare,
+          );
+          const per = named === '' ? unitMm(bare) : named === ' inches' ? 25.4 : unitMm(named);
+          const meant = (negative ? -1 : 1) * (((whole * bottom + top) / bottom) * per);
+          expect(Math.abs(quantise(unwrap(read)) - meant)).toBeLessThanOrEqual(QUANTUM_MM);
+        },
+      ),
+    );
+  });
+
   it('reads back what a field writes, to within half its last decimal', () => {
     fc.assert(
       fc.property(inRange, precision, (v, p) => {
@@ -282,5 +358,97 @@ describe('parseLength — properties', () => {
           : typeof result.error.kind === 'string';
       }),
     );
+  });
+});
+
+describe('a length shown in the unit a maker reads (9.32)', () => {
+  const shownIn = fc.constantFrom<LengthUnit>('mm', 'in');
+  const inches = (text: string) => parseLength(text, 'in');
+  /** As a field stores it. */
+  const stored = (text: string, unit: LengthUnit = 'in'): number => {
+    const read = parseLength(text, unit);
+    return read.ok ? quantise(read.value) : Number.NaN;
+  };
+  /** Half the last decimal shown, in millimetres, and float noise over it. */
+  const halfShown = (unit: LengthUnit, p: number): number =>
+    0.5 * 10 ** -lengthPrecision(unit, p) * (unit === 'in' ? MM_PER_INCH : 1) + EPS_LENGTH;
+
+  it('reads back within half of what it shows, from a reading and from a field', () => {
+    fc.assert(
+      fc.property(inRange, shownIn, precision, (v, unit, p) => {
+        // Within the limit once rounded, so that what is shown can be read.
+        const stored = quantise(v * 0.99);
+        const reading = parseLength(formatLength(stored, unit, p));
+        const field = parseLength(formatEditableLength(stored, unit, p), unit);
+        return (
+          reading.ok &&
+          field.ok &&
+          Math.abs(reading.value - stored) <= halfShown(unit, p) &&
+          Math.abs(field.value - stored) <= halfShown(unit, p)
+        );
+      }),
+    );
+  });
+
+  it('shows an inch size as it was typed, to the thousandth', () => {
+    const thousandths = fc.integer({ min: -3_900_000, max: 3_900_000 });
+    fc.assert(
+      fc.property(thousandths, (n) => {
+        const typed = formatEditable(n / 1000, 3);
+        const read = inches(typed);
+        return read.ok && formatEditableLength(quantise(read.value), 'in') === typed;
+      }),
+    );
+  });
+
+  it('writes millimetres as it always did', () => {
+    expect(formatLength(95.25, 'mm')).toBe('95.25 mm');
+    expect(formatLength(-3.85, 'mm', 1)).toBe('−3.9 mm');
+    expect(formatEditableLength(3.175, 'mm')).toBe('3.18');
+  });
+
+  it('writes inches with one more decimal, a true minus and no minus on zero', () => {
+    expect(formatLength(95.25, 'in')).toBe('3.750 in');
+    expect(formatEditableLength(95.25, 'in')).toBe('3.75');
+    expect(formatLength(-25.4, 'in', 1)).toBe('−1.00 in');
+    expect(formatLength(-0.001, 'in')).toBe('0.000 in');
+    // 1/16 in is a tie, rounded as written.
+    expect(formatEditableLength(1.5875, 'in')).toBe('0.063');
+  });
+
+  it('reads a bare number in the unit shown, and a unit typed over it', () => {
+    fc.assert(
+      fc.property(size, named, (v, u) => {
+        const text = formatEditable(v, 3);
+        const bare = inches(text);
+        const said = parseLength(`${text}in`);
+        const other = inches(`${text}${u}`);
+        return (
+          bare.ok &&
+          said.ok &&
+          other.ok &&
+          approxEq(bare.value, said.value) &&
+          other.value === mm(`${text}${u}`)
+        );
+      }),
+    );
+    expect(stored('4')).toBe(101.6);
+    expect(stored('4mm')).toBe(4);
+    expect(stored('3.5 + 1/8')).toBe(92.075);
+    expect(stored('4', 'mm')).toBe(4);
+  });
+
+  it('refuses a bare 3-1/2 in inches, which is 3½ to one maker and 2½ to a sum', () => {
+    for (const text of ['3-1/2', '3 − 1/2', '10-3/8', '2*(3-1/2)'])
+      expect(failure(inches(text)), text).toEqual({ kind: 'mixed' });
+    // Not a mixed number: a sum of decimals, or one that says its units.
+    expect(stored('3.5-1/2')).toBe(76.2);
+    expect(stored('3in-1/2in')).toBe(63.5);
+    // In millimetres it is the sum it always was.
+    expect(stored('95-1/2', 'mm')).toBe(94.5);
+  });
+
+  it('holds a bare number in inches to what a project holds', () => {
+    expect(failure(inches('5000'))).toEqual({ kind: 'beyondLimit' });
   });
 });

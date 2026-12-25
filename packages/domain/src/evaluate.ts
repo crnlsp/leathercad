@@ -3,7 +3,6 @@ import {
   ResourceLimitError,
   EPS_ANGLE,
   EPS_LENGTH,
-  EPS_POINT,
   approxGte,
   approxLte,
   approxZero,
@@ -19,14 +18,17 @@ import {
   glideMatrix,
   offsetPathTraced,
   subPath,
+  Vec2Ops,
   type Mat2x3,
   type OffsetPiece,
+  type OpeningLine,
   type Path,
   type Vec2,
 } from '@leathercad/geometry';
 import { FONT, placedText, type PlacedText } from '@leathercad/typography';
 
 import type {
+  AppliedFoldAllowance,
   Derivation,
   Feature,
   FeatureId,
@@ -39,8 +41,27 @@ import type {
   Part,
   Project,
   Run,
+  SeamId,
 } from './feature.js';
 import { roleOf } from './feature.js';
+import {
+  isOpened,
+  openAtFold,
+  openingMm,
+  straightLineOf,
+  type OpenedAtFold,
+  type OpenedOutline,
+} from './foldOpening.js';
+import { measureGusset } from './gusset.js';
+import {
+  fitObstacle,
+  fitOutline,
+  fitsIn,
+  gussetSide,
+  type FittedOutline,
+  type FittedSeam,
+  type GussetInUse,
+} from './gussetFit.js';
 import { checkProjectSize } from './resourceSize.js';
 import { anchorsOf } from './anchors.js';
 import { mapAnchorsThroughOffset } from './derivedAnchors.js';
@@ -49,6 +70,8 @@ import { MIN_PITCH_MM, distributeHoles, rowOfHoles, type StitchHoles } from './s
 import type { LayerRole } from './layerRole.js';
 import {
   problem,
+  type FoldAllowanceObstacle,
+  type GussetFitObstacle,
   type ParameterName,
   type Problem,
   type ProblemLocation,
@@ -67,6 +90,12 @@ export type ResolvedFeature =
       readonly path: Path;
       /** Present only on a stitch hole set and a row of holes (4.14). */
       readonly holes?: StitchHoles;
+      /**
+       * Present only on a skive band (9.21): the stretch of the outline it runs
+       * along. `path` is its inner edge, which selection and bounds work on;
+       * the band is what lies between the two.
+       */
+      readonly edge?: Path;
       /**
        * Present only on a text label: the words, laid out once in millimetres.
        *
@@ -87,6 +116,22 @@ export type ResolvedFeature =
        * different edge.
        */
       readonly anchors: readonly (Mm | null)[];
+      /**
+       * Present only on an outline its fold's allowance opened (9.1b): how much
+       * longer it is than it was drawn, and the fold it was drawn with, facing
+       * the side that moved.
+       */
+      readonly opened?: { readonly allowanceMm: Mm; readonly at: OpeningLine };
+      /**
+       * Present only on a gusset's outline fitted to its seam (9.1c): how much
+       * longer it is than it was drawn, below zero when shorter, and where on
+       * the drawing, facing the end that moved.
+       */
+      readonly fitted?: {
+        readonly seamId: SeamId;
+        readonly changeMm: Mm;
+        readonly at: OpeningLine;
+      };
       /**
        * What resolving had to give up to succeed — an offset that split and kept
        * its largest piece (E2). Absent when nothing was given up.
@@ -127,7 +172,17 @@ export interface ResolvedProject {
  * that is the same object too. `from` is undefined for a feature that has no
  * source to drift out from under it.
  */
-interface CacheEntry {
+interface CacheEntry extends Built {
+  /**
+   * The source's holes, which a mirror reflects. The path is not enough: a
+   * hole set's path is the line under it, so a new pitch leaves that object as
+   * it was, and the mirror kept the holes of the old one.
+   */
+  readonly holesFrom: StitchHoles | undefined;
+}
+
+/** What building a feature makes, and the paths it was built from. */
+interface Built {
   readonly from: Path | undefined;
   /**
    * The geometry of everything this feature **references** but is not built
@@ -145,11 +200,22 @@ interface CacheEntry {
   readonly path: Path;
   readonly holes: StitchHoles | undefined;
   readonly text: PlacedText | undefined;
+  /** A skive band's edge; absent on everything else. */
+  readonly edge?: Path;
   readonly anchors: readonly (Mm | null)[];
   readonly notes: readonly Problem[] | undefined;
 }
 
-const cache = new WeakMap<Feature, CacheEntry>();
+type Cache = WeakMap<Feature, CacheEntry>;
+
+const cache: Cache = new WeakMap();
+
+/**
+ * The same for the drawing a gusset is fitted from (9.1c), where its stitching
+ * follows the outline as it was drawn. Its own, or the two would take turns
+ * replacing each other's entries, and every revision would build both again.
+ */
+const cacheAsDrawn: Cache = new WeakMap();
 
 /**
  * Turns the stored, parameter-only project into concrete geometry.
@@ -174,7 +240,16 @@ export function evaluate(project: Project): ResolvedProject {
   for (const part of project.parts) {
     for (const feature of part.features) byId.set(feature.id, feature);
   }
-  const scope: Scope = { byId, resolved: new Map(), holes: 0, segments: 0 };
+  const scope: Scope = {
+    byId,
+    resolved: new Map(),
+    allowances: foldAllowancesIn(project),
+    fits: fitsIn(project),
+    cache,
+    drawn: null,
+    holes: 0,
+    segments: 0,
+  };
 
   return {
     project,
@@ -201,6 +276,13 @@ interface Scope {
   segments: number;
   readonly byId: ReadonlyMap<FeatureId, Feature>;
   readonly resolved: Map<Feature, ResolvedFeature>;
+  /** Each allowance applied, by the id of the outline it opens and of the fold it moves. */
+  readonly allowances: ReadonlyMap<FeatureId, AllowanceInUse>;
+  /** Each gusset fitted to its seam, by the id of its outline. */
+  readonly fits: ReadonlyMap<FeatureId, GussetInUse>;
+  readonly cache: Cache;
+  /** The same project with no gusset fitted, once a fit has asked for it. */
+  drawn: Scope | null;
 }
 
 /**
@@ -252,18 +334,15 @@ function resolveFeature(feature: Feature, scope: Scope, visiting: Set<FeatureId>
   try {
     // Inside the try: asking for the source can fail, and that failure belongs
     // to this feature, not to whichever feature asked for this one.
-    const source = resolvedSourceOf(feature, scope, visiting);
-    const from = source?.path;
-    const referenced = referencedOf(feature, scope, visiting);
-    const refsFrom = referenced.map((entry) => entry?.path);
-    const cached = cache.get(feature);
-    if (cached !== undefined && cached.from === from && sameRefs(cached.refsFrom, refsFrom)) {
-      resolved = hit(feature, cached);
-    } else {
-      const built = build(feature, source, referenced, scope.holes);
-      cache.set(feature, built);
-      resolved = hit(feature, built);
-    }
+    const entry = drawnEntry(feature, scope, visiting);
+    const allowance = scope.allowances.get(feature.id);
+    const fit = scope.fits.get(feature.id);
+    resolved =
+      fit !== undefined
+        ? fittedEntry(feature, entry, fit, scope)
+        : allowance === undefined
+          ? hit(feature, entry)
+          : openedEntry(feature, entry, allowance, scope, visiting);
   } catch (error) {
     if (error instanceof CycleError) throw error;
     resolved = failed(feature, error);
@@ -279,7 +358,254 @@ function resolveFeature(feature: Feature, scope: Scope, visiting: Set<FeatureId>
   return resolved;
 }
 
-function hit(feature: Feature, entry: CacheEntry): ResolvedFeature {
+/** A feature as its own source makes it, before a fold's allowance moves it. */
+function drawnEntry(feature: Feature, scope: Scope, visiting: Set<FeatureId>): CacheEntry {
+  const source = resolvedSourceOf(feature, scope, visiting);
+  const from = source?.path;
+  const referenced = referencedOf(feature, scope, visiting);
+  const refsFrom = referenced.map((entry) => entry?.path);
+  const holesFrom = source?.holes;
+  const cached = scope.cache.get(feature);
+  if (
+    cached !== undefined &&
+    cached.from === from &&
+    cached.holesFrom === holesFrom &&
+    sameRefs(cached.refsFrom, refsFrom)
+  ) {
+    return cached;
+  }
+  const built = { ...build(feature, source, referenced, scope.holes), holesFrom };
+  scope.cache.set(feature, built);
+  return built;
+}
+
+/** An outline with its fold's allowance (9.1b), and the piece both are in. */
+interface AllowanceInUse {
+  readonly project: Project;
+  readonly part: Part;
+  readonly outline: OpenedOutline;
+}
+
+/** Every allowance applied, by the id of its outline and by the id of its fold. */
+function foldAllowancesIn(project: Project): ReadonlyMap<FeatureId, AllowanceInUse> {
+  const found = new Map<FeatureId, AllowanceInUse>();
+  for (const part of project.parts) {
+    for (const outline of part.features) {
+      if (!isOpened(outline)) continue;
+      const use = { project, part, outline };
+      found.set(outline.id, use);
+      found.set(outline.foldAllowance.foldId, use);
+    }
+  }
+  return found;
+}
+
+/**
+ * What an outline opened to, and what it was opened from: its drawn path, its
+ * fold's, and how far. Kept like `cache`, so an unchanged opened outline is the
+ * same path between revisions and nothing that follows it is built again.
+ */
+interface OpeningEntry {
+  readonly drawn: Path;
+  readonly fold: Path;
+  readonly allowanceMm: Mm;
+  readonly result: OpenedAtFold | FoldAllowanceObstacle;
+}
+
+const openings = new WeakMap<Feature, OpeningEntry>();
+
+/**
+ * An outline or its fold, moved by the allowance the outline is opened by.
+ *
+ * The two are asked for in either order, so each works out the same opening
+ * from both as drawn. One that cannot be opened fails by name, with the drawn
+ * outline to point at, and its fold stays where it was drawn.
+ */
+function openedEntry(
+  feature: Feature,
+  entry: CacheEntry,
+  { project, part, outline }: AllowanceInUse,
+  scope: Scope,
+  visiting: Set<FeatureId>,
+): ResolvedFeature {
+  const { foldId, side } = outline.foldAllowance;
+  const isOutline = feature.id === outline.id;
+  const fold = scope.byId.get(foldId);
+  // S2 makes this unreachable from a command or a loaded file.
+  if (fold === undefined) throw new Failure(problem('SOURCE_MISSING', about(outline)));
+
+  const other = isOutline ? fold : outline;
+  let drawn: CacheEntry;
+  visiting.add(feature.id);
+  try {
+    drawn = drawnEntry(other, scope, visiting);
+  } catch (error) {
+    if (error instanceof CycleError) throw error;
+    // A fold with nothing to show for itself is reported on the fold.
+    if (!isOutline) return hit(feature, entry);
+    const names = { sourceId: fold.id, sourceName: fold.name };
+    throw new Failure(problem('SOURCE_FAILED', { ...about(outline), ...names }));
+  } finally {
+    visiting.delete(feature.id);
+  }
+
+  const [outlineDrawn, foldDrawn] = isOutline ? [entry, drawn] : [drawn, entry];
+  const allowanceMm = openingMm(project, part, foldId);
+  const opened =
+    typeof allowanceMm === 'string'
+      ? allowanceMm
+      : openingOf(outline, outlineDrawn, foldDrawn.path, side, allowanceMm);
+  if (typeof opened === 'string') {
+    if (!isOutline) return hit(feature, entry);
+    throw new Failure(
+      problem('FOLD_ALLOWANCE_NOT_APPLIED', {
+        ...about(outline),
+        foldId,
+        foldName: fold.name,
+        why: opened,
+      }),
+      { kind: 'path', path: outlineDrawn.path },
+    );
+  }
+  if (!isOutline) return hit(feature, { ...entry, path: opened.foldPath });
+  return {
+    ...hit(feature, { ...entry, path: opened.path, anchors: opened.anchors }),
+    opened: { allowanceMm: opened.allowanceMm, at: opened.at },
+  };
+}
+
+/** The opening, worked out once for the same outline, fold and allowance. */
+function openingOf(
+  outline: OpenedOutline,
+  drawn: CacheEntry,
+  fold: Path,
+  side: AppliedFoldAllowance['side'],
+  allowanceMm: Mm,
+): OpenedAtFold | FoldAllowanceObstacle {
+  const known = openings.get(outline);
+  if (
+    known !== undefined &&
+    known.drawn === drawn.path &&
+    known.fold === fold &&
+    Object.is(known.allowanceMm, allowanceMm)
+  ) {
+    return known.result;
+  }
+  const result = openAtFold(drawn, fold, side, allowanceMm);
+  openings.set(outline, { drawn: drawn.path, fold, allowanceMm, result });
+  return result;
+}
+
+/**
+ * A gusset's outline, fitted to its seam (9.1c).
+ *
+ * What it must be is measured on the project with no gusset fitted, so the
+ * outline's own stitching can be read before it follows the fit, and nothing
+ * goes round in a circle. One that cannot be fitted fails by name, with the
+ * drawn outline to point at.
+ */
+function fittedEntry(
+  feature: Feature,
+  entry: CacheEntry,
+  use: GussetInUse,
+  scope: Scope,
+): ResolvedFeature {
+  const drawn = (scope.drawn ??= {
+    byId: scope.byId,
+    resolved: new Map(),
+    allowances: scope.allowances,
+    fits: new Map(),
+    cache: cacheAsDrawn,
+    drawn: null,
+    holes: 0,
+    segments: 0,
+  });
+  const find = (id: FeatureId): Resolved | undefined => {
+    const wanted = drawn.byId.get(id);
+    const found = wanted === undefined ? undefined : resolveTop(wanted, drawn);
+    return found?.ok === true ? found : undefined;
+  };
+
+  const { seam } = use;
+  const measured = measureGusset(use.project, seam, find)!;
+  const obstacle = fitObstacle(use, scope.fits) ?? ('why' in measured ? measured.why : null);
+  // The line is there: `measureGusset` read it.
+  const line = find(gussetSide(seam).holeSetId)?.path;
+  const fitted =
+    obstacle ??
+    ('why' in measured || line === undefined
+      ? 'side-missing'
+      : fitOf(feature, entry, line, measured.run, seam, measured.reading.differenceMm));
+  if (typeof fitted === 'string') {
+    const panel = use.project.parts.find((part) =>
+      part.features.some((f) => f.id === (seam.gusset.side === 'a' ? seam.b : seam.a).holeSetId),
+    );
+    throw new Failure(
+      problem('GUSSET_NOT_FITTED', {
+        ...about(feature),
+        seamId: seam.id,
+        gussetName: use.part.name,
+        panelName: panel?.name ?? '',
+        why: fitted,
+      }),
+      { kind: 'path', path: entry.path },
+    );
+  }
+  return {
+    ...hit(feature, { ...entry, path: fitted.path, anchors: fitted.anchors }),
+    fitted: { seamId: seam.id, changeMm: fitted.changeMm, at: fitted.at },
+  };
+}
+
+/** What an outline was fitted from, kept as `OpeningEntry` is and for the same reason. */
+interface FitEntry {
+  readonly drawn: Path;
+  /** The line the stretch lies on, the seam that names it, and its two ends. */
+  readonly line: Path;
+  readonly seam: FittedSeam;
+  readonly startsAt: Vec2 | undefined;
+  readonly endsAt: Vec2 | undefined;
+  readonly differenceMm: Mm;
+  readonly result: FittedOutline | GussetFitObstacle;
+}
+
+const fittings = new WeakMap<Feature, FitEntry>();
+
+/** The fit, worked out once for the same outline, stretch and difference. */
+function fitOf(
+  outline: Feature,
+  drawn: CacheEntry,
+  line: Path,
+  run: Path,
+  seam: FittedSeam,
+  differenceMm: Mm,
+): FittedOutline | GussetFitObstacle {
+  const [startsAt, endsAt] = [PathOps.start(run) ?? undefined, PathOps.end(run) ?? undefined];
+  const known = fittings.get(outline);
+  if (
+    known !== undefined &&
+    known.drawn === drawn.path &&
+    known.line === line &&
+    known.seam === seam &&
+    samePoint(known.startsAt, startsAt) &&
+    samePoint(known.endsAt, endsAt) &&
+    Object.is(known.differenceMm, differenceMm)
+  ) {
+    return known.result;
+  }
+  const result = fitOutline(drawn, run, seam.gusset.fit, differenceMm);
+  fittings.set(outline, { drawn: drawn.path, line, seam, startsAt, endsAt, differenceMm, result });
+  return result;
+}
+
+/** The same point to the last bit: what a cache may reuse, not a measurement. */
+function samePoint(a: Vec2 | undefined, b: Vec2 | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : Object.is(a.x, b.x) && Object.is(a.y, b.y);
+}
+
+type Resolved = Extract<ResolvedFeature, { ok: true }>;
+
+function hit(feature: Feature, entry: CacheEntry): Resolved {
   return {
     ok: true,
     feature,
@@ -287,6 +613,7 @@ function hit(feature: Feature, entry: CacheEntry): ResolvedFeature {
     path: entry.path,
     anchors: entry.anchors,
     ...(entry.holes === undefined ? {} : { holes: entry.holes }),
+    ...(entry.edge === undefined ? {} : { edge: entry.edge }),
     ...(entry.text === undefined ? {} : { text: entry.text }),
     ...(entry.notes === undefined ? {} : { notes: entry.notes }),
   };
@@ -448,36 +775,7 @@ function mirrorMatrix(axis: MirrorAxis, glideMm: Mm, foldFrom: Path | undefined)
 
   // No glide about a fold: it would slide one half of the piece along the
   // spine relative to the other.
-  return glideMatrix(line.origin, line.angleRad, 0);
-}
-
-/**
- * The line a path lies on, or `null` when it does not lie on one.
- *
- * Straight means every segment is a line and all of them are collinear — a
- * fold drawn as two clicks, or as several along the same crease. A curve, or a
- * bend, has no single line and is refused.
- */
-function straightLineOf(path: Path): { origin: Vec2; angleRad: number } | null {
-  const lines = path.segments.filter((segment) => segment.kind === 'line');
-  if (lines.length === 0 || lines.length !== path.segments.length) return null;
-
-  const first = lines[0]!;
-  const direction = { x: first.b.x - first.a.x, y: first.b.y - first.a.y };
-  const span = Math.hypot(direction.x, direction.y);
-  if (approxZero(span, EPS_LENGTH)) return null;
-
-  const unit = { x: direction.x / span, y: direction.y / span };
-  for (const segment of lines) {
-    for (const point of [segment.a, segment.b]) {
-      // Distance from the first segment's line: the cross product of the unit
-      // direction with the offset from a point known to be on it.
-      const across = unit.x * (point.y - first.a.y) - unit.y * (point.x - first.a.x);
-      if (!approxZero(across, EPS_POINT)) return null;
-    }
-  }
-
-  return { origin: first.a, angleRad: Math.atan2(unit.y, unit.x) };
+  return glideMatrix(line.origin, Vec2Ops.angleOf(line.direction), 0);
 }
 
 /**
@@ -502,7 +800,7 @@ function build(
   resolvedSource: Extract<ResolvedFeature, { ok: true }> | undefined,
   referenced: readonly (Referenced | undefined)[],
   usedHoles: number,
-): CacheEntry {
+): Built {
   const refsFrom = referenced.map((entry) => entry?.path);
   const invalid = parameterProblem(feature);
   if (invalid !== null) throw new Failure(invalid);
@@ -580,6 +878,7 @@ function build(
         // reflection cannot lose one.
         const m = mirrorMatrix(source.op.axis, source.op.glideMm, referenced[0]?.path);
         const holes = resolvedSource!.holes;
+        const edge = resolvedSource!.edge;
         checkResourceLimit('holes', usedHoles + (holes?.count ?? 0));
 
         return {
@@ -601,6 +900,9 @@ function build(
                   })),
                 },
           text: undefined,
+          // A skive band's edge is reflected with it, so the counterpart is
+          // hatched as the original is.
+          ...(edge === undefined ? {} : { edge: PathOps.transform(edge, m) }),
           // The image path's vertices are the source's reflected **in the same
           // order**, so each edge is the image of the corresponding edge with
           // the same length: the arc-length parameterisation is identical and
@@ -630,12 +932,19 @@ function build(
         };
       }
 
+      // A skive band's inner edge is the inset a stitch line at its width
+      // would take (E6): the same run, the same Tier-1 offset, refused by the
+      // same name where that cannot be made.
+      const op =
+        source.op.type === 'skive-band'
+          ? { distanceMm: source.op.widthMm, side: 'inward' as const, run: source.op.run }
+          : source.op;
       const offset = applyDerivation(
         feature,
         resolvedSource!.feature,
         sourcePath,
         sourceAnchors,
-        source.op,
+        op,
       );
       return {
         from,
@@ -643,6 +952,7 @@ function build(
         path: offset.path,
         holes: undefined,
         text: undefined,
+        ...(source.op.type === 'skive-band' ? { edge: offset.followed } : {}),
         anchors: offset.anchors,
         notes: offset.notes,
       };
@@ -834,8 +1144,13 @@ function applyDerivation(
   followedFeature: Feature,
   sourcePath: Path,
   sourceAnchors: readonly (Mm | null)[],
-  op: Extract<Derivation, { type: 'offset' }>,
-): { path: Path; anchors: readonly (Mm | null)[]; notes: readonly Problem[] | undefined } {
+  op: Pick<Extract<Derivation, { type: 'offset' }>, 'distanceMm' | 'side' | 'run'>,
+): {
+  path: Path;
+  followed: Path;
+  anchors: readonly (Mm | null)[];
+  notes: readonly Problem[] | undefined;
+} {
   const followed = runOf(feature, sourcePath, sourceAnchors, op.run);
   const at: ProblemLocation = { kind: 'path', path: followed };
 
@@ -866,6 +1181,7 @@ function applyDerivation(
 
   return {
     path: kept,
+    followed,
     // The source's anchors, under the same indices, mapped by the offset's own
     // trace rather than looked for again in the result (ADR 0010).
     anchors: anchorsOnRun(sourceAnchors, sourcePath, followed, op.run, keptPiece),
@@ -1023,6 +1339,11 @@ function parameterProblem(feature: Feature): Problem | null {
             ['mirror angle', op.axis.angleRad, 'finite'],
           );
         }
+      } else if (op.type === 'skive-band') {
+        checks.push(
+          ['width', op.widthMm, 'positive'],
+          ['thickness left', op.thicknessLeftMm, 'positive'],
+        );
       } else if (op.type === 'hole-row') {
         // The hole set's floor, for the hole set's reason. A hole with no size
         // punches nothing.

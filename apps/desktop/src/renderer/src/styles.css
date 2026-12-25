@@ -64,11 +64,10 @@
   scrollbar-width: thin;
 }
 
-/* Form controls do not inherit the page's font by default: a native button or
-   select would quietly fall back to the system face. */
+/* Form controls do not inherit the page's font by default: a native button
+   would quietly fall back to the system face. */
 button,
 input,
-select,
 textarea {
   font: inherit;
 }
@@ -85,8 +84,7 @@ strong {
  * for the whole shell. The board and the sheet previews are canvases, and
  * read none of it.
  *
- * - `color-scheme`: a select's open list, a field's caret and the scrollbars
- *   are dark.
+ * - `color-scheme`: a field's caret and the scrollbars are dark.
  * - Scrollbars thin, a thumb on the track of whatever scrolls. Chromium keeps
  *   its small arrows, drawn in the thumb's colour: no standard property
  *   removes them. `scrollbar-color` is inherited and `scrollbar-width` is not, so
@@ -98,53 +96,6 @@ strong {
   color-scheme: dark;
   scrollbar-color: var(--scrollbar) transparent;
   accent-color: var(--tan);
-}
-
-/*
- * A select's open list (U.20). With `color-scheme` alone Chromium draws it
- * dark, but marks the option under the pointer or the keyboard in the
- * system's blue. `base-select` makes the list the page's own, in the menus'
- * colours: the shell's darkest, the option at hand a step lighter, and the
- * chosen one ticked in the accent.
- */
-select,
-::picker(select) {
-  appearance: base-select;
-}
-
-::picker(select) {
-  padding: var(--space-1) 0;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-sm);
-  background: var(--shell-900);
-  color: var(--text);
-  box-shadow: var(--elevation-raised);
-}
-
-option {
-  padding: var(--space-1) var(--space-2);
-}
-
-option:is(:hover, :focus-visible) {
-  background: var(--shell-600);
-  outline: none;
-}
-
-option::checkmark {
-  color: var(--tan);
-}
-
-select::picker-icon {
-  color: var(--text-dim);
-}
-
-/* Forced colours paint every background the window's: the option at hand
-   takes the system's highlight, as a native list's would. */
-@media (forced-colors: active) {
-  option:is(:hover, :focus-visible) {
-    background: Highlight;
-    color: HighlightText;
-  }
 }
 
 /*
@@ -170,6 +121,12 @@ textarea,
 [contenteditable],
 .selectable {
   user-select: text;
+}
+
+/* Selected text in the theme's accent, never the system's blue (U.35). */
+::selection {
+  background: var(--tan);
+  color: var(--on-tan);
 }
 
 html,
@@ -217,12 +174,8 @@ body {
  * removed**: one that is not docked opens over the board, and the parts tree
  * is the only route to a locked feature.
  */
-.workspace,
-.work-bar {
-  --rail-w: var(--rail-w-expanded);
-}
-
 .workspace {
+  --rail-w: var(--rail-w-expanded);
   --parts-w: var(--parts-width);
   --properties-w: var(--properties-width);
 
@@ -256,9 +209,13 @@ body {
   display: contents;
 }
 
-.workspace.rail-collapsed,
-.work-bar.rail-collapsed {
+.workspace.rail-collapsed {
   --rail-w: var(--rail-w-collapsed);
+}
+
+/* The Sheets view has no rail: no tool acts on paper (U.33). */
+.workspace.no-rail {
+  --rail-w: 0px;
 }
 
 /* Below 1280 px Parts gives up 16 px: at 1024 the board keeps 720. */
@@ -735,8 +692,10 @@ body {
   position: absolute;
   top: var(--space-3);
   left: 50%;
-  z-index: 3;
+  /* Over the selection bar: what it asks is about the maker's file. */
+  z-index: 6;
   display: flex;
+  width: max-content;
   gap: var(--space-2);
   align-items: center;
   max-width: calc(100% - 2 * var(--space-4));
@@ -772,17 +731,8 @@ body {
  * dialog's own surface, not cards; the chosen one a shade lighter, its
  * drawing outlined in the accent — the maker's own choice.
  */
-.dialog.template-dialog {
-  width: min(860px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+.template-dialog > .dialog-body {
   gap: var(--space-3);
-}
-
-.template-head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
 }
 
 .template-bar {
@@ -792,7 +742,8 @@ body {
   align-items: center;
 }
 
-.template-search {
+.template-search,
+.search-box {
   display: flex;
   flex: none;
   gap: var(--space-2);
@@ -806,11 +757,13 @@ body {
   color: var(--text-dim);
 }
 
-.template-search:focus-within {
+.template-search:focus-within,
+.search-box:focus-within {
   border-color: var(--tan);
 }
 
-.template-search input {
+.template-search input,
+.search-box input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -869,7 +822,8 @@ body {
   border-end-end-radius: var(--r-sm);
 }
 
-.template-show .segment.active + .segment,
+/* Only the chosen one's left edge: its right is its own, and a second on the
+   neighbour read as a stray amber bar (U.35). */
 .template-show .segment + .segment.active {
   border-left: 1px solid var(--tan);
 }
@@ -936,8 +890,15 @@ body {
   gap: var(--space-3);
 }
 
+/* The ring is the scrolling box's: around the list, which is longer, the box
+   cut all but one edge of it. */
 .template-listbox:focus-visible {
-  outline-offset: 2px;
+  outline: none;
+}
+
+.template-lists:has(> .template-listbox:focus-visible) {
+  outline: 2px solid var(--tan);
+  outline-offset: 1px;
 }
 
 .template-group {
@@ -1041,6 +1002,22 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * The drawing takes the room the words leave, so the description, the pieces
+ * and the facts are read without scrolling (U.35). A window too short even for
+ * that scrolls the details, the one scroll there is.
+ */
+.template-sight:not(.editing) {
+  flex: 1 1 0;
+  min-height: 96px;
+}
+
+.template-sight:not(.editing) .template-preview.large {
+  height: 100%;
+  aspect-ratio: auto;
 }
 
 .template-choice[data-selected='true'] .template-preview {
@@ -1258,8 +1235,9 @@ body {
 /* Inserting pieces (9.7): which of the template's pieces come. */
 .template-pieces {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   padding: 0;
   border: 0;
@@ -1303,14 +1281,6 @@ body {
 
 .template-dialog .template-rename input {
   font: var(--t-panel);
-}
-
-.template-foot {
-  align-items: center;
-}
-
-.template-foot > :first-child {
-  margin-right: auto;
 }
 
 .template-removed {
@@ -1365,7 +1335,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  width: min(840px, 100%);
+  /* Six cards to a row, each wide enough for its name beside its key: blank
+     and the five built-in templates (9.31). */
+  width: min(1008px, 100%);
 }
 
 .start-title {
@@ -1387,7 +1359,7 @@ body {
   font: var(--t-body);
 }
 
-/* The heading, then the library and Open at its end: the ways in that are not a card. */
+/* The leading heading, then the library and Open at its end: the ways in that are not a card. */
 .start-new-head {
   display: flex;
   flex-wrap: wrap;
@@ -1411,7 +1383,7 @@ body {
   background: var(--shell-600);
 }
 
-/* The cards (U.23): blank first, then the templates, as many to a row as fit. */
+/* The cards (U.23, U.34), recent projects or new ones, as many to a row as fit. */
 .start-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
@@ -1427,6 +1399,7 @@ body {
   gap: var(--space-2);
   width: 100%;
   height: 100%;
+  min-width: 0;
   padding: var(--space-2);
   border: 1px solid var(--shell-line);
   border-radius: var(--r-md);
@@ -1454,6 +1427,7 @@ body {
   display: grid;
   place-items: center;
   overflow: hidden;
+  flex: none;
   aspect-ratio: 152 / 96;
   border-radius: var(--r-sm);
   background: var(--ground);
@@ -1482,7 +1456,7 @@ body {
   margin-left: auto;
 }
 
-.start-recent {
+.start-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1502,63 +1476,67 @@ body {
   font: var(--t-body);
 }
 
-.start-recent-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A recent project's card (U.34): the drawing, then its name, folder and date. */
+.start-recent-row {
+  position: relative;
+  min-width: 0;
 }
 
-.start-recent-row {
+.start-recent-row .start-card {
+  gap: var(--space-1);
+}
+
+/* A cut name's tooltip stands around the card, which still fills its cell. */
+.start-recent-row > .tooltip-anchor {
+  display: block;
+  height: 100%;
+}
+
+/* Pin and remove: over the picture's corner, quiet until the card is pointed at or reached. */
+.start-recent-actions {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
   gap: var(--space-1);
-  align-items: center;
 }
 
-/* Pin and remove: there to be found, quiet until the row is pointed at or reached. */
-.start-recent-row:not(:hover, :focus-within) .start-recent-action {
+.start-recent-actions .tool {
+  border-color: var(--shell-line);
+  background: var(--shell-700);
+}
+
+.start-recent-actions .tool:hover:not(:disabled) {
+  background: var(--shell-600);
+}
+
+.start-recent-row:not(:hover, :focus-within) .start-recent-actions {
   opacity: 0;
 }
 
 .start-recent-row.pinned .start-recent-name .icon {
+  flex: none;
   color: var(--tan);
 }
 
-.start-recent-item {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.start-recent-item:hover {
-  background: var(--shell-700);
-}
-
+/* A long name takes two lines before it is cut. */
 .start-recent-name {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text);
   font: var(--t-strong);
+  overflow-wrap: anywhere;
 }
 
-.start-recent-date {
-  flex: none;
-  color: var(--text-dim);
-  font: var(--t-label);
-  font-variant-numeric: tabular-nums;
+.start-recent-name .icon {
+  display: inline-block;
+  margin-right: var(--space-1);
+  vertical-align: middle;
 }
 
+.start-recent-date,
 .start-recent-folder {
   max-width: 100%;
   overflow: hidden;
@@ -1566,6 +1544,22 @@ body {
   font: var(--t-label);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.start-recent-date {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right to left puts the ellipsis at the path's start; its own text stays left to right. */
+.start-recent-folder {
+  direction: rtl;
+  text-align: left;
+}
+
+/* The hovered card is lighter, and dim words on it fall short of the contrast. */
+.start-card:hover .start-recent-date,
+.start-card:hover .start-recent-folder {
+  color: var(--text);
 }
 
 /*
@@ -1724,7 +1718,7 @@ body {
   right: 0;
 }
 
-.paper-popover .field select {
+.paper-popover .field .select {
   flex: 1;
 }
 
@@ -1830,14 +1824,13 @@ body {
   border-end-end-radius: var(--r-sm);
 }
 
-.split:has(:focus-visible) {
-  outline: 2px solid var(--tan);
-  outline-offset: 1px;
-}
-
+/* Its own half's, so it says which of the two Enter presses (A7). */
 .split-main:focus-visible,
 .split-side:focus-visible {
-  outline: none;
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--tan);
+  outline-offset: 1px;
 }
 
 .split.secondary .split-main {
@@ -1962,25 +1955,10 @@ body {
      pixels. */
   box-sizing: border-box;
   height: var(--work-bar-h);
-  padding: 0 14px 0 0;
+  padding: 0 14px 0 12px;
   font: var(--t-label);
   background: var(--shell-700);
   border-bottom: 1px solid var(--shell-line);
-}
-
-/* The rail's head (MS.5): as wide as the rail, in its colour and over the bar's
-   bottom line, so the rail rises into the row; its glyph above the rail's. */
-.work-head {
-  display: flex;
-  flex: none;
-  align-self: stretch;
-  align-items: center;
-  width: var(--rail-w);
-  margin-bottom: -1px;
-  padding: 0 12px;
-  border-right: 1px solid var(--shell-line);
-  background: var(--shell-800);
-  color: var(--text);
 }
 
 .tool-options {
@@ -2275,6 +2253,8 @@ body {
 /* Help (MS.3): the corner's button. */
 .status-help {
   display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
   align-items: center;
 }
 
@@ -2475,7 +2455,6 @@ body {
 /* One key cap for every key named beside an action: the start screen's
    New project card wears the one Open existing project has (QA7). */
 .tool kbd,
-.work-head kbd,
 .menu-item kbd,
 .start-card-name kbd {
   padding: 0 4px;
@@ -2495,6 +2474,13 @@ body {
   padding: var(--space-4);
   background: var(--shell-700);
   border-left: 1px solid var(--shell-line);
+}
+
+/* Tab brings a field out from behind the header and the footer, which stay in
+   view over it (A2). The header is 91 px with its buttons, and a line more
+   with a long name. */
+.panel:has(.panel-footer) {
+  scroll-padding: 112px 0 64px;
 }
 
 .panel.parts {
@@ -2580,16 +2566,21 @@ body {
 
 /* An action inside a sentence, such as the empty Parts panel's offer of the
    sample (8.3): reads as the words it is, in the accent. */
+.dialog a,
+.link-button {
+  color: var(--tan);
+}
+
 .link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tan);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
 }
 
+.dialog a:focus-visible,
 .link-button:focus-visible {
   outline: 2px solid var(--tan);
   outline-offset: 2px;
@@ -2615,26 +2606,101 @@ body {
   color: var(--text-dim);
 }
 
-/* A select holds words, not a measurement, and must shrink with the panel
-   rather than push past its edge. A setting's is the same control. */
-.field select,
-.setting select {
-  flex: 1;
+/* The one select (U.28): a button that reads as a field, its value and a
+   chevron. It holds words, not a measurement, and shrinks with what it is in
+   rather than push past its edge. */
+.select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 4px 4px;
+  padding: 4px 4px 4px 6px;
   border: 1px solid var(--shell-line);
   border-radius: var(--r-sm);
   background: var(--shell-900);
   color: var(--text);
   font: var(--t-label);
   font-weight: 400;
+  text-align: left;
+  cursor: pointer;
 }
 
-.field select:focus,
-.setting select:focus {
+/* A field's border is its focus, however it came: by the keys, a press, or the
+   app putting it there. */
+.select:focus,
+.select[aria-expanded='true'] {
   border-color: var(--tan);
   outline: none;
 }
+
+.select .icon {
+  flex: none;
+  color: var(--text-dim);
+}
+
+/* Every choice in one cell, the chosen one alone seen: as wide as the widest,
+   so the button does not move what is beside it as the choice changes. Where
+   there is not that room, the chosen words wrap. */
+.select-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.select-value > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Width only: a choice not made must not make the button taller. */
+.select-sizer {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The tool row's height is fixed: its choices are short and stay on one line. */
+.tool-options .select-value > span {
+  white-space: nowrap;
+}
+
+.field .select {
+  flex: 1;
+}
+
+/* The list is a menu's (8.7), fixed to the window so nothing that scrolls
+   clips it. */
+.menu.select-list {
+  position: fixed;
+  min-width: 0;
+}
+
+.menu-item.select-option {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Lit where the keys or the pointer are, however the focus got there. */
+.menu-item.select-option:focus {
+  background: var(--shell-600);
+  outline: none;
+}
+
+.menu-item.select-option[aria-disabled='true']:focus {
+  background: var(--shell-600);
+}
+
+.select-check {
+  display: inline-flex;
+  width: 12px;
+  color: var(--tan);
+}
+
+/* Forced colours paint every background the window's: the option at hand
+   takes the system's highlight, as a native list's would. */
 
 .field-input {
   position: relative;
@@ -2749,15 +2815,11 @@ body {
    next; Arrange. Delete is alone in the footer, in view however far the
    groups scroll. */
 
-/* "A hole on each corner" needs 147 px of select; at 264 px a scrolling
-   panel's 16 px scrollbar left 140. The thin scrollbar (11 px, every
-   scrollbar's since U.20) and the chevron's own margin instead of padding
-   leave it 145 for 143. Parts the same (U.5): at 208 px a scrolling tree
-   left "Stitch holes" 58 px of its 65, and it wrapped where at 220 it had
-   not; with this and Parts' 12 px right padding it has 67. */
-
-.panel.properties .field select {
-  padding-right: 0;
+/* "A hole on each corner" needs all of a select's room at 264 px: a thin
+   scrollbar (11 px, every scrollbar's since U.20) and no more padding right
+   of the chevron leave it enough. */
+.panel.properties .field .select {
+  padding-right: 2px;
 }
 
 /* Where the selection is: "Outer · Cut ×1 › Stitch line › Stitch holes". */
@@ -2827,7 +2889,8 @@ body {
 
 /* Arrange: a row's name in the label column, then its icon buttons. They
    wrap under the name rather than push the panel sideways. */
-.reasoned-row > .toolbar {
+.reasoned-row > .toolbar,
+.panel-group > .toolbar {
   flex-wrap: wrap;
 }
 
@@ -3066,9 +3129,12 @@ body {
   color: var(--error);
 }
 
-/* The delete dialog (ADR 0009). Modal, centred, and quiet: the choice is the
-   content, so nothing else competes with it. */
-.dialog-backdrop {
+/* The one dialog frame (U.27, Dialog.tsx). Modal, centred, and quiet: the
+   choice is the content, so nothing else competes with it. As tall as what it
+   holds, up to the window; its body scrolls and its head and foot stay. A
+   long reading — SVG's import — shows on the same backdrop. */
+.dialog-backdrop,
+.busy-backdrop {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -3078,14 +3144,13 @@ body {
   background: var(--scrim);
 }
 
-.dialog {
+.dialog,
+.busy-notice {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
-  padding: var(--space-4);
+  margin: 0;
   border: 1px solid var(--shell-line);
   border-radius: var(--r-md);
   background: var(--shell-700);
@@ -3096,10 +3161,48 @@ body {
   font: var(--t-body);
 }
 
+/* The three widths (U.27): a question, a dialog with a side, a preview. */
+.dialog.wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dialog.full {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.busy-notice {
+  padding: var(--space-4);
+}
+
+.dialog-head {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+}
+
 .dialog h2 {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
   margin: 0;
   font: var(--t-dialog);
   letter-spacing: var(--tracking-title);
+}
+
+.dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  /* A file path is one long word: it wraps, or the body scrolls sideways
+     (macOS's temporary folders are long enough to). */
+  overflow-wrap: anywhere;
+  padding: var(--space-1) var(--space-4) var(--space-2);
 }
 
 .dialog p {
@@ -3120,13 +3223,105 @@ body {
   color: var(--text-dim);
 }
 
+/* Report a problem (U.36): the maker's words beside what goes with them. */
+.report-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.report-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.report-column fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-dialog h3 {
+  margin: 0;
+  font: var(--t-strong);
+}
+
+.report-column textarea {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--r-sm);
+  background: var(--shell-900);
+  color: var(--text);
+  font: var(--t-body);
+  resize: vertical;
+}
+
+.report-column textarea:focus {
+  border-color: var(--tan);
+  outline: none;
+}
+
+.report-facts {
+  margin: 0;
+}
+
+.report-facts div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.report-facts dt {
+  color: var(--text-dim);
+}
+
+.report-facts dd {
+  margin: 0;
+}
+
+.report-thumbnail {
+  max-height: 160px;
+}
+
+.report-columns[hidden] {
+  display: none;
+}
+
+/* The thumbnail, pressed to see it large, and the large one, pressed to go back. */
+.report-picture {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 1px solid var(--shell-line);
+  background: none;
+  cursor: zoom-in;
+}
+
+.report-picture img {
+  display: block;
+  max-width: 100%;
+}
+
+.report-picture.large {
+  margin: 0;
+  cursor: zoom-out;
+}
+
+.dialog .report-failed {
+  color: var(--error);
+}
+
+/* What is left to do, once the page is open: not a footnote. */
+.dialog .report-done {
+  color: var(--text);
+}
+
 /* The third-party notices, from About (U.20): long, and written for an
    80-column terminal, so the text keeps its lines and scrolls on its own
    while Close stays in view. */
-.notices-dialog {
-  width: min(720px, calc(100vw - 32px));
-}
-
 .notices-text {
   flex: 1 1 auto;
   min-height: 0;
@@ -3139,18 +3334,25 @@ body {
 
 /* The Print Preview (7.6): the sheets down the left, the one looked at in the
    middle, and the few choices that cannot change a sheet's size on the right.
-   A fixed height, so changing the paper never resizes the dialog. */
+   The sheet is drawn as large as the window allows, so its content is the
+   window's height (U.27), and changing the paper never resizes the dialog.
+   Settings, a sidebar beside a pane, is laid out to its edges too. */
 .print-dialog {
-  gap: 0;
-  width: min(1040px, calc(100vw - 32px));
-  height: min(720px, calc(100vh - 64px));
-  padding: 0;
-  overflow: hidden;
+  height: calc(100vh - 64px);
 }
 
-.print-header {
-  padding: var(--space-3) var(--space-4);
+.print-dialog > .dialog-head,
+.settings-dialog > .dialog-head {
   border-bottom: 1px solid var(--shell-line);
+}
+
+.print-dialog > .dialog-body,
+.settings-dialog > .dialog-body {
+  padding: 0;
+}
+
+.print-dialog > .dialog-actions {
+  border-top: 1px solid var(--shell-line);
 }
 
 .print-body {
@@ -3160,46 +3362,55 @@ body {
 }
 
 .print-sheets {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: var(--space-3);
+  flex: 0 0 176px;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-2);
   overflow-y: auto;
   border-right: 1px solid var(--shell-line);
   list-style: none;
 }
 
-.print-thumb {
+/* A sheet in words: its tick, its number, and what is on it (U.29). */
+.print-sheet {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
 }
 
-.print-thumb-page {
-  display: block;
-  width: 98px;
-  padding: 0;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-sm);
-  background: var(--shell-900);
+.print-sheet > input {
+  flex: none;
+  margin-top: 7px;
+}
+
+.print-sheet > button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: var(--t-label);
+  text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.print-thumb.current .print-thumb-page {
-  border-color: var(--tan);
-  outline: 1px solid var(--tan);
+.print-sheet.current {
+  background: var(--shell-600);
 }
 
-.print-thumb-label {
-  display: flex;
-  gap: 4px;
-  align-items: center;
+.print-sheet-on {
   color: var(--text-dim);
-  font: var(--t-label);
   font-weight: 400;
+}
+
+/* Dim is under 4.5:1 on the chosen row's ground. */
+.print-sheet.current .print-sheet-on {
+  color: var(--text);
 }
 
 .print-page {
@@ -3267,31 +3478,6 @@ body {
   overflow-y: auto;
 }
 
-.print-choice {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  margin-right: var(--space-3);
-  color: var(--text);
-}
-
-.print-facts {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 4px 8px;
-  margin: 0;
-  font: var(--t-label);
-}
-
-.print-facts dt {
-  color: var(--text-dim);
-  font-weight: 400;
-}
-
-.print-facts dd {
-  margin: 0;
-}
-
 .print-status {
   display: flex;
   gap: 6px;
@@ -3355,35 +3541,22 @@ body {
   align-self: flex-end;
 }
 
-.print-actions {
+.print-sent,
+.print-busy {
+  display: flex;
+  gap: 6px;
   align-items: center;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--shell-line);
 }
 
-.print-sent {
-  flex: 1;
-}
-
-/* Settings (8.7): a sidebar of sections and the pane they show. A fixed
-   height, so moving between sections never resizes the dialog. */
+/* Settings (8.7): a sidebar of sections and the pane they show. One height
+   whatever the section, so the box never moves under the pointer (U.31), up to
+   the window (`.dialog`'s max height). The pages of fixed content set it; My
+   tools and Keyboard shortcuts hold lists and scroll inside. My tools asks for
+   a little more than General: its default irons and *Add iron* whole, and the
+   next group cut, so that it is plain there is more below. */
 .settings-dialog {
-  gap: 0;
-  width: min(760px, calc(100vw - 32px));
-  /* Taller where the window allows (X37): at 1440 × 900 the long sections,
-     Keyboard shortcuts and My tools, scrolled in 520 px. */
-  height: min(720px, calc(100vh - 64px));
-  padding: 0;
-  overflow: hidden;
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--shell-line);
+  height: 450px;
 }
 
 .settings-body {
@@ -3403,11 +3576,15 @@ body {
   background: var(--shell-800);
 }
 
-/* The current section looks as the current tool does on the rail. */
+/* The chosen section is filled, heavier and barred at its edge; the focused one
+   is ringed. Weight and bar are not colour, and a bar made of a border stays in
+   forced colours, where the fill goes (U.31). No border on the rest: forced
+   colours would draw a transparent one. */
 .settings-tab {
+  position: relative;
   min-height: var(--h-control);
-  padding: 0 10px;
-  border: 1px solid transparent;
+  padding: 0 10px 0 13px;
+  border: 0;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-dim);
@@ -3421,9 +3598,16 @@ body {
 }
 
 .settings-tab.active {
-  border-color: var(--tan);
   background: var(--shell-600);
   color: var(--text);
+  font-weight: 600;
+}
+
+.settings-tab.active::before {
+  position: absolute;
+  inset: 5px auto 5px 0;
+  border-left: 3px solid var(--tan);
+  content: '';
 }
 
 .settings-pane {
@@ -3433,9 +3617,9 @@ body {
   padding: var(--space-4);
 }
 
-.settings-pane h3 {
-  margin: 0 0 var(--space-2);
-  font: var(--t-panel);
+/* Inside the pane: it reaches the dialog's edges, which clip a ring outside. */
+.settings-pane:focus-visible {
+  outline-offset: -2px;
 }
 
 /* One setting: its name and what it changes, then its control. */
@@ -3464,9 +3648,22 @@ body {
   font-weight: 400;
 }
 
-.setting select {
+.setting .select {
   flex: 0 1 240px;
   padding: 4px 6px;
+}
+
+/* A paper and which way up (9.32): its two fields, as wide as a select. */
+.setting-paper {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setting-paper .select,
+.setting-paper .segmented {
+  flex: 1 1 0;
 }
 
 .setting input[type='checkbox'] {
@@ -3482,6 +3679,15 @@ body {
   font-weight: 600;
 }
 
+.settings-subhead:first-child {
+  margin-top: 0;
+}
+
+/* The first row starts where the pane does. */
+.settings-pane > .setting:first-child {
+  padding-top: 0;
+}
+
 .irons {
   width: 100%;
   border-collapse: collapse;
@@ -3493,6 +3699,8 @@ body {
   font: var(--t-label);
   font-weight: 400;
   text-align: left;
+  /* One line in every language, so the table is one height in each (U.31). */
+  white-space: nowrap;
 }
 
 .irons td {
@@ -3506,16 +3714,26 @@ body {
   background: transparent;
 }
 
+/* A style is one or two words: the column is as wide as the widest. */
+.irons .iron-style .select {
+  min-width: max-content;
+}
+
+.irons .iron-style .select-value > span {
+  white-space: nowrap;
+}
+
 .irons .iron-pitch {
-  width: 112px;
+  width: 96px;
 }
 
 .add-iron {
   margin-top: var(--space-2);
 }
 
+/* Room for “not set” in every language. */
 .setting-number {
-  flex: 0 0 112px;
+  flex: 0 0 148px;
 }
 
 /* The keyboard shortcut map (8.2), in Settings (8.7), where a key is changed
@@ -3535,7 +3753,7 @@ body {
   gap: var(--space-4);
 }
 
-.shortcuts-groups h4 {
+.shortcuts-groups h3 {
   margin: 0 0 6px;
   font: var(--t-strong);
 }
@@ -3625,6 +3843,42 @@ body {
   font: var(--t-micro);
 }
 
+/* The shortcut sheet (U.32): the filter stays, the list scrolls under it, and
+   the dialog keeps its height as the list narrows, so the field does not move
+   from under the maker's typing. */
+.shortcut-sheet {
+  height: calc(100vh - 64px);
+}
+
+.shortcut-sheet > .dialog-body {
+  overflow: hidden;
+}
+
+.shortcut-sheet-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shortcut-sheet-list h3 {
+  margin: 0 0 var(--space-2);
+  font: var(--t-dialog);
+}
+
+.shortcut-sheet-list h4 {
+  margin: var(--space-2) 0 6px;
+  font: var(--t-strong);
+}
+
+/* A row that says Fixed is as tall as one with a button. */
+.shortcut-sheet-list .shortcut-actions {
+  align-items: center;
+  min-height: var(--h-control);
+}
+
 /* About (8.7): the icon beside the name and the version. */
 .about-identity {
   display: flex;
@@ -3632,29 +3886,26 @@ body {
   align-items: center;
 }
 
-.dialog a {
-  color: var(--text);
-}
-
+/* The foot: what is not the main action at the left, Cancel and the main
+   action at the right. It stays below the body, which scrolls (U.25). */
+/* Wraps, so a long label takes a line of its own rather than lying under the next button. */
 .dialog-actions {
   display: flex;
-  justify-content: flex-end;
+  flex: none;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-/* A dialog taller than a short window scrolls, and its buttons stay at its
-   foot (U.25): a long overlap list in Export no longer pushes *Export* below
-   the fold. Out to the dialog's edges and back by its padding, so a dialog
-   that fits is laid out as before; the dialog's own surface covers what
-   scrolls under. Sticky stops short of a scroller's padding, so it is told to
-   go past it. Print draws its own foot. */
-.dialog > .dialog-actions:not(.print-actions) {
-  position: sticky;
-  bottom: calc(-1 * var(--space-4));
-  margin: 4px calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-  padding: 0 var(--space-4) var(--space-4);
-  background: inherit;
+.dialog-secondary {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
 }
 
 /* The export dialog (6.4): an intent and the layers it chooses, side by side
@@ -3666,6 +3917,21 @@ body {
   gap: var(--space-4);
 }
 
+/* A fieldset only to disable what is in it while a file is written. */
+.export-dialog .export-fields {
+  flex: none;
+  gap: 10px;
+}
+.export-status {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+/* As specific as the dialog's grey paragraphs, or it is one of them. */
+.export-dialog .export-failure {
+  color: var(--error);
+}
+
 .export-dialog fieldset {
   display: flex;
   flex: 1 1 180px;
@@ -3675,6 +3941,11 @@ body {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* Straight in the body, a column: a width there would be a height. */
+.export-dialog .dialog-body > fieldset {
+  flex: none;
 }
 
 .export-dialog legend {
@@ -3732,6 +4003,15 @@ body {
 .tool.danger:hover:not(:disabled) {
   border-color: var(--error);
   color: var(--error);
+}
+
+/* As a dialog's main action it is filled, as every main action is, in the
+   error's colour (U.27). */
+.tool.primary.danger,
+.tool.primary.danger:hover:not(:disabled) {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-primary);
 }
 
 /* Focus has to be visible. The delete dialog deliberately starts on Cancel, and
@@ -4246,9 +4526,9 @@ button.problem-row[aria-current='true'] {
   font: var(--t-body);
 }
 
-.rail-note {
-  margin: var(--space-3) 0 0;
-  padding: 0 var(--space-2);
+/* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
+.design-note {
+  margin: 0;
   color: var(--text-dim);
   font: var(--t-label);
 }
@@ -4379,6 +4659,10 @@ button.problem-row[aria-current='true'] {
    keyboard, which has to show where it is. */
 .menu-item[aria-disabled='true']:hover:not(:focus-visible) {
   background: transparent;
+}
+
+.menu-item:is(:hover, :focus-visible) .menu-note {
+  color: var(--text);
 }
 
 .menu-note {
@@ -4991,8 +5275,7 @@ button.problem-row[aria-current='true'] {
 .drawer-handle,
 button.problem-row,
 .field input,
-.field select,
-.setting select {
+.select {
   transition:
     background-color var(--motion),
     border-color var(--motion),
@@ -5073,14 +5356,12 @@ button.problem-row,
   align-items: center;
 }
 
-/* A tool's name and key at the rail's width, on the rail and in its head
-   (R17): a name too long for one line wraps at a space, and its key follows
+/* A tool's name and key at the rail's width (R17): a name too long for one line wraps at a space, and its key follows
    it — at the right of the last line, or under it when that line is full, as
    a single long word leaves it. So every name and key fits in every language
    without shortening either, and without the board giving up width; a name
    that fits keeps its one line. The icon stays with the first line. */
-.rail:not(.collapsed) .tool-face,
-.work-head .tool-face {
+.rail:not(.collapsed) .tool-face {
   flex: 1;
   align-items: flex-start;
 }
@@ -5293,6 +5574,10 @@ button.problem-row,
   font: var(--t-body);
 }
 
+.failure-notice p {
+  margin: 0 0 var(--space-2);
+}
+
 .canvas-column > .failure-notice {
   flex: 1;
   max-width: none;
@@ -5341,4 +5626,43 @@ button.problem-row,
 .field:has(> input[type='checkbox']) > input {
   flex: none;
   width: auto;
+}
+
+/* In high contrast a fill is the system's to give: what the keys are on, and
+   what is chosen, take its highlight (A1, A9). Theirs to keep whole, or the
+   browser paints a box of the page's colour behind each word on it. An action
+   that cannot be chosen is not lit by the pointer here either. Last, to outrank
+   each one's own. */
+@media (forced-colors: active) {
+  .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
+  .menu-item.select-option:is(:hover, :focus),
+  .template-choice[data-selected='true'],
+  .tool.active,
+  .chip[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    outline-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  :is(
+      .menu-item:is(:focus-visible, :hover:not([aria-disabled='true'])),
+      .menu-item.select-option:is(:hover, :focus),
+      .template-choice[data-selected='true'],
+      .tool.active,
+      .chip[aria-pressed='true']
+    )
+    * {
+    color: HighlightText;
+  }
+
+  /* The cap's own dark ground would hide the key on it, and the narrow rail's
+     own grey is too faint there. */
+  :is(.menu-item, .tool, .chip) kbd {
+    background: transparent;
+  }
+
+  .rail.collapsed .tool.active kbd {
+    color: HighlightText;
+  }
 }

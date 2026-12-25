@@ -1,4 +1,4 @@
-import { EPS_LENGTH, QUANTUM_MM, approxGte, type Mm } from '@leathercad/core';
+import { EPS_LENGTH, QUANTUM_MM, approxGte, approxZero, type Mm } from '@leathercad/core';
 import {
   MatOps,
   PathOps,
@@ -12,8 +12,10 @@ import {
 } from '@leathercad/geometry';
 import { FONT, missingGlyphs } from '@leathercad/typography';
 
-import type { Feature, FeatureId, PartId, Tooth } from './feature.js';
-import type { ResolvedFeature, ResolvedProject } from './evaluate.js';
+import type { Feature, FeatureId, PartId, Project, Tooth } from './feature.js';
+import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
+import { drawnBeyond, isOpened } from './foldOpening.js';
+import { drawnBeyondFit } from './gussetFit.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
 import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
@@ -182,9 +184,62 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
 
       found.push(...ofFeatures[i]!.ownShape);
     });
+
+    found.push(...beyondFold(resolvedPart), ...beyondFit(resolvedPart, resolved.project));
   }
 
   return found;
+}
+
+/**
+ * DR9: what was drawn past a fold with an allowance, on the side that moves
+ * (9.1b). The outline is longer by the allowance there, and this is where it
+ * was put: right until a thickness changes, and then out by the difference,
+ * with nothing on the board to show it.
+ */
+function beyondFold({ part, features }: ResolvedPart): Diagnostic[] {
+  const outline = features.find((entry) => entry.ok && entry.opened !== undefined);
+  if (outline?.ok !== true || outline.opened === undefined || !isOpened(outline.feature)) return [];
+  const { allowanceMm, at } = outline.opened;
+  const { foldId } = outline.feature.foldAllowance;
+  const foldName = part.features.find((feature) => feature.id === foldId)?.name ?? '';
+
+  return features.flatMap((entry) => {
+    if (!entry.ok || !drawnBeyond(entry, foldId, at)) return [];
+    const { id: featureId, name: featureName } = entry.feature;
+    const facts = { featureId, featureName, foldId, foldName, allowanceMm };
+    const where: ProblemLocation = { kind: 'path', path: entry.path };
+    return [placed(problem('DRAWN_BEYOND_FOLD', facts), part.id, featureId, where)];
+  });
+}
+
+/**
+ * DR9 again, for a gusset fitted to its seam (9.1c): what was drawn on the end
+ * that moves stays where it was drawn.
+ */
+function beyondFit({ part, features }: ResolvedPart, project: Project): Diagnostic[] {
+  const outline = features.find((entry) => entry.ok && entry.fitted !== undefined);
+  if (outline?.ok !== true || outline.fitted === undefined) return [];
+  const { seamId, changeMm, at } = outline.fitted;
+  if (approxZero(changeMm, EPS_LENGTH)) return [];
+  const seam = project.seams?.find((each) => each.id === seamId);
+  const panelSide = seam?.gusset?.side === 'a' ? seam.b : seam?.a;
+  const panel = project.parts.find((each) =>
+    each.features.some((f) => f.id === panelSide?.holeSetId),
+  );
+
+  const find = (id: FeatureId) =>
+    features.find(
+      (entry): entry is Extract<ResolvedFeature, { ok: true }> =>
+        entry.ok && entry.feature.id === id,
+    );
+  return features.flatMap((entry) => {
+    if (!entry.ok || !drawnBeyondFit(entry, at, find)) return [];
+    const { id: featureId, name: featureName } = entry.feature;
+    const facts = { featureId, featureName, seamId, panelName: panel?.name ?? '', changeMm };
+    const where: ProblemLocation = { kind: 'path', path: entry.path };
+    return [placed(problem('DRAWN_BEYOND_FIT', facts), part.id, featureId, where)];
+  });
 }
 
 /**
@@ -554,7 +609,15 @@ function offMaterial(
     // A line may run *to* the edge: a fold drawn right across the piece ends
     // on the outline, and that is on the leather, not off it (Q2) — which
     // `isOnMaterial` answers for every rule, within one storage quantum (D29).
-    const off = pointsAlong(entry.path).some((point) => !isOnMaterial(material, point));
+    //
+    // A fold may also run *across* a cut-out (9.31): a buckle's strap turns
+    // back through its tongue's slot, and the leather either side folds on the
+    // one line. Its ends still have to be on the leather.
+    const across = feature.kind === 'fold-line' ? { ...material, holes: [] } : material;
+    const ends = [PathOps.start(entry.path), PathOps.end(entry.path)];
+    const off =
+      pointsAlong(entry.path).some((point) => !isOnMaterial(across, point)) ||
+      ends.some((end) => end !== null && !isOnMaterial(material, end));
     if (off) found.push({ problem: problem('OUTSIDE_PART', { ...about, what: 'line' }) });
   }
 

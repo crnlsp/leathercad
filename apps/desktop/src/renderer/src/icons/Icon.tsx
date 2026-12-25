@@ -185,6 +185,14 @@ const GLYPHS = {
       {diamond(8, 11.75, 0.8)}
     </>
   ),
+  // Something said, and pressing: a speech bubble with a mark in it (U.36).
+  report: (
+    <>
+      <path d="M3.25 2.25h9.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8L4.75 14v-2.75h-1.5a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 1.5-1.5z" />
+      <path d="M8 4.5v2.5" />
+      {diamond(8, 9.1, 0.8)}
+    </>
+  ),
 
   // Workshop tools.
   text: (

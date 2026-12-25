@@ -41,6 +41,10 @@ The `mimetype` entry stored uncompressed as the first archive member is the ODF 
 `file(1)` and desktop environments identify the format from the first few hundred bytes without
 unzipping.
 
+An entry read is held to the CRC-32 the archive gives for it, and a file that fails is refused as
+damaged (QA3): one changed byte in a compressed entry can inflate, and parse, as a piece of another
+width.
+
 Every entry carries the same fixed timestamp, 1980-01-01 00:00, the earliest a ZIP date can hold:
 the real save time is in the manifest (§2), and a fixed one keeps an unchanged document
 byte-identical. A ZIP date is local wall time with no zone, so that date is built from local fields
@@ -352,8 +356,93 @@ print, never stored (§3.3), and the file holds no words for them.
 The v14→v15 migration is an identity: no older piece is a mirrored pair, and none is made one on
 open. The version increases because the caption prints (§4.5 rule 2): a format-14 build would
 carry the flag through as unknown data and print *cut 2*, and a maker would cut two lefts. So every
-file saved from here on is format 15, which an older build refuses with its *update LeatherCAD*
+file saved from here on was format 15 (16 from §4.1h), which an older build refuses with its *update LeatherCAD*
 sentence. `fixtures/format/v15.lcp` makes the v14 pocket, cut twice, a mirrored pair.
+
+### 4.1h Version 16 — a piece's grain
+
+A part may carry `"grainDeg"` (9.22): which way the leather's grain runs, in degrees
+counter-clockwise from +X in the piece's own frame, which is the board's. A grain has no head, so it
+is stored folded onto `[0, 180)`; the schema refuses anything outside it, and anything not a number.
+Absent means the grain is not said, and nothing is drawn. Where the arrow goes on the piece and how
+long it is are worked out on every evaluation, never stored (§3.3). A gesture that turns or flips a
+whole piece turns its grain with it.
+
+The v15→v16 migration is an identity: no older piece says its grain, and none is given one on open.
+The version increases because the arrow prints (§4.5 rule 2): a format-15 build would carry the
+angle through as unknown data and print no arrow, and a maker would cut across the grain. So every
+file saved from here on is format 16, which an older build refuses with its *update LeatherCAD*
+sentence. `fixtures/format/v16.lcp` gives the v15 panel a grain of 90°, up the piece.
+
+### 4.1i Version 17 — a skive band
+
+A derived feature's `op` may be `"skive-band"` (9.21): `widthMm`, how far in from the edge the
+leather is thinned; `thicknessLeftMm`, what the skiving leaves; and a `run`, as an offset's. Its
+feature is a marking line of purpose `"skive"` following a cut contour. The band's inner edge and
+its hatching are drawn on every evaluation, never stored (§3.3). A width or a thickness that is not
+more than zero is named by evaluation, as a row's sizes are.
+
+The v16→v17 migration is an identity: a skive drawn by hand stays a drawn marking, and none becomes a
+band on open. The version increases because the band prints (§4.5 rule 2): a format-16 build would
+not know the op and refuse the file rather than print it without its band. `fixtures/format/v17.lcp`
+skives the v16 panel 8 mm in along one short side, to 0.6 mm.
+
+### 4.1j Version 18 — a piece's thickness, and what a fold folds round
+
+A part may carry `"leatherThicknessMm"` (9.1a, E1), more than zero: one thickness for the piece.
+Absent means not said. A fold line may carry `"nesting"`: `{ "layer": "outer" | "inner",
+"otherPartId", "betweenMm" }`, which of the two layers its own piece is, the piece it folds with, and
+what lies between them, 0 or more ([domain-model.md](domain-model.md) §3.4). The allowance read from
+these is never stored (§3.3). A fold naming a piece the file does not hold opens, and says so.
+
+**The v17→v18 migration rewrites data.** Until version 18 each fold said its own
+`materialThicknessMm`, and nothing read it. The migration takes it off every fold and gives the piece
+the folds' thickness where they agree. Where they do not, the piece keeps the **largest**, since an
+outer cut too long can be trimmed, and `loadProject` returns a note naming the piece, what its folds
+said and what was kept (`LoadedProject.notes`), which the app words and shows on open. The file saved
+next holds one thickness, so it is said once. A fold that said nothing disagrees with nobody. Version
+17 allowed a thickness of 0, which is read as not said; what version 17 would have refused is still
+refused.
+
+The version increases because a field moved: a format-17 build would look for the thickness on the
+fold, and write files with it there. `fixtures/format/v18.lcp` gives the v17 shell 1.2 mm leather,
+folded round the 0.8 mm panel with 3 mm between; `fixtures/format/v17-fold-thickness.lcp`, saved by
+the version 17 writer, has folds that agree, disagree, and say nothing.
+
+### 4.1k Version 19 — an outline opened at its fold
+
+An outer cut contour may carry `"foldAllowance"`: `{ "foldId", "side": "left" | "right" }` (9.1b, E4).
+The outline is opened at that fold, a fold line drawn in the same part, and the side named, facing the
+way the fold was drawn, moves out. `source` stays the outline as it was drawn. **How far is not in the
+file**, nor is the path it makes (§3.3): both are read on open, from the thickness and nesting of
+§4.1j. So a corrected formula changes what a file draws and not the file.
+
+A file whose outline names a missing feature, one that is not a drawn fold of its own part, or an
+outline that is itself derived is refused. One whose fold cannot be read, or does not cross the
+outline, opens, and the outline says so.
+
+The v18→v19 migration changes nothing: no older outline says it is opened, and none becomes longer on
+open, whatever its fold reads. The version increases because the field changes what is cut (§4.5
+rule 2): a format-18 build would keep the field, not know it, and cut the piece short.
+`fixtures/format/v19.lcp` opens the v18 shell at its fold.
+
+### 4.1l Version 20 — a gusset fitted to its seam
+
+A seam may carry `"gusset"`: `{ "side": "a" | "b", "joint"?, "fit"? }` (9.1c). `side` is the strip,
+sewn round the piece on the other side. `joint` is how the two are joined: `"turned"`, `"on-panel"` or
+`"round-panel"`; absent, it is not said yet. `fit`, `"start"` or `"end"`, says that the strip's outline
+is made the length the seam needs, and which end of its stretch moves; absent, it is cut as drawn. **No
+length is in the file** (§3.3): what the strip needs is read on open, from the two pieces' stitching
+and the strip's thickness ([geometry.md](geometry.md) §9b). So a corrected formula changes what a file
+draws and not the file.
+
+A side, joint or end that is not one of these is refused. A seam whose gusset cannot be read or fitted
+opens, and the outline says so.
+
+The v19→v20 migration changes nothing: no older seam says it has a gusset, and no piece changes length
+on open. The version increases because `fit` changes what is cut (§4.5 rule 2): a format-19 build would
+keep the field, not know it, and cut the strip as it was drawn. `fixtures/format/v20.lcp` adds to v19 a
+front with round corners and a 360 mm strip fitted round it.
 
 ### 4.2 The rules
 
@@ -498,6 +587,10 @@ closes, such as the open tabs — and logs one that fails, the file before it st
   "partsFolded": false,
   "propertiesFolded": false,
   "language": "system",
+  "lengthUnit": "mm",
+  "leatherAreaUnit": "dm2",
+  "newProjectPaper": "A4",
+  "newProjectOrientation": "portrait",
   "irons": [{ "id": "ks-3.85", "name": "KS Blade 3.85 mm", "pitchMm": 3.85 }],
   "defaultIronId": "ks-3.85",
   "stitchMarginMm": 3.5,
@@ -505,6 +598,7 @@ closes, such as the open tabs — and logs one that fails, the file before it st
   "pocketEaseMm": null,
   "keyBindings": { "save": [{ "code": "F5" }] },
   "exportRoles": ["cut", "hardware"],
+  "lastPrinter": "Workshop_LaserJet",
   "recentFiles": ["/home/maker/Patterns/Wallet.lcp"],
   "session": { "projects": ["/home/maker/Patterns/Wallet.lcp"], "active": "/home/maker/Patterns/Wallet.lcp" }
 }
@@ -513,6 +607,8 @@ closes, such as the open tabs — and logs one that fails, the file before it st
 `exportRoles` is the layer roles an SVG or DXF export last kept (6.4), by the domain's role names;
 `null` is every role, and an empty list is a choice too. The export dialog names the intent from
 them, so no intent is stored. It is the app's, never the project's: a `.lcp` records no export.
+`lastPrinter` is the printer a job was last sent to, by the system's name for it, and `null` before
+one is. It is this computer's, so no `.lcp` holds it either.
 
 Unlike a project, **nothing in it is worth refusing to start over**: a damaged file, a wrong type
 or an unknown field falls back field by field to the defaults, and a newer version's extra fields
@@ -523,9 +619,13 @@ has gone is taken off the list when it is chosen. `session` is the tabs open whe
 closed (8.12), in the strip's order, and the index of the one in front: each a project's `path`, a
 `kept` copy's name, or both, with its `view` and its `camera` (centre in millimetres, zoom in
 percent). A start opens them again, the files still on disk. By the same rule it holds only paths
-chosen in the app's dialogs, at most thirty. A kept copy is unsaved work written as the window
+chosen in the app's dialogs, at most thirty of them; tabs with a kept copy are not counted, since
+nothing else holds their work. A kept copy is unsaved work written as the window
 closed with *Keep unsaved projects* on: an ordinary `.lcp` named for its tab in `unsaved/` beside
-this file, let go at the next start once nothing names it. `pinnedFiles` are the recent projects
+this file, let go at the next start once nothing names it. A start that opens one goes on naming it
+until newer work of that tab is on disk, a recovery copy or a save, so a crash soon after loses
+nothing (QA3). `seen` beside it is its project file's modification time as the app last knew it:
+if the file has moved on by the next start, the maker is told. `pinnedFiles` are the recent projects
 pinned to the top of the list, in the order pinned, kept by *Clear list*. The maker's project
 templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, each named as the
 maker named it; the ones that ship are inside the app. `templates/templates.json` keeps what the
@@ -551,6 +651,16 @@ stitching and the next step. On by default; off, the bar is not drawn and its ke
 moved) does nothing. A file written before U.17 has no such field, and the bar is on: the version
 stays 2, as for `keyBindings`.
 
+**Units and paper** (9.32). `lengthUnit` (`mm` or `in`) and `leatherAreaUnit` (`dm2` or `ft2`) are what
+the app shows, and neither is ever in a `.lcp`: a project is millimetres, and one opened by two
+makers shows each their own. `newProjectPaper` and `newProjectOrientation` are copied into a new
+project — a blank one, an imported SVG's, one from a template that ships — which then keeps its own
+(§3); a project from the maker's own template keeps that template's. They are taken from the system once: a **first run** — no
+`preferences.json`, and no log from an earlier start — whose first system language is `en-US` or
+`en-CA` starts in inches, square feet and on Letter, and writes that at once. Anywhere else, and in a
+file from before 9.32 or a damaged one, they are `mm`, `dm2`, `A4` and `portrait`, so updating
+changes no one's units.
+
 **My tools** (U.13) are the maker's irons and starting values, in this file rather than a library
 of their own. `irons` is a list in the maker's order, each with an `id`, a `name` and a `pitchMm`;
 an iron without a name, a positive pitch or an id of its own is dropped, and the rest kept. A file
@@ -562,7 +672,7 @@ measurement of the maker's leather, and none is invented. `pocketEaseMm` (9.14b)
 positive length or `null`, copied into a new pocket requirement as its ease, which is 0 when none
 is set. **Nothing here reaches evaluation**: the
 app passes these values to the command that makes a stitch line, a hole set, a seam allowance or a
-fold, and that feature stores its own copy (a hole set its pitch and the iron's name), so a project
+piece, and that stores its own copy (a hole set its pitch and the iron's name, a piece its thickness), so a project
 evaluates the same on a machine with other tools. A project's own `settings.defaultStitchInsetMm`
 and `defaultIronPitchMm` are what a command takes when no maker's value is passed — a headless
 caller, or a maker with no irons.
@@ -630,7 +740,7 @@ size — belongs in preferences.
   middle of a drag, and never again until it changes.
 - **Where.** `stateDirectory()/recovery/<pid>-<start>-<tab>.lcp`: one file per tab of a session,
   the tab's ULID naming it, never beside the project, and never under a project's name. Two
-  running copies of the app never touch each other's file. 1.5 wrote one per session,
+  sessions never touch each other's file. 1.5 wrote one per session,
   `<pid>-<start>.lcp`; such a copy is still found and offered.
 - **How.** Every write goes through a temporary file and a `rename()` over the target. `rename`
   within a filesystem is atomic, so a crash mid-write leaves the previous copy whole. **The same
@@ -647,8 +757,16 @@ size — belongs in preferences.
   copy of. The worker answers in the order it was asked, so writes still reach the main process in
   that order; a copy whose tab was saved, reloaded or closed while it was made is not written; and a
   window that cannot start the worker makes the bytes itself, so a save is never lost to it.
-- **On startup.** A copy whose process is no longer running belongs to a session that did not end
-  cleanly. Each that loads is offered, newest first, one after another, each into a tab of its
+- **One after another, and never blindly.** A tab's saves run in turn, so the newest lands last
+  (QA3). A file is open in one tab: *Save as…* over one another tab holds is refused, and so is
+  *Rename…* onto its name, even when that file has gone from the disk (R19). A rename waits for
+  the saves being written, and a save for the renames before it; and a project with no name takes its
+  file's only once that file is written. The main
+  process remembers each project file's modification time as the app last read or wrote it, and
+  writes nothing over a file that has moved on since; the maker is asked, *Save as…*, *Replace it* or
+  *Cancel*. A file marked read-only is refused.
+- **On startup.** One LeatherCAD runs at a time (8.11), so a copy that is not this session's belongs
+  to one that did not end cleanly, whatever program has its process number now (QA3). Each that loads is offered, newest first, one after another, each into a tab of its
   own.
   - *Recover* opens it **untitled and unsaved**, so it can never be saved over the file it came
     from.
@@ -689,7 +807,7 @@ place.
    produces geometry identical within `EPS_POINT`. This is what proves §3.3 is safe.
 4. **Migration chain.** Every `fixtures/format/v<N>.lcp` opens and produces the expected document.
 5. **Rejection.** A file with `formatVersion` above current is refused with the right error.
-6. **Corruption.** Truncated ZIP, missing `document.json`, malformed JSON, wrong mimetype — each
+6. **Corruption.** Truncated ZIP, any byte changed, missing `document.json`, malformed JSON, wrong mimetype — each
    produces a specific, actionable error rather than a crash.
 7. **Unknown-field preservation.** A document with extra properties survives a load/save cycle,
    byte for byte, at any object in it. It also survives the commands that copy the objects they

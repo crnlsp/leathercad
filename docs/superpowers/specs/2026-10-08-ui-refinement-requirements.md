@@ -83,7 +83,8 @@ LeatherCAD is an Electron desktop app (Linux, Windows, macOS) for leathercraft p
 - Piece captions and dimension values draw at a fixed screen size at every zoom, never under 12 px.
   - Name in `canvas-name` and `ink`; detail in `canvas-meta` and `canvas-label`; values in `canvas-value` and `geo-measure`.
 - Each has a 4 px `ground` halo. The printed caption keeps its true size.
-- Below 40 % zoom a caption shows the name only. When a piece's top is off screen, its caption pins to the canvas's top-left.
+- Since 1.8 (9.37) the size the piece is cut at follows its name, in `canvas-meta`: "Card pocket ×2  95 × 60 mm".
+- Below 40 % zoom a caption shows the name only, and its size where the two are no longer than the piece is wide. When a piece's top is off screen, its caption pins to the canvas's top-left.
 - Captions read "Card pocket ×2" over "52 holes · 3.85 mm" (was "Card pocket — cut 2").
 
 **R-02 Pieces read as pieces** `[07, 01]` — S

@@ -59,7 +59,8 @@ export type ParameterName =
   | 'tooth length'
   | 'tooth width'
   | 'tooth slant'
-  | 'tooth diameter';
+  | 'tooth diameter'
+  | 'thickness left';
 
 /** A contour still being drawn, by what it is being drawn as: it has no name yet. */
 export type DrawnContour = 'outline' | 'seam' | 'cut-out';
@@ -70,6 +71,8 @@ export type CompatibilityRule =
   | 'holes-need-stitch-line'
   | 'row-needs-hole-row'
   | 'row-needs-marking-line'
+  | 'skive-needs-skive-marking'
+  | 'skive-needs-outline'
   | 'inset-needs-stitch-line'
   | 'inset-needs-outline'
   | 'allowance-needs-outline'
@@ -77,8 +80,81 @@ export type CompatibilityRule =
   | 'allowance-needs-outer'
   | 'allowance-needs-whole-run'
   | 'allowance-needs-closed-line'
+  | 'fold-allowance-needs-outer'
+  | 'fold-allowance-needs-drawn-outline'
+  | 'fold-allowance-needs-fold'
+  | 'fold-allowance-needs-own-fold'
+  | 'fold-allowance-needs-drawn-fold'
   | 'mirror-keeps-kind'
   | 'mirror-keeps-role';
+
+/**
+ * Why a fold's allowance does not come out in its outline (9.1b): it has no
+ * reading (9.1a), it makes the other piece longer rather than this one, or the
+ * outline cannot be opened along the fold (docs/geometry.md §9a).
+ */
+export type FoldAllowanceObstacle =
+  | 'not-said'
+  | 'other-piece-gone'
+  | 'thickness-not-said'
+  | 'inner-layer'
+  | 'fold-bent'
+  | 'not-crossed'
+  | 'curve-crossed'
+  | 'crossed-again';
+
+/**
+ * Why how long a gusset must be cannot be read (9.1c, docs/geometry.md §9b).
+ * The last six are asked only where the gusset stands edge to edge, whose
+ * length depends on how the panel turns and on the gusset's leather.
+ */
+export type GussetReadingObstacle =
+  /** A hole set, or the corner the seam runs to, is missing. */
+  | 'side-missing'
+  /** Both sides are on one piece: neither is a gusset to the other. */
+  | 'same-piece'
+  /** How it meets the panel is not said. */
+  | 'joint-not-said'
+  /** One side of the seam takes its length from the other. */
+  | 'length-follows'
+  | 'thickness-not-said'
+  /** The gusset's own stitching bends, so it is no straight strip. */
+  | 'gusset-not-straight'
+  /** Neither the panel's stitching nor its outline was made from the other. */
+  | 'margin-not-known'
+  /** The panel's stitching has a drawn curve that is not an arc. */
+  | 'curve-not-read'
+  | 'sharp-corner'
+  /** The panel turns more tightly than the gusset's thickness lets it. */
+  | 'bend-too-tight';
+
+/** Why a gusset's outline cannot be made the length its seam needs (9.1c). */
+export type GussetFitObstacle =
+  | GussetReadingObstacle
+  /** The outline follows another feature. */
+  | 'outline-not-drawn'
+  /** It has a fold's allowance: an outline is changed in one place only. */
+  | 'opened-at-fold'
+  /** It is fitted to another seam. */
+  | 'already'
+  /** The seam's stitching was drawn, or follows something else, and would not move. */
+  | 'stitching-not-following'
+  /** The panel is a gusset fitted to another seam itself. */
+  | 'panel-fitted'
+  /** The seam has no straight part that is crossed once. */
+  | 'no-straight-part'
+  /** The straight part is shorter than what must come off, or has a corner in it. */
+  | 'too-short'
+  /** The outline's edges are not square across the strip there. */
+  | 'not-square'
+  | 'curve-crossed'
+  | 'crossed-again';
+
+/** The two pieces of a seam with a gusset, by the names a message gives them. */
+interface GussetPieces {
+  readonly gussetName: string;
+  readonly panelName: string;
+}
 
 /**
  * Every problem code, and the facts it carries.
@@ -110,6 +186,7 @@ export interface ProblemFacts {
   readonly SEAM_HOLE_COUNT_MISMATCH: SeamPairFacts;
   readonly SEAM_HOLES_DRIFT: SeamPairFacts;
   readonly SEAM_JOINS_ITSELF: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
+  readonly SEAM_PAIRS_NO_HOLES: { readonly seamId: SeamId };
   readonly SEAM_NOT_A_HOLE_SET: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
   readonly SEAM_HAS_NO_LENGTH: { readonly seamId: SeamId };
   readonly SEAM_SIDE_MISSING: { readonly seamId: SeamId; readonly holeSetId: FeatureId };
@@ -259,6 +336,59 @@ export interface ProblemFacts {
     readonly foldName: string;
     readonly sourceName: string;
   };
+  /**
+   * X1: adding the fold's allowance would not do what was asked, so nothing is
+   * changed (9.1b). `about` names the feature in the way, where there is one.
+   */
+  readonly FOLD_ALLOWANCE_REFUSED: About &
+    (
+      | {
+          readonly why:
+            | FoldAllowanceObstacle
+            /** The piece has no outline yet. */
+            | 'no-outline'
+            /** The outline follows another feature, which is where to add it. */
+            | 'outline-not-drawn'
+            /** The fold follows another feature, which places it. */
+            | 'fold-not-drawn';
+        }
+      | {
+          readonly why:
+            /** Something drawn lies past the fold on both sides: it would not move. */
+            | 'drawn-beyond'
+            /** Something that follows the outline could not be built from the longer one. */
+            | 'would-break'
+            /** This outline is already opened at a fold: one each. */
+            | 'already';
+          readonly aboutName: string;
+        }
+    );
+  /**
+   * X1: the outline's points, or its fold's, are shown where the allowance
+   * puts them and stored where they were drawn, so a drag of one would land
+   * somewhere else (9.1b). Taken off, edited and added again, it does not.
+   */
+  readonly FOLD_ALLOWANCE_APPLIED: About;
+  /** X1: fitting the gusset would not do what was asked, so nothing is changed (9.1c). */
+  readonly GUSSET_FIT_REFUSED: GussetPieces &
+    (
+      | {
+          readonly why:
+            | GussetFitObstacle
+            /** The piece has no outline yet. */
+            | 'no-outline';
+        }
+      | {
+          readonly why:
+            /** Something drawn lies past the place on both sides: it would not move. */
+            | 'drawn-beyond'
+            /** Something that follows the outline could not be built from the new one. */
+            | 'would-break';
+          readonly aboutName: string;
+        }
+    );
+  /** X1: as `FOLD_ALLOWANCE_APPLIED`, of a gusset fitted to its seam (9.1c). */
+  readonly GUSSET_FITTED: About;
   readonly TRANSFORM_FLATTENS: Record<string, never>;
   readonly WOULD_BECOME_ELLIPSE: { readonly shape: 'circle' | 'arc' };
   readonly WOULD_SHEAR: Record<string, never>;
@@ -291,6 +421,15 @@ export interface ProblemFacts {
   };
   readonly SOURCE_FAILED: About & { readonly sourceId: FeatureId; readonly sourceName: string };
   readonly GEOMETRY_FAILED: About & { readonly detail: string };
+  /** E1: an outline that has a fold's allowance, and cannot be opened by it (9.1b). */
+  readonly FOLD_ALLOWANCE_NOT_APPLIED: About & {
+    readonly foldId: FeatureId;
+    readonly foldName: string;
+    readonly why: FoldAllowanceObstacle;
+  };
+  /** E1: a gusset's outline that is to be fitted to its seam, and cannot be (9.1c). */
+  readonly GUSSET_NOT_FITTED: About &
+    GussetPieces & { readonly seamId: SeamId; readonly why: GussetFitObstacle };
   /** E1: a bent or curved fold has no single line to mirror about. */
   readonly FOLD_NOT_STRAIGHT: Record<string, never>;
   /**
@@ -367,6 +506,26 @@ export interface ProblemFacts {
    * requirement is never silently unchecked.
    */
   readonly POCKET_NOT_MEASURABLE: About & { readonly reading: 'width' | 'opening' };
+  /**
+   * DR9: drawn past a fold with an allowance, on the side that moves (9.1b).
+   * The outline moves with the allowance and this does not, so it is in the
+   * right place only until the allowance changes.
+   */
+  readonly DRAWN_BEYOND_FOLD: About & {
+    readonly foldId: FeatureId;
+    readonly foldName: string;
+    readonly allowanceMm: Mm;
+  };
+  /**
+   * DR9: drawn on a fitted gusset, on the end that moves (9.1c): as
+   * `DRAWN_BEYOND_FOLD`, out by however much the fit changes.
+   */
+  readonly DRAWN_BEYOND_FIT: About & {
+    readonly seamId: SeamId;
+    readonly panelName: string;
+    /** How much longer the outline is than it was drawn, below zero when shorter. */
+    readonly changeMm: Mm;
+  };
 }
 
 export type ProblemCode = keyof ProblemFacts;

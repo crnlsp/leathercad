@@ -29,6 +29,7 @@ The backlog owns each task's evidence and acceptance; its *Verification and evid
   none. Fix the hot path in the code that has it.
 - **Retest on every platform the change can behave differently on.** Electron lifecycle (windows,
   tabs, workers, quit), PDF export and printing, and persistence (save, recovery, preferences)
-  differ on Windows and macOS: CI's Windows and macOS jobs must be green, and the packaged app is
+  differ on Windows and macOS: those platforms' jobs must be green — start *Nightly* by hand on the
+  branch, because an ordinary pull request runs on Linux only — and the packaged app is
   checked by hand on each before the release, through `docs/release-checklist.md`. A pull request
   says plainly which platforms it was run on; one not run there is not called verified there.

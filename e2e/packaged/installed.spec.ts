@@ -7,6 +7,7 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 import { closeApp } from '../closeApp.js';
 import { expectPieces } from '../counts.js';
+import { closeActiveTab } from '../projectMenu.js';
 
 /**
  * The installed app, launched as the operating system launches it (R13): a
@@ -72,6 +73,13 @@ test('opens a project named on its command line, and a second launch beside it',
     );
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(2);
     expect(app.windows()).toHaveLength(1);
+
+    // Closed, so the session kept names neither. Their files go with `dir`, and
+    // on Windows the next spec's app has this one's settings: it would start
+    // by saying, rightly, that both are gone.
+    await closeActiveTab(window);
+    await closeActiveTab(window);
+    await expect(window.getByTestId('start-screen')).toBeVisible();
   } finally {
     await closeApp(app);
     rmSync(dir, { recursive: true, force: true });

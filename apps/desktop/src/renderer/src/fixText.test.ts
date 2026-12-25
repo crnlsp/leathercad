@@ -23,7 +23,7 @@ describe('a fix, in words (9.17)', () => {
 
   it('names the margin an edge fix moves the stitching to', () => {
     expect(fixText({ ...base, kind: 'edge-margin', marginMm: 1.5001 }, t)).toBe(
-      'Move Stitch line 1.50 mm in',
+      'Set Stitch line 1.50 mm in from the edge',
     );
   });
 });

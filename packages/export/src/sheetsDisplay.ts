@@ -60,13 +60,13 @@ function tilesByPart(plan: SheetPlan): Map<string, { bounds: Rect; tiles: Tile[]
  *
  * Screen furniture, not pattern: the magenta that nothing printed can be, one
  * pixel wide, in the join's own printed dash rhythm, and a label saying what
- * it is. It is derived from the sheet plan and moves when the paper or the
+ * it is, in the interface's word for it: `named`. It is derived from the sheet plan and moves when the paper or the
  * piece changes; nothing about it is stored, and nothing can select it.
  *
  * Its sizes are CSS pixels, like every screen-constant size: the screen
  * backends apply the display's ratio (U.1).
  */
-export function tapeJoins(plan: SheetPlan): DisplayList {
+export function tapeJoins(plan: SheetPlan, named: string): DisplayList {
   const items: DisplayItem[] = [];
 
   for (const { bounds, tiles } of tilesByPart(plan).values()) {
@@ -84,7 +84,7 @@ export function tapeJoins(plan: SheetPlan): DisplayList {
           { x, y: high },
         ]),
       );
-      items.push(label('Tape join', { x, y: high }, 'center'));
+      items.push(label(named, { x, y: high }, 'center'));
     }
     for (const y of ys) {
       items.push(
@@ -93,7 +93,7 @@ export function tapeJoins(plan: SheetPlan): DisplayList {
           { x: right, y },
         ]),
       );
-      items.push(label('Tape join', { x: right, y }, 'left'));
+      items.push(label(named, { x: right, y }, 'left'));
     }
   }
   return { items };
@@ -287,11 +287,12 @@ export function sheetsPages(
       overlay(
         (sheet.assembly === undefined
           ? words?.sheet(number, count, sheet.placements.length)
-          : words?.assembly(number, count, sheet.assembly.part.name)) ?? sheetLabel(number, count),
+          : words?.assembly(number, count, sheet.assembly.part.title)) ?? sheetLabel(number, count),
         shift(0, frame.heightMm + 2),
         'left',
         'bottom',
-        frame.widthMm,
+        frame,
+        String(number),
       ),
     );
 
@@ -325,11 +326,11 @@ export function sheetsPages(
     if (words !== undefined && turned.length > 0) {
       base.push(
         overlay(
-          words.turned(turned.map((placement) => placement.part.name)),
+          words.turned(turned.map((placement) => placement.part.title)),
           shift(0, -2),
           'left',
           'top',
-          frame.widthMm,
+          frame,
         ),
       );
     }
@@ -363,7 +364,10 @@ export function sheetsPages(
         { x: group.bounds.minX, y: group.bounds.minY - 2 },
         'left',
         'top',
-        group.bounds.maxX - group.bounds.minX,
+        {
+          widthMm: group.bounds.maxX - group.bounds.minX,
+          heightMm: group.bounds.maxY - group.bounds.minY,
+        },
       ),
     ];
     pages.push({ extent: extentOf(base), paper: [], base, tile: null, pieces: [] });
@@ -589,8 +593,10 @@ function overlay(
   at: Vec2,
   align: 'left' | 'center',
   baseline: 'top' | 'bottom',
-  /** Its sheet's width, or its taped grid's: a label wraps inside it, never over the next (X36). */
-  widthMm: Mm,
+  /** Its sheet, or its taped grid: a label wraps to its width, never over the next (X36). */
+  over: { readonly widthMm: Mm; readonly heightMm: Mm },
+  /** What is said where the whole has no room, zoomed out; nothing when absent. */
+  short?: string,
 ): BoundedItem {
   const { name } = CANVAS.text;
   return {
@@ -603,6 +609,13 @@ function overlay(
     align,
     baseline,
     weight: name.weight,
-    wrap: { widthMm, lineHeightPx: name.lineHeightPx },
+    wrap: {
+      widthMm: over.widthMm,
+      // A label may reach a little way over the sheet above or below it, and
+      // no further: a quarter of the longer side.
+      heightMm: Math.max(over.widthMm, over.heightMm) / 4,
+      lineHeightPx: name.lineHeightPx,
+      ...(short === undefined ? {} : { short }),
+    },
   };
 }

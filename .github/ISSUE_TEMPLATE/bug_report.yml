@@ -5,12 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you. A `.lcp` file that shows the problem is the most useful thing you can attach.
+        Thank you. A project that shows the problem is the most useful thing you can attach. GitHub does
+        not take `.lcp` files, so put it in a `.zip` first, or let Help → Report a problem do it.
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: And what you expected instead.
+      description: And what you expected instead. Drag files in here, such as the .zip Help → Report a problem saved.
     validations:
       required: true
   - type: textarea
@@ -21,8 +22,6 @@ body:
         1. Draw a rectangle, 200 × 95 mm
         2. Add a stitch line
         3. …
-    validations:
-      required: true
   - type: dropdown
     id: area
     attributes:
@@ -42,7 +41,7 @@ body:
     id: version
     attributes:
       label: LeatherCAD version
-      description: Shown at the bottom left of the window.
+      description: Shown at the bottom left of the window. Help → Report a problem fills it in.
       placeholder: v1.0.1
     validations:
       required: true
@@ -53,6 +52,12 @@ body:
       placeholder: Arch Linux, Windows 11, macOS 15, …
     validations:
       required: true
+  - type: input
+    id: language
+    attributes:
+      label: Interface language
+      description: The language the app is shown in.
+      placeholder: en
   - type: textarea
     id: print
     attributes:
@@ -62,5 +67,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: Help → About LeatherCAD → Show log folder opens it. It never leaves your machine unless you attach it here.
+      description: Paste it here, or drag the file into What happened. Help → About LeatherCAD → Show log folder opens it. It never leaves your machine unless you share it.
       render: text

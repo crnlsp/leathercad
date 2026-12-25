@@ -6,11 +6,13 @@ import {
   SOURCE_LOCALE,
   SUPPORTED_LANGUAGES,
   SYSTEM_LANGUAGE,
+  catalogueFor,
   createI18n,
   flatten,
   isLanguagePreference,
   languageName,
-  previewsOf,
+  unregisteredOf,
+  isPreview,
   pseudoCatalogue,
   resolveLocale,
   type MessageKey,
@@ -110,6 +112,9 @@ describe('a translation', () => {
     const en = createI18n('en', CATALOGUES_UNDER_TEST);
     expect(en.list(['a', 'b'])).toBe('a and b');
     expect(en.list(['a', 'b', 'c'], 'unit')).toBe('a, b, c');
+    for (const { tag } of SUPPORTED_LANGUAGES) {
+      expect(createI18n(tag).list(['a', 'b', 'c'], 'unit'), tag).toBe('a, b, c');
+    }
     expect(pl.list(['a', 'b'])).toBe('a i b');
   });
 });
@@ -142,6 +147,23 @@ describe('the interface language', () => {
     expect(resolve(SYSTEM_LANGUAGE, ['C', '', 'not a tag', 'pl'])).toBe('pl');
   });
 
+  it('gives Portuguese of any region the Brazilian catalogue, and keeps the region', () => {
+    for (const tag of ['pt', 'pt-PT', 'pt-BR', 'pt-AO']) {
+      expect(catalogueFor(tag)).toBe('pt-BR');
+      expect(resolveLocale(SYSTEM_LANGUAGE, [tag, 'en-GB'])).toBe(tag);
+      expect(createI18n(tag).t('file.saveTitle')).toBe('Salvar projeto');
+    }
+    // Chosen in Settings, it is itself whatever the system speaks.
+    expect(resolveLocale('pt-BR', ['de-DE'])).toBe('pt-BR');
+    expect(resolveLocale(SYSTEM_LANGUAGE, ['de-DE', 'pt-PT'])).toBe('de-DE');
+  });
+
+  it('takes no other language for one whose tag only begins alike', () => {
+    expect(catalogueFor('p')).toBeUndefined();
+    expect(catalogueFor('ptx')).toBeUndefined();
+    expect(catalogueFor('')).toBeUndefined();
+  });
+
   it('never takes an object’s own property names for a language', () => {
     expect(resolve('constructor', [])).toBe('en');
   });
@@ -151,7 +173,7 @@ describe('the languages LeatherCAD supports', () => {
   it('are the project’s registry, English first, each named in itself', () => {
     expect(SUPPORTED_LANGUAGES[0]).toMatchObject({ tag: SOURCE_LOCALE, name: 'English' });
     for (const language of SUPPORTED_LANGUAGES) {
-      expect(language.preview).toBeUndefined();
+      expect(language.unregistered).toBeUndefined();
       expect(CATALOGUES[language.tag]).toBeDefined();
     }
     expect(new Set(SUPPORTED_LANGUAGES.map((language) => language.tag)).size).toBe(
@@ -159,10 +181,10 @@ describe('the languages LeatherCAD supports', () => {
     );
   });
 
-  it('come first among those offered, then only previews', () => {
+  it('come first among those offered, then only unregistered files', () => {
     expect(LANGUAGES.slice(0, SUPPORTED_LANGUAGES.length)).toEqual(SUPPORTED_LANGUAGES);
     for (const language of LANGUAGES.slice(SUPPORTED_LANGUAGES.length)) {
-      expect(language.preview).toBe(true);
+      expect(language.unregistered).toBe(true);
     }
   });
 
@@ -173,19 +195,27 @@ describe('the languages LeatherCAD supports', () => {
     expect(isLanguagePreference(1)).toBe(false);
   });
 
-  it('do not grow by a file: a translation not in the registry is only a preview', () => {
+  it('do not grow by a file: a translation not in the registry is only unregistered', () => {
     const files = {
       '../locales/en.json': { greeting: 'Hello' },
       '../locales/pl.json': { greeting: 'Cześć' },
       '../locales/pt-BR.json': { greeting: 'Olá' },
     };
-    expect(previewsOf(files, SUPPORTED_LANGUAGES.slice(0, 1))).toEqual([
-      { tag: 'pl', name: 'Polski', messages: { greeting: 'Cześć' }, preview: true },
-      { tag: 'pt-BR', name: 'Português (Brasil)', messages: { greeting: 'Olá' }, preview: true },
+    expect(unregisteredOf(files, SUPPORTED_LANGUAGES.slice(0, 1))).toEqual([
+      { tag: 'pl', name: 'Polski', messages: { greeting: 'Cześć' }, unregistered: true },
+      {
+        tag: 'pt-BR',
+        name: 'Português (Brasil)',
+        messages: { greeting: 'Olá' },
+        unregistered: true,
+      },
     ]);
     // Supported, it is the registry's: its name and its place are the project's.
-    const withPolish = [...SUPPORTED_LANGUAGES, { tag: 'pl', name: 'Polski', messages: {} }];
-    expect(previewsOf(files, withPolish).map((language) => language.tag)).toEqual(['pt-BR']);
+    const withPolish = [
+      ...SUPPORTED_LANGUAGES.slice(0, 1),
+      { tag: 'pl', name: 'Polski', messages: {} },
+    ];
+    expect(unregisteredOf(files, withPolish).map((language) => language.tag)).toEqual(['pt-BR']);
   });
 
   it('are named in themselves, and as a list entry', () => {
@@ -205,8 +235,16 @@ describe('the languages LeatherCAD supports', () => {
 });
 
 describe('production languages', () => {
-  it('registers all six catalogues independently of their coverage', () => {
-    expect(SUPPORTED_LANGUAGES.map(({ tag }) => tag)).toEqual(['en', 'pl', 'de', 'ru', 'fr', 'es']);
+  it('registers all seven catalogues independently of their coverage', () => {
+    expect(SUPPORTED_LANGUAGES.map(({ tag }) => tag)).toEqual([
+      'en',
+      'pl',
+      'de',
+      'ru',
+      'fr',
+      'es',
+      'pt-BR',
+    ]);
     for (const tag of ['pl', 'de', 'ru', 'fr', 'es']) {
       expect(isLanguagePreference(tag)).toBe(true);
       expect(resolveLocale('system', [`${tag}-${tag.toUpperCase()}`])).toBe(
@@ -215,14 +253,36 @@ describe('production languages', () => {
     }
   });
 
-  it.each([0, 1, 0.5, 1.5, 2, 21, 1_000_000, 2_000_000, 1_000_001, 1_000_000.5])(
-    'uses the Spanish hole form for %s',
-    (count) => {
-      expect(createI18n('es').t('parts.rowHoles', { count })).toBe(
-        `${shown('es', count)} ${count === 1 ? 'agujero' : 'agujeros'}`,
-      );
-    },
-  );
+  it.each([
+    [0, 'furo'],
+    [1, 'furo'],
+    [0.5, 'furo'],
+    [1.5, 'furo'],
+    [2, 'furos'],
+    [21, 'furos'],
+    [1_000_000, 'de furos'],
+    [2_000_000, 'de furos'],
+    [1_000_001, 'furos'],
+  ])('uses the Brazilian singular, plural or million form for %s', (count, noun) => {
+    expect(createI18n('pt-BR').t('parts.rowHoles', { count })).toBe(
+      `${shown('pt-BR', count)} ${noun}`,
+    );
+  });
+
+  it.each([
+    [0, 'agujeros'],
+    [1, 'agujero'],
+    [0.5, 'agujeros'],
+    [1.5, 'agujeros'],
+    [2, 'agujeros'],
+    [21, 'agujeros'],
+    [1_000_000, 'de agujeros'],
+    [2_000_000, 'de agujeros'],
+    [1_000_001, 'agujeros'],
+    [1_000_000.5, 'agujeros'],
+  ])('uses the Spanish singular, plural or million form for %s', (count, noun) => {
+    expect(createI18n('es').t('parts.rowHoles', { count })).toBe(`${shown('es', count)} ${noun}`);
+  });
 
   it.each([{}, { holes_one: '{{count}} agujero', holes_other: '{{count}} agujeros' }])(
     'uses whole English families for missing Spanish plurals, including the million form',
@@ -289,4 +349,36 @@ describe('production languages', () => {
       }
     },
   );
+});
+
+describe('a language offered as a preview (E9)', () => {
+  const numbered = (from: number, to: number, word: string): Record<string, string> =>
+    Object.fromEntries(
+      Array.from({ length: to - from }, (_, at) => [`m${from + at}`, `${word} ${from + at}`]),
+    );
+  const english = numbered(0, 100, 'English');
+  const translated = (count: number) => ({ tag: 'de', messages: numbered(0, count, 'Deutsch') });
+
+  it.each([
+    [0, true],
+    [94, true],
+    [95, false],
+    [96, false],
+    [100, false],
+  ])('at %s of 100 messages is a preview: %s', (count, preview) => {
+    expect(isPreview(translated(count), english)).toBe(preview);
+  });
+
+  it('counts a plural family once, and an English copy as untranslated', () => {
+    const source = { ...numbered(0, 19, 'English'), holes_one: 'hole', holes_other: 'holes' };
+    const own = numbered(0, 19, 'Deutsch');
+    // 19 of 20 logical messages: the family is one of them, not two of 21.
+    expect(isPreview({ tag: 'de', messages: own }, source)).toBe(false);
+    expect(isPreview({ tag: 'de', messages: { ...own, m0: 'English 0' } }, source)).toBe(true);
+  });
+
+  it('is never the source language, nor a file not in the registry', () => {
+    expect(isPreview(SUPPORTED_LANGUAGES[0]!)).toBe(false);
+    expect(isPreview({ ...translated(0), unregistered: true }, english)).toBe(false);
+  });
 });

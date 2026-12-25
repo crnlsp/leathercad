@@ -95,7 +95,7 @@ test('a place or a move past what a project holds offers the farthest that fits 
 
     // Left at the limit would put the right edge past it: refused, then Enter takes what fits.
     await type(window, 'Left', '100000');
-    await expect(field(window, 'Left')).toHaveAccessibleDescription(/100,000 mm either way/);
+    await expect(field(window, 'Left')).toHaveAccessibleDescription(/100000 mm either way/);
     await field(window, 'Left').press('Enter');
     await expect(field(window, 'Left')).toHaveValue(String(100_000 - width));
 

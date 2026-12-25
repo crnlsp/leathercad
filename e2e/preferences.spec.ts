@@ -10,6 +10,7 @@ import { closeActiveTab, fromProjectMenu } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
 import { openSettings } from './openSettings.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
+import { choose, expectChosen, openSelect } from './select.js';
 
 /**
  * Slice 8.2: the app remembers how the maker likes it, and what they worked
@@ -171,7 +172,7 @@ test('a recent project reopens from the Project menu after a restart (8.7)', asy
   }
 });
 
-test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcuts from Ctrl+/ and ? (8.7)', async () => {
+test('Settings opens on General from the gear and Ctrl+, and Ctrl+/ and ? open the shortcut sheet (8.7, U.32)', async () => {
   const { app, window } = await launch(mkdtempSync(join(tmpdir(), 'leathercad-e2e-keys-')));
   try {
     const dialog = window.getByTestId('settings-dialog');
@@ -190,17 +191,19 @@ test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcu
 
     await window.keyboard.press('ControlOrMeta+,');
     await expect(window.getByTestId('settings-pane-general')).toBeVisible();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(dialog).toHaveCount(0);
 
+    const sheet = window.getByTestId('shortcut-sheet');
     await window.keyboard.press('ControlOrMeta+/');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toContainText('Export PDF');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toContainText('Rectangle');
+    await expect(sheet).toContainText('Export PDF');
+    await expect(sheet).toContainText('Rectangle');
     await window.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
     await window.keyboard.press('Shift+?');
-    await expect(window.getByTestId('settings-pane-shortcuts')).toBeVisible();
+    await expect(sheet).toBeVisible();
     await window.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
 
     // Typing is typing: none of the three opens anything from a text field.
     await fromProjectMenu(window, 'rename');
@@ -211,6 +214,7 @@ test('Settings opens on General from the gear and Ctrl+, and on Keyboard shortcu
     await name.press('ControlOrMeta+,');
     await expect(name).toHaveValue('Wallet?');
     await expect(dialog).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
   } finally {
     await closeApp(app);
   }
@@ -228,7 +232,7 @@ test('a setting applies at once and is kept, and Clear list empties the recent p
     await first.window.getByTestId('settings-tab-appearance').click();
     // It opens by default (U.10); the setting folds it away at once.
     await first.window.getByTestId('setting-legend-open').uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     await expect(first.window.getByTestId('canvas-legend-toggle')).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -256,7 +260,7 @@ test('a setting applies at once and is kept, and Clear list empties the recent p
     await expect(general).toContainText('No projects are listed now.');
     await expect(general.getByTestId('clear-recent')).toBeDisabled();
     // Closed by its button: the disabled Clear list no longer holds focus.
-    await second.window.getByTestId('settings-close').click();
+    await second.window.getByTestId('settings-dialog-x').click();
     expect(await recentNames(second.window)).toEqual([]);
   } finally {
     await closeApp(second.app);
@@ -273,7 +277,7 @@ test('Smart guides is on until the maker turns it off, and stays off (3.20)', as
     const toggle = first.window.getByTestId('setting-smart-guides');
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
-    await first.window.getByTestId('settings-close').click();
+    await first.window.getByTestId('settings-dialog-x').click();
     // The app's preference, never the project's.
     await expect
       .poll(() => existsSync(stored) && JSON.parse(readFileSync(stored, 'utf8')).smartGuides)
@@ -331,9 +335,11 @@ test('the interface language follows the system, or keeps the one chosen, at onc
     await first.window.getByTestId('settings-tab-language').click();
     const choice = first.window.getByTestId('setting-language');
 
-    await expect(choice).toHaveValue('system');
-    await expect(choice.locator('option').first()).toHaveText('Follow system (English)');
-    await expect(choice.locator('option[value="en"]')).toHaveText('English');
+    await expectChosen(choice, 'system');
+    const languages = await openSelect(choice);
+    await expect(languages.getByRole('option').first()).toHaveText('Follow system (English)');
+    await expect(languages.locator('[data-value="en"]')).toHaveText('English');
+    await choice.page().keyboard.press('Escape');
     // Linux takes the system's languages from the environment; Windows and
     // macOS from their settings, which a test does not change.
     if (process.platform === 'linux') {
@@ -348,8 +354,8 @@ test('the interface language follows the system, or keeps the one chosen, at onc
     ).toHaveAttribute('href', 'https://github.com/crnlsp/leathercad#translations');
 
     // Applied at once, and kept: nothing to save, nothing to cancel.
-    await choice.selectOption('en');
-    await expect(choice).toHaveValue('en');
+    await choose(choice, 'en');
+    await expectChosen(choice, 'en');
     await expect(first.window.getByTestId('language-unavailable')).toHaveCount(0);
     // The file lands in the background, and until it does there is none: a
     // poll whose read throws ends at once instead of asking again.
@@ -365,7 +371,7 @@ test('the interface language follows the system, or keeps the one chosen, at onc
   try {
     await openSettings(second.window);
     await second.window.getByTestId('settings-tab-language').click();
-    await expect(second.window.getByTestId('setting-language')).toHaveValue('en');
+    await expectChosen(second.window.getByTestId('setting-language'), 'en');
   } finally {
     await closeApp(second.app);
   }

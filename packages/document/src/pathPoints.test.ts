@@ -10,8 +10,11 @@ import {
 import {
   PathOps,
   SegmentOps,
+  arc,
   insertPathVertex,
+  line,
   movePathVertex,
+  path,
   polyline,
   removePathVertex,
   roundPathVertex,
@@ -32,6 +35,8 @@ import {
   pathPart,
   rectanglePart,
   rectShape,
+  scaleFeatures,
+  scaleRefusal,
   setFeatureLocked,
 } from './commands.js';
 import type { Document } from './document.js';
@@ -491,6 +496,97 @@ describe('every point edit, on any drawn outline', () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe('stretching a drawn outline one way (1.8 QA)', () => {
+  const stretch = (x: number, y: number) => ({ pivot: vec(50, 25), factors: vec(x, y) });
+  const rounded = (at: readonly number[]): Path =>
+    at.reduceRight((p, i) => roundPathVertex(p, i, 8)!.path, box());
+  const stitchedSide = (project: Project) => {
+    const [stitch] = evaluate(project)
+      .parts.flatMap((part) => part.features)
+      .filter((f) => f.feature.id === STITCH);
+    return stitch?.ok === true ? PathOps.bbox(stitch.path)! : null;
+  };
+
+  it('keeps every run and dimension on the corners it was on, roundings the size they were', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray([1, 2, 3]),
+        fc.double({ min: 0.5, max: 3, noNaN: true }),
+        fc.double({ min: 0.5, max: 3, noNaN: true }),
+        (at, x, y) => {
+          const before = wallet(rounded(at));
+          const after = scaleFeatures([OUTLINE], stretch(x, y)).apply(before);
+          for (const id of [STITCH, DIMENSION, ON_STITCH]) {
+            expect(refs(after.project, id)).toEqual(refs(before.project, id));
+          }
+          const [was, is] = [stitchedSide(before.project)!, stitchedSide(after.project)!];
+          // Along the top and down the left, 3 mm in from the outline.
+          expect(was.minX).toBeCloseTo(3, 6);
+          expect(is.minX).toBeCloseTo(50 - 50 * x + 3, 6);
+          expect(is.maxY).toBeCloseTo(25 + 25 * y - 3, 6);
+          expect(is.maxX - is.minX).toBeGreaterThan(100 * x - 20);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('keeps a run round a half-round end on its two corners, though the end becomes curves', () => {
+    // A strap, from the point at its left: the bottom left, the round end, the top left, back.
+    const strap = path(
+      [
+        line(vec(-15, 25), vec(0, 0)),
+        line(vec(0, 0), vec(80, 0)),
+        arc(vec(80, 25), 25, -Math.PI / 2, Math.PI),
+        line(vec(80, 50), vec(0, 50)),
+        line(vec(0, 50), vec(-15, 25)),
+      ],
+      true,
+    );
+    const PART = 'part' as FeatureId;
+    // Corners: 0 the bottom left, 1 the round end, 2 the top left, 3 the point.
+    const before = [
+      addPart(pathPart(PART, OUTLINE, 'Strap', strap)),
+      addStitchLine(PART, STITCH, OUTLINE, 3, { kind: 'between', fromAnchor: 0, toAnchor: 2 }),
+    ].reduce((document, c) => c.apply(document), emptyDocument('p'));
+
+    for (const [x, y] of [
+      [1.2, 1],
+      [1, 1.2],
+      [0.8, 0.9],
+    ] as const) {
+      const after = scaleFeatures([OUTLINE], stretch(x, y)).apply(before);
+      // The end is a corner no longer, so the top left is now the second.
+      expect(refs(after.project, STITCH)).toEqual([0, 1]);
+      const is = stitchedSide(after.project)!;
+      expect(is.maxX).toBeCloseTo(50 + 55 * x - 3, 3);
+      expect(is.minX).toBeLessThan(50 - 50 * x + 10);
+    }
+  });
+
+  it('stretches roundings too large to stay one curve', () => {
+    const large = roundPathVertex(
+      polyline([vec(0, 0), vec(133, 0), vec(133, 83), vec(0, 83)], true),
+      1,
+      20,
+    )!.path;
+    const after = scaleFeatures([OUTLINE], stretch(1.5, 1)).apply(wallet(large));
+    const arcs = outlinePath(after.project).segments.filter((s) => s.kind === 'arc');
+    expect(arcs.map((s) => s.radius)).toEqual([expect.closeTo(20, 9)]);
+  });
+
+  it('refuses, saying what is in the way, when a corner in use cannot stay one', () => {
+    // 50 mm high goes to 5: the 8 mm roundings either end of the left side do not fit.
+    const before = wallet(rounded([1, 2, 3]));
+    const flat = stretch(1, 0.1);
+    expect(scaleFeatures([OUTLINE], flat).apply(before)).toBe(before);
+    expect(scaleRefusal(before.project, [OUTLINE], flat)).toMatchObject({
+      code: 'CORNER_IN_USE',
+      facts: { featureId: OUTLINE },
+    });
   });
 });
 

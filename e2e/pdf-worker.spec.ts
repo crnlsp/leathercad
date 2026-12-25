@@ -5,9 +5,11 @@ import { join, resolve } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { exportPdf } from './exportDialog.js';
 import { withApp } from './launchApp.js';
 import { inkOn } from './printTest.js';
 import { expectPieces } from './counts.js';
+import { choose } from './select.js';
 
 /**
  * PERF-002: the PDF is written in a worker, so a long pattern does not freeze
@@ -77,6 +79,8 @@ test('the window keeps painting while the long strap is exported', async () => {
         // slowly on CI (#195). A main thread writing the PDF again starts no
         // writer, so its watch runs on through the notice and fails the bound.
         await watchWriters(window);
+        await window.getByTestId('export-pdf').click();
+        await expect(window.getByTestId('export-go')).toBeFocused();
         await window.evaluate(() => {
           const w = window as unknown as {
             __gap: number;
@@ -95,7 +99,8 @@ test('the window keeps painting while the long strap is exported', async () => {
           document.addEventListener('click', watch, { capture: true, once: true });
         });
 
-        await window.getByTestId('export-pdf').click();
+        // Enter on the focused *Export* is a click, which starts the watch.
+        await window.keyboard.press('Enter');
         await expect.poll(() => existsSync(pdf), { timeout: 30_000 }).toBe(true);
         await expect(window.getByTestId('export-notice')).toBeVisible();
         const gap = await window.evaluate(() => (window as unknown as { __gap: number }).__gap);
@@ -145,7 +150,7 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
 
       await window.getByTestId('print').click();
       await expect.poll(async () => (await writers(window)).length).toBe(1);
-      await window.getByTestId('print-paper').selectOption('A3');
+      await choose(window.getByTestId('print-paper'), 'A3');
 
       const preview = window.getByTestId('print-preview');
       await expect(preview.getByTestId('print-summary')).toContainText('of A3');
@@ -156,7 +161,7 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
       expect(sheets).toBeLessThan(33);
 
       // The PDF drawn is the A3 plan's: its sheets, with ink on the first.
-      await expect(preview.getByTestId('print-thumb')).toHaveCount(sheets);
+      await expect(preview.getByTestId('print-sheet')).toHaveCount(sheets);
       await expect
         .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
         .toBeGreaterThan(1000);
@@ -172,39 +177,92 @@ test('changing the paper mid-write ends that writer, and only the new plan is sh
   );
 });
 
-/** How many sheets in the Print Preview's list pdf.js has drawn: a canvas it sized, not a bare 300 × 150. */
-const thumbnailsDrawn = (window: Page) =>
-  window
-    .getByTestId('print-thumb')
-    .evaluateAll(
-      (thumbs) =>
-        thumbs.filter((thumb) => (thumb.querySelector('canvas')?.width ?? 300) !== 300).length,
-    );
-
-test('the sheet list draws only the sheets near its view, and the rest when scrolled to (PERF-013)', async () => {
+test('Print draws the one sheet looked at, however many there are (PERF-013, U.29)', async () => {
   await withApp(
     async (window) => {
       await expectPieces(window, '1');
       await window.getByTestId('print').click();
       const preview = window.getByTestId('print-preview');
-      await expect(preview.getByTestId('print-thumb')).toHaveCount(33);
-      await expect
-        .poll(() => preview.getByTestId('print-page').locator('canvas').evaluate(inkOn))
-        .toBeGreaterThan(1000);
-      await expect.poll(() => thumbnailsDrawn(window)).toBeGreaterThan(0);
+      const sheets = preview.getByTestId('print-sheet');
+      await expect(sheets).toHaveCount(33);
+      const drawing = preview.getByTestId('print-page').getByRole('img');
+      await expect(drawing).toHaveAccessibleName('Sheet 1 of 33');
+      await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
 
-      // Proving something did not happen: the list drew all 33 within about
-      // a second of the page (tools/perf-pdf.mjs), so wait that long.
-      await window.waitForTimeout(1500);
-      const drawn = await thumbnailsDrawn(window);
-      // A handful fit in the list's view and its margin; it drew all 33.
-      expect(drawn, `${String(drawn)} of 33 sheets drawn`).toBeLessThanOrEqual(16);
+      // The last is reached from the list, and drawn in the same canvas.
+      await sheets.last().click();
+      await expect(sheets.last()).toHaveAttribute('aria-pressed', 'true');
+      await expect(drawing).toHaveAccessibleName('Sheet 33 of 33');
+      await expect.poll(() => drawing.evaluate(inkOn)).toBeGreaterThan(1000);
+      await expect(preview.locator('canvas')).toHaveCount(1);
+    },
+    { args: [STRAP] },
+  );
+});
 
-      const last = preview.getByTestId('print-thumb').last();
-      await last.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => last.locator('canvas').evaluate((canvas) => canvas.width))
-        .not.toBe(300);
+test('closing the export dialog mid-write ends the writer, and no file is left (U.30)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-pdf-worker-'));
+  const pdf = join(dir, 'closed.pdf');
+  try {
+    await withApp(
+      async (window, app) => {
+        await expectPieces(window, '1');
+        await app.evaluate(({ dialog, shell }, target) => {
+          dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
+          shell.openPath = async () => '';
+        }, pdf);
+        await watchWriters(window);
+
+        await exportPdf(window);
+        await expect.poll(async () => (await writers(window)).length).toBe(1);
+        await window.keyboard.press('Escape');
+        await expect(window.getByTestId('export-dialog')).toHaveCount(0);
+        await expect.poll(async () => (await writers(window))[0]?.ended).toBe(true);
+
+        // As for the preview: a writer left running would answer within a second.
+        await window.waitForTimeout(1500);
+        expect(await writers(window)).toEqual([{ ended: true, replies: 0 }]);
+        expect(readdirSync(dir)).toEqual([]);
+        await expect(window.getByTestId('file-error')).toHaveCount(0);
+      },
+      { args: [STRAP] },
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('“Writing the file” is said only once a place has been chosen (U.30)', async () => {
+  await withApp(
+    async (window, app) => {
+      await expectPieces(window, '1');
+      // The save dialog stays open until the test answers it.
+      await app.evaluate(({ dialog }) => {
+        dialog.showSaveDialog = () =>
+          new Promise((resolve) => {
+            (globalThis as { choosePlace?: () => void }).choosePlace = () =>
+              resolve({ canceled: false, filePath: '/nowhere/never.pdf' });
+          });
+      });
+      // A writer that never answers, so the writing lasts as long as it is looked at.
+      await window.evaluate(() => {
+        window.Worker = class {
+          postMessage(): void {}
+          terminate(): void {}
+        } as unknown as typeof Worker;
+      });
+
+      await exportPdf(window);
+      await expect.poll(() => app.evaluate(() => 'choosePlace' in globalThis)).toBe(true);
+      // Still being chosen: the choices are still, and nothing is being written.
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await expect(window.getByTestId('export-status')).toHaveText('');
+
+      await app.evaluate(() => (globalThis as { choosePlace?: () => void }).choosePlace?.());
+      await expect(window.getByTestId('export-status')).toHaveText('Writing the file…');
+      await expect(window.getByTestId('export-format')).toBeDisabled();
+      await window.keyboard.press('Escape');
+      await expect(window.getByTestId('export-dialog')).toHaveCount(0);
     },
     { args: [STRAP] },
   );
@@ -229,17 +287,55 @@ test('a writer that cannot start is reported, and no file is left behind', async
           } as unknown as typeof Worker;
         });
 
-        await window.getByTestId('export-pdf').click();
+        await exportPdf(window);
 
-        const error = window.getByTestId('file-error');
+        // Said in the dialog, which stays for another try (U.30).
+        const error = window.getByTestId('export-failure');
         await expect(error).toContainText('The PDF couldn’t be written');
         await expect(error).toContainText('Nothing was saved.');
+        // In the error's colour, not the dialog's grey.
+        const [shown, wanted] = await error.evaluate((element) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--error)';
+          element.append(probe);
+          const colours = [getComputedStyle(element).color, getComputedStyle(probe).color];
+          probe.remove();
+          return colours;
+        });
+        expect(shown).toBe(wanted);
         expect(existsSync(pdf)).toBe(false);
         expect(readdirSync(dir)).toEqual([]);
+        await expect(window.getByTestId('export-go')).toBeEnabled();
+        await expect(window.getByTestId('file-error')).toHaveCount(0);
       },
       { args: [STRAP] },
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Print says so when its PDF cannot be written, and offers nothing to send (U.29)', async () => {
+  await withApp(
+    async (window) => {
+      await expectPieces(window, '1');
+      await window.evaluate(() => {
+        window.Worker = class {
+          constructor() {
+            throw new Error('blocked');
+          }
+        } as unknown as typeof Worker;
+      });
+      await window.getByTestId('print').click();
+      const preview = window.getByTestId('print-preview');
+      await expect(preview.getByTestId('print-pdf-failed')).toContainText(
+        'The PDF couldn’t be written',
+      );
+      await expect(preview.getByTestId('print-preparing')).toHaveCount(0);
+      await expect(
+        preview.getByTestId('print-submit').or(preview.getByTestId('print-save-pdf')),
+      ).toBeDisabled();
+    },
+    { args: [STRAP] },
+  );
 });

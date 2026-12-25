@@ -202,8 +202,8 @@ letters used in each catalogue are present (63 Polish, 58 German, 104 Russian an
 letters in names and placeholders). This does **not** change the separate Latin
 glyph outlines used to draw printed patterns. PDF captions, tape labels, generated data names,
 default filenames and user-entered project data keep their documented behavior.
-Unnamed tabs retain their translated UI placeholder until named. Cyrillic document labels can
-still trigger the missing-glyph diagnostic and print as boxes. UI translation is not full PDF
+Unnamed tabs retain their translated UI placeholder until named. Cyrillic names and labels printed as
+boxes until 2026-12-24, when their outlines were added (1.8's QA). UI translation is not full PDF
 content localization. No physical accuracy claim is made.
 
 The expanded-English development preview is generated from the source and preserves placeholders
@@ -354,3 +354,148 @@ no behavior changed.
 | A fractional number in a message took the language's decimal comma, so German read *3.92 mm, Nennabstand 3.85 mm* beside *um 1,8 % vergrößert* | `t()` groups whole numbers as the language does and writes fractions in the house format, as ADR 0018 says |
 
 Coverage figures are unchanged: these were corrections, not new translations.
+
+## Q51: the offered languages complete — 2026-12-24
+
+German, Spanish, French, Polish and Russian brought from about 64 % to 95 % or more, and
+Portuguese (Brazil) written from nothing. All of it was **prepared with AI assistance** and checked
+as below. **No native speaker and no leatherworker has reviewed any language**; corrections are
+welcome.
+
+| Locale | Before | After | Uncounted, the same as English |
+|---|---:|---:|---:|
+| de | 63.5 % | **96.2 %** (1,627 / 1,692) | 65 |
+| es | 64.6 % | **96.9 %** (1,639) | 53 |
+| fr | 63.7 % | **95.6 %** (1,617) | 75 |
+| pl | 64.2 % | **96.5 %** (1,633) | 59 |
+| ru | 64.4 % | **96.7 %** (1,637) | 55 |
+| pt-BR | — | **96.5 %** (1,633) | 59 |
+
+The uncounted ones are layouts of placeholders, key caps, *PDF*, *SVG*, *DXF*, units, and words that
+are the same in the language: *Position*, *Version*, *Horizontal*. None was reworded to count.
+
+### What was run on every language
+
+| Check | How | Found, and what became of it |
+|---|---|---|
+| Structure | `pnpm test locales i18n untranslated`; `pnpm locales:report` | No structural errors |
+| Stale English | Each message's English when it was last translated, from the history, against today's | **134 messages** in each of the five said what an earlier app did. All redone. Coverage does not see this |
+| Spelling | Hunspell dictionaries (npm `dictionary-de`, `-es`, `-fr`, `-pl`, `-ru`, `-pt`), read by `spylls`, over whole sentences | Unknown words: de 108, es 66, fr 32, pl 29, ru 58, pt-BR 33. All read one by one: product names, units, key caps, literals, compounds, verbs with their pronoun, craft words. No misspelling |
+| Grammar | LanguageTool 6.8, run locally, with example values in the placeholders | Matches: de 109, es 124, fr 164, pl 192, ru 114, pt-BR 159 after the fixes. What is left comes from the example values, `…`, *100 %* and the decimal point, which are house style. Fixed: *die PDF* → *das PDF*, a comma, ambiguous *ou … ou*, and Russian prepositions straight before a name |
+| Terminology | Seamly2D's translations in all six languages; shops' own words by web search | *Schnittmuster, Nahtzugabe, patrón, molde, peça, margem de costura* agree; *garfo de costura* and *chanfrar* are what Brazilian shops write. Terms only, no text taken. Searches for *Keder*, *vira* and the other sheath words found **nothing to confirm them** |
+| Sense | A second AI-assisted reader per language, not the translator: it read the translation, said what it meant in English, and only then saw the English | Entries reported: de 56, es 60, fr 39, pl 43, ru 58, pt-BR 23. All acted on, some in other words than proposed. The worst are below |
+| In the app | `e2e/localization.spec.ts`, and a scratch walk of 30 screens at 860 × 600 and 1440 × 900 with a detector for cut and overlapping text, the pictures looked at | Layout faults, below |
+| Pseudo-locale | The same walk with every word lengthened by 40 % | No text cut in the 1.8 dialogs; the quantity's suffix ran past its field, which no real language's does |
+| Typefaces | fontTools, against the three interface weights | Every letter of every catalogue is there. Paper's outlines have *ã* and *õ*, now pinned by `coverage.test.ts` |
+
+### The faults that mattered
+
+- **A warning that said the reverse.** *Not now deletes the saved copy*, with the button's name
+  bare, read in Portuguese and Spanish as “now it does not delete the copy”, and could be misread
+  in German, French and Polish. All quote the button now.
+- **The text menu's *Cut*** said “cut out of leather” in German and Russian. Both were older.
+- **Consequences dropped:** *so the outline is missing*, *so there is nothing to cut or print*, in
+  the older translations of three diagnostics. Restored.
+- **Russian *Cut 2 off*** read “cut 2 outside”. It says *шт.*
+- **Russian plurals** left the number out of `_one`, which also covers 21 and 31.
+- **The recovery date** was introduced as a time of day in German, Spanish and Russian.
+- **Advice named the wrong button:** Russian said *Flip* where it meant the linked *Mirror*.
+- **Layout:** *Unsew* past the panel's edge (de, es, fr, ru, pt-BR); the SVG import dialog's buttons
+  over each other (the same five); an iron's style broken inside a word and a name cut in *My
+  tools*; *not set* cut there. Fixed in the layout, not by shortening words, but for Spanish *uds.*,
+  Russian *Ном. шаг* and *Основной*, and German *Keine Angabe*.
+- **The installer and the Store package** did not list Portuguese. They do.
+
+### The gusset and the bag, added after — 2026-12-24
+
+The 59 messages of 9.1c and 9.31, in all six languages, and three English messages reworded.
+Prepared with AI assistance, as above; **no native speaker and no leatherworker has reviewed them**.
+
+| Locale | Before | After (of 1,751) |
+|---|---:|---:|
+| de | 92.9 % | **96.3 %** (1,686) |
+| es | 93.6 % | **97.0 %** (1,698) |
+| fr | 92.3 % | **95.7 %** (1,676) |
+| pl | 93.3 % | **96.6 %** (1,692) |
+| ru | 93.5 % | **96.9 %** (1,696) |
+| pt-BR | 93.3 % | **96.6 %** (1,692) |
+
+None of the new messages falls back to English. The same tools were run on the new and changed
+messages: Hunspell knew every word but craft words, compounds, product names and verbs with their
+pronoun; LanguageTool's remaining matches come from sentences that rightly start in lower case, the
+example names and `…`. A second AI-assisted reader took each language, back to English first.
+
+- **The wrong joint.** “Folded edge” is what makers call an edge folded back on itself, in five of
+  the six languages. The option means a flange at a right angle, and now says so.
+- **“More or less” length** read as “roughly” in Spanish, French and Portuguese. It says *longer or
+  shorter*.
+- **“Bends round its middle”** read as the middle of its length. It says of its thickness.
+- **Too short and too long** were only *shorter* and *longer* in Russian. They say by how much
+  against what is needed.
+- **Warnings:** *Worked out, not yet checked in leather. Try it on scrap first.* keeps both halves,
+  the statement and the order, in each.
+
+**English:** `fixes.margin` says the margin is set from the edge, not moved by that much;
+`recovery.detail` quotes its two buttons, and says *Not now* is a choice; `start.allTemplates` is
+the same words for every count.
+
+**In the app,** at 860 × 600 in each language: the start screen, the picker with the bag, its seam
+panel fitted, both selects open, the note, each joint, a gusset too short, one that cannot be fitted
+(in Problems and in the panel), the sizes as drawn, and the delete question. Nothing new was cut. One
+older Russian button was, *Convert to drawn path*, and is shorter.
+
+**Where the words come from,** read as excerpts in search results, not as whole pages:
+
+| Term | Source |
+|---|---|
+| *soufflet* | [Tom & Eva's vocabulary](https://tomeva.fr/fr/vocabulaire-en-maroquinerie-fr), and [Créa-Cuir](https://crea-cuir.com/patron-pdf-avec-tutoriel/1477-patron-sac-besace-cuir-rabat.html), whose bag has one strip for both sides and the bottom |
+| *bouton de col* | [A supplier](https://www.greenweez.com/produit/18-boutons-de-col-a-vis-pour-cuir/1GRCA1116) of the screw kind, for leather bags |
+| *fuelle* | [Academia del Cuero Raquel Berea](https://raquelberea.com/los-patrones-esos-grandes-incomprendidos-%F0%9F%98%A5/): the piece that runs round the bag |
+| *ботан*, *стенка* | [Treeland's dictionary](https://www.treeland.ru/article/pomo/bagbag/poinform/clovar_detali_cumki.htm) and [sumki.guru](https://sumki.guru/slovar-terminov): one piece for the sides and the bottom |
+| *klin* | [Mistrz Rzemiosła](https://mistrzrzemiosla.pl/budowa-torby-elementy-konstrukcyjne-i-ich-funkcje/), and the archaeological museum in Gdańsk: sides and bottom in one |
+| *Seitenstreifen* | A [bag-sewing book](https://application.wiley-vch.de/books/sample/3527709649_bonus.pdf), about fabric bags and not leather; *Keil* was looked for and **not found** in this sense |
+| *Knopfniete* | One shop listing only, for a Sam Browne stud |
+
+**No source found:** *fole* (pt-BR) for a gusset, *кобурная кнопка* (ru), *Sam Browne* as a stud's
+name in Polish and Portuguese, and every language's words for the three joints and for *fit*.
+*Ботан* is also everyday Russian slang for a swot: right in the trade, and the first word a native
+speaker should judge.
+
+### What QA changed — 2026-12-24
+
+The 20 messages 1.8's QA reworded or added (#466–#470), in all six languages, checked the same way:
+**prepared with AI assistance, and reviewed by no native speaker and no leatherworker**. Of 1,764
+messages: de 96.3 %, es 97.0 %, fr 95.7 %, pl 96.7 %, ru 96.9 %, pt-BR 96.7 %. No message is left whose
+English changed after it was translated.
+
+- **The gusset's joints, its note, the fold's note and the sharp corner** were translated anew from
+  the new English. The reader found the stitch margin's owner unclear in German, Russian and Portuguese, where
+  the gusset has one too; each now says it is the other piece's.
+- **The tape join** read as a glue line or a seam on the leather in German and French, and could in
+  Polish, Russian, Spanish and Portuguese. Every language names the sheets.
+- **“Nothing was saved over it”** did not clearly say in German and Polish that the file was not
+  overwritten. It does.
+- **Russian `status.announcePieces_one`** left its count out, and `_one` is also 21 and 31. It was the only
+  Russian `_one` that left out a count its other forms give. French and Portuguese `_one` also covers 0,
+  which those messages are never shown for; Polish `_one` is 1 alone. **The structural test does not catch
+  this**: it lets any form leave its count out.
+- **Still wrong for 21, 31 …, and left:** Russian `menu.tabsGone_one` and the eight `pieces.*_one`
+  have no count in any language, but speak of one thing.
+- **In the app,** at 860 × 600: the overwrite question, the three joints, the gusset's note, the
+  hole count's fix and the tape join fit in every language. *Is open in another tab* is one
+  cut line of the status bar in English too, whole under the pointer. The messages for a seam with no holes, for unreadable kept work, for the
+  Trash and for an export's size were not brought up.
+
+### Limits
+
+- The readers and the translator are both AI. They catch each other's slips, not a word both
+  believe in. A native speaker should look first at the craft words with no source: *Keder* and
+  *Schärfstreifen* (de), *vira* (es, pt-BR), *trépointe* (fr), *przekładka* and *wybijak* (pl),
+  *пробойник* for both the iron and the round punch (ru), and at the recovery, delete and print
+  messages.
+- Names inside a sentence are not inflected or given a gender, so French, Polish and Russian can
+  still disagree with a feminine or plural name.
+- Checked on Linux only. The Windows installer's Portuguese was not seen on Windows, and no
+  physical print was made: no print accuracy is claimed.
+- Windows and macOS dialogs' own buttons, a screen reader's reading and right-to-left layouts are
+  outside this check.

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -25,6 +25,24 @@ const running = new Map<ElectronApplication, string>();
 /** A new, empty directory for the app to use as its XDG state home. */
 export function freshStateHome(): string {
   return mkdtempSync(join(tmpdir(), 'leathercad-e2e-state-'));
+}
+
+/**
+ * Makes a configuration directory one LeatherCAD has run in, unless it is
+ * already. A first run takes its units and paper from the system's locale
+ * (9.32), and a runner's is often en-US, where the suite reads millimetres and
+ * prints on A4 — as every maker who was here before the choice still does.
+ */
+export function usedConfig(configHome: string): string {
+  const folder = join(configHome, 'leathercad');
+  mkdirSync(folder, { recursive: true });
+  try {
+    // `wx`: made only where there is none, in one step.
+    writeFileSync(join(folder, 'preferences.json'), '{ "version": 2 }\n', { flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+  }
+  return configHome;
 }
 
 /** Where the app keeps its crash-recovery copies (5.3b) in a state home. */
@@ -76,6 +94,8 @@ export async function launchApp(
      * screen expects: an *Untitled* to draw on.
      */
     readonly startScreen?: boolean;
+    /** Leave the configuration as it is, so that an empty one is a first run (`usedConfig`). */
+    readonly firstRun?: boolean;
   } = {},
 ): Promise<ElectronApplication> {
   const env = {
@@ -84,6 +104,7 @@ export async function launchApp(
     ...options.env,
     XDG_STATE_HOME: options.state ?? freshStateHome(),
   };
+  if (options.firstRun !== true) usedConfig(env.XDG_CONFIG_HOME);
   const args = options.args ?? [];
   // The development build, or the packaged one the release checks name (R17).
   const executable = e2eExecutable();
@@ -251,14 +272,34 @@ export async function placeAt(window: Page, name: 'Left' | 'Bottom', mm: number)
 }
 
 /**
+ * Parts on screen, docked or over the board. Asked of its chip and not of a
+ * row: one the project has not drawn yet is not a folded panel, and pressing
+ * the chip then folds Parts away.
+ */
+export async function showParts(window: Page): Promise<void> {
+  const chip = window.getByTestId('toggle-parts');
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+}
+
+/**
  * The page's accessibility violations, by WCAG 2.1 A and AA and axe's best
- * practice. Legacy mode runs axe inside the page: the default opens a scratch
+ * practice. Read once the page is at rest: a colour easing into another is,
+ * half way, neither, and its contrast is no one's. Legacy mode runs axe inside the page: the default opens a scratch
  * page to merge frame results, and Electron cannot create one — nor does it
  * need to, with a single frame.
  */
 export async function scanA11y(
   window: Page,
 ): Promise<Awaited<ReturnType<AxeBuilder['analyze']>>['violations']> {
+  await window.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        // A spinner never ends.
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page: window })
     .setLegacyMode(true)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])

@@ -3,11 +3,13 @@ import en from '../locales/en.json';
 import es from '../locales/es.json';
 import fr from '../locales/fr.json';
 import pl from '../locales/pl.json';
+import ptBR from '../locales/pt-BR.json';
 import ru from '../locales/ru.json';
 
 import { formatEditable } from '@leathercad/core';
 
-import { flatten, type Catalogue } from './catalogue.js';
+import { belowPreviewLine, catalogueCoverage, flatten, type Catalogue } from './catalogue.js';
+import { METRIC, writeLength, type Length, type Units } from './lengths.js';
 export { flatten, type Catalogue } from './catalogue.js';
 
 /**
@@ -20,7 +22,8 @@ export { flatten, type Catalogue } from './catalogue.js';
  * **A file is a translation, not a language LeatherCAD supports.** The
  * languages the app offers are the project's: `SUPPORTED_LANGUAGES`, below,
  * reviewed and added one by one. A file waiting for that is shown only by a
- * development build, as a preview, so it can be tried in the app.
+ * development build, marked unregistered, so it can be tried in the app. A
+ * supported language that is not finished is a *preview* (`isPreview`).
  *
  * The files are i18next's JSON v4, so translation tools read them as they are:
  * nested keys, `{{name}}` placeholders, and a plural as one key per CLDR form —
@@ -49,8 +52,11 @@ type WithoutPlural<K extends string> = K extends `${infer Base}_${Intl.LDMLPlura
 /** Every message, by its dotted path; a plural by its key without the form. */
 export type MessageKey = WithoutPlural<Leaf<typeof en>>;
 
-/** What a message fills its `{{placeholders}}` with. A number is written as the language writes it. */
-export type Params = Readonly<Record<string, string | number>>;
+/**
+ * What a message fills its `{{placeholders}}` with. A number is written as the
+ * language writes it, and a length in the unit the maker reads, which it names.
+ */
+export type Params = Readonly<Record<string, string | number | Length>>;
 
 export type Translate = (key: MessageKey, params?: Params) => string;
 
@@ -65,6 +71,10 @@ export interface I18n {
   readonly t: Translate;
   /** Items joined as this language joins them: `a, b and c`, or `a, b, c` for a unit list. */
   readonly list: (items: readonly string[], type?: Intl.ListFormatType) => string;
+  /** The units the maker reads (9.32). */
+  readonly units: Units;
+  /** A length outside a message, in the maker's unit. */
+  readonly length: (length: Length) => string;
 }
 
 /** A language the maker can choose. */
@@ -76,7 +86,7 @@ export interface Language {
   /** The file's contents. */
   readonly messages: unknown;
   /** Not supported yet: a translation file a development build shows to try. */
-  readonly preview?: true;
+  readonly unregistered?: true;
 }
 
 /**
@@ -93,6 +103,7 @@ export const SUPPORTED_LANGUAGES: readonly Language[] = [
   { tag: 'ru', name: 'Русский', messages: ru },
   { tag: 'fr', name: 'Français', messages: fr },
   { tag: 'es', name: 'Español', messages: es },
+  { tag: 'pt-BR', name: 'Português (Brasil)', messages: ptBR },
 ];
 
 /**
@@ -104,8 +115,8 @@ const TRANSLATIONS: Readonly<Record<string, unknown>> = import.meta.env.DEV
   ? import.meta.glob<unknown>('../locales/*.json', { eager: true, import: 'default' })
   : {};
 
-/** The translation files not supported yet, as previews, named by `Intl`. */
-export function previewsOf(
+/** The translation files not supported yet, marked so, named by `Intl`. */
+export function unregisteredOf(
   files: Readonly<Record<string, unknown>>,
   supported: readonly Language[],
 ): Language[] {
@@ -119,8 +130,24 @@ export function previewsOf(
       tag,
       name: languageName(tag, tag, true),
       messages,
-      preview: true,
+      unregistered: true,
     }));
+}
+
+/**
+ * Whether a supported language is offered as a *preview* (E9): short of
+ * `belowPreviewLine`, counted as `pnpm locales:report` counts. It reads the
+ * whole catalogue, so it is asked where the choice is shown, not at start.
+ * A file not in the registry is marked as that instead.
+ */
+export function isPreview(
+  language: Pick<Language, 'tag' | 'messages' | 'unregistered'>,
+  source: unknown = en,
+): boolean {
+  if (language.unregistered === true || language.tag === SOURCE_LOCALE) return false;
+  return belowPreviewLine(
+    catalogueCoverage(language.tag, JSON.stringify(language.messages), JSON.stringify(source)),
+  );
 }
 
 /** Development-only overflow probe; placeholders and plural keys stay intact. */
@@ -145,17 +172,17 @@ export function pseudoCatalogue(messages: unknown): Catalogue {
   );
 }
 
-/** The languages the maker can choose here: the supported ones, then any previews. */
+/** The languages the maker can choose here: the supported ones, then any unregistered files. */
 export const LANGUAGES: readonly Language[] = [
   ...SUPPORTED_LANGUAGES,
-  ...previewsOf(TRANSLATIONS, SUPPORTED_LANGUAGES),
+  ...unregisteredOf(TRANSLATIONS, SUPPORTED_LANGUAGES),
   ...(import.meta.env.DEV
     ? [
         {
           tag: 'en-XA',
           name: 'English (expanded)',
           messages: pseudoCatalogue(en),
-          preview: true as const,
+          unregistered: true as const,
         },
       ]
     : []),
@@ -174,14 +201,19 @@ export function isLanguagePreference(value: unknown): value is string {
   );
 }
 
-/** The catalogue for a tag: the tag itself, or its language — `en` for `en-GB`. */
+/**
+ * The catalogue for a tag: the tag itself, or its language — `en` for `en-GB` —
+ * or the same language of another region: `pt-BR` for `pt` and `pt-PT`, which
+ * their readers follow better than English.
+ */
 export function catalogueFor(
   tag: string,
   catalogues: Readonly<Record<string, Catalogue>> = CATALOGUES,
 ): string | undefined {
   if (Object.hasOwn(catalogues, tag)) return tag;
   const language = tag.split('-')[0] ?? '';
-  return Object.hasOwn(catalogues, language) ? language : undefined;
+  if (Object.hasOwn(catalogues, language)) return language;
+  return Object.keys(catalogues).find((known) => known.startsWith(`${language}-`));
 }
 
 /**
@@ -230,6 +262,7 @@ const FRACTION_DIGITS = 4;
 export function createI18n(
   locale: string,
   catalogues: Readonly<Record<string, Catalogue>> = CATALOGUES,
+  units: Units = METRIC,
 ): I18n {
   const own = catalogues[catalogueFor(locale, catalogues) ?? SOURCE_LOCALE] ?? {};
   const source = catalogues[SOURCE_LOCALE] ?? {};
@@ -238,6 +271,7 @@ export function createI18n(
   const categories = plurals.resolvedOptions().pluralCategories;
   const complete = new Map<string, boolean>();
   const numbers = new Intl.NumberFormat(locale);
+  const length = (value: Length): string => writeLength(value, units.length);
 
   const t: Translate = (key, params = {}) => {
     const count = params['count'];
@@ -256,7 +290,8 @@ export function createI18n(
     return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => {
       const value = params[name];
       if (value === undefined) return whole;
-      if (typeof value !== 'number') return value;
+      if (typeof value === 'string') return value;
+      if (typeof value === 'object') return length(value);
       // A count is grouped as the language groups it. A fraction keeps the
       // house point and minus, like the readouts beside it (ADR 0018).
       return Number.isInteger(value)
@@ -268,7 +303,13 @@ export function createI18n(
   return {
     locale,
     t,
-    list: (items, type = 'conjunction') => new Intl.ListFormat(locale, { type }).format(items),
+    units,
+    length,
+    // A row of things, not a sentence. `Intl` parts them with a space alone in
+    // Russian, where five pieces read as one (QA-8). Every offered language
+    // writes the comma; one that does not will need its own here.
+    list: (items, type = 'conjunction') =>
+      type === 'unit' ? items.join(', ') : new Intl.ListFormat(locale, { type }).format(items),
   };
 }
 

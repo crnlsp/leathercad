@@ -37,6 +37,7 @@ import { gaugeOn, openPrintTest, pageCount, PRINT_TEST, render } from '../printT
 import { activeTab, choosePaper, renameProject } from '../projectMenu.js';
 import { resizeWindow } from '../windowSize.js';
 import { record } from './record.js';
+import { choose, expectChosen } from '../select.js';
 
 /**
  * The release checklist (`docs/release-checklist.md`), scripted for R17: each
@@ -112,9 +113,8 @@ test('§1 start-up: the title, the three rows, and one sheet of A4 portrait', as
     for (const id of ['view-design', 'view-sheets', 'paper-button', 'export-pdf', 'print']) {
       await expect(bar.getByTestId(id), id).toBeVisible();
     }
-    // Third, the tool row: the active tool and, for a drawing tool, Draw as.
+    // Third, the tool row: for a drawing tool, Draw as.
     const work = window.getByTestId('work-bar');
-    await expect(work.getByTestId('work-head')).toBeVisible();
     await expect(work.getByTestId('draw-as-outline')).toBeVisible();
     const top = async (id: string) => (await window.getByTestId(id).boundingBox())!.y;
     expect(await top('tab-strip')).toBeLessThan(await top('project-bar'));
@@ -159,8 +159,8 @@ test('§2 an empty project: one sheet in the preview, the strip alone, 100 % loc
   try {
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-thumb')).toHaveCount(1);
-    await expect(preview.getByTestId('print-scale')).toHaveText('100 % — locked');
+    await expect(preview.getByTestId('print-sheet')).toHaveCount(1);
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
     if (process.platform !== 'win32') {
       await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     }
@@ -357,7 +357,7 @@ test('§7 one sheet again: sheets 1 and 3 unticked, Print offers sheet 2 alone',
     await openPrintTest(app, window, join(dir, 'unused.pdf'));
     await window.getByTestId('print').click();
     const preview = window.getByTestId('print-preview');
-    await expect(preview.getByTestId('print-printer')).toHaveValue('LeatherCAD_Test');
+    await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     const include = preview.getByTestId('print-include');
     await expect(include).toHaveCount(3);
     await include.nth(0).uncheck();
@@ -467,7 +467,7 @@ test('§9.3–9.4 Undo takes back a paper change in one step; saved and reopened
     await choosePaper(window, 'Letter', 'landscape');
     // One change of paper, its way up kept: one step to undo.
     await window.getByTestId('paper-button').click();
-    await window.getByTestId('paper-popover').getByTestId('paper').selectOption('A3');
+    await choose(window.getByTestId('paper-popover').getByTestId('paper'), 'A3');
     await window.keyboard.press('Escape');
     await expect(window.getByTestId('paper-button')).toHaveAccessibleName(/A3 landscape/);
     await window.getByTestId('undo').click();

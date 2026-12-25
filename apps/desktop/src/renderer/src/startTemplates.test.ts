@@ -22,6 +22,7 @@ function choice(id: string, of: Partial<TemplateEntry> = {}, loads = true): Temp
       ...of,
     },
     project: loads ? project : null,
+    notes: [],
   };
 }
 

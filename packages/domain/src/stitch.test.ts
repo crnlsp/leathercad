@@ -238,6 +238,47 @@ describe('stitch holes', () => {
 });
 
 describe('start and end offsets move the end holes of an open line, and only those (Q47)', () => {
+  it('reach past a corner: the end holes are as far along the line as was typed, however long its sides', () => {
+    const total = 80 + 100 + 80;
+    const line = PathOps.polyline([
+      { x: 0, y: 80 },
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 80 },
+    ]);
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: total, noNaN: true }),
+        fc.double({ min: 0, max: total, noNaN: true }),
+        (startOffsetMm, endOffsetMm) => {
+          const { holes, achievedPitchMm } = distributeHoles(line, {
+            ...CONTINUOUS,
+            corners: 'hole-at-corner',
+            startOffsetMm,
+            endOffsetMm,
+          });
+          const left = total - startOffsetMm - endOffsetMm;
+          // An end within a hair of a corner or of the other end is one hole or two.
+          const ends = [startOffsetMm, total - endOffsetMm];
+          fc.pre(Math.abs(left) > 1e-3);
+          fc.pre(ends.every((at) => [80, 180].every((corner) => Math.abs(at - corner) > 1e-3)));
+          if (left < 0) {
+            expect(holes).toEqual([]);
+            expect(achievedPitchMm).toBe(0);
+            return;
+          }
+          expect(holes[0]!.alongMm).toBeCloseTo(startOffsetMm, 6);
+          expect(holes.at(-1)!.alongMm).toBeCloseTo(total - endOffsetMm, 6);
+          expect(achievedPitchMm).toBeCloseTo(left / (holes.length - 1), 9);
+          for (const corner of [80, 180]) {
+            if (corner < startOffsetMm || corner > total - endOffsetMm) continue;
+            expect(holes.some((hole) => Math.abs(hole.alongMm - corner) < 1e-6)).toBe(true);
+          }
+        },
+      ),
+    );
+  });
+
   /** A pocket's stitching: down, across and up, turning at two corners. */
   const pocket = (depth: number, width: number) =>
     PathOps.polyline(

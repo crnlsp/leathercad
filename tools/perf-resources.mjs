@@ -5,8 +5,9 @@
  *
  * Bundles that tree's production functions with Vite, as perf-compute.mjs does.
  * Three fresh samples per request; no enormous geometry or unbounded ZIP bomb.
- * The ZIP claims 64 MiB but contains an ordinary empty document. The old loader
- * allocates that claim; the bounded loader refuses it before expansion.
+ * The ZIP really holds 64 MiB, an empty document padded with spaces, in about 67 KB. The old
+ * loader expands it; the bounded loader refuses it before expansion. A small entry that only
+ * claims 64 MiB no longer reaches the bound: fflate 0.8.4 refuses it as damaged first.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -20,7 +21,9 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2);
 const root = resolve(args[0] === '--root' ? args[1] : resolve(import.meta.dirname, '..'));
 const src = (file) => JSON.stringify(resolve(root, file));
+const fflate = createRequire(resolve(root, 'packages/persist/package.json')).resolve('fflate');
 const entry = `
+import { unzipSync, zipSync } from ${JSON.stringify(fflate)};
 import { distributeHoles } from ${src('packages/domain/src/stitch.ts')};
 import { DEFAULT_SETTINGS } from ${src('packages/domain/src/feature.ts')};
 import { evaluate } from ${src('packages/domain/src/evaluate.ts')};
@@ -53,19 +56,14 @@ export function tiles() {
   return { allocatedPages: paginate({projectName:'Test',parts:[part]}, DEFAULT_PAGE_SETUP).pages.length };
 }
 export function archive() {
-  const bytes = saveProject({id:'p',name:'',settings:DEFAULT_SETTINGS,parts:[]}, {
+  const entries = unzipSync(saveProject({id:'p',name:'',settings:DEFAULT_SETTINGS,parts:[]}, {
     applicationVersion:'1.5.0',now:()=>new Date('2026-01-01T00:00:00Z')
+  }));
+  const padded = new Uint8Array(64*1024*1024).fill(0x20);
+  padded.set(entries['document.json']);
+  const bytes = zipSync({
+    ...entries, mimetype:[entries['mimetype'],{level:0}], 'document.json':padded
   });
-  const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  const decoder = new TextDecoder();
-  for(let i=0;i<=bytes.length-46;i++) {
-    if(view.getUint32(i,true)===0x02014b50) {
-      const length=view.getUint16(i+28,true);
-      if(decoder.decode(bytes.subarray(i+46,i+46+length))==='document.json') {
-        view.setUint32(i+24,64*1024*1024,true);break;
-      }
-    }
-  }
   return () => { loadProject(bytes); return { loaded:true }; };
 }
 `;

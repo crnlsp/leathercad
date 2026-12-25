@@ -1,19 +1,21 @@
-import {
-  approxEq,
-  approxLte,
-  formatEditable,
-  quantiseAtLeast,
-  quantiseAtMost,
-} from '@leathercad/core';
+import { approxEq, approxLte, quantiseAtLeast, quantiseAtMost } from '@leathercad/core';
 import {
   rectShape,
+  resizeRefusal,
   setDerivation,
   setShape,
   type Command,
   type Selection,
 } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
-import type { Derivation, FeatureId, ParametricShape, Project } from '@leathercad/domain';
+import {
+  fitsIn,
+  isOpened,
+  type Derivation,
+  type FeatureId,
+  type ParametricShape,
+  type Project,
+} from '@leathercad/domain';
 import {
   cornerNeeds,
   cornerRoom,
@@ -24,6 +26,8 @@ import {
 import { VALUE_CHIPS, type ValueChip } from '@leathercad/render';
 
 import type { Translate } from '../../shared/i18n.js';
+import { bare, typed } from '../../shared/lengths.js';
+import { describeProblem } from './problemText.js';
 
 export type RectShape = Extract<ParametricShape, { type: 'rect' }>;
 type Offset = Extract<Derivation, { type: 'offset' }>;
@@ -41,7 +45,9 @@ export interface ChipSubject {
  * outline drawn as a rectangle, shown and not locked — a locked one's sizes
  * are not the maker's to type, as its Properties say. The margin only where
  * exactly one stitch line follows that outline in from its edge: with two,
- * which one a chip edits would be a guess.
+ * which one a chip edits would be a guess. None where a fold's allowance makes
+ * the outline longer than its sizes (9.1b): a chip would stand beside an edge
+ * that is not the length it says. The same of a gusset fitted to its seam (9.1c).
  */
 export function chipSubject(project: Project, selection: Selection): ChipSubject | null {
   if (selection.parts.size > 0 || selection.features.size !== 1) return null;
@@ -54,6 +60,8 @@ export function chipSubject(project: Project, selection: Selection): ChipSubject
       outline.role !== 'outer' ||
       outline.locked ||
       !outline.visible ||
+      isOpened(outline) ||
+      fitsIn(project).has(outline.id) ||
       outline.source.kind !== 'shape' ||
       outline.source.shape.type !== 'rect'
     ) {
@@ -177,7 +185,7 @@ export function cornerRefusal(
 ): Refusal | null {
   if (approxLte(radius, room.radiusMm)) return null;
   const use = quantiseAtMost(room.radiusMm);
-  const size = formatEditable(use, 2);
+  const size = bare(typed(use));
   const reason = room.shared
     ? room.side === 'height'
       ? t('chips.tooLarge.halfHeight', { size, enter })
@@ -207,12 +215,29 @@ export function sizeRefusal(
   const need = side === 'width' ? needs.widthMm : needs.heightMm;
   if (approxLte(need, size)) return null;
   const use = quantiseAtLeast(need);
-  const shown = formatEditable(use, 2);
+  const shown = bare(typed(use));
   const reason =
     side === 'width'
       ? t('chips.tooSmall.width', { size: shown, enter })
       : t('chips.tooSmall.height', { size: shown, enter });
   return { reason, use };
+}
+
+/**
+ * A width or height that would have to move something locked: a fold down the
+ * middle, which stays down the middle (9.31). It names what is locked, and what
+ * Enter then takes is the size the piece has.
+ */
+export function lockedRefusal(
+  project: Project,
+  outlineId: FeatureId,
+  shape: RectShape,
+  side: 'width' | 'height',
+  size: number,
+  t: Translate,
+): Refusal | null {
+  const found = resizeRefusal(project, outlineId, { ...shape, [side]: size });
+  return found === null ? null : { reason: describeProblem(found, t), use: shape[side] };
 }
 
 /**

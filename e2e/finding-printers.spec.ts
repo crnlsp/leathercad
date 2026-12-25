@@ -4,6 +4,7 @@ import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { launchApp, openSample } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { expectChosen } from './select.js';
 
 test.skip(process.platform === 'win32', 'no CUPS on Windows: the preview saves a PDF instead');
 
@@ -24,7 +25,10 @@ test('the Print dialog says it is looking for printers until they are found', as
     await window.getByTestId('print').click();
     const dialog = window.getByTestId('print-preview');
     await expect(dialog.getByTestId('print-finding-printers')).toHaveText('Looking for printers…');
-    await expect(dialog.getByTestId('print-printer')).toHaveValue('LeatherCAD_Test');
+    // That it is looking, and no more: CUPS does not say how far it is.
+    await expect(dialog.getByTestId('print-finding-printers').getByTestId('spinner')).toBeVisible();
+    await expect(dialog.getByRole('progressbar')).toHaveCount(0);
+    await expectChosen(dialog.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(dialog.getByTestId('print-finding-printers')).toHaveCount(0);
   } finally {
     await closeApp(app);

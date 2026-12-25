@@ -1,22 +1,18 @@
 import { formatEditable } from '@leathercad/core';
-import { setPageSetup, type DocumentStore } from '@leathercad/document';
-import {
-  PAPER_NAMES,
-  PAPER_SIZES,
-  type Orientation,
-  type PaperName,
-  type Project,
-} from '@leathercad/domain';
+import type { DocumentStore } from '@leathercad/document';
+import { PAPER_SIZES, type PaperName, type Project } from '@leathercad/domain';
 import { contentAreaMm, isScaleCheckOnly, type SheetPlan } from '@leathercad/export';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
-import { KeyCap } from './keyCaps.js';
+import { IS_MAC, KeyCap } from './keyCaps.js';
+import { commandFor } from './keymap.js';
 import type { Room } from './panelLayout.js';
-import { describeChoice, describeTaped } from './sheetWords.js';
-import { paperLimitFor, paperOptionsFor, sheetPlanFor } from './sheets.js';
+import { ProjectPaper } from './PaperFields.js';
+import { describeTaped } from './sheetWords.js';
+import { sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
 const mm = (value: number): string => formatEditable(value, 1);
@@ -34,8 +30,6 @@ function physicalFacts(plan: SheetPlan, t: Translate): string {
     printHeight: mm(area.heightMm),
   });
 }
-
-const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape'];
 
 /**
  * The paper, said as what it produces (7.4a, R-06): a field reading
@@ -91,7 +85,7 @@ export function PaperButton({
       giveBack.current = false;
       return;
     }
-    popover.current?.querySelector<HTMLElement>('select')?.focus();
+    popover.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
     const away = (event: PointerEvent): void => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -138,7 +132,10 @@ export function PaperButton({
           aria-label={t('sheets.paper')}
           data-testid="paper-popover"
           onKeyDown={(event) => {
-            // Keys in it are its own: a letter must not change the tool behind it.
+            // Undo is about the paper just chosen here, so the window hears it.
+            const command = commandFor(event.nativeEvent, IS_MAC);
+            if (command === 'undo' || command === 'redo') return;
+            // Other keys in it are its own: a letter must not change the tool behind it.
             event.stopPropagation();
             if (event.key === 'Escape') {
               event.preventDefault();
@@ -149,7 +146,7 @@ export function PaperButton({
             if (!root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
           }}
         >
-          <PaperFields project={project} store={store} />
+          <ProjectPaper project={project} store={store} />
           <p className="paper-summary" data-testid="paper-summary">
             <SheetGlyph plan={plan} />
             {t('projectBar.paperPopover.summary', {
@@ -172,89 +169,6 @@ export function PaperButton({
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * The paper and which way up, as the page setup edits them: a list of papers
- * each saying how many sheets it takes, and the two orientations each saying
- * what it comes to — read from the sheet plan for that choice. In the paper
- * button's popover, and in Properties on the Sheets view (U.9), where
- * `testPrefix` keeps the two apart.
- */
-export function PaperFields({
-  project,
-  store,
-  testPrefix = '',
-}: {
-  project: Project;
-  store: DocumentStore;
-  testPrefix?: string;
-}) {
-  const i18n = useI18n();
-  const { t } = i18n;
-  const ids = useId();
-  const { paper, orientation } = project.settings;
-  const options = paperOptionsFor(project);
-  const choiceOf = (way: Orientation) =>
-    options.find((option) => option.paper === paper && option.orientation === way);
-
-  return (
-    <>
-      <label className="field">
-        <span className="field-label">{t('sheets.paper')}</span>
-        <select
-          data-testid={`${testPrefix}paper`}
-          value={paper}
-          onChange={(event) =>
-            store.dispatch(setPageSetup(event.target.value as PaperName, orientation))
-          }
-        >
-          {PAPER_NAMES.map((name) => {
-            const option = options.find(
-              (each) => each.paper === name && each.orientation === orientation,
-            );
-            return (
-              <option key={name} value={name} disabled={option === undefined}>
-                {option === undefined
-                  ? t('projectBar.paperPopover.limited', { paper: name })
-                  : t('projectBar.paperPopover.option', {
-                      paper: name,
-                      count: option.plan.sheets.length,
-                    })}
-              </option>
-            );
-          })}
-        </select>
-      </label>
-      <div className="field" role="group" aria-labelledby={`${ids}orientation`}>
-        <span className="field-label" id={`${ids}orientation`}>
-          {t('projectBar.paperPopover.orientation')}
-        </span>
-        <span className="segmented">
-          {ORIENTATIONS.map((way) => {
-            const choice = choiceOf(way);
-            return (
-              <Tooltip
-                key={way}
-                text={choice === undefined ? null : describeChoice(choice.plan, i18n)}
-              >
-                <button
-                  type="button"
-                  className={orientation === way ? 'segment active' : 'segment'}
-                  data-testid={`${testPrefix}paper-${way}`}
-                  aria-pressed={orientation === way}
-                  disabled={paperLimitFor(project, paper, way) !== undefined}
-                  onClick={() => store.dispatch(setPageSetup(paper, way))}
-                >
-                  {t(`printPreview.${way}`)}
-                </button>
-              </Tooltip>
-            );
-          })}
-        </span>
-      </div>
-    </>
   );
 }
 

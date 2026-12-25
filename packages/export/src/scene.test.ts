@@ -6,7 +6,7 @@ import {
   type Part,
   type Project,
 } from '@leathercad/domain';
-import { uniformRadii } from '@leathercad/geometry';
+import { PathOps, uniformRadii } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -191,6 +191,34 @@ describe('a revision shares what it did not change (PERF-001)', () => {
             expect(sceneOf(project, roles)).toEqual(sceneOf(structuredClone(project), roles));
             expect(sceneOf(project)).toEqual(sceneOf(structuredClone(project)));
           }
+        },
+      ),
+    );
+  });
+});
+
+describe('a piece’s size on paper (9.37)', () => {
+  const captionOver = (width: number, name = 'Keeper') => {
+    const part: Part = { id: 'p', name, quantity: 1, features: [outline(width)] };
+    const project: Project = { id: 'x', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
+    return sceneOf(project).parts[0]!.texts[0]!;
+  };
+
+  it('follows the name over a piece as wide as the two, and leaves a narrower one its name', () => {
+    expect(captionOver(60).source).toMatch(/^Keeper · 60 × \d+ mm$/);
+    expect(captionOver(15).source).toBe('Keeper');
+  });
+
+  it('never takes a sheet’s room the piece did not: the words end over it, or are the name', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 5, max: 200, noNaN: true }),
+        fc.constantFrom('Keeper', 'A', 'Front card pocket'),
+        (width, name) => {
+          const { source, glyphs } = captionOver(width, name);
+          if (source === name) return;
+          const right = Math.max(...glyphs.flatMap((glyph) => PathOps.bbox(glyph)?.maxX ?? []));
+          expect(right).toBeLessThanOrEqual(width);
         },
       ),
     );

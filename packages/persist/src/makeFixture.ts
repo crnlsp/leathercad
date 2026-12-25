@@ -1,5 +1,5 @@
-import { DEFAULT_SETTINGS, type Project, type Tooth } from '@leathercad/domain';
-import { polyline, uniformRadii } from '@leathercad/geometry';
+import { DEFAULT_SETTINGS, type Part, type Project, type Tooth } from '@leathercad/domain';
+import { polyline, uniformRadii, type CornerRadii, type Vec2 } from '@leathercad/geometry';
 
 /**
  * The project behind `fixtures/format/v1.lcp`.
@@ -812,5 +812,237 @@ export function fixtureProjectV15(): Project {
     parts: previous.parts.map((part) =>
       part.id === 'part-pocket' ? { ...part, mirroredPair: true as const } : part,
     ),
+  };
+}
+
+/**
+ * Version 16 — a piece's grain (9.22).
+ *
+ * The panel's grain runs up it, across the fold: what the file holds is the
+ * angle; the arrow is drawn on every evaluation.
+ */
+export function fixtureProjectV16(): Project {
+  const previous = fixtureProjectV15();
+  return {
+    ...previous,
+    id: 'fixture-v16',
+    name: 'Format baseline v16',
+    parts: previous.parts.map((part) =>
+      part.id === 'part-panel' ? { ...part, grainDeg: 90 } : part,
+    ),
+  };
+}
+
+/**
+ * Version 17 — a skive band (9.21).
+ *
+ * The panel is skived 8 mm in along the short side from corner 0 to corner 1,
+ * down to 0.6 mm: the file holds the width, the thickness left and the run;
+ * the band's inner edge and its hatching are drawn on every evaluation.
+ */
+export function fixtureProjectV17(): Project {
+  const previous = fixtureProjectV16();
+  return {
+    ...previous,
+    id: 'fixture-v17',
+    name: 'Format baseline v17',
+    parts: previous.parts.map((part) =>
+      part.id === 'part-panel'
+        ? {
+            ...part,
+            features: [
+              ...part.features,
+              {
+                id: 'skive-1',
+                kind: 'marking-line',
+                purpose: 'skive',
+                name: 'Skive',
+                visible: true,
+                locked: false,
+                source: {
+                  kind: 'derived',
+                  sourceId: 'cut-1',
+                  op: {
+                    type: 'skive-band',
+                    widthMm: 8,
+                    thicknessLeftMm: 0.6,
+                    run: { kind: 'between', fromAnchor: 0, toAnchor: 1 },
+                  },
+                },
+              },
+            ],
+          }
+        : part,
+    ),
+  };
+}
+
+/**
+ * Version 18 — a piece's thickness, and what a fold folds round (9.1a).
+ *
+ * The shell is 1.2 mm leather and folds round the panel, 0.8 mm, with 3 mm of
+ * notes between them: the file holds those three numbers and which piece is
+ * which; the allowance is read from them on every evaluation.
+ */
+export function fixtureProjectV18(): Project {
+  const previous = fixtureProjectV17();
+  const thickness: Readonly<Record<string, number>> = { 'part-shell': 1.2, 'part-panel': 0.8 };
+  return {
+    ...previous,
+    id: 'fixture-v18',
+    name: 'Format baseline v18',
+    parts: previous.parts.map((part) => {
+      const leatherThicknessMm = thickness[part.id];
+      return {
+        ...part,
+        ...(leatherThicknessMm === undefined ? {} : { leatherThicknessMm }),
+        features: part.features.map((feature) =>
+          feature.id === 'shell-fold' && feature.kind === 'fold-line'
+            ? {
+                ...feature,
+                nesting: { layer: 'outer', otherPartId: 'part-panel', betweenMm: 3 },
+              }
+            : feature,
+        ),
+      };
+    }),
+  };
+}
+
+/**
+ * Version 19 — an outline opened at its fold by the fold's allowance (9.1b).
+ *
+ * The file says which fold and which side moves out, beside the 190 mm outline
+ * as it was drawn; what it is cut to is worked out on every evaluation.
+ */
+export function fixtureProjectV19(): Project {
+  const previous = fixtureProjectV18();
+  return {
+    ...previous,
+    id: 'fixture-v19',
+    name: 'Format baseline v19',
+    parts: previous.parts.map((part) => ({
+      ...part,
+      features: part.features.map((feature) =>
+        feature.id === 'shell-cut' && feature.kind === 'cut-contour'
+          ? { ...feature, foldAllowance: { foldId: 'shell-fold', side: 'right' } }
+          : feature,
+      ),
+    })),
+  };
+}
+
+/**
+ * Version 20 — a gusset fitted to its seam (9.1c).
+ *
+ * A front with rounded bottom corners, and a strip drawn 360 mm long that runs
+ * round its cut edge. The file says that much; what the strip is cut to is
+ * worked out on every evaluation, from the front's stitching and the strip's
+ * 1.6 mm.
+ */
+export function fixtureProjectV20(): Project {
+  const previous = fixtureProjectV19();
+  return {
+    ...previous,
+    id: 'fixture-v20',
+    name: 'Format baseline v20',
+    parts: [
+      ...previous.parts,
+      stitchedPart(
+        'front',
+        'Front',
+        { x: 0, y: 300 },
+        { width: 160, height: 120 },
+        { bottomLeft: 20, bottomRight: 20, topRight: 0, topLeft: 0 },
+        { from: 2, to: 1 },
+        2,
+      ),
+      stitchedPart(
+        'strip',
+        'Gusset',
+        { x: 0, y: 500 },
+        { width: 360, height: 40 },
+        uniformRadii(0),
+        { from: 3, to: 0 },
+        1.6,
+      ),
+    ],
+    seams: [
+      ...(previous.seams ?? []),
+      {
+        id: 'seam-gusset',
+        a: {
+          holeSetId: 'strip-holes',
+          stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+        },
+        b: {
+          holeSetId: 'front-holes',
+          stretch: { kind: 'between', fromAnchor: 'start', toAnchor: 'end' },
+        },
+        gusset: { side: 'a', joint: 'round-panel', fit: 'end' },
+      },
+    ],
+  };
+}
+
+/** A rectangle stitched 3 mm in, from one of its corners to another. */
+function stitchedPart(
+  id: string,
+  name: string,
+  origin: Vec2,
+  size: { readonly width: number; readonly height: number },
+  radii: CornerRadii,
+  run: { readonly from: number; readonly to: number },
+  leatherThicknessMm: number,
+): Part {
+  const common = { visible: true, locked: false } as const;
+  return {
+    id: `part-${id}`,
+    name,
+    quantity: 1,
+    leatherThicknessMm,
+    features: [
+      {
+        id: `${id}-cut`,
+        kind: 'cut-contour',
+        role: 'outer',
+        name: 'Outline',
+        ...common,
+        source: { kind: 'shape', shape: { type: 'rect', origin, ...size, radii, rotation: 0 } },
+      },
+      {
+        id: `${id}-line`,
+        kind: 'stitch-line',
+        name: 'Stitch line',
+        ...common,
+        source: {
+          kind: 'derived',
+          sourceId: `${id}-cut`,
+          op: {
+            type: 'offset',
+            distanceMm: 3,
+            side: 'inward',
+            run: { kind: 'between', fromAnchor: run.from, toAnchor: run.to },
+          },
+        },
+      },
+      {
+        id: `${id}-holes`,
+        kind: 'stitch-hole-set',
+        name: 'Stitch holes',
+        ...common,
+        source: {
+          kind: 'derived',
+          sourceId: `${id}-line`,
+          op: {
+            type: 'stitch-holes',
+            pitchMm: 3.85,
+            mode: 'fit-whole',
+            corners: 'continuous',
+            ironLabel: 'KS Blade 3.85 mm',
+          },
+        },
+      },
+    ],
   };
 }

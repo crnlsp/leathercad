@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -151,6 +151,57 @@ test('a template’s description is edited beside its drawing, at the smallest w
   );
 });
 
+for (const unit of ['mm', 'in'] as const) {
+  test(`the belt’s two steps to another size are read without scrolling at 860 × 600, in ${unit} (9.31)`, async () => {
+    const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+    mkdirSync(join(config, 'leathercad'));
+    writeFileSync(
+      join(config, 'leathercad', 'preferences.json'),
+      JSON.stringify({ version: 2, lengthUnit: unit }),
+    );
+    await withApp(
+      async (window) => {
+        await fromProjectMenu(window, 'new-template');
+        const dialog = window.getByTestId('template-dialog');
+        await dialog.getByTestId('template-builtin:belt').click();
+        const note = dialog.locator('.template-detail-body .template-note').first();
+        await expect(note).toContainText(unit === 'mm' ? '950 mm' : '37.402 in');
+        await expect(note).toContainText('Hole line and Middle hole');
+        await expect(note).toBeInViewport({ ratio: 1 });
+      },
+      { size: [860, 600], env: { XDG_CONFIG_HOME: config } },
+    );
+  });
+}
+
+test('details too long for the smallest window scroll by keyboard, keeping the choice', async () => {
+  await withApp(
+    async (window) => {
+      await saveTemplate(window);
+      const dialog = window.getByTestId('template-dialog');
+      await dialog.getByTestId('template-edit-details').click();
+      await dialog.getByTestId('template-description').fill('A long description. '.repeat(60));
+      await dialog.getByTestId('template-words-save').click();
+      await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+
+      const details = dialog.locator('.template-detail-body');
+      const scrolled = () => details.evaluate((element) => element.scrollTop);
+      await details.focus();
+      for (const key of ['ArrowDown', 'End']) {
+        await details.press(key);
+        await expect.poll(scrolled).toBeGreaterThan(0);
+      }
+      await details.press('Home');
+      await expect.poll(scrolled).toBe(0);
+      await expect(dialog.getByTestId('template-mine:My panel')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    },
+    { size: [860, 600] },
+  );
+});
+
 test('Save as template says so in the status bar, and offers the project as Untitled (QA10, U12)', async () => {
   await withApp(async (window) => {
     await drawAPanel(window, { parts: '1' });
@@ -159,6 +210,12 @@ test('Save as template says so in the status bar, and offers the project as Unti
     await drawAPanel(window, { parts: '1' });
     await fromProjectMenu(window, 'save-template');
     await expect(window.getByTestId('template-name')).toHaveValue('Untitled');
+    // Selected text is the theme's accent, not the system's blue (U.35).
+    const selection = await window.getByTestId('template-name').evaluate((field) => {
+      const styles = getComputedStyle(field, '::selection');
+      return [styles.backgroundColor, styles.color];
+    });
+    expect(selection).toEqual(['rgb(201, 162, 39)', 'rgb(29, 33, 38)']);
     await window.getByTestId('template-save').click();
     await expect(window.getByTestId('save-template-dialog')).toHaveCount(0);
     await expect(window.getByTestId('written-note')).toHaveText(
@@ -182,9 +239,114 @@ for (const size of [
         expect(await boxes.count()).toBeGreaterThan(1);
         await expect(boxes.first()).toBeInViewport({ ratio: 1 });
         await expect(boxes.last()).toBeInViewport({ ratio: 1 });
+        // The description is read without scrolling, and the two actions are
+        // named on their buttons (U.35).
+        await expect(dialog.locator('.template-detail-body .template-note').first()).toBeInViewport(
+          {
+            ratio: 1,
+          },
+        );
+        await expect(dialog.getByTestId('template-pin')).toHaveText('Pin');
+        await expect(dialog.getByTestId('template-export')).toHaveText('Export…');
         await expectNoViolations(window, 'template picker choosing pieces to insert');
       },
       { size: [size[0], size[1]] },
     );
   });
 }
+
+test('a search finds a pinned template though the pinned are folded away', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    const dialog = window.getByTestId('template-dialog');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await dialog.getByTestId('template-pin').click();
+    await dialog.getByTestId('template-fold-pinned').click();
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveCount(0);
+    await dialog.getByTestId('template-search').fill('belt');
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expectNoViolations(window, 'a pinned template found by a search');
+    // The fold is the maker's, and is back as they left it.
+    await dialog.getByTestId('template-search').fill('');
+    await expect(dialog.getByTestId('template-builtin:belt')).toHaveCount(0);
+    await dialog.getByTestId('template-search').fill('belt');
+    await dialog.getByTestId('template-search').press('Enter');
+    await expect(window.getByTestId('project-name')).toHaveText('Belt');
+  });
+});
+
+test('a description half typed is there again after looking at another template', async () => {
+  await withApp(async (window) => {
+    await saveTemplate(window);
+    const dialog = window.getByTestId('template-dialog');
+    const mine = dialog.getByTestId('template-mine:My panel');
+    await dialog.getByTestId('template-edit-details').click();
+    await expect(dialog.getByTestId('template-description')).toBeFocused();
+    await dialog.getByTestId('template-description').fill('Three pockets');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+    // Come back to by the keys, it does not take them from the list.
+    await dialog.getByTestId('template-search').fill('My panel');
+    await expect(dialog.getByTestId('template-description')).toHaveValue('Three pockets');
+    await expect(dialog.getByTestId('template-search')).toBeFocused();
+    await dialog.getByTestId('template-words-save').click();
+    await expect(dialog.getByTestId('template-detail')).toContainText('Three pockets');
+
+    // Cancelled, it is gone.
+    await dialog.getByTestId('template-edit-details').click();
+    await dialog.getByTestId('template-description').fill('Four');
+    await dialog.getByTestId('template-words-discard').click();
+    await dialog.getByTestId('template-search').fill('');
+    await dialog.getByTestId('template-builtin:belt').click();
+    await mine.click();
+    await expect(dialog.getByTestId('template-description')).toHaveCount(0);
+    await expect(dialog.getByTestId('template-detail')).toContainText('Three pockets');
+  });
+});
+
+test('a duplicate is the one chosen, whatever the list showed', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    const dialog = window.getByTestId('template-dialog');
+    await dialog.getByTestId('template-show-builtin').click();
+    await dialog.getByTestId('template-builtin:key-fob').click();
+    await dialog.getByTestId('template-duplicate').click();
+    await expect(dialog.getByTestId('template-mine:Key fob copy')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(dialog.getByRole('region', { name: 'Key fob copy' })).toBeFocused();
+    await expect(dialog.getByTestId('template-search')).toHaveValue('');
+    await expect(dialog.getByTestId('template-show-all')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test('a template removed and brought back leaves the focus on the list', async () => {
+  await withApp(async (window) => {
+    await saveTemplate(window);
+    const dialog = window.getByTestId('template-dialog');
+    const list = dialog.getByTestId('template-list');
+    await dialog.getByTestId('template-delete').focus();
+    await window.keyboard.press('Enter');
+    await expect(dialog.getByTestId('template-removed')).toBeVisible();
+    await expect(list).toBeFocused();
+    await dialog.getByTestId('template-undo').focus();
+    await window.keyboard.press('Enter');
+    await expect(dialog.getByTestId('template-mine:My panel')).toBeVisible();
+    await expect(list).toBeFocused();
+  });
+});
+
+test('the focused list is ringed whole, not cut by the box it scrolls in', async () => {
+  await withApp(async (window) => {
+    await fromProjectMenu(window, 'new-template');
+    await window.getByTestId('template-search').press('Tab');
+    await expect(window.getByTestId('template-list')).toBeFocused();
+    const box = window.locator('.template-lists');
+    await expect(box).toHaveCSS('outline-style', 'solid');
+    await expect(box).toHaveCSS('outline-offset', '1px');
+  });
+});

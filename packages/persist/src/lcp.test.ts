@@ -601,9 +601,9 @@ describe('a drawn outline with arcs in it (3.9a)', () => {
 });
 
 describe('a fold line', () => {
-  it('keeps a changed direction and a set thickness across a save and load', () => {
+  it('keeps a changed direction and what it folds round across a save and load', () => {
     // Valley is the default, so a round trip of a valley fold proves nothing
-    // about whether a *change* is kept. Mountain, with a thickness, does.
+    // about whether a *change* is kept. Mountain, round another piece, does.
     const project = sampleProject();
     const [part] = project.parts;
     const changed = {
@@ -613,7 +613,11 @@ describe('a fold line', () => {
           ...part!,
           features: part!.features.map((f) =>
             f.kind === 'fold-line'
-              ? { ...f, direction: 'mountain' as const, materialThicknessMm: 1.2 }
+              ? {
+                  ...f,
+                  direction: 'mountain' as const,
+                  nesting: { layer: 'inner' as const, otherPartId: 'gone', betweenMm: 0 },
+                }
               : f,
           ),
         },
@@ -623,13 +627,13 @@ describe('a fold line', () => {
     expect(loadProject(saveProject(changed, options)).project).toEqual(changed);
   });
 
-  it('comes back with no thickness at all when none was set, rather than a zero', () => {
+  it('comes back saying nothing of another piece when nothing was said', () => {
     const loaded = loadProject(saveProject(sampleProject(), options)).project;
     const fold = loaded.parts[0]!.features.find((f) => f.kind === 'fold-line')!;
 
     // `toEqual` treats a missing key and an `undefined` one as the same, so the
     // absence is asserted directly: the panel shows blank only if the key is gone.
-    expect(Object.keys(fold)).not.toContain('materialThicknessMm');
+    expect(Object.keys(fold)).not.toContain('nesting');
   });
 });
 

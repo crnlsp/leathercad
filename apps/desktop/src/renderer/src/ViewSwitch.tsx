@@ -3,10 +3,11 @@ import { useRef, type KeyboardEvent } from 'react';
 
 import type { CanvasView } from './CanvasHost.js';
 import { useI18n } from './i18n.js';
+import { useKeysInSentences } from './keyCaps.js';
 import { Icon } from './icons/Icon.js';
 import type { IconName } from './icons/names.js';
 import { pressOf } from './PanelFold.js';
-import { describeSheets, describeTapedAcross } from './sheetWords.js';
+import { describeNotPrinted, describeSheets, describeTapedAcross } from './sheetWords.js';
 import { printStatusFor, sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
@@ -128,6 +129,17 @@ export function ViewSwitch({
   );
 }
 
+/** Where the drawing tools went: the Sheets view has no rail to say it (U.33). */
+export function DesignNote() {
+  const { t } = useI18n();
+  const keys = useKeysInSentences();
+  return (
+    <p className="design-note" data-testid="design-note">
+      {t('sheetsView.drawingTools', keys)}
+    </p>
+  );
+}
+
 /**
  * The sheet plan in words, while the Sheets view shows (7.4c): how many sheets,
  * what is taped across which, and what the board shows that the paper will not.
@@ -144,15 +156,11 @@ export function SheetsSummary({ project }: { project: Project }) {
 
   for (const entry of plan.pagination.tiled) {
     const sheets = plan.parts.get(entry.part.id)?.sheets ?? [];
-    sentences.push(describeTapedAcross(entry.part.name, sheets, i18n));
+    sentences.push(describeTapedAcross(entry.part.title, sheets, i18n));
   }
 
-  const notPrinted = project.parts.filter((part) => statuses.get(part.id)?.sheets === null);
-  if (notPrinted.length === 1) {
-    sentences.push(t('sheets.partNotPrinted', { name: notPrinted[0]!.name }));
-  } else if (notPrinted.length > 1) {
-    sentences.push(t('sheets.partsNotPrinted', { count: notPrinted.length }));
-  }
+  const notPrinted = describeNotPrinted(project.parts, statuses, i18n);
+  if (notPrinted !== null) sentences.push(notPrinted);
   const failed = [...statuses.values()]
     .filter((status) => status.sheets !== null)
     .reduce((sum, status) => sum + status.failedFeatures, 0);

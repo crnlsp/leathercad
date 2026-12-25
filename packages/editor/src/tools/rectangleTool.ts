@@ -1,4 +1,4 @@
-import { EPS_LENGTH, approxLte, approxZero, formatEditable } from '@leathercad/core';
+import { EPS_LENGTH, approxLte, approxZero } from '@leathercad/core';
 import { rectShape } from '@leathercad/document';
 import { RectOps, Shapes, cornerRoom, uniformRadii, type CornerRadii } from '@leathercad/geometry';
 import { CANVAS, pathItem, textItem, type DisplayList } from '@leathercad/render';
@@ -8,6 +8,7 @@ import type { Mm } from '@leathercad/core';
 import { createDrawCommit } from './commitDrawn.js';
 import { isDrag } from './gesture.js';
 
+import { sizeReadout } from '../lengthReadout.js';
 import type { SizeDraft, SizeField, Tool, ToolContext } from '../tool.js';
 
 /**
@@ -177,7 +178,7 @@ export function createRectangleTool(nextId: () => string): Tool {
       return busy;
     },
 
-    buildOverlay(): DisplayList {
+    buildOverlay(ctx): DisplayList {
       if (state.kind !== 'spanning') return { items: [] };
 
       const { origin, width, height, corner } = shown(state);
@@ -202,7 +203,7 @@ export function createRectangleTool(nextId: () => string): Tool {
           textItem(
             'annotation',
             { x: origin.x, y: origin.y + height + 3 },
-            `${formatEditable(width, 2)} × ${formatEditable(height, 2)} mm`,
+            sizeReadout(ctx, width, height),
             12,
             CANVAS.overlay.preview,
           ),

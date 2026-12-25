@@ -8,6 +8,7 @@
 export type {
   Axis,
   DeletePlan,
+  PlannedAllowance,
   FlipAxis,
   MirrorDirection,
   DeleteResolution,
@@ -29,7 +30,7 @@ export {
 
 export type { HistoryEvent, StoreState } from './store.js';
 export { DocumentStore } from './store.js';
-export { addSeam, setSeam, removeSeam } from './seams.js';
+export { addSeam, setSeam, removeSeam, removeSeamRefusal } from './seams.js';
 export type { Fix } from './fixes.js';
 export { fixCommand, fixRefusal, proposeFix } from './fixes.js';
 
@@ -46,6 +47,7 @@ export {
   addPart,
   allowanceRefusal,
   addHoleRow,
+  addSkiveBand,
   addStitchHoles,
   addAllowance,
   addAllowancePart,
@@ -70,9 +72,10 @@ export {
   mirrorRefusal,
   pieceScope,
   planDelete,
+  takesNothingElse,
   setSource,
   setFoldDirection,
-  setFoldThickness,
+  setFoldNesting,
   setHardwareType,
   setLabelSize,
   setLabelText,
@@ -92,6 +95,8 @@ export {
   setMeasurement,
   setPartVisible,
   setPartQuantity,
+  setPartGrain,
+  setPartThickness,
   setPartMirroredPair,
   setPageSetup,
   setProjectName,
@@ -99,6 +104,7 @@ export {
   setShape,
   shapePart,
   refusedTransforms,
+  resizeRefusal,
   scaleFeatures,
   scaleRefusal,
   transformFeatures,
@@ -124,6 +130,20 @@ export {
   pastePieces,
   pieceStep,
 } from './pieces.js';
+
+export {
+  addFoldAllowance,
+  addFoldAllowanceRefusal,
+  removeFoldAllowance,
+  removeFoldAllowanceRefusal,
+} from './foldAllowance.js';
+export {
+  fitGusset,
+  fitGussetRefusal,
+  removeGussetFit,
+  removeGussetFitRefusal,
+  setSeamGusset,
+} from './gussetFit.js';
 
 export type { PathPointEdit } from './pathPoints.js';
 export { editPathPoint, pathPointRefusal, pointEditingRefusal } from './pathPoints.js';

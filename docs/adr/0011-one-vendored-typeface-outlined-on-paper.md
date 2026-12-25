@@ -32,7 +32,7 @@ captions. Two more constraints shape the answer:
 
 1. **One typeface, OFL, vendored with its licence in `assets/fonts/`.** Chosen: **IBM Plex
    Sans**. Its 1, l and I and its 0 and O are distinct at small sizes, it has tabular figures for
-   dimensions, and it covers Latin Extended-A, including Polish.
+   dimensions, and it covers Latin Extended-A, including Polish, and Cyrillic, extracted since 2026-12-24.
 2. **Two kinds of text, never mixed.**
    - **Document text** — measurement values, text labels, part captions, page furniture — is sized
      in **millimetres** and can reach paper.

@@ -11,6 +11,7 @@ import {
   type SvgPattern,
 } from '@leathercad/import';
 
+import { written } from '../../shared/lengths.js';
 import type { I18n } from '../../shared/i18n.js';
 
 /** Pixels to the inch a unitless file is read at (9.20): Inkscape's, or Illustrator's. */
@@ -140,7 +141,7 @@ export function leftOutLines(
 export function refusalText(error: SvgImportError | ResourceLimitError, { t }: I18n): string {
   if (error instanceof SvgImportError) {
     return error.code === 'BEYOND_LIMIT'
-      ? t('svgImport.refused.BEYOND_LIMIT', { limit: COORDINATE_LIMIT_MM })
+      ? t('svgImport.refused.BEYOND_LIMIT', { limit: written(COORDINATE_LIMIT_MM) })
       : t(`svgImport.refused.${error.code}`);
   }
   const megabytes = error.limit / 2 ** 20;

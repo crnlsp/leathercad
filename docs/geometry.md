@@ -550,7 +550,15 @@ selfIntersections(p: Path): Intersection[];
 Analytic for line/line, line/arc, and arc/arc — these are the common cases and they are exact.
 Anything involving a cubic uses flatten-and-refine: find candidate crossings on the flattened
 polylines, then polish each with Newton iteration on the true parametric forms to converge below
-`EPS_POINT`.
+`EPS_POINT`. Each chord carries the parameters of its ends (`flattenedParameters`), so Newton starts
+from where the chords crossed: guessed from a chord's index it started millimetres out, and some
+crossings were lost (#424). The limit is a sliver: where a line clips a curve twice and
+cuts off less than `EXPORT_TOLERANCE_MM`, the chords may miss both. So may two curves, and there each
+strays by that much. Measured on random pairs that cross at more than 6° (2026-12-23): between smooth
+curves 10 to 100 mm across, none lost in about 17,000; at 3 mm, 38 in 5,600, all but 3 of them slivers;
+and at a cusp, where a cubic doubles back in almost no length, 7 in 15,000 at 30 to 100 mm that were
+not slivers. A line that got 0.02 mm clear of the cubic on both sides lost one crossing in about
+29,500, running along the inflection of a curve 0.2 mm long.
 
 Edge cases that need explicit tests: collinear overlapping segments (infinitely many intersections
 — return the overlap endpoints), tangent circles (one intersection, numerically fragile), endpoints
@@ -643,6 +651,151 @@ division safe. A run of exactly two and a half pitches is a tie, and rounds up.
 Corner handling is *not* here. It is a domain policy that works by splitting the path at corner
 vertices and calling this function once per run. See [domain-model.md](domain-model.md) §6.
 
+## 9a. A fold's allowance
+
+How much longer the outer of two layers must be than the inner to fold half a turn round it and lie
+flat (9.1a, E2). It is a formula rather than a path operation, so it lives in `domain`
+(`foldAllowanceMm`).
+
+```
+allowance = π · (t_o/2 + t_i/2 + s)
+```
+
+*t_o* and *t_i* are the outer and inner layers' thicknesses, and *s* is what lies between them: 0 for
+a slim wallet, or a stack of notes in the pocket between the outer and the lining. It is measured flat, with
+the work open: a stack folded with the wallet is twice as thick, and is counted once. What lies inside the
+inner layer, such as cards in its pockets, moves both layers alike and does not count. A layer bends about its neutral axis,
+taken at half its thickness. The two axes round one bend are concentric half circles
+`t_o/2 + t_i/2 + s` apart, so their lengths differ by π times that. The radius of the bend cancels
+out, so the maker is never asked for it. The property test checks the formula against the measured
+lengths of those two arcs, at any radius.
+
+It gives the figures makers publish:
+
+| Figure | Layers | Between | Allowance |
+|---|---|---|---|
+| [EasyPatt's bifold](https://easypatt.com/leather-wallet-patterns/bifold-wallet/): the outer 3 mm longer | 1.2 and 0.8 mm | 0 | 3.14 mm |
+| [A pattern calculator](https://superglobalcalculator.com/calculators/leatherworking/wallet-pattern/): π × thickness a fold | two alike, *t* | 0 | π·*t* |
+| [Makers' threads](https://leatherworker.net/forum/topic/59043-bifold-wallets-sizing-the-outermost-layer/): about 15 mm to close full of notes | 1.2 and 0.8 mm | 3.8 mm | 15.1 mm |
+
+The first two leave nothing to choose. The third gives no thicknesses, so it shows only that a
+plausible stack of notes accounts for it.
+
+**What it leaves out:** compression at the bend, the stitching's pull, a fold of less than half a
+turn, and leather thinned at the fold. It has not been checked in leather yet: the check is in the
+[print-verification log](print-verification-log.md#a-folds-allowance--91a), and one that disagrees by
+more than 0.5 mm on an empty bifold sends the formula back to be revisited, not tuned to fit.
+
+### Opening an outline by it (9.1b)
+
+`openAcross(path, { through, towards }, distanceMm)` cuts a closed outline along a straight line,
+moves the side `towards` points to that way by `distanceMm`, and closes the gap with two straight
+edges square to the line. It knows nothing of folds or leather: the distance is its caller's.
+
+- The outline's extent square to the line grows by exactly `distanceMm`, and its area by `distanceMm`
+  times its width along the line. Neither half changes shape.
+- An edge crossed square on stays one straight edge. A slanted one becomes three: its two halves and
+  the strip's side between them.
+- It answers where the outline was parted, in distance along the original, so an anchor beyond a
+  parting can be carried (`partedAt`).
+
+What has no one answer is refused by name: `not-crossed` (the line misses the outline, touches it, or
+runs along an edge), `curve-crossed` (a crossed edge is an arc or a cubic), and `crossed-again` (more
+than two crossings, as across the notch of a U).
+
+`domain` calls it with a fold and its reading (`foldOpening.ts`) and puts the fold **in the middle of
+the strip**, half the allowance from where it was drawn. The strip is the leather that goes round the
+bend, so each half's stitching is half the allowance further from the crease than the inner piece's,
+and the two pair hole for hole. A counterpart mirrored about the fold lands on the half that moved,
+the allowance counted once.
+
+## 9b. A gusset's length along its seam
+
+How long a gusset must be to be sewn round a panel (9.1c). As §9a it is a formula, so it lives in
+`domain` (`gusset.ts`), over two operations here. **It has not been checked in leather or on paper**:
+the procedure and an empty table are in the
+[print-verification log](print-verification-log.md#a-gussets-length-along-its-seam--91c).
+
+**What is measured.** Each side's length is measured along its **stitch line**, between the two
+places its seam names, and never along the cut edge. The two pieces are held together hole by hole
+there, so it is the only line whose length they share.
+
+**The construction.** The panel lies flat. The gusset is a straight strip, stitched parallel to its
+long edge, and bent round the panel. It bends about its middle, as §9a's layers do, so the strip's
+flat length is the length of the line its middle follows. That line keeps one distance, *d*, outside
+the panel's stitch line, and where the panel turns by an angle, a line *d* further out is longer by
+*d* times it:
+
+```
+needed = L + θ · d
+```
+
+*L* is the panel's length along its stitch line. *θ* is all the turning it does there, in radians: a
+corner turned outward counts for it and a hollow against it. *d* depends on how the two are joined:
+
+| Joint | The strip | *d* |
+|---|---|---|
+| **Edge turned out** (`turned`) | A flange of it lies flat on the panel, its stitch line on the panel's | 0 |
+| **On the panel's face** (`on-panel`) | Its cut edge stands on the panel, or its edge is turned in, and its outside is flush with the panel's cut edge | *m* − *t*/2 |
+| **Round the cut edge** (`round-panel`) | Its inside lies against the panel's cut edge | *m* + *t*/2 |
+
+*m* is the panel's stitch margin and *t* the gusset's thickness. The three differ by whole
+millimetres on an ordinary bag and nothing drawn tells them apart, so the maker is asked, as §9a asks
+what is nested, and there is no length until it is said.
+
+- **A straight seam needs nothing.** *θ* is 0, and so is the difference, whatever the joint.
+- **With the edge turned out, no thickness enters.** One stitch line lies on the other. The flange
+  stretches round a corner and the wall inside it is eased, and neither changes the stitch line. The
+  same holds for a strip sewn on its fold line, inside out, and then turned, within half its thickness
+  a radian.
+- **With the edge turned in, the wall governs.** It runs round outside the stitching, where a cut edge
+  standing on the face runs, so its length is that joint's. On the bag of the
+  [template audit](template-audit.md#bag-with-a-gusset--931) that is 513.31 mm against 503.10: a strip
+  cut to the stitch line would be 10.2 mm short. The app's words send an edge turned in to `on-panel`
+  (QA, 2026-12-24).
+- **The panel's thickness never enters.** The panel is flat, so its thickness moves the strip across
+  the seam and not along it: it changes, at most, how *wide* the gusset must be.
+
+By hand, for a panel 160 × 120 mm with 20 mm bottom corners, stitched 3 mm in down one side, along the
+bottom and up the other, and a 1.6 mm gusset: *L* is 100 + 120 + 100 mm and two quarter circles of
+17 mm, 373.41 mm, and *θ* is π. Turned, the gusset needs 373.41 mm; on the face, 2.2π more, 380.32 mm;
+round the edge, 3.8π more, 385.35 mm. The property test does not use the formula: it lays the strip's
+middle out from the panel's cut edge with `offsetPath`, and measures it.
+
+**Against what makers publish.** These were read as excerpts in search results on 2026-12-23; the
+pages themselves could not be opened, so each is worth reading again.
+
+| Source | What it says | Here |
+|---|---|---|
+| A [leatherworker.net thread](https://leatherworker.net/forum/topic/59149-how-to-find-gusset-length-on-bag) on gusset length | Measure the stitch line, not the cut line | The same, and it is all there is with the edge turned |
+| The same thread: a 30 × 20 cm bag with square corners takes a 70 cm gusset | Length plus twice the height | *L* along the cut edge with no margin, 688 mm at a 3 mm one; square corners are only for a turned edge |
+| [RA Workshop](https://raworkshop.squarespace.com/leatherwork/banded-gusset-bag), a banded gusset bag | The band is sized from the stitch line; a layer laid round the cut edge is a few millimetres longer | `turned`, and `round-panel`: 11.9 mm above, over two corners |
+| A second [leatherworker.net thread](https://leatherworker.net/forum/topic/131922-gusset-length) | Measure the curves on the stitch line, and cut a little long | The same; what is over is for what is left out below |
+
+None gives thickness and margin beside a length, so they agree with which line is measured and that
+the outside is longer, and prove no figure.
+
+**What it leaves out.** Compression and stretch round the bend, the stitching's pull, and the turn of a
+flange. Edge to edge, a seam's two sides are then of different lengths, while holes are spaced evenly
+along each: round a corner they do not meet one for one, and DR7 goes on saying by how much.
+
+**What has no answer is refused by name.** For the two edge-to-edge joints: a sharp corner on the
+panel (a strip on its edge can be bent, folded or cut there, and each is another length), a corner
+tighter than the strip can turn, stitching on the gusset that is not straight, a panel whose margin
+nothing says, and a panel's stitching with a cubic in it, whose turning is not read.
+
+### Making the strip that long
+
+`turning(path)` gives a path's total turn, its turn up to any distance along it, and its sharpest
+bends. `closeAcross(path, { through, towards }, distanceMm)` is the inverse of `openAcross` (§9a): it
+takes out the band of that width past the line, and moves the rest back over it. Every corner outside
+the band keeps its shape, and closing what was opened gives the outline back. Besides `openAcross`'s
+refusals it has two: `too-short`, where the band holds a corner or an end, and `not-square`, where an
+edge crosses it at a slant, so the two cuts would not meet.
+
+`domain` opens or closes the gusset's outline across the middle of its seam's longest straight part
+(`gussetFit.ts`), so no curve or end is reshaped, and the stitching and holes are built again from it.
+
 ## 10. Separation from rendering
 
 Restating the boundary, because it is the one most likely to erode:
@@ -694,6 +847,9 @@ packages/geometry/src/
     ├── intersect.ts
     ├── distribute.ts
     ├── subPath.ts
+    ├── openAcross.ts        # an outline opened along a line (§9a)
+    ├── closeAcross.ts       # a band taken out of an outline (§9b)
+    ├── turning.ts           # how far a path has turned, and how tightly (§9b)
     └── editPath.ts          # a drawn path's points (§4.7)
 ```
 

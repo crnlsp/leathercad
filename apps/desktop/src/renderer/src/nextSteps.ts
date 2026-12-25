@@ -14,8 +14,10 @@ import { defaultIron, toothOfIron, type MakerTools } from './irons.js';
 /**
  * What a piece's stitching takes, in the order the work goes (R-14): a stitch
  * line, its holes, and the seam allowance — the cut edge outside the seam.
+ * `cutEdge` is that third step done by an outline that was not grown from the
+ * stitch line (Q53): nothing was added, so the bar does not say it was.
  */
-export type StepId = 'stitchLine' | 'holes' | 'allowance';
+export type StepId = 'stitchLine' | 'holes' | 'allowance' | 'cutEdge';
 
 /**
  * Where a step is: made, still to make, or made but not counted — failed,
@@ -156,10 +158,15 @@ export function nextSteps(project: Project, chain: StitchChain): readonly Step[]
     if (entry?.ok === false) return { id, status: 'failed', problem: entry.problem };
     return { id, status: hides && !feature.visible ? 'hidden' : 'done' };
   };
+  const byId = new Map(project.parts.flatMap((part) => part.features).map((f) => [f.id, f]));
+  const added =
+    chain.outline !== null && chain.stitch !== null && builtFrom(chain.outline, chain.stitch, byId);
   return [
     of('stitchLine', chain.stitch),
     of('holes', chain.holes, true),
-    chain.stitch === null ? { id: 'allowance', status: 'todo' } : of('allowance', chain.outline),
+    chain.stitch === null
+      ? { id: 'allowance', status: 'todo' }
+      : of(chain.outline === null || added ? 'allowance' : 'cutEdge', chain.outline),
   ];
 }
 

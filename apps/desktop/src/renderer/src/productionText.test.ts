@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { setFeatureVisible, setPartVisible } from '@leathercad/document';
 import { evaluate, productionSummary, type Project } from '@leathercad/domain';
 import { loadProject } from '@leathercad/persist';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
@@ -171,5 +172,45 @@ describe('the card holder with its pockets cut as a mirrored pair (Q21)', () => 
   it('marks the pocket mirrored in the cut list, still two to cut', () => {
     const pocket = productionSheet(summary, english).cutList[1];
     expect(pocket).toEqual({ name: 'Pocket', quantity: '×2', mirrored: '1 + 1 mirrored' });
+  });
+});
+
+describe('the summary in the units a maker buys by (9.32)', () => {
+  const summary = summaryOf(template('card-holder'));
+  const american = createI18n('en', undefined, { length: 'in', area: 'ft2' });
+  const row = (i18n: typeof american, id: string) =>
+    productionRows(summary, i18n).find((each) => each.id === id);
+
+  it('totals leather in square feet, and in dm² when only lengths are in inches', () => {
+    const ft2 = summary.leatherMm2 / 304.8 ** 2;
+    const in2 = Math.round(ft2 * 144);
+    expect(row(american, 'leather')?.value).toBe(
+      `about ${String(in2)} in² (${String(Number(ft2.toFixed(2)))} ft²)`,
+    );
+    const leather = productionSheet(summary, american).figures.find((f) => f.id === 'leather');
+    expect(leather).toMatchObject({ value: String(Number(ft2.toFixed(2))), caption: 'ft²' });
+    const mixed = createI18n('en', undefined, { length: 'in', area: 'dm2' });
+    expect(row(mixed, 'leather')).toEqual(row(createI18n('en'), 'leather'));
+  });
+
+  it('measures thread in yards beside inches, and its rule in inches', () => {
+    const yards = Number((Math.ceil(summary.threadMm / 91.44) / 10).toFixed(1));
+    expect(row(american, 'thread')?.value).toBe(`about ${String(yards)} yd`);
+    expect(row(american, 'thread')?.details[0]).toMatch(
+      /× [\d.]+ in of stitching, rounded up to the next 0\.1 yd\.$/,
+    );
+  });
+
+  it('never reads less thread than the estimate, nor a tenth of a yard more', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 5000 }), (tenths) => {
+        // The estimate is a whole number of 100 mm: 0.5 m read 0.5 yd, 43 mm short.
+        const threadMm = tenths * 100;
+        const figure = productionSheet({ ...summary, threadMm }, american).figures[2]!;
+        const shownMm = Number(figure.value.replace(/,| yd/g, '')) * 914.4;
+        expect(shownMm).toBeGreaterThan(threadMm - 1e-6);
+        expect(shownMm).toBeLessThan(threadMm + 91.44);
+      }),
+    );
   });
 });

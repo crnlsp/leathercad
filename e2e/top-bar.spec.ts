@@ -271,8 +271,6 @@ test('the project menu glyph starts 12 px in', async () => {
     // The rail's icons share the edge, with its names and without (MS.5).
     expect(await left('tool-select')).toBeGreaterThanOrEqual(11);
     expect(await left('tool-select')).toBeLessThanOrEqual(13);
-    // And the tool row's head, above them.
-    expect(await left('work-head')).toBe(await left('tool-select'));
     // And the status bar's first chip, below them (MS.7).
     expect(await left('toggle-parts')).toBeGreaterThanOrEqual(11);
     expect(await left('toggle-parts')).toBeLessThanOrEqual(13);
@@ -281,7 +279,6 @@ test('the project menu glyph starts 12 px in', async () => {
     expect(await left('view-design')).toBeLessThanOrEqual(13);
     expect(await left('tool-select')).toBeGreaterThanOrEqual(11);
     expect(await left('tool-select')).toBeLessThanOrEqual(13);
-    expect(await left('work-head')).toBe(await left('tool-select'));
     expect(await left('toggle-parts')).toBeGreaterThanOrEqual(11);
     expect(await left('toggle-parts')).toBeLessThanOrEqual(13);
   } finally {
@@ -382,8 +379,9 @@ test('the paper button, the Sheets tab and the job totals count the same sheets 
     await window.getByTestId('paper-button').click();
     await expect(window.getByTestId('paper')).toBeFocused();
     await expect(window.getByTestId('paper-summary')).toHaveText(
-      /^\d+ sheets? · scale 100 %, locked · /,
+      /^\d+ sheets? · (.+ taped|nothing taped)$/,
     );
+    await expect(window.getByTestId('scale')).toHaveText('Scale100 % · locked');
     await window.getByTestId('see-sheets').click();
     await expect(window.getByTestId('paper-popover')).toHaveCount(0);
     await expect(window.getByTestId('editor-canvas')).toHaveAttribute('data-view', 'sheets');
@@ -409,7 +407,7 @@ test('print is green only while nothing needs fixing (MS.1)', async () => {
 
     // One warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     const indicator = window.getByTestId('print-problems');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
@@ -434,7 +432,7 @@ test('Print’s second half shows the problems, opens the drawer, and Print list
 
     // A warning: a piece named in letters the typeface cannot print.
     await window.getByTestId('parts-list').getByText('Lining', { exact: true }).click();
-    await window.getByTestId('part-name').fill('Подкладка');
+    await window.getByTestId('part-name').fill('Φόδρα');
     await window.getByTestId('part-name').press('Enter');
     await expect(indicator).toHaveAttribute('data-state', 'warning');
     await expect(indicator).toHaveText('1');
@@ -492,14 +490,14 @@ test('Print’s second half shows the problems, opens the drawer, and Print list
   }
 });
 
-test('F1 opens Help, and the keyboard gets its place back (U.7)', async () => {
+test('Help by keyboard shows F1 beside the guide, and gets its place back (U.7, 9.33)', async () => {
   const { app, window } = await launch(fresh());
   try {
-    await window.getByTestId('help-menu').hover();
-    await expect(window.getByRole('tooltip', { name: /Help/ }).locator('kbd')).toHaveText('F1');
-    await window.mouse.move(600, 500);
-    await window.keyboard.press('F1');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
+    await window.getByTestId('help-menu').focus();
+    await window.keyboard.press('Enter');
+    const guide = window.getByTestId('help-getting-started');
+    await expect(guide).toBeFocused();
+    await expect(guide).toContainText('F1');
     await window.keyboard.press('Escape');
     await expect(window.getByTestId('help-menu-items')).toHaveCount(0);
     await expect(window.getByTestId('help-menu')).toBeFocused();
@@ -586,12 +584,16 @@ test('keys still reach Settings and Help after they leave the bar', async () => 
     await expect(window.getByTestId('settings-dialog')).toHaveCount(0);
     await expect(window.getByTestId('editor-canvas')).toBeFocused();
 
-    const help = window.getByTestId('status-bar').getByTestId('help-menu');
+    // F1 is the guide's (9.33): the system browser is stubbed, so none opens.
+    await app.evaluate(({ shell }) => {
+      shell.openExternal = async (url) =>
+        void ((globalThis as unknown as { openedUrl: string }).openedUrl = url);
+    });
     await window.keyboard.press('F1');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
-    await window.keyboard.press('Escape');
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as unknown as { openedUrl?: string }).openedUrl))
+      .toContain('getting-started.md');
     await expect(window.getByTestId('help-menu-items')).toHaveCount(0);
-    await expect(help).toBeFocused();
   } finally {
     await closeApp(app);
   }

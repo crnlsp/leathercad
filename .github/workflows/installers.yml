@@ -1,8 +1,8 @@
 name: Installers
 
 # Every installer LeatherCAD ships, built and smoke-tested the same way for
-# whoever asks: ci.yml on every pull request and push, release.yml from
-# the release tag. On each platform the packaged smoke test runs first, then
+# whoever asks: ci.yml on every pull request and push, nightly.yml from
+# develop, release.yml from the release tag. On each platform the packaged smoke test runs first, then
 # the installer a user downloads — the AppImage, the Flatpak, the .deb and an
 # SBOM on Linux (8.5, B4), the NSIS installer on Windows and the universal dmg
 # on macOS (8.6a) — uploaded as `installers-<OS>`, the files a release
@@ -43,8 +43,8 @@ on:
       everywhere:
         description: >-
           Every platform and the Flatpak, as a release needs. False builds and
-          smoke-tests Linux alone, without the Flatpak: a pull request whose
-          change cannot differ between the platforms (A4).
+          smoke-tests Linux alone, without the Flatpak: a pull request into
+          develop, whose other platforms the nightly run builds.
         type: boolean
         required: false
         default: true
@@ -69,7 +69,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -157,7 +157,8 @@ jobs:
         run: |
           sudo apt-get remove -y leathercad
           left=0
-          for path in /usr/share/applications/leathercad.desktop /usr/share/mime/packages/leathercad.xml \
+          for path in /usr/share/applications/leathercad.desktop /usr/share/mime/packages/io.github.crnlsp.leathercad.xml \
+            /usr/share/icons/hicolor/48x48/mimetypes/io.github.crnlsp.leathercad.project.png \
             /usr/bin/leathercad /etc/apparmor.d/leathercad /opt/LeatherCAD; do
             if [ -e "$path" ] || [ -L "$path" ]; then
               echo "::error title=Uninstall::$path is still there after apt-get remove."

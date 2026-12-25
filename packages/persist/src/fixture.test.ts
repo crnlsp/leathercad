@@ -4,7 +4,16 @@ import { dirname, resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { alignmentMarks, evaluate, type Feature } from '@leathercad/domain';
+import {
+  alignmentMarks,
+  evaluate,
+  foldAllowance,
+  gussetReading,
+  type Feature,
+  type Project,
+} from '@leathercad/domain';
+
+import { PathOps } from '@leathercad/geometry';
 
 import { loadProject, readManifest, saveProject } from './lcp.js';
 import {
@@ -23,6 +32,11 @@ import {
   fixtureProjectV13,
   fixtureProjectV14,
   fixtureProjectV15,
+  fixtureProjectV16,
+  fixtureProjectV17,
+  fixtureProjectV18,
+  fixtureProjectV19,
+  fixtureProjectV20,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -41,6 +55,15 @@ const FIXTURE_V12 = resolve(import.meta.dirname, '../../../fixtures/format/v12.l
 const FIXTURE_V13 = resolve(import.meta.dirname, '../../../fixtures/format/v13.lcp');
 const FIXTURE_V14 = resolve(import.meta.dirname, '../../../fixtures/format/v14.lcp');
 const FIXTURE_V15 = resolve(import.meta.dirname, '../../../fixtures/format/v15.lcp');
+const FIXTURE_V16 = resolve(import.meta.dirname, '../../../fixtures/format/v16.lcp');
+const FIXTURE_V17 = resolve(import.meta.dirname, '../../../fixtures/format/v17.lcp');
+const FIXTURE_V17_FOLDS = resolve(
+  import.meta.dirname,
+  '../../../fixtures/format/v17-fold-thickness.lcp',
+);
+const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.lcp');
+const FIXTURE_V19 = resolve(import.meta.dirname, '../../../fixtures/format/v19.lcp');
+const FIXTURE_V20 = resolve(import.meta.dirname, '../../../fixtures/format/v20.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -67,9 +90,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V15), { recursive: true });
-      writeFileSync(FIXTURE_V15, saveProject(fixtureProjectV15(), OPTIONS));
-      expect(existsSync(FIXTURE_V15)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V20), { recursive: true });
+      writeFileSync(FIXTURE_V20, saveProject(fixtureProjectV20(), OPTIONS));
+      expect(existsSync(FIXTURE_V20)).toBe(true);
     });
   }
 
@@ -514,7 +537,10 @@ it('holds a slit and a round tooth in the version 14 fixture', () => {
 });
 
 it('holds a mirrored pair in the version 15 fixture, as a flag and never its caption', () => {
-  expect(readManifest(readFileSync(FIXTURE_V15)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v15 stopped being current when a piece could say its grain (9.22). Never
+  // regenerated: it is the proof a file from before grain opens.
+  expect(readManifest(readFileSync(FIXTURE_V15)).formatVersion).toBe(15);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(15);
   expect(loadProject(readFileSync(FIXTURE_V15)).project).toEqual(fixtureProjectV15());
   const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V15)))['document.json']!);
   const parts = (JSON.parse(raw) as { parts: { id: string; mirroredPair?: unknown }[] }).parts;
@@ -522,6 +548,150 @@ it('holds a mirrored pair in the version 15 fixture, as a flag and never its cap
     { id: 'part-pocket', mirroredPair: true },
   ]);
   expect(raw).not.toMatch(/turn|template over/i);
+});
+
+it('holds a piece’s grain in the version 16 fixture, as an angle and never its arrow', () => {
+  // v16 stopped being current when a skive band could be derived (9.21).
+  // Never regenerated: it is the proof a file from before skive bands opens.
+  expect(readManifest(readFileSync(FIXTURE_V16)).formatVersion).toBe(16);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(16);
+  expect(loadProject(readFileSync(FIXTURE_V16)).project).toEqual(fixtureProjectV16());
+});
+
+it('holds a skive band in the version 17 fixture, as its parameters and never its edges', () => {
+  // v17 stopped being current when a piece took its folds' thickness (9.1a).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V17)).formatVersion).toBe(17);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(17);
+  expect(loadProject(readFileSync(FIXTURE_V17)).project).toEqual(fixtureProjectV17());
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V17)))['document.json']!);
+  const band = (
+    JSON.parse(raw) as { parts: { features: { id: string; source: unknown }[] }[] }
+  ).parts
+    .flatMap((part) => part.features)
+    .find((feature) => feature.id === 'skive-1');
+  expect(band?.source).toEqual({
+    kind: 'derived',
+    sourceId: 'cut-1',
+    op: {
+      type: 'skive-band',
+      widthMm: 8,
+      thicknessLeftMm: 0.6,
+      run: { kind: 'between', fromAnchor: 0, toAnchor: 1 },
+    },
+  });
+});
+
+it('holds a thickness and what a fold folds round in the version 18 fixture, never its allowance', () => {
+  // v18 stopped being current when an outline could be opened at a fold (9.1b).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V18)).formatVersion).toBe(18);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(18);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V18));
+  expect(project).toEqual(fixtureProjectV18());
+  expect(notes).toEqual([]);
+  // π · (0.6 + 0.4 + 3), read on open and stored nowhere (§3.3).
+  expect(foldAllowance(project, 'shell-fold')).toMatchObject({
+    kind: 'reading',
+    allowanceMm: Math.PI * 4,
+  });
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V18)))['document.json']!);
+  expect(raw).not.toMatch(/allowance|12\.56/i);
+});
+
+it('opens an outline at its fold in the version 19 fixture, and stores it only as drawn', () => {
+  // v19 stopped being current when a gusset could be fitted to its seam (9.1c).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V19)).formatVersion).toBe(19);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(19);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V19));
+  expect(project).toEqual(fixtureProjectV19());
+  expect(notes).toEqual([]);
+
+  const width = (of: Project) => {
+    const { features } = evaluate(of).parts.find(({ part }) => part.id === 'part-shell')!;
+    const cut = features.find((entry) => entry.feature.id === 'shell-cut')!;
+    if (!cut.ok) throw new Error(cut.problem.code);
+    const box = PathOps.bbox(cut.path)!;
+    return box.maxX - box.minX;
+  };
+  // Longer by its fold's reading, where the version 18 file, which reads the
+  // same, is as long as it was drawn.
+  const reading = foldAllowance(project, 'shell-fold');
+  if (reading?.kind !== 'reading') throw new Error('no reading');
+  expect(width(project)).toBeCloseTo(190 + reading.allowanceMm, 9);
+  expect(width(loadProject(readFileSync(FIXTURE_V18)).project)).toBeCloseTo(190, 9);
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V19)))['document.json']!);
+  const cut = (JSON.parse(raw) as { parts: { features: { id: string }[] }[] }).parts
+    .flatMap((part) => part.features)
+    .find((feature) => feature.id === 'shell-cut');
+  expect(cut).toMatchObject({
+    source: { kind: 'shape', shape: { width: 190 } },
+    foldAllowance: { foldId: 'shell-fold', side: 'right' },
+  });
+  expect(raw).not.toMatch(/allowanceMm|"opened"/);
+});
+
+it('fits a gusset to its seam in the version 20 fixture, and stores it only as drawn', () => {
+  expect(readManifest(readFileSync(FIXTURE_V20)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V20));
+  expect(project).toEqual(fixtureProjectV20());
+  expect(notes).toEqual([]);
+
+  const seam = project.seams!.find(({ id }) => id === 'seam-gusset')!;
+  // By hand (docs/geometry.md §9b): down one side, along the bottom and up the
+  // other of the stitch line, two quarters of 17 mm, and the strip's middle
+  // 3.8 mm further out round them.
+  expect(gussetReading(project, seam)).toMatchObject({
+    kind: 'reading',
+    panelMm: expect.closeTo(320 + 17 * Math.PI, 9),
+    neededMm: expect.closeTo(320 + 20.8 * Math.PI, 9),
+    differenceMm: expect.closeTo(0, 9),
+  });
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V20)))['document.json']!);
+  const stored = JSON.parse(raw) as { parts: { features: { id: string }[] }[]; seams: object[] };
+  expect(stored.seams.at(-1)).toMatchObject({
+    gusset: { side: 'a', joint: 'round-panel', fit: 'end' },
+  });
+  expect(stored.parts.flatMap((p) => p.features).find((f) => f.id === 'strip-cut')).toMatchObject({
+    source: { kind: 'shape', shape: { width: 360 } },
+  });
+  // Neither a length nor how far it moved is in the file (§3.3).
+  expect(raw).not.toMatch(/changeMm|neededMm|differenceMm|385\.3/);
+});
+
+it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {
+  // Saved by the version 17 writer, before the field moved, and never to be
+  // regenerated: no later writer can put a thickness on a fold.
+  const bytes = readFileSync(FIXTURE_V17_FOLDS);
+  expect(readManifest(bytes).formatVersion).toBe(17);
+  expect(strFromU8(unzipSync(new Uint8Array(bytes))['document.json']!)).toContain(
+    'materialThicknessMm',
+  );
+
+  const { project, notes } = loadProject(bytes);
+  expect(project.parts.map((part) => [part.name, part.leatherThicknessMm])).toEqual([
+    ['Outer', 1.2],
+    ['Inner', 1.6],
+    ['Divider', 1],
+    ['Lining', undefined],
+  ]);
+  expect(notes).toEqual([
+    {
+      kind: 'fold-thickness-differed',
+      partId: 'part-differ',
+      partName: 'Inner',
+      saidMm: [0.8, 1.6],
+      keptMm: 1.6,
+    },
+  ]);
+
+  // Reported once: saved again, there is nothing left to disagree.
+  const saved = saveProject(project, OPTIONS);
+  expect(strFromU8(unzipSync(saved)['document.json']!)).not.toContain('materialThicknessMm');
+  expect(loadProject(saved)).toMatchObject({ project, notes: [] });
 });
 
 it('stores a tooth as its values, never its outlines or a style (§3.3, D25)', () => {

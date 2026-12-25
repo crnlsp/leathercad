@@ -6,7 +6,7 @@ import { pathItem, type DisplayList } from '@leathercad/render';
 
 import type { FeatureId } from '@leathercad/domain';
 import type { Tool } from '../tool.js';
-import { drawTargetNotice, targetPart } from './commitDrawn.js';
+import { drawTargetNotice, pieceUnder, targetPart } from './commitDrawn.js';
 
 /** What the panel asks for and the tool places. */
 export interface HardwareOptions {
@@ -48,7 +48,7 @@ export function createHardwareTool(
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;
 
-      const partId = targetPart(ctx);
+      const partId = pieceUnder(ctx, [event.at]);
       if (partId === null) return;
 
       const featureId = nextId() as FeatureId;

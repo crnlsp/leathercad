@@ -1,24 +1,41 @@
-import { COORDINATE_LIMIT_MM, formatEditable, quantise, type LengthError } from '@leathercad/core';
+import {
+  COORDINATE_LIMIT_MM,
+  formatEditable,
+  formatEditableLength,
+  quantise,
+  type LengthError,
+} from '@leathercad/core';
 import { useId, useRef, useState } from 'react';
 
-import { fieldErrorText, readField } from './fieldText.js';
+import {
+  arrowStep,
+  belowSmallest,
+  fieldErrorText,
+  fieldUnit,
+  steppedFrom,
+  typedOver,
+} from './fieldText.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
+import { useKeysInSentences } from './keyCaps.js';
+import { editOver } from './modalKeys.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import type { Refusal } from './outlineSizes.js';
 
 /**
- * A millimetre entry field.
+ * An entry field for a length: millimetres to its owner, shown and typed in the
+ * unit the maker reads (9.32) and named beside it, always.
  *
  * Commits on Enter or blur, reverts on Escape, and quantises to the storage
- * grid before it ever reaches the document (CLAUDE.md invariant 8). It keeps
+ * grid before it ever reaches the document (CLAUDE.md invariant 8). Text left
+ * as it opened is no edit and writes nothing: it may be rounded. It keeps
  * its own draft string while focused so that typing "10." or "-" does not get
  * parsed into nonsense halfway through. It shows a negative with a true minus
  * and accepts either minus back, so a value can be retyped as it reads.
  *
  * Typing an exact number is not a convenience here — it is the primary way to
- * work. Mouse precision is the fallback. So a field in millimetres reads a sum
- * and a unit (`95-2*3.5`, `3.75in`) and shows the result in mm; and Enter on
+ * work. Mouse precision is the fallback. So a field of lengths reads a sum
+ * and a unit (`95-2*3.5`, `3.75in`) and shows the result in its own; and Enter on
  * text it cannot read keeps the text, and says why beneath, rather than
  * dropping what was typed. Leaving the field, or Escape, still reverts.
  *
@@ -29,7 +46,8 @@ import type { Refusal } from './outlineSizes.js';
  * **A value the field's owner refuses** (`refuse`) — a corner larger than the
  * rectangle draws (U.14) — is kept on Enter with the reason and a warning
  * glyph beneath, which names what a second Enter applies instead; the arrow
- * keys stop there. Leaving the field drops it, as unread text is dropped.
+ * keys stop there. Leaving the field drops it, as unread text is dropped. A
+ * value below `min` is said the same way on Enter; leaving the field takes `min`.
  *
  * **An empty field is an answer only when the caller says so.** Pass `onClear`
  * and a `null` value renders blank with the `placeholder`, and clearing the
@@ -44,7 +62,7 @@ export function NumberField({
   placeholder,
   min,
   step = 1,
-  suffix = 'mm',
+  suffix,
   disabled = false,
   precision = 2,
   hideLabel = false,
@@ -58,9 +76,12 @@ export function NumberField({
   onClear?: () => void;
   placeholder?: string;
   min?: number;
+  /** What an arrow key adds: millimetres, for a length; shown in inches, a round step instead (`arrowStep`). */
   step?: number;
-  suffix?: string;
+  /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
+  suffix?: string | undefined;
   disabled?: boolean;
+  /** The most decimals it shows; for a length, those it has in millimetres. */
   precision?: number;
   /** Named for a screen reader only, where a column heading or a setting's name says it (U.13). */
   hideLabel?: boolean;
@@ -79,14 +100,22 @@ export function NumberField({
   // again from the same render's closure, where the state variable is still
   // the old value. That produced two identical commands and so two history
   // entries, which made the first press of Undo appear to do nothing.
-  const { t } = useI18n();
+  const { t, units } = useI18n();
+  const keys = useKeysInSentences();
   const reasonId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
   const [unread, setUnread] = useState<LengthError | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
-  const shown = draft ?? (value === null ? '' : formatEditable(value, precision));
-  const inMm = suffix === 'mm';
+  const unit = fieldUnit(suffix, units.length);
+  const isLength = unit !== null;
+  const written = (stored: number): string =>
+    unit === null
+      ? formatEditable(stored, precision)
+      : formatEditableLength(stored, unit, precision);
+  const atRest = value === null ? '' : written(value);
+  const shown = draft ?? atRest;
+  const beside = suffix ?? units.length;
 
   const updateDraft = (next: string | null): void => {
     draftRef.current = next;
@@ -108,16 +137,25 @@ export function NumberField({
       return;
     }
 
-    const parsed = readField(pending, inMm);
+    const parsed = typedOver(pending, atRest, unit);
+    if (parsed === null) {
+      // Still the number it shows: looked at, not edited.
+      updateDraft(null);
+      return;
+    }
     if (!parsed.ok) {
-      if (holdUnread && (inMm || parsed.error.kind === 'beyondLimit')) setUnread(parsed.error);
+      if (holdUnread && (isLength || parsed.error.kind === 'beyondLimit')) setUnread(parsed.error);
       else updateDraft(null);
       return;
     }
 
     const clamped = min !== undefined ? Math.max(min, parsed.value) : parsed.value;
     const snapped = quantise(clamped);
-    const refusal = refuse?.(snapped) ?? null;
+    const refusal =
+      refuse?.(snapped) ??
+      (holdUnread && min !== undefined
+        ? belowSmallest(parsed.value, min, unit, { t, enter: keys['enter'] ?? '' })
+        : null);
     if (refusal !== null && holdUnread && refused === null) {
       // Said once; Enter again takes what it offers.
       setRefused(refusal);
@@ -142,7 +180,7 @@ export function NumberField({
       <span className="field-input">
         <input
           type="text"
-          inputMode={inMm ? 'text' : 'decimal'}
+          inputMode={isLength ? 'text' : 'decimal'}
           value={shown}
           placeholder={placeholder}
           disabled={disabled}
@@ -158,22 +196,21 @@ export function NumberField({
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               commit(true);
-              if (draftRef.current === null) event.currentTarget.blur();
+              if (draftRef.current === null) editOver(event.currentTarget);
             } else if (event.key === 'Escape') {
               // An edit in progress is what Escape cancels — not the dialog
               // or the tool around the field (U.13, Settings › My tools).
               if (draftRef.current !== null) event.stopPropagation();
               updateDraft(null);
-              event.currentTarget.blur();
+              editOver(event.currentTarget);
             } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
-              const delta =
-                (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? step * 10 : step);
+              const by = arrowStep(step, unit) * (event.shiftKey ? 10 : 1);
+              const delta = event.key === 'ArrowUp' ? by : -by;
               // A blank field steps from its minimum, or from zero: there is no
               // current number to step from, and inventing one would be worse.
               const current = value ?? min ?? 0;
-              const typed = draft === null ? null : readField(draft, inMm);
-              const stepped = (typed?.ok === true ? typed.value : current) + delta;
+              const stepped = steppedFrom(draft, atRest, unit, current) + delta;
               const next = quantise(
                 Math.min(COORDINATE_LIMIT_MM, Math.max(-COORDINATE_LIMIT_MM, stepped)),
               );
@@ -187,13 +224,13 @@ export function NumberField({
           // Stop canvas shortcuts firing while a field has focus.
           onKeyUp={(event) => event.stopPropagation()}
         />
-        {suffix !== '' && <span className="field-suffix">{suffix}</span>}
+        {beside !== '' && <span className="field-suffix">{beside}</span>}
       </span>
       {unread !== null && (
         // Hidden from the label's name, which stays the field's; the input is
         // described by it instead, as a reason beneath a button is (F.1).
         <span id={reasonId} className="reason field-reason" aria-hidden="true">
-          {fieldErrorText(unread, inMm, t)}
+          {fieldErrorText(unread, isLength, t)}
         </span>
       )}
       {refused !== null && (

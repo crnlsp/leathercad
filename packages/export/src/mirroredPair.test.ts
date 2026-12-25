@@ -32,18 +32,22 @@ function withoutAnnotations(svg: string): string {
 describe('a mirrored pair’s caption on paper and in files (Q21)', () => {
   it('says to turn the template over for the second of two', () => {
     expect(captionOf(cut(2, true)).source).toBe(
-      'Side — cut 2, turn the template over for the second',
+      'Side — cut 2, turn the template over for the second · 100 × 70 mm',
     );
   });
 
   it('says how many to turn over when there are more than two', () => {
-    expect(captionOf(cut(4, true)).source).toBe('Side — cut 4, 2 with the template turned over');
-    expect(captionOf(cut(6, true)).source).toBe('Side — cut 6, 3 with the template turned over');
+    expect(captionOf(cut(4, true)).source).toBe(
+      'Side — cut 4, 2 with the template turned over · 100 × 70 mm',
+    );
+    expect(captionOf(cut(6, true)).source).toBe(
+      'Side — cut 6, 3 with the template turned over · 100 × 70 mm',
+    );
   });
 
   it('leaves a piece cut alike captioned as it was', () => {
-    expect(captionOf(cut(2, false)).source).toBe('Side — cut 2');
-    expect(captionOf(cut(1, false)).source).toBe('Side');
+    expect(captionOf(cut(2, false)).source).toBe('Side — cut 2 · 100 × 70 mm');
+    expect(captionOf(cut(1, false)).source).toBe('Side · 100 × 70 mm');
   });
 
   it('prints on the sheet the PDF draws, above the piece, at the caption’s size', () => {
@@ -53,7 +57,7 @@ describe('a mirrored pair’s caption on paper and in files (Q21)', () => {
     const side = placed.find((part) => part.name.startsWith('Side'));
     expect(side?.texts[0]).toMatchObject({
       role: 'annotation',
-      source: 'Side — cut 2, turn the template over for the second',
+      source: 'Side — cut 2, turn the template over for the second · 100 × 70 mm',
       sizeMm: 2.8,
     });
     expect(side?.texts[0]!.glyphs.length).toBeGreaterThan(captionOf(cut(2, false)).glyphs.length);

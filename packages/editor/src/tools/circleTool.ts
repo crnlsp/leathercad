@@ -1,4 +1,3 @@
-import { formatEditable } from '@leathercad/core';
 import { circleShape } from '@leathercad/document';
 import { Shapes, type Vec2 } from '@leathercad/geometry';
 import { CANVAS, pathItem, textItem, type DisplayList } from '@leathercad/render';
@@ -6,6 +5,7 @@ import { CANVAS, pathItem, textItem, type DisplayList } from '@leathercad/render
 import { createDrawCommit } from './commitDrawn.js';
 import { isDrag } from './gesture.js';
 
+import { lengthReadout } from '../lengthReadout.js';
 import type { Tool, ToolContext } from '../tool.js';
 
 /**
@@ -99,7 +99,7 @@ export function createCircleTool(nextId: () => string): Tool {
       return busy;
     },
 
-    buildOverlay(): DisplayList {
+    buildOverlay(ctx): DisplayList {
       if (state.kind !== 'spanning') return { items: [] };
 
       const { centreMm, currentMm } = state;
@@ -118,7 +118,7 @@ export function createCircleTool(nextId: () => string): Tool {
           textItem(
             'annotation',
             { x: centreMm.x, y: centreMm.y - radius - 3 },
-            `⌀ ${formatEditable(radius * 2, 2)} mm`,
+            `⌀ ${lengthReadout(ctx, radius * 2)}`,
             12,
             CANVAS.overlay.preview,
           ),

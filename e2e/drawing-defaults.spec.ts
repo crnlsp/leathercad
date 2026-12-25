@@ -7,8 +7,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { openApp } from './launchApp.js';
 import { openSettings } from './openSettings.js';
-import { resizeWindow } from './windowSize.js';
 import { expectPieces } from './counts.js';
+import { choose, shownIn } from './select.js';
 
 /**
  * U.18, R-16: while a Draw tool would make a new piece, Properties shows
@@ -40,7 +40,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     await expect(section(window)).toBeVisible();
     await expect(section(window)).toContainText('After the outline');
     await expect(margin(window)).toHaveValue('3.5');
-    await expect(iron(window).locator('option:checked')).toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron(window))).toHaveText('KS Blade 3.85 mm');
 
     // Only where a new piece is drawn: not for Select, a placing tool, or a
     // line drawn onto a piece.
@@ -59,8 +59,8 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     // Edited here …
     await margin(window).fill('5');
     await margin(window).press('Enter');
-    await iron(window).selectOption({ index: 1 });
-    const chosen = (await iron(window).locator('option:checked').textContent())!;
+    await choose(iron(window), { index: 1 });
+    const chosen = (await shownIn(iron(window)).textContent())!;
     expect(chosen).not.toBe('KS Blade 3.85 mm');
 
     // … is edited in My tools.
@@ -73,7 +73,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
     // And the other way round.
     await setting.fill('4.5');
     await setting.press('Enter');
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(margin(window)).toHaveValue('4.5');
 
     // Still there between the rectangle's two clicks, beside its sizes.
@@ -93,7 +93,7 @@ test('while drawing, Properties shows My tools’ margin and iron, and editing e
   try {
     await second.window.getByTestId('tool-rectangle').click();
     await expect(margin(second.window)).toHaveValue('4.5');
-    await expect(iron(second.window).locator('option:checked')).not.toHaveText('KS Blade 3.85 mm');
+    await expect(shownIn(iron(second.window))).not.toHaveText('KS Blade 3.85 mm');
   } finally {
     await closeApp(second.app);
   }
@@ -163,8 +163,8 @@ test('Stitch + allowance and the next steps make things with the values set in P
     await window.getByTestId('tool-rectangle').click();
     await margin(window).fill('6');
     await margin(window).press('Enter');
-    await iron(window).selectOption({ index: 1 });
-    const chosen = (await iron(window).locator('option:checked').textContent())!;
+    await choose(iron(window), { index: 1 });
+    const chosen = (await shownIn(iron(window)).textContent())!;
 
     // Stitch + allowance: the edge grows by the margin set here.
     await window.getByTestId('draw-as-stitch-allowance').click();
@@ -190,23 +190,25 @@ test('Stitch + allowance and the next steps make things with the values set in P
     );
     await expect(step).toHaveAttribute('data-step', 'holes');
     await step.click();
-    await expect(panel.getByTestId('iron-preset').locator('option:checked')).toHaveText(chosen);
+    await expect(shownIn(panel.getByTestId('iron-preset'))).toHaveText(chosen);
   } finally {
     await closeApp(app);
   }
 });
 
-test('row 3 names the tool and groups Draw as (MS.5)', async () => {
+test('row 3 leads with Draw as, grouped, and leaves the tool’s name to the rail (MS.5)', async () => {
   const { app, window } = await launch(freshConfig());
   try {
     await window.getByTestId('tool-line').click();
     const bar = window.getByTestId('work-bar');
-    const head = window.getByTestId('work-head');
-    await expect(head).toContainText('Line');
-    await expect(head.locator('kbd')).toHaveText('L');
-    // As wide as the rail below it, so the rail rises into the row.
-    const rail = (await window.getByTestId('tool-rail').boundingBox())!;
-    expect((await head.boundingBox())!.width).toBe(rail.width);
+    // The rail below says which tool is active; the row said it again, right above.
+    await expect(window.getByTestId('tool-line')).toHaveClass(/active/);
+    await expect(bar.locator('.tool-name')).toHaveCount(0);
+    // So its options start at the window's edge, in line with the rail's icons.
+    const edge = async (part: Locator): Promise<number> => (await part.boundingBox())!.x;
+    expect(await edge(bar.locator('.draw-as-label').first())).toBe(
+      await edge(window.getByTestId('tool-line').locator('svg')),
+    );
 
     await expect(
       bar.getByTestId('tool-options').locator('.draw-as-label, .draw-group-name'),
@@ -225,12 +227,11 @@ test('row 3 names the tool and groups Draw as (MS.5)', async () => {
       );
     }
 
-    // The rail narrow, the head shows the tool's icon alone.
-    await resizeWindow(app, window, 1024, 768);
-    await expect(head.locator('kbd')).toHaveCount(0);
-    expect((await head.boundingBox())!.width).toBe(
-      (await window.getByTestId('tool-rail').boundingBox())!.width,
-    );
+    // A tool with no options leaves the row there, empty, so the board never moves.
+    const height = (await bar.boundingBox())!.height;
+    await window.getByTestId('tool-select').click();
+    await expect(bar.getByTestId('tool-options')).toBeEmpty();
+    expect((await bar.boundingBox())!.height).toBe(height);
   } finally {
     await closeApp(app);
   }

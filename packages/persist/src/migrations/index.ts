@@ -13,6 +13,7 @@
  * Migrations run on **raw JSON, before validation** — validating first would
  * reject old files by definition.
  */
+import type { MigrationNote } from './note.js';
 import { v1ToV2 } from './v1_to_v2.js';
 import { v2ToV3 } from './v2_to_v3.js';
 import { v3ToV4 } from './v3_to_v4.js';
@@ -27,11 +28,16 @@ import { v11ToV12 } from './v11_to_v12.js';
 import { v12ToV13 } from './v12_to_v13.js';
 import { v13ToV14 } from './v13_to_v14.js';
 import { v14ToV15 } from './v14_to_v15.js';
+import { v15ToV16 } from './v15_to_v16.js';
+import { v16ToV17 } from './v16_to_v17.js';
+import { v17ToV18 } from './v17_to_v18.js';
+import { v18ToV19 } from './v18_to_v19.js';
+import { v19ToV20 } from './v19_to_v20.js';
 
 export interface Migration {
   readonly from: number;
   readonly to: number;
-  migrate(document: unknown): unknown;
+  migrate(document: unknown, note: (note: MigrationNote) => void): unknown;
 }
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -52,9 +58,15 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 12, to: 13, migrate: v12ToV13 },
   { from: 13, to: 14, migrate: v13ToV14 },
   { from: 14, to: 15, migrate: v14ToV15 },
+  { from: 15, to: 16, migrate: v15ToV16 },
+  { from: 16, to: 17, migrate: v16ToV17 },
+  // Moves each fold's thickness to its piece, and notes where two disagreed.
+  { from: 17, to: 18, migrate: v17ToV18 },
+  { from: 18, to: 19, migrate: v18ToV19 },
+  { from: 19, to: 20, migrate: v19ToV20 },
 ];
 
-export const CURRENT_FORMAT_VERSION = 15;
+export const CURRENT_FORMAT_VERSION = 20;
 
 export class NewerFormatError extends Error {
   /**
@@ -82,13 +94,19 @@ export class NewerFormatError extends Error {
  * A file from the future is **refused, not guessed at**. Silently dropping
  * fields we do not recognise would hand the user back a quietly damaged
  * project.
+ *
+ * `note` is told what a migration had to choose for the maker.
  */
-export function migrate(document: unknown, fileVersion: number): unknown {
+export function migrate(
+  document: unknown,
+  fileVersion: number,
+  note: (note: MigrationNote) => void = () => undefined,
+): unknown {
   if (fileVersion > CURRENT_FORMAT_VERSION) throw new NewerFormatError(fileVersion);
 
   let current = document;
   for (const migration of MIGRATIONS) {
-    if (migration.from >= fileVersion) current = migration.migrate(current);
+    if (migration.from >= fileVersion) current = migration.migrate(current, note);
   }
   return current;
 }

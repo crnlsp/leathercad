@@ -196,6 +196,7 @@ Start in parallel: **A1, B1, B3, C1, C2**. Files two lanes share: `CONTRIBUTING.
 - Three paths outside the rules above: `docs/domain-model.md` and `docs/testing.md` are code, because `packages/domain/src/problems/audit.test.ts` and `apps/desktop/src/bench-discovery.test.ts` read them; `osv-scanner.toml` and `.node-version` are deps.
 - CodeQL runs for every kind but `docs` through `paths-ignore`, so a docs-only pull request starts no CodeQL run at all. It is not a required check, so nothing waits for it.
 - A code change runs Linux's leg of the installers (the packaged smoke test) without the Flatpak; Windows, macOS and the Flatpak need packaging, deps or workflows. `installers.yml` takes an `everywhere` input, true by default, so the release still builds everything.
+- Since 2026-12-24 Windows, macOS and the Flatpak run for no pull request into `develop`, only nightly and for `main` ([testing.md](../../testing.md) §9), and the `packaging` kind is gone: it had come to run what `code` runs.
 - The `changes` step runs with `pipefail`, and runs everything when the API's list (at most 3000 files) is shorter than the pull request's file count, so neither a failed call nor a truncated list can skip a job.
 - The four runs are in the pull request that ticked this.
 

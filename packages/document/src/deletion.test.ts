@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addFeature,
+  addMeasurement,
   addPart,
   addStitchHoles,
   addCutOut,
@@ -18,6 +19,7 @@ import {
   shapePart,
   translateFeatures,
 } from './commands.js';
+import { addSeam } from './seams.js';
 import { DocumentStore } from './store.js';
 
 const HOLES = {
@@ -72,6 +74,90 @@ describe('planDelete', () => {
     expect(plan.dependents).toEqual([
       expect.objectContaining({ featureId: 'stitch-1', direct: true, freezable: false }),
     ]);
+  });
+});
+
+describe('what stays when the maker keeps what can be kept', () => {
+  /** A width dimension on one feature: it follows that feature and nothing else. */
+  const dimensionOn = (featureId: string, id: string) =>
+    addMeasurement(
+      id,
+      'horizontal',
+      { kind: 'anchor', featureId, anchor: 0 },
+      { kind: 'anchor', featureId, anchor: 1 },
+    );
+
+  it('keeps what follows a kept feature, and deletes what measures a deleted one', () => {
+    const store = storeWithChain();
+    store.dispatch(dimensionOn('cut-1', 'on-outline'));
+    store.dispatch(dimensionOn('stitch-1', 'on-stitch'));
+
+    const plan = planDelete(store.getState().document.project, ['cut-1']);
+
+    expect(Object.fromEntries(plan.dependents.map((d) => [d.featureId, d.staysIfKept]))).toEqual({
+      'stitch-1': true,
+      'holes-1': true,
+      'on-outline': false,
+      'on-stitch': true,
+    });
+  });
+
+  it('says of every dependent what the command then does, whatever is deleted', () => {
+    for (const id of ['cut-1', 'stitch-1', 'holes-1', 'on-outline', 'on-stitch']) {
+      const store = storeWithChain();
+      store.dispatch(dimensionOn('cut-1', 'on-outline'));
+      store.dispatch(dimensionOn('stitch-1', 'on-stitch'));
+      const plan = planDelete(store.getState().document.project, [id]);
+
+      store.dispatch(deleteFeatures([id], 'freeze-dependents'));
+
+      for (const dependent of plan.dependents) {
+        expect(feature(store, dependent.featureId) !== undefined, `${id} → ${dependent.name}`).toBe(
+          dependent.staysIfKept,
+        );
+      }
+    }
+  });
+});
+
+describe('what a delete says of a seam', () => {
+  /** Two panels with a stitch line and holes each, sewn together along both. */
+  const sewn = () => {
+    const store = storeWithChain();
+    store.dispatch(
+      addPart(shapePart('part-2', 'cut-2', 'Pocket', rectShape({ x: 200, y: 0 }, 105, 75, 8))),
+    );
+    store.dispatch(addStitchLine('part-2', 'stitch-2', 'cut-2', 3.5));
+    store.dispatch(addStitchHoles('part-2', 'holes-2', 'stitch-2', HOLES));
+    const all = { kind: 'between', fromAnchor: 0, toAnchor: 1 } as const;
+    store.dispatch(
+      addSeam({
+        id: 'seam-1',
+        a: { holeSetId: 'holes-1', stretch: all },
+        b: { holeSetId: 'holes-2', stretch: all },
+      }),
+    );
+    return store;
+  };
+
+  it('is what the command then does, for either choice, whatever is deleted', () => {
+    const said = new Set<boolean>();
+    for (const id of ['cut-1', 'stitch-1', 'holes-1', 'cut-2', 'stitch-2', 'holes-2']) {
+      const plan = planDelete(sewn().getState().document.project, [id]);
+      expect(plan.seams, id).toHaveLength(1);
+      const [seam] = plan.seams;
+      said.add(seam!.staysIfKept);
+
+      for (const resolution of ['freeze-dependents', 'delete-dependents'] as const) {
+        const store = sewn();
+        store.dispatch(deleteFeatures([id], resolution));
+        const left = (store.getState().document.project.seams ?? []).map((each) => each.id);
+        const stays = resolution === 'freeze-dependents' && seam!.staysIfKept;
+        expect(left, `${id}, ${resolution}`).toEqual(stays ? ['seam-1'] : []);
+      }
+    }
+    // Both kinds were seen: kept through a kept stitch line, and lost with its holes.
+    expect(said).toEqual(new Set([true, false]));
   });
 });
 

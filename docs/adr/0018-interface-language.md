@@ -3,6 +3,8 @@
 **Status:** Accepted
 **Date:** 2026-09-30
 **Amended:** 2026-11-04 — U.26: production languages and non-blocking coverage
+**Amended:** 2026-12-23 — Q51, E9: an unfinished language is offered as a preview
+**Amended:** 2026-12-24 — Q51: Portuguese (Brazil), and a system in another region of a language offered
 
 ## Context
 
@@ -15,7 +17,8 @@ pure were quietly one language.
 
 The interface is to be translatable by the people who use it — Polish, German, Spanish and Russian
 are the first asked for — without another rewrite, and without a contributor having to understand the
-code. U.26 registers English, Polish, German, Russian, French and Spanish for production.
+code. U.26 registers English, Polish, German, Russian, French and Spanish for production; Q51 adds
+Portuguese (Brazil).
 
 ## Decision
 
@@ -30,9 +33,18 @@ no entry is a translation in progress: it can be contributed, merged and kept up
 own, and becomes a language only when a maintainer has reviewed it and adds it — so terminology
 and language registration are the project's call, not a file's. Registration does
 not depend on completeness: missing translations never remove a registered language. A development build
-(`pnpm dev`) also lists every file not in the registry, marked *preview, not yet supported*, so a
+(`pnpm dev`) also lists every file not in the registry, marked *not yet supported*, so a
 translator can try theirs in the app; a production build leaves them out entirely — it neither lists
 nor bundles them.
+
+**A supported language below 95 % of messages is offered as a *preview*** (E9). Settings ›
+Language labels it so, in its own words, says what that means beside the link to help translate, and
+says so when *Follow system* lands on one. Nothing else changes: it can still be chosen, is still
+followed from the system and still falls back to English. The label is computed from the catalogue
+by `isPreview` (`shared/i18n.ts`), with the count `pnpm locales:report` prints, so a language gains
+or loses it with no list to keep. It is computed when the Language page opens, not at start. A
+*preview* is a registered language that is unfinished; a file not in the registry is
+*unregistered*.
 
 **The format is i18next's JSON v4**, the one translation tools already read: nested keys,
 `{{name}}` placeholders, and a plural as one key per CLDR form (`_one`, `_few`, `_many`, `_other`).
@@ -41,8 +53,8 @@ platform's `Intl`:
 
 - **Plurals** by `Intl.PluralRules` for the language, so Polish gets `few` and `many` and English
   does not have to write them.
-- **Whole numbers** in placeholders grouped by `Intl.NumberFormat`; a fraction keeps the house
-  format, below. **Lists** by `Intl.ListFormat`, **dates** by
+- **Counts** — whole numbers in placeholders — grouped by `Intl.NumberFormat`; a fraction, a length
+  and an area keep the house format, below, without grouping: "1.620 mm" for 1620 reads as 1.62. **Lists** by `Intl.ListFormat`, **dates** by
   `toLocaleString`, and **language names** by `Intl.DisplayNames` — each language listed in Settings
   by its own name, so a maker can find theirs whatever the window is in.
 - **Fallback, key by key, to English.** A key a language lacks shows in English, never as a key.
@@ -75,7 +87,9 @@ them:
 supported tag), applied at once from Settings → Language. *Follow system* follows Electron's
 `app.getPreferredSystemLanguages()`, read in the main process and handed to the renderer, so the two
 resolve the same language. The resolved locale keeps the system's region when the system speaks
-that language — English on a British system writes dates as `en-GB` does. The main process has its
+that language — English on a British system writes dates as `en-GB` does. A system that speaks another
+region's form of an offered language gets that language, not English: `pt` and `pt-PT` read
+`pt-BR`, with Portugal's dates. The main process has its
 own translator for macOS's menu and its dialogs, and rebuilds the menu when the language changes.
 
 **English is the single source of truth.** Feature pull requests need only update `en.json`;
@@ -90,7 +104,8 @@ families require `_one`, `_few`, `_many`, `_other`; German and English require `
 French requires `_one`, `_many`, `_other`: zero and fractions below two use `one`, while exact
 integer multiples of one million use `many` with the runtime's standard notation.
 Spanish also requires `_one`, `_many`, `_other`, with `one` only for 1 and `many` for exact
-integer multiples of one million; zero and other fractions use `other`.
+integer multiples of one million; zero and other fractions use `other`. Portuguese requires the
+same three, with `one` as French has it.
 `count` may be implicit in a plural form, as in “one hole”; other placeholders must be retained.
 Missing entire messages are tested as valid. The registry must still name real, valid catalogues.
 
@@ -98,7 +113,7 @@ Missing entire messages are tested as valid. The registry must still name real, 
 plural family once and lists required plural forms, missing message keys and structural errors. English copies are
 reported as untranslated, even for shared words, keycaps, acronyms and placeholder-only labels;
 whitespace-only changes, including nonbreaking spaces, do not count as translations.
-These conservative figures are not a release gate. `pnpm locales:report --review pl` produces a
+These conservative figures are not a release gate; they decide only the *preview* label, above. `pnpm locales:report --review pl` produces a
 side-by-side Markdown table for review. See [the translation guide](../localization.md).
 
 **Development overflow preview.** In addition to unregistered files, `pnpm dev` offers
@@ -115,8 +130,8 @@ production bundles. Production explicitly imports all registered catalogues.
   interface's language, and a project opens the same in all of them.
 - **Paper keeps its own language, English.** The PDF's footer, part captions and tape-join labels,
   and the Sheets view's picture of them, are drawn by `export` and `render` from glyph outlines
-  extracted for Latin (ADR 0011). Printing Cyrillic needs those outlines first; that decision, and
-  whether paper should follow the interface at all, are left for when a language needs it. *Since
+  extracted for Latin (ADR 0011), and since 2026-12-24 for Cyrillic, so that a name a maker types in Russian
+  prints. Whether paper should follow the interface at all is left for when a language needs it. *Since
   U.2 (1.5):* the Design board's own captions — "Card pocket ×2" over "52 holes · 3.85 mm" — are
   screen text and the interface's words; only paper still says "Card pocket — cut 2" in English.
 - **Data names and filename defaults stay English**: *Untitled.lcp*, *Part 1*, *Stitch line*.
@@ -128,6 +143,10 @@ production bundles. Production explicitly imports all registered catalogues.
   placeholders too, so `1.8 %` matches the `3.85 mm` beside it. Fields already accept
   a decimal comma. Writing a comma where the language does needs the fields, the readouts and the
   canvas to change together, and is not done here.
+- **A length in a message is given in millimetres and written in the maker's unit** (9.32):
+  `t(key, { width: reading(mm) })`, from `shared/lengths.ts`, where the translator writes the number
+  *and* names the unit. So no message says "mm" after a placeholder, in any language, unless it
+  quotes something printed; `lengths.test.ts` holds both.
 - A string with markup inside it is split around a `{{placeholder}}` the component fills — the
   sample link in Parts, the invitation in Settings — rather than carrying HTML in a translation.
 - English-only feature work stays independent of translation work. Missing translations show

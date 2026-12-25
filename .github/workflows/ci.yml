@@ -27,8 +27,11 @@ permissions:
 jobs:
   # What the pull request changes, and so which jobs below it can break
   # (tools/ci/changes.mjs, which holds the table and its tests). A path that
-  # is not certainly documentation counts as code. A push or a run started by
-  # hand runs everything.
+  # is not certainly documentation counts as code. A pull request into develop
+  # runs on Linux alone, whatever it changes, and so does a push to develop,
+  # which is what a pull request just tested: Windows, macOS and the Flatpak
+  # are nightly.yml's. A pull request into main, and a run started by hand, run
+  # everything, on every platform, so nothing is released without them.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -38,7 +41,7 @@ jobs:
       pull-requests: read
     outputs:
       tests: ${{ steps.gates.outputs.tests }}
-      installers: ${{ steps.gates.outputs.installers }}
+      platforms: ${{ steps.gates.outputs.platforms }}
       scan: ${{ steps.gates.outputs.scan }}
       lint: ${{ steps.gates.outputs.lint }}
     steps:
@@ -47,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -63,17 +66,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
           PR: ${{ github.event.pull_request.number }}
           CHANGED: ${{ github.event.pull_request.changed_files }}
         run: |
-          if [ "$EVENT" = pull_request ]; then
+          if [ "$EVENT" = push ]; then
+            printf '%s\n' tests=true platforms=false scan=false lint=true 'kinds=push' |
+              tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" = pull_request ] && [ "$BASE" != main ]; then
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
               --jq '.[] | [.status, .filename, .previous_filename // empty] | @tsv' > "$RUNNER_TEMP/files.tsv"
           fi
-          if [ "$EVENT" = pull_request ] && [ "$(wc -l < "$RUNNER_TEMP/files.tsv")" -ge "$CHANGED" ]; then
+          if [ "$EVENT" = pull_request ] && [ "$BASE" != main ] &&
+            [ "$(wc -l < "$RUNNER_TEMP/files.tsv")" -ge "$CHANGED" ]; then
+            echo platforms=false | tee -a "$GITHUB_OUTPUT"
             node tools/ci/changes.mjs < "$RUNNER_TEMP/files.tsv" | tee -a "$GITHUB_OUTPUT"
           else
-            printf '%s\n' tests=true installers=true scan=true lint=true 'kinds=everything' |
+            printf '%s\n' tests=true platforms=true scan=true lint=true 'kinds=everything' |
               tee -a "$GITHUB_OUTPUT"
           fi
 
@@ -104,7 +115,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -160,7 +171,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -208,7 +219,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -234,12 +245,14 @@ jobs:
         run: pnpm test:perf
 
   # The unit tests on the other two platforms the app ships on, for paths,
-  # line endings and locale. They ran weekly while the repository was private
-  # and a macOS minute cost ten; a public repository's are free (roadmap R5).
+  # line endings and locale. Only for a pull request into main; nightly.yml
+  # runs them on develop. On 2026-12-22 fifteen of 52 runs went red because
+  # GitHub had no macOS runner, with nothing tested, and in that fortnight no
+  # macOS job found what Linux or Windows had not.
   cross-platform:
     name: Unit tests on ${{ matrix.os }}
     needs: changes
-    if: needs.changes.outputs.tests == 'true'
+    if: needs.changes.outputs.platforms == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -253,7 +266,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -267,13 +280,15 @@ jobs:
       - run: pnpm test
 
   # E2E alone set the wait for a pull request: 321 tests, one Electron at a
-  # time, 8.7 minutes on 2026-10-31. Three shards on three runners, still one
+  # time, 8.7 minutes on 2026-10-31. Four runners, still one
   # worker each, because Electron instances contend for the display. With
   # `fullyParallel: false` Playwright shards whole files, and no spec depends
   # on another file having run: each launch gets directories of its own
-  # (e2e/launchApp.ts, playwright.config.ts).
+  # (e2e/launchApp.ts, playwright.config.ts). The languages have a runner to
+  # themselves: one file of 34 tests, 3.7 minutes, which made whichever shard
+  # held it half as long again as the next (2026-12-22).
   e2e:
-    name: E2E (${{ matrix.shard }}/3)
+    name: E2E (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-latest
@@ -281,7 +296,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        part: ['1/3', '2/3', '3/3', languages]
     env:
       LEATHERCAD_REQUIRE_POPPLER: '1'
     steps:
@@ -291,7 +306,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -306,15 +321,20 @@ jobs:
       # Electron needs a display. xvfb is preinstalled on ubuntu-latest.
       - name: E2E
         env:
-          SHARD: ${{ matrix.shard }}
-        run: xvfb-run -a pnpm exec playwright test --shard="$SHARD/3"
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$PART" = languages ]; then
+            xvfb-run -a pnpm exec playwright test e2e/localization.spec.ts
+          else
+            xvfb-run -a pnpm exec playwright test --grep-invert 'localization\.spec\.ts' --shard="$PART"
+          fi
 
       # This shard's results, for the one report `e2e-report` builds.
       - name: Upload blob report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-blob-${{ matrix.shard }}
+          name: e2e-blob-${{ strategy.job-index }}
           path: blob-report/
           retention-days: 1
           if-no-files-found: ignore
@@ -336,7 +356,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -373,7 +393,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -418,7 +438,7 @@ jobs:
       # Findings print in the log; uploading them to code scanning needs a
       # public repository. Configured in .github/zizmor.yml.
       - name: zizmor
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: 1.30.1
           advanced-security: false
@@ -444,16 +464,16 @@ jobs:
       # for does an advisory go in osv-scanner.toml instead, for at most 14
       # days, with its reason and an issue that removes it.
       - name: osv-scanner
-        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
         with:
           scan-args: --config=osv-scanner.toml --lockfile=pnpm-lock.yaml
 
   # Every installer, smoke-tested and built on Linux, Windows and macOS by
   # installers.yml, the same workflow the release builds with, from its tag.
   # Linux's smoke test for every change that can break the app (roadmap R5);
-  # Windows, macOS and the Flatpak too for one to packaging, dependencies or
-  # workflows, which are what differ between them. Its checks are named
-  # `Installers / Build (<os>)`, as a called workflow's jobs are. A job that calls a workflow takes no timeout
+  # Windows, macOS and the Flatpak too for a pull request into main;
+  # nightly.yml builds them from develop. Its checks are named `Installers /
+  # Build (<os>)`, as a called workflow's jobs are. A job that calls a workflow takes no timeout
   # of its own; each of its jobs has one. `./`, not the `$/` zizmor asks for,
   # which actionlint cannot parse yet (rhysd/actionlint#711); for a called
   # workflow the two mean the same: GitHub reads it from the caller's own
@@ -465,7 +485,7 @@ jobs:
     uses: ./.github/workflows/installers.yml # zizmor: ignore[self-repository]
     with:
       ref: ${{ github.sha }}
-      everywhere: ${{ needs.changes.outputs.installers == 'true' }}
+      everywhere: ${{ needs.changes.outputs.platforms == 'true' }}
 
   # The one check the rulesets require from this workflow, beside Conventional
   # title on develop and Release gate on main. It passes only when every job

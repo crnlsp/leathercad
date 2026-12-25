@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { KEYMAP, applyBindings, keysOf } from '../renderer/src/keymap.js';
 import { helpMenu, projectMenu } from '../renderer/src/menus.js';
 import { createI18n } from '../shared/i18n.js';
-import { isTyping, pressesControl, shortcutGroups } from '../renderer/src/shortcuts.js';
+import { isTyping, pressesControl, typesInto, shortcutGroups } from '../renderer/src/shortcuts.js';
 import { TOOL_GROUPS } from '../renderer/src/tools.js';
 import { accelerator, macMenuTemplate } from './menu.js';
 
@@ -48,7 +48,7 @@ describe('the keyboard shortcut map', () => {
         [],
         t,
       ),
-      ...helpMenu({ shortcuts: noop, about: noop }, t),
+      ...helpMenu({ gettingStarted: noop, shortcuts: noop, reportProblem: noop, about: noop }, t),
     ].flatMap((entry) => (entry.kind === 'item' && entry.keys !== undefined ? [entry.keys] : []));
     expect(shown.length).toBeGreaterThan(0);
     for (const command of shown) {
@@ -127,12 +127,34 @@ describe('a focused control’s own key (U.12)', () => {
 });
 
 describe('what counts as typing (8.7)', () => {
-  const at = (tagName: string, isContentEditable = false): EventTarget =>
-    ({ tagName, isContentEditable }) as unknown as EventTarget;
+  const at = (
+    tagName: string,
+    isContentEditable = false,
+    role: string | null = null,
+  ): EventTarget =>
+    ({ tagName, isContentEditable, getAttribute: () => role }) as unknown as EventTarget;
 
-  it('is a field, a text area, a list or anything editable', () => {
-    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) expect(isTyping(at(tag)), tag).toBe(true);
+  it('is a field, a text area or anything editable', () => {
+    for (const tag of ['INPUT', 'TEXTAREA']) expect(isTyping(at(tag)), tag).toBe(true);
     expect(isTyping(at('DIV', true))).toBe(true);
+  });
+
+  // Its letters find an option, and Delete on it must not reach the board (U.28).
+  it('is a select, the app’s own button', () => {
+    expect(isTyping(at('BUTTON', false, 'combobox'))).toBe(true);
+  });
+
+  // A choice leaves the focus on its select, and the next Ctrl+Z is about that choice.
+  it('leaves a select the window’s Ctrl and ⌘ keys, and a field none', () => {
+    const press = (target: EventTarget | null, held: { ctrlKey?: true; metaKey?: true } = {}) =>
+      typesInto({ target, ctrlKey: false, metaKey: false, ...held });
+    const select = at('BUTTON', false, 'combobox');
+    expect(press(select)).toBe(true);
+    expect(press(select, { ctrlKey: true })).toBe(false);
+    expect(press(select, { metaKey: true })).toBe(false);
+    expect(press(at('INPUT'), { ctrlKey: true })).toBe(true);
+    expect(press(at('INPUT', false, 'combobox'), { ctrlKey: true })).toBe(true);
+    expect(press(at('BUTTON'))).toBe(false);
   });
 
   it('is not the canvas, a button, the page, or nothing', () => {

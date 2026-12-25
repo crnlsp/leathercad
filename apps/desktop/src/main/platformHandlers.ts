@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { RESOURCE_LIMITS } from '@leathercad/core';
 import type { OpenSession, RecentOutcome } from '@leathercad/platform';
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
 import log from 'electron-log/main';
@@ -9,15 +10,21 @@ import log from 'electron-log/main';
 import { IPC } from '../shared/ipc.js';
 import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
+import { bounded } from './bounded.js';
 import { stateDirectory } from './diagnostics.js';
+import { guideUrl } from './help.js';
+import { openInBrowser } from './openInBrowser.js';
 import type { PathGrants, PathUse } from './pathGrants.js';
 import { OneAtATime } from './oneAtATime.js';
 import type { KeptCopies } from './keptCopies.js';
 import type { Templates } from './templates.js';
 import type { ProjectWatch } from './projectWatch.js';
+import { readListed } from './readListed.js';
 import { PrinterCorrections } from './printerCorrections.js';
+import { saveProjectFile } from './saveProject.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
-import { renameProjectFile } from './renameFile.js';
+import { projectFileName, renameProjectFile } from './renameFile.js';
+import { showSaveDialog } from './savePath.js';
 import { isProjectPath, readSession, shownPath, type PreferencesStore } from './preferences.js';
 import type { RecoveryStore } from './recovery.js';
 import type { UpdateChecker } from './updates.js';
@@ -47,8 +54,8 @@ export function registerPlatformHandlers(
   preferences: PreferencesStore,
   /** A project joined the recent list: the operating system's list is told too. */
   onRecentChanged: (path: string) => void,
-  /** The project this launch names, already granted (8.5); handed over once. */
-  takeLaunchFile: () => string | null,
+  /** The projects this launch names, already granted (8.5); handed over once. */
+  takeLaunchFiles: () => readonly string[],
   /** The tabs open when the app last closed, their files granted (8.12); handed over once. */
   takeSession: () => Promise<OpenSession>,
   /** Opens a project from the recent list, if it is on it (8.7). */
@@ -69,16 +76,26 @@ export function registerPlatformHandlers(
   templates: Templates,
 ): void {
   ipcMain.handle(IPC.readFile, async (_event, path: unknown) => {
-    const buffer = await readFile(guard(grants, path, 'read'));
+    const from = guard(grants, path, 'read');
+    // The time before the bytes: a change that lands between is still news.
+    const at = isProjectPath(from) ? await stat(from).then((found) => found.mtimeMs) : null;
+    const buffer = await readFile(from);
+    if (at !== null) projectWatch.took(from, at);
     return new Uint8Array(buffer);
   });
 
   ipcMain.handle(IPC.writeFile, async (_event, path: unknown, data: Uint8Array) => {
     const target = guard(grants, path, 'write');
     await writeFileAtomic(target, data);
-    // The app's own write is not a change made outside it (8.12).
-    await projectWatch.saw(target);
   });
+  ipcMain.handle(
+    IPC.writeProject,
+    async (_event, path: unknown, data: Uint8Array, over: unknown) => {
+      const target = guard(grants, path, 'write');
+      if (!isProjectPath(target)) throw new Error(REFUSAL.notAProject);
+      return saveProjectFile(projectWatch, target, data, over === true);
+    },
+  );
 
   // Projects dropped on the window (8.12). A drop is the maker choosing a file,
   // as a dialog is, but the main process cannot see it happen: it takes the
@@ -179,12 +196,8 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.exportTemplate, (_event, id: unknown, options: Electron.SaveDialogOptions) =>
     oneDialog.run(false, async () => {
       if (typeof id !== 'string') return false;
-      const window = getWindow();
-      const result = window
-        ? await dialog.showSaveDialog(window, options)
-        : await dialog.showSaveDialog(options);
-      if (result.canceled || result.filePath === undefined || result.filePath === '') return false;
-      const target = /\.lcp$/i.test(result.filePath) ? result.filePath : `${result.filePath}.lcp`;
+      const target = await showSaveDialog(getWindow(), options);
+      if (target === null) return false;
       await templates.exportTo(id, target);
       return true;
     }),
@@ -203,17 +216,8 @@ export function registerPlatformHandlers(
   );
 
   async function saveDialog(options: Electron.SaveDialogOptions): Promise<string | null> {
-    const window = getWindow();
-    const result = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    const chosen = result.canceled ? null : (result.filePath ?? null);
-    return chosen === null
-      ? null
-      : grants.grant(
-          chosen,
-          (options.filters ?? []).flatMap((filter) => filter.extensions),
-        );
+    const chosen = await showSaveDialog(getWindow(), options);
+    return chosen === null ? null : grants.grant(chosen);
   }
 
   ipcMain.handle(IPC.openInExternalViewer, async (_event, path: unknown) => {
@@ -294,7 +298,7 @@ export function registerPlatformHandlers(
     recovery.windowFailed();
   });
 
-  ipcMain.handle(IPC.takeLaunchFile, () => takeLaunchFile());
+  ipcMain.handle(IPC.takeLaunchFiles, () => takeLaunchFiles());
 
   // The open tabs (8.12), kept for the next start. Only a project the maker
   // chose this session is kept — as for the recent list — so the session can
@@ -307,9 +311,15 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.renameProjectFile, async (_event, path: unknown, name: unknown) => {
     const from = guard(grants, path, 'write');
     if (typeof name !== 'string') return { kind: 'invalid' };
+    // Not onto the file of another open project, even one that has gone from
+    // the disk: two tabs would each write over the other's work.
+    const file = projectFileName(name);
+    const to = file === null ? from : join(dirname(from), file);
+    if (to !== from && projectWatch.watches(to)) return { kind: 'open', path: to };
     const outcome = await renameProjectFile(from, name);
     if (outcome.kind === 'renamed') {
       grants.grant(outcome.path);
+      projectWatch.moved(from, outcome.path);
       if (preferences.lists(from)) {
         const pinned = preferences.pinnedFiles.includes(from);
         await preferences.forgetRecent(from);
@@ -337,16 +347,24 @@ export function registerPlatformHandlers(
   });
   ipcMain.handle(IPC.keepSession, async (_event, session: unknown) => {
     const read = readSession(session);
-    // A path only if the maker chose it; a kept copy only if written now.
+    // A path only if the maker chose it; a kept copy only if written or handed
+    // over this session. With kept work, the file as the app last knew it: the
+    // next start tells whether another program has changed it since (QA3).
     const tabs = read.tabs
-      .map((tab, index) => ({
-        index,
-        tab: {
-          ...tab,
-          path: grants.allows(tab.path, 'write') ? tab.path : null,
-          kept: tab.kept !== null && kept.wrote(tab.kept) ? tab.kept : null,
-        },
-      }))
+      .map(({ path, kept: copy, view, camera }, index) => {
+        const file = grants.allows(path, 'write') ? path : null;
+        const seen = file === null ? null : projectWatch.lastSeen(file);
+        return {
+          index,
+          tab: {
+            path: file,
+            kept: copy !== null && kept.has(copy) ? copy : null,
+            view,
+            camera,
+            ...(copy === null || seen === null ? {} : { seen }),
+          },
+        };
+      })
       .filter(({ tab }) => tab.path !== null || tab.kept !== null);
     const active = tabs.findIndex(({ index }) => index === read.active);
     await preferences.keepSession({
@@ -374,6 +392,12 @@ export function registerPlatformHandlers(
     onRecentChanged(path as string);
   });
 
+  // What looks at the recent projects' files (U.23, U.34), any of which may be
+  // on a drive that is slow or gone: three at once, leaving a thread for the
+  // maker's own saves. A date is waited for briefly, as the list waits on it.
+  const onDisk = bounded(3, 5000);
+  const soon = <T>(task: Promise<T>): Promise<T | null> =>
+    Promise.race([task, new Promise<null>((resolve) => setTimeout(resolve, 300, null))]);
   // The recent list as the Project menu shows it (8.7). A path is only
   // opened because it is on this list — `openRecent` checks — so the
   // renderer cannot name its way to any other file.
@@ -387,12 +411,15 @@ export function registerPlatformHandlers(
       ].map(async (entry) => ({
         ...entry,
         shown: shownPath(entry.path, app.getPath('home')),
-        modified: await stat(entry.path).then(
-          (info) => info.mtimeMs,
-          () => null,
-        ),
+        modified: await soon(onDisk(async () => (await stat(entry.path)).mtimeMs)),
       })),
     ),
+  );
+  // A listed project's bytes, to draw it on the start screen (U.34). Read and
+  // nothing else: no grant, no write, no place in the list. Anything that
+  // cannot be had is null — a card without a drawing, never an error.
+  ipcMain.handle(IPC.readRecent, (_event, path: unknown) =>
+    onDisk(() => readListed(path, (each) => preferences.lists(each), RESOURCE_LIMITS.archiveBytes)),
   );
   ipcMain.handle(IPC.openRecent, (_event, path: unknown) =>
     typeof path === 'string' ? openRecent(path) : 'unlisted',
@@ -412,6 +439,11 @@ export function registerPlatformHandlers(
     await shell.openPath(stateDirectory());
   });
   ipcMain.handle(IPC.readNotices, () => readNotices());
+
+  // Help's guide (9.33). It takes nothing from the renderer.
+  ipcMain.handle(IPC.openGettingStarted, () =>
+    openInBrowser(guideUrl({ version: app.getVersion(), packaged: app.isPackaged })),
+  );
 
   // The update check (8.9): the main process asks, the renderer only hears
   // the answer, so its Content-Security-Policy still connects to nothing.

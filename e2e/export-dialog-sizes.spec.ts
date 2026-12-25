@@ -12,10 +12,11 @@ import { resizeWindow } from './windowSize.js';
 
 /**
  * U.24f: the export dialog re-inspected at the smallest window and a roomy one,
- * for SVG and DXF alike (PDF has no dialog). Every field is named from what it
+ * for all three formats (U.30). For SVG and DXF, every field is named from what it
  * shows, Tab stays inside the dialog and walks it in reading order, axe is
  * clean with Q43's overlap warning in place, the page size follows the layers
- * live, and the dialog and its Export button keep inside the window.
+ * live, and the dialog and its Export button keep inside the window. For PDF,
+ * which asks for the paper instead, the same name, containment and axe checks.
  */
 for (const [width, height] of [
   [860, 600],
@@ -27,6 +28,26 @@ for (const [width, height] of [
     try {
       await openPrintTest(app, window, join(dir, 'x.svg'));
       await resizeWindow(app, window, width, height);
+      await window.getByTestId('export-pdf').click();
+      const paper = window.getByTestId('export-dialog');
+      await expect(paper).toHaveAccessibleName('Export PDF');
+      await expect(window.getByRole('combobox', { name: 'Format' })).toBeVisible();
+      await expect(window.getByRole('combobox', { name: 'Paper' })).toBeVisible();
+      await expect(window.getByTestId('export-go')).toBeFocused();
+      for (const id of ['export-dialog', 'export-go']) {
+        const box = await window.getByTestId(id).boundingBox();
+        expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+        expect((box?.y ?? height) + (box?.height ?? 0)).toBeLessThanOrEqual(height);
+      }
+      const onPaper = await new AxeBuilder({ page: window })
+        .setLegacyMode(true)
+        .include('[data-testid="export-dialog"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+        .analyze();
+      expect(onPaper.violations.map((v) => v.id)).toEqual([]);
+      await window.keyboard.press('Escape');
+      await expect(paper).toHaveCount(0);
+
       for (const format of ['svg', 'dxf']) {
         await window.getByTestId('export-more').click();
         await window.getByTestId(`export-${format}`).click();
@@ -38,9 +59,11 @@ for (const [width, height] of [
         await expect(window.getByRole('checkbox', { name: 'Cut outlines' })).toBeChecked();
         await expect(window.getByTestId('export-overlap')).toBeVisible();
 
-        // Tab visits the chosen intent, the seven layers, Cancel, Export, then wraps.
+        // Focus starts on Export (U.27); Tab wraps to the report's button and
+        // the ✕, then visits the format, the chosen intent, the seven layers,
+        // Cancel and Export again.
         const visited: string[] = [];
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < 14; i++) {
           visited.push(
             await window.evaluate(
               () => (document.activeElement as HTMLElement | null)?.dataset.testid ?? '',
@@ -49,6 +72,10 @@ for (const [width, height] of [
           await window.keyboard.press('Tab');
         }
         expect(visited).toEqual([
+          'export-go',
+          'export-dialog-report',
+          'export-dialog-x',
+          'export-format',
           'export-intent-template-print',
           'export-layer-cut',
           'export-layer-stitch',
@@ -59,12 +86,11 @@ for (const [width, height] of [
           'export-layer-annotation',
           'export-cancel',
           'export-go',
-          'export-intent-template-print',
         ]);
 
         // Export in view at the dialog's foot however far it is scrolled (U.25):
         // scrolled back to the top, where a long overlap list would push it down.
-        await dialog.evaluate((element) => element.scrollTo(0, 0));
+        await dialog.locator('.dialog-body').evaluate((element) => element.scrollTo(0, 0));
         const shown = await dialog.boundingBox();
         const go = await window.getByTestId('export-go').boundingBox();
         expect((go?.y ?? 0) + (go?.height ?? 0)).toBeLessThanOrEqual(

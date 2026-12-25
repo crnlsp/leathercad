@@ -6,6 +6,7 @@ import type { OpenSide } from '../offsetRun.js';
 import { describeProblem } from '../problemText.js';
 import { NumberField } from '../NumberField.js';
 import { useI18n } from '../i18n.js';
+import { Select } from '../Select.js';
 
 type Offset = Extract<Derivation, { type: 'offset' }>;
 type Between = Extract<Offset['run'], { kind: 'between' }>;
@@ -68,27 +69,22 @@ export function StitchLineEditor({
       side.toAnchor === run.toAnchor,
   );
   const cornerField = (value: number, label: string, update: (anchor: number) => void) => (
-    <label className="field">
+    <div className="field">
       <span className="field-label">{label}</span>
-      <select
-        aria-label={label}
+      <Select
+        label={label}
         value={String(value)}
         {...focus}
-        onChange={(event) => {
-          const anchor = anchors.find((index) => String(index) === event.target.value);
+        options={(anchors.includes(value) ? anchors : [value, ...anchors]).map((index) => ({
+          value: String(index),
+          label: t('editor.run.corner', { number: index + 1 }),
+        }))}
+        onChange={(picked) => {
+          const anchor = anchors.find((index) => String(index) === picked);
           if (anchor !== undefined) update(anchor);
         }}
-      >
-        {!anchors.includes(value) && (
-          <option value={String(value)}>{t('editor.run.corner', { number: value + 1 })}</option>
-        )}
-        {anchors.map((index) => (
-          <option key={index} value={String(index)}>
-            {t('editor.run.corner', { number: index + 1 })}
-          </option>
-        ))}
-      </select>
-    </label>
+      />
+    </div>
   );
   return (
     <>
@@ -101,38 +97,37 @@ export function StitchLineEditor({
       />
       {canChooseRun && (
         <>
-          <label className="field">
+          <div className="field">
             <span className="field-label">{t('editor.run.label')}</span>
-            <select
-              data-testid="stitch-run"
-              aria-label={t('editor.run.label')}
+            <Select
+              testId="stitch-run"
+              label={t('editor.run.label')}
               value={named === undefined ? run.kind : `open-${named[0]}`}
-              onChange={(event) => {
-                setByCorners(event.target.value === 'between');
+              options={[
+                { value: 'whole', label: t('editor.run.whole') },
+                ...(sides ?? []).map(([name]) => ({
+                  value: `open-${name}`,
+                  label: t(`editor.run.open.${name}`),
+                })),
+                ...(anchors.length > 1 || run.kind === 'between'
+                  ? [{ value: 'between', label: t('editor.run.between') }]
+                  : []),
+              ]}
+              onChange={(picked) => {
+                setByCorners(picked === 'between');
                 const first = anchors[0];
                 const second = anchors.at(-1);
-                const side = sides?.find(([name]) => `open-${name}` === event.target.value);
+                const side = sides?.find(([name]) => `open-${name}` === picked);
                 if (side !== undefined) change({ ...op, run: side[1] });
-                else if (event.target.value === 'whole')
-                  change({ ...op, run: { ...run, kind: 'whole' } });
+                else if (picked === 'whole') change({ ...op, run: { ...run, kind: 'whole' } });
                 else if (first !== undefined && second !== undefined)
                   change({
                     ...op,
                     run: { ...run, kind: 'between', fromAnchor: first, toAnchor: second },
                   });
               }}
-            >
-              <option value="whole">{t('editor.run.whole')}</option>
-              {sides?.map(([name]) => (
-                <option key={name} value={`open-${name}`}>
-                  {t(`editor.run.open.${name}`)}
-                </option>
-              ))}
-              {(anchors.length > 1 || run.kind === 'between') && (
-                <option value="between">{t('editor.run.between')}</option>
-              )}
-            </select>
-          </label>
+            />
+          </div>
           {run.kind === 'between' && (
             <>
               {cornerField(run.fromAnchor, t('editor.run.from'), (anchor) =>

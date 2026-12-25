@@ -52,7 +52,15 @@ import {
   zoomPercent,
   type CssBox,
 } from '@leathercad/render';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { selectedParts } from './sheetContents.js';
@@ -75,7 +83,7 @@ import {
   meaningsOnBoard,
   typesSize,
 } from './keymap.js';
-import { isTyping, pressesControl } from './shortcuts.js';
+import { pressesControl, typesInto } from './shortcuts.js';
 import { ValueChips, type DrawnChips, type ValueChipsHandle } from './ValueChips.js';
 import { SelectionBar, type SelectionBarHandle } from './SelectionBar.js';
 import type { MakerTools } from './irons.js';
@@ -130,6 +138,8 @@ export interface TabCameras {
 }
 
 export interface CanvasHandle {
+  /** Undo, from a button or a menu: the shape under way first, as the key does. */
+  undo(): void;
   /** Frames a millimetre rectangle, leaving the usual margin. */
   frame(bounds: Rect): void;
   /**
@@ -184,6 +194,8 @@ export interface CanvasStatus {
   readonly sizing: SizeDraft | null;
   /** A shape is between its clicks (U.11): the work bar offers Esc, and the keys of that run. */
   readonly underway: boolean;
+  /** An arc's end is placed and its through-point is awaited (Q52). */
+  readonly arcPending: boolean;
 }
 
 /**
@@ -318,7 +330,11 @@ export function CanvasHost({
   const [frames] = useState(() => new CanvasFrames());
   const invalidate = useCallback(() => frames.invalidate(), [frames]);
   /** Where the canvas last sat in the window, so a resize can hold the drawing still. */
-  const placedRef = useRef<{ left: number; top: number; dpr: number } | null>(null);
+  const placedRef = useRef<{ left: number; top: number; dpr: number; view: CanvasView } | null>(
+    null,
+  );
+  /** The canvas's sizing, for a change of view to run before it paints (U.33). */
+  const resizeRef = useRef<(() => void) | null>(null);
   const panningRef = useRef<{ x: number; y: number } | null>(null);
   const rulerGuideRef = useRef<{ id: string; angleRad: number } | null>(null);
   /**
@@ -334,6 +350,7 @@ export function CanvasHost({
   /** The rectangle being drawn, which the chips and Properties show the sizes of (U.16). */
   const [drawing, setDrawing] = useState<SizeDraft | null>(null);
   const [underway, setUnderway] = useState(false);
+  const [arcPending, setArcPending] = useState(false);
   /**
    * The showing camera's zoom (U.4), read as each frame is painted — every
    * change to a camera repaints, whatever made it: the wheel, a key, the zoom
@@ -553,60 +570,6 @@ export function CanvasHost({
     );
   }, [store]);
 
-  useImperativeHandle(
-    ref,
-    (): CanvasHandle => ({
-      frame(bounds) {
-        // The same padding the double-click fit uses, so being taken to a
-        // problem looks like being taken to a part.
-        frameOnBoard(bounds);
-        invalidate();
-      },
-      step(direction) {
-        camera().stepZoom(direction);
-        invalidate();
-      },
-      zoomTo(percent) {
-        camera().zoomToPercent(percent);
-        invalidate();
-      },
-      fit: handleDoubleClick,
-      fitDrawing,
-      fitSelection() {
-        if (viewRef.current === 'sheets') return;
-        const box = selectionBounds();
-        if (box === null) return;
-        frameOnBoard(box);
-        invalidate();
-      },
-      selectionPoint() {
-        const canvas = canvasRef.current;
-        if (canvas === null) return null;
-        const rect = canvas.getBoundingClientRect();
-        const middle = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        if (viewRef.current === 'sheets') return middle;
-
-        const box = selectionBounds();
-        if (box === null) return middle;
-
-        const viewport = viewportRef.current;
-        const at = viewport.toScreen({
-          x: (box.minX + box.maxX) / 2,
-          y: (box.minY + box.maxY) / 2,
-        });
-        const x = rect.left + at.x / viewport.dpr;
-        const y = rect.top + at.y / viewport.dpr;
-        const inView = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-        return inView ? { x, y } : middle;
-      },
-      toggleSelectionBar() {
-        if (viewRef.current === 'sheets') return false;
-        return barRef.current?.toggleFocus() ?? false;
-      },
-    }),
-    [camera, handleDoubleClick, fitDrawing, frameOnBoard, invalidate, selectionBounds],
-  );
-
   // Settings the tools read at the moment they act. Refs rather than props
   // because the ToolContext below is built once and must not be rebuilt — a
   // new manager mid-drag would lose the half-drawn shape.
@@ -675,7 +638,8 @@ export function CanvasHost({
         smartGuides: () => smartGuidesRef.current,
         alignmentWords: (label) =>
           tRef.current(label === 'centre' ? 'alignment.centre' : 'alignment.extentCentre'),
-        distanceWords: gapWords,
+        distanceWords: (mm) => gapWords(mm, i18nRef.current),
+        lengthUnit: () => i18nRef.current.units.length,
         moved: (readout) =>
           announced.set({
             words: announceMove(readout, i18nRef.current),
@@ -688,6 +652,64 @@ export function CanvasHost({
       tools,
     );
   }
+
+  useImperativeHandle(
+    ref,
+    (): CanvasHandle => ({
+      undo() {
+        const drawing = viewRef.current !== 'sheets' && managerRef.current?.takeBack() === true;
+        if (!drawing) store.undo();
+      },
+      frame(bounds) {
+        // The same padding the double-click fit uses, so being taken to a
+        // problem looks like being taken to a part.
+        frameOnBoard(bounds);
+        invalidate();
+      },
+      step(direction) {
+        camera().stepZoom(direction);
+        invalidate();
+      },
+      zoomTo(percent) {
+        camera().zoomToPercent(percent);
+        invalidate();
+      },
+      fit: handleDoubleClick,
+      fitDrawing,
+      fitSelection() {
+        if (viewRef.current === 'sheets') return;
+        const box = selectionBounds();
+        if (box === null) return;
+        frameOnBoard(box);
+        invalidate();
+      },
+      selectionPoint() {
+        const canvas = canvasRef.current;
+        if (canvas === null) return null;
+        const rect = canvas.getBoundingClientRect();
+        const middle = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        if (viewRef.current === 'sheets') return middle;
+
+        const box = selectionBounds();
+        if (box === null) return middle;
+
+        const viewport = viewportRef.current;
+        const at = viewport.toScreen({
+          x: (box.minX + box.maxX) / 2,
+          y: (box.minY + box.maxY) / 2,
+        });
+        const x = rect.left + at.x / viewport.dpr;
+        const y = rect.top + at.y / viewport.dpr;
+        const inView = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        return inView ? { x, y } : middle;
+      },
+      toggleSelectionBar() {
+        if (viewRef.current === 'sheets') return false;
+        return barRef.current?.toggleFocus() ?? false;
+      },
+    }),
+    [camera, handleDoubleClick, fitDrawing, frameOnBoard, invalidate, selectionBounds, store],
+  );
 
   // The pointer the tool asks for, from the tool the props name. Not
   // `managerRef.current.activeTool`: the manager only switches in the effect
@@ -791,7 +813,8 @@ export function CanvasHost({
     // only adds to what is already there.
     // The whole viewport is the light drafting ground (UI Foundations §5.2).
     clearCanvas(context, view, GROUND.ground);
-    renderGrid(context, view);
+    const unit = i18nRef.current.units.length;
+    renderGrid(context, view, unit);
     renderDisplayList(
       context,
       guideDisplayList(document.project.guides ?? [], view, selection.guide),
@@ -823,7 +846,11 @@ export function CanvasHost({
     );
     // Where a taped piece's sheets will join (7.4b): screen furniture read from
     // the sheet plan the PDF writes, over the pattern and under the tool.
-    renderDisplayList(context, tapeJoins(sheetPlanFor(document.project)), view);
+    renderDisplayList(
+      context,
+      tapeJoins(sheetPlanFor(document.project), i18nRef.current.t('sheetsView.tapeJoin')),
+      view,
+    );
     // The tool overlay is ephemeral feedback and never touches the document.
     renderDisplayList(context, seamOverlayRef.current, view);
     renderDisplayList(context, cornerNumbersRef.current, view);
@@ -838,7 +865,8 @@ export function CanvasHost({
     const sizing = managerRef.current?.sizing() ?? null;
     setDrawing((current) => (sameDraft(current, sizing) ? current : sizing));
     setUnderway(managerRef.current?.underway() ?? false);
-    renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current);
+    setArcPending(managerRef.current?.arcPending() ?? false);
+    renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current, unit);
   }, [store, paintSheets, chipRoom, content, move]);
 
   useEffect(() => frames.start(paint), [frames, paint]);
@@ -861,9 +889,12 @@ export function CanvasHost({
       // edges — the drawer, the rail, a breakpoint, the window (F.3). Only the
       // first sizing, and a change of pixel density, simply resize.
       const placed = placedRef.current;
-      // A selection wholly in view stays in view as the board shrinks (X34).
+      // A selection wholly in view stays in view as the board shrinks (X34) — but
+      // not when what shrank it is coming back from the Sheets view, whose wider
+      // board showed more of the design: that would move it under the maker.
       const design = viewportRef.current;
-      const selected = placed === null ? null : selectionBounds();
+      const onBoard = placed?.view === 'design' && viewRef.current === 'design';
+      const selected = onBoard ? selectionBounds() : null;
       const keep =
         selected !== null && RectOps.containsRect(design.visibleBounds(), selected)
           ? selected
@@ -881,7 +912,7 @@ export function CanvasHost({
       if (keep !== null && !RectOps.containsRect(design.visibleBounds(), keep)) {
         design.keepInView(keep, FIT_PADDING_PX * dpr);
       }
-      placedRef.current = { left, top, dpr };
+      placedRef.current = { left, top, dpr, view: viewRef.current };
       const { clientWidth, clientHeight } = container;
       setContainerSize((current) =>
         current.width === clientWidth && current.height === clientHeight
@@ -914,15 +945,22 @@ export function CanvasHost({
       frames.paintNow();
     };
 
+    resizeRef.current = resize;
     const observer = new ResizeObserver(resize);
     observer.observe(container);
     const stopDensity = observePixelRatio(resize);
     resize();
     return () => {
+      resizeRef.current = null;
       observer.disconnect();
       stopDensity();
     };
   }, [frames, fitDrawing, selectionBounds]);
+
+  // The Sheets view has no tool rail (U.33), so its board is wider than
+  // Design's. Sized before anything paints it, or the paper would be framed on
+  // the board's width, and then held where that put it.
+  useLayoutEffect(() => resizeRef.current?.(), [view]);
 
   // Changing view: nothing the tool had under way carries across, and the
   // view repaints on its own camera at once, as a resize does. The zoom
@@ -943,8 +981,9 @@ export function CanvasHost({
       sheet: sheetUnder,
       sizing: drawing,
       underway,
+      arcPending,
     });
-  }, [notice, onStatus, sheetUnder, zoom, drawing, underway]);
+  }, [notice, onStatus, sheetUnder, zoom, drawing, underway, arcPending]);
 
   // The readout is the window's: blank once this board goes, for another tab or for none.
   useEffect(
@@ -961,7 +1000,7 @@ export function CanvasHost({
     const onKeyDown = (event: KeyboardEvent): void => {
       // Never steal keys from a field, a list or anything editable (8.7), nor
       // a focused button's Space (U.12).
-      if (isTyping(event.target) || pressesControl(event)) return;
+      if (typesInto(event) || pressesControl(event)) return;
       if (event.key === 'Escape' && rulerGuideRef.current !== null) {
         rulerGuideRef.current = null;
         store.rollback();
@@ -980,7 +1019,17 @@ export function CanvasHost({
       // or about to be, goes into its first chip (U.16, R-13): the key lands
       // there, and Tab, Enter and Esc are the chips'. With no corner placed the
       // shape starts at the pointer.
-      if (!onSheets && typesSize(event) && onBoard && managerRef.current?.beginSizing() === true) {
+      // Shift types the digit on some keyboards, where Shift+1 is still Fit: it
+      // starts no shape, and is a size only for one already under way.
+      const shortcut =
+        event.shiftKey && command !== null && managerRef.current?.underway() !== true;
+      if (
+        !onSheets &&
+        typesSize(event) &&
+        !shortcut &&
+        onBoard &&
+        managerRef.current?.beginSizing() === true
+      ) {
         // The chips exist and are placed before the key goes to one of them.
         flushSync(() => setDrawing(managerRef.current?.sizing() ?? null));
         frames.paintNow();
@@ -1019,7 +1068,7 @@ export function CanvasHost({
       if (command === 'undo' || command === 'redo') {
         event.preventDefault();
         if (command === 'redo') store.redo();
-        else store.undo();
+        else if (onSheets || managerRef.current?.takeBack() !== true) store.undo();
         return;
       }
       if (onSheets) return;
@@ -1280,6 +1329,9 @@ export function CanvasHost({
    */
   const handleContextMenu = useCallback(
     (event: React.MouseEvent<HTMLCanvasElement>) => {
+      // From the keys there is no pointer to ask under: the window's own menu,
+      // about the selection, answers.
+      if (event.button === -1) return;
       event.preventDefault();
       if (viewRef.current === 'sheets' || store.inTransaction || event.altKey) return;
       const viewport = viewportRef.current;
@@ -1552,14 +1604,21 @@ function MoveChipAt({
 
 /**
  * Says a move once it is kept — a drag's or a nudge's — in the readout's words
- * (smart-guides spec §11). A fresh node for each, keyed by its count, so two
- * nudges of the same step are both said.
+ * (smart-guides spec §11). Two live regions take turns, so two nudges of the
+ * same step are both said: the same words again in one region, though in a
+ * fresh node, are no change to a screen reader.
  */
 function MoveAnnouncer({ said }: { said: PointerValue<Announcement | null> }) {
   const announcement = usePointerValue(said);
   return (
-    <div className="visually-hidden" aria-live="polite" data-testid="move-announcer">
-      {announcement !== null && <span key={announcement.count}>{announcement.words}</span>}
+    <div className="visually-hidden" data-testid="move-announcer">
+      {[0, 1].map((turn) => (
+        <div key={turn} aria-live="polite">
+          {announcement !== null && announcement.count % 2 === turn && (
+            <span>{announcement.words}</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

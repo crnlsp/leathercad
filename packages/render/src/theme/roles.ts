@@ -62,7 +62,9 @@ export const ROLE_STYLES: Readonly<Record<LayerRole, RoleStyle>> = {
     widthPx: 1.25,
     widthMm: 0.15,
     grey: 0,
-    dashMm: [7, 2, 1.5, 2],
+    // The short dash first: a line starts its rhythm at its start, and a fold
+    // shorter than the long dash would be drawn solid, as a cut is.
+    dashMm: [1.5, 2, 7, 2],
   },
   mark: {
     colour: '#7a7468',
@@ -124,6 +126,25 @@ export const DIMENSION_MARKS = {
  * inked in every medium that dashes the role.
  */
 export const ALIGNMENT_MARK = { gapMm: 1, lengthMm: 3.5 } as const;
+
+/**
+ * A piece's grain arrow (9.22): drawn in the marking role, true millimetres on
+ * screen and on paper. 40 mm long where the piece has room, otherwise
+ * `ofRoom` of the room either side of it, which keeps it clear of the cut line
+ * and of a stitch line a few millimetres inside it. Each side of an open head
+ * is a whole dash, gap and dash of the marking rhythm long (1 + 1.5 + 1 mm),
+ * drawn from the tip, so both ends of it are inked wherever the role dashes;
+ * it opens 30° either side of the shaft.
+ */
+export const GRAIN_ARROW = { lengthMm: 40, ofRoom: 0.6, headMm: 3.5, headDeg: 30 } as const;
+
+/**
+ * The hatching across a skive band (9.21): a tick square to the edge at most
+ * `stepMm` apart along the band, in the marking role's line — true
+ * millimetres on screen and on paper, so the board shows the band the paper
+ * prints. Each tick starts on the band's inner edge, where the rhythm inks it.
+ */
+export const SKIVE_HATCH = { stepMm: 3 } as const;
 
 /**
  * The smallest dash or gap, in CSS pixels, that still reads as one.

@@ -16,13 +16,28 @@ import { ALL_TOOLS } from './tools.js';
 const catalogue = flatten(en);
 
 /** Every state a tool's hints can differ by. */
-const SITUATIONS: readonly HintSituation[] = ALL_TOOLS.flatMap((tool) =>
-  [false, true].flatMap((selected) =>
-    [false, true].flatMap((underway) =>
-      [false, true].map((sizable) => ({ tool: tool.id, selected, sizable, underway })),
+const SITUATIONS: readonly HintSituation[] = [
+  ...ALL_TOOLS.flatMap((tool) =>
+    [false, true].flatMap((selected) =>
+      [false, true].flatMap((underway) =>
+        [false, true].map((sizable) => ({ tool: tool.id, selected, sizable, underway })),
+      ),
     ),
   ),
-);
+  { tool: 'polyline', selected: false, sizable: false, underway: true, arcPending: true },
+];
+
+it('a polyline awaiting an arc’s through-point says so (Q52)', () => {
+  const hints = hintsFor({
+    tool: 'polyline',
+    selected: false,
+    sizable: false,
+    underway: true,
+    arcPending: true,
+  });
+  expect(hints[0]?.words).toBe('hints.polylineThrough');
+  expect(catalogue['hints.polylineThrough']).toBe('Click a point the arc passes through');
+});
 
 describe('the hints of each tool and state', () => {
   it('are two to four, and none is "all keys", which the tool row keeps', () => {

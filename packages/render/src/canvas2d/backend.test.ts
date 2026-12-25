@@ -322,6 +322,26 @@ describe('renderDisplayList', () => {
     expect(ctx.calls[halo + 1]).toBe('fillText(Card pocket ×2,400.0000,300.0000)');
   });
 
+  it('says a piece’s size on from its name, in its own weight and colour, haloed too', () => {
+    const ctx = new Recorder();
+    const then = { text: '95 × 60 mm', weight: 400, colour: GROUND.label, gapPx: 8 } as const;
+    renderDisplayList(
+      ctx,
+      { items: [boardTextItem({ x: 0, y: 0 }, 'Pocket', CANVAS.text.name, GROUND.ink, { then })] },
+      view,
+    );
+    const x = (400 + ctx.measureText('Pocket').width + 8).toFixed(4);
+    expect(ctx.calls.filter((c) => /^(stroke|fill)Text/.test(c))).toEqual([
+      `strokeText(Pocket,400.0000,300.0000,${GROUND.ground},8.0000,round)`,
+      'fillText(Pocket,400.0000,300.0000)',
+      `strokeText(95 × 60 mm,${x},300.0000,${GROUND.ground},8.0000,round)`,
+      `fillText(95 × 60 mm,${x},300.0000)`,
+    ]);
+    expect(ctx.font).toBe('400 12px "IBM Plex Sans", sans-serif');
+    // And the gap between: a line behind it read as "Front −230 × 160 mm".
+    expect(ctx.calls.filter((c) => c.startsWith('fillRect('))).toHaveLength(1);
+  });
+
   it('wraps a sheet’s caption to its width at this zoom, down from a top baseline and up from a bottom one (X36)', () => {
     // 4 px to the millimetre: 20 mm is 80 px, 13 of the recorder's characters.
     const caption = (baseline: 'top' | 'bottom'): string[] => {
@@ -329,7 +349,7 @@ describe('renderDisplayList', () => {
       const item = {
         ...textItem('construction', { x: 0, y: 0 }, 'Outer panel, Pocket, turned 90°'),
         baseline,
-        wrap: { widthMm: 20, lineHeightPx: 16 },
+        wrap: { widthMm: 20, heightMm: 12, lineHeightPx: 16 },
       };
       renderDisplayList(ctx, { items: [item] }, view);
       return ctx.calls.filter((c) => c.startsWith('fillText'));

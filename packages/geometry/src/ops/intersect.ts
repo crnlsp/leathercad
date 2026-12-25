@@ -1,6 +1,6 @@
 import { approxLte, approxZero, EPS_ANGLE, EPS_PARAM, EPS_POINT } from '@leathercad/core';
 
-import { flattenSegment, type Path } from '../path/index.js';
+import { flattenedParameters, flattenSegment, type Path } from '../path/index.js';
 import {
   ArcOps,
   bbox,
@@ -476,6 +476,9 @@ function refined(a: Segment, b: Segment): Intersection[] {
   // fine enough not to miss a crossing.
   const flatA = flattenSegment(a, EXPORT_TOLERANCE_MM);
   const flatB = flattenSegment(b, EXPORT_TOLERANCE_MM);
+  // Only once two chords cross, which most pairs never do.
+  let paramsA: readonly number[] | undefined;
+  let paramsB: readonly number[] | undefined;
 
   const out: Intersection[] = [];
   for (let i = 0; i < flatA.length - 1; i++) {
@@ -486,8 +489,13 @@ function refined(a: Segment, b: Segment): Intersection[] {
       );
       if (guess.length === 0) continue;
 
-      const tA = (i + guess[0]!.tA) / (flatA.length - 1);
-      const tB = (j + guess[0]!.tB) / (flatB.length - 1);
+      // Where the two chords crossed, on the curves themselves. Guessed from
+      // the chords' indices it was millimetres out on a cubic, whose chords
+      // are not evenly spaced, and Newton never came back from there (#424).
+      paramsA ??= flattenedParameters(a, EXPORT_TOLERANCE_MM);
+      paramsB ??= flattenedParameters(b, EXPORT_TOLERANCE_MM);
+      const tA = lerpNumber(paramsA[i]!, paramsA[i + 1]!, guess[0]!.tA);
+      const tB = lerpNumber(paramsB[j]!, paramsB[j + 1]!, guess[0]!.tB);
       const polished = newton(a, b, tA, tB);
       if (polished !== undefined) push(out, polished);
     }
@@ -516,11 +524,8 @@ function newton(a: Segment, b: Segment, startA: number, startB: number): Interse
     const determinant = cross(da, scale(db, -1));
     if (approxZero(determinant, EPS_PARAM)) return undefined;
 
-    // Clamped rather than abandoned. Flattening is adaptive, so the starting
-    // parameter derived from a vertex index is only roughly right, and the
-    // first step routinely overshoots the end of the curve on the way to a
-    // crossing that is genuinely there. Bailing on that lost every
-    // cubic intersection.
+    // Clamped rather than abandoned: a step may overshoot the end of a curve
+    // on the way to a crossing that is genuinely there.
     tA = clamp01(tA - cross(error, scale(db, -1)) / determinant);
     tB = clamp01(tB - cross(da, error) / determinant);
   }
@@ -578,5 +583,6 @@ function boxesOverlap(a: Rect, b: Rect): boolean {
 /** A parameter on a segment of this length, to within EPS_POINT of either end. */
 const onSegment = (t: number, lengthMm: number): boolean =>
   t * lengthMm >= -EPS_POINT && (t - 1) * lengthMm <= EPS_POINT;
+const lerpNumber = (from: number, to: number, t: number): number => from + (to - from) * t;
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 const vec2 = (x: number, y: number, s: number): Vec2 => ({ x: x * s, y: y * s });

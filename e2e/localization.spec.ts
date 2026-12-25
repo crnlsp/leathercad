@@ -10,7 +10,9 @@ import en from '../apps/desktop/src/locales/en.json' with { type: 'json' };
 import es from '../apps/desktop/src/locales/es.json' with { type: 'json' };
 import fr from '../apps/desktop/src/locales/fr.json' with { type: 'json' };
 import pl from '../apps/desktop/src/locales/pl.json' with { type: 'json' };
+import ptBR from '../apps/desktop/src/locales/pt-BR.json' with { type: 'json' };
 import ru from '../apps/desktop/src/locales/ru.json' with { type: 'json' };
+import { belowPreviewLine, catalogueCoverage } from '../apps/desktop/src/shared/catalogue.js';
 import { closeApp, crashApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import {
@@ -25,20 +27,33 @@ import { resizeWindow } from './windowSize.js';
 import { expectWorkRowFits } from './workRow.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
+import { choose, expectChosen, openSelect } from './select.js';
+import { chooseSvg } from './svgPatterns.js';
 
-const CATALOGUES = { en, pl, de, ru, fr, es };
+const CATALOGUES = { en, pl, de, ru, fr, es, 'pt-BR': ptBR };
+const LANGUAGES = ['en', 'pl', 'de', 'ru', 'fr', 'es', 'pt-BR'] as const;
+const TRANSLATED = ['pl', 'de', 'ru', 'fr', 'es', 'pt-BR'] as const;
+
+/** Whether the app labels it a preview (E9): coverage moves, and never fails a test. */
+const isPreview = (tag: (typeof TRANSLATED)[number]): boolean =>
+  belowPreviewLine(
+    catalogueCoverage(tag, JSON.stringify(CATALOGUES[tag]), JSON.stringify(CATALOGUES.en)),
+  );
+
+/** The regional tag a system speaking the language has: `de-DE`, `pt-BR`. */
+const regional = (tag: string): string => (tag.includes('-') ? tag : `${tag}-${tag.toUpperCase()}`);
 const ENGLISH_SYSTEM = { LANGUAGE: 'en_GB', LC_ALL: 'en_GB.UTF-8', LANG: 'en_GB.UTF-8' };
 
 async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promise<void> {
   await openSettings(window);
   await window.getByTestId('settings-tab-language').click();
   const choice = window.getByTestId('setting-language');
-  await choice.selectOption(tag);
+  await choose(choice, tag);
   await expect(window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
   await expect(window.getByTestId('settings-dialog')).toContainText(
     CATALOGUES[tag].settings.language.name,
   );
-  await window.getByTestId('settings-close').click();
+  await window.getByTestId('settings-dialog-x').click();
 }
 
 async function capture(window: Page, name: string): Promise<void> {
@@ -93,7 +108,7 @@ test('production switches all registered languages and returns to English in the
   const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
   try {
     await expect(window.locator('html')).toHaveAttribute('lang', /^en/);
-    for (const tag of ['pl', 'de', 'ru', 'fr', 'es', 'en'] as const) {
+    for (const tag of [...TRANSLATED, 'en'] as const) {
       await switchLanguage(window, tag);
       await expect(window.getByTestId('project-menu')).toHaveAccessibleName(
         CATALOGUES[tag].tabs.menu,
@@ -115,10 +130,35 @@ test('production switches all registered languages and returns to English in the
     }
     await openSettings(window);
     await window.getByTestId('settings-tab-language').click();
-    await expect(window.getByTestId('setting-language').locator('option')).toHaveCount(
-      Object.keys(CATALOGUES).length + 1,
-    );
+    const languages = await openSelect(window.getByTestId('setting-language'));
+    await expect(languages.getByRole('option')).toHaveCount(Object.keys(CATALOGUES).length + 1);
+    // E9: an unfinished language says so in its own words, and is read in it; a finished one does not.
+    for (const tag of TRANSLATED) {
+      const preview = CATALOGUES[tag].settings.language.preview.replace('{{language}}', '');
+      const option = languages.locator(`[role="option"][lang="${tag}"]`);
+      if (isPreview(tag)) await expect(option).toContainText(preview);
+      else await expect(option).not.toContainText(preview);
+    }
+    await expect(languages.locator('[role="option"][lang="en"]')).toHaveText('English');
+    await window.keyboard.press('Escape');
     await expect(window.getByTestId('setting-language')).not.toContainText('expanded');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a European Portuguese system gets the Portuguese there is, not English', async () => {
+  test.skip(process.platform !== 'linux', 'the system language is set through the environment');
+  const { app, window } = await openApp({
+    env: { LANGUAGE: 'pt_PT', LC_ALL: 'pt_PT.UTF-8', LANG: 'pt_PT.UTF-8' },
+  });
+  try {
+    await expect(window.locator('html')).toHaveAttribute('lang', 'pt-PT');
+    await expect(window.getByTestId('project-menu')).toHaveAccessibleName(ptBR.tabs.menu);
+    await openSettings(window);
+    await window.getByTestId('settings-tab-language').click();
+    await expectChosen(window.getByTestId('setting-language'), 'system');
+    await expect(window.getByTestId('language-unavailable')).toHaveCount(0);
   } finally {
     await closeApp(app);
   }
@@ -139,7 +179,7 @@ test('fits Draw as in German at 1024 px', async () => {
   }
 });
 
-for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
+for (const tag of LANGUAGES) {
   test(`${tag} drawing controls fit the tool row at every width`, async () => {
     const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
     try {
@@ -151,8 +191,8 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
         if (row.select) {
           const modes = window.getByTestId('draw-as-select');
           for (const mode of DRAW_MODES) {
-            await modes.selectOption(mode);
-            await expect(modes).toHaveValue(mode);
+            await choose(modes, mode);
+            await expectChosen(modes, mode);
           }
         } else {
           for (const mode of DRAW_MODES) {
@@ -174,8 +214,8 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
 
 /**
  * What of a tool's name and key cap is drawn outside where it belongs: each
- * rail button's outside the button or the rail, and the tool row's head's
- * outside the head; a box that scrolls its contents; a rail that scrolls.
+ * rail button's outside the button or the rail; a box that scrolls its
+ * contents; a rail that scrolls.
  * R17 found the key cap past the rail's edge in French and German, and the
  * name cut in Russian.
  */
@@ -203,21 +243,19 @@ async function toolNamesOutside(window: Page): Promise<string[]> {
       return found;
     };
     const rail = document.querySelector<HTMLElement>('[data-testid="tool-rail"]');
-    const head = document.querySelector<HTMLElement>('[data-testid="work-head"]');
-    if (rail === null || head === null) return ['no rail or head'];
+    if (rail === null) return ['no rail'];
     return [
       ...[...rail.querySelectorAll<HTMLElement>('button[data-testid^="tool-"]')].flatMap((button) =>
         outside(button, [button, rail]),
       ),
-      ...outside(head, [head]),
       ...(rail.scrollWidth > rail.clientWidth ? ['rail scrolls across'] : []),
       ...(rail.scrollHeight > rail.clientHeight ? ['rail scrolls down'] : []),
     ];
   });
 }
 
-for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
-  test(`${tag} tool names and keys fit the rail and its head wherever they show names`, async () => {
+for (const tag of LANGUAGES) {
+  test(`${tag} tool names and keys fit the rail wherever it shows them`, async () => {
     const { app, window } = await openApp({ size: [1920, 1080], env: ENGLISH_SYSTEM });
     try {
       await switchLanguage(window, tag);
@@ -239,7 +277,7 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
         await expect(rail.getByTestId('tool-points')).toContainText(
           CATALOGUES[tag].tools.points.name,
         );
-        // The head names the tool in use, so each takes its turn there.
+        // The tool in use is drawn differently, so each takes its turn.
         const outside: string[] = [];
         for (const tool of await tools.all()) {
           await tool.click();
@@ -256,7 +294,7 @@ for (const tag of ['en', 'pl', 'de', 'ru', 'fr', 'es'] as const) {
   });
 }
 
-for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
+for (const tag of TRANSLATED) {
   test(`${tag} survives a restart and system detection resolves it`, async () => {
     const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
     const first = await openApp({ env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config } });
@@ -271,7 +309,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
     } finally {
       await closeApp(first.app);
     }
-    const system = `${tag}_${tag.toUpperCase()}`;
+    const system = regional(tag).replace('-', '_');
     const second = await openApp({
       env: {
         XDG_CONFIG_HOME: config,
@@ -284,13 +322,25 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await expect(second.window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
       await openSettings(second.window);
       await second.window.getByTestId('settings-tab-language').click();
-      await expect(second.window.getByTestId('setting-language')).toHaveValue(tag);
-      await second.window.getByTestId('setting-language').selectOption('system');
+      await expectChosen(second.window.getByTestId('setting-language'), tag);
+      await choose(second.window.getByTestId('setting-language'), 'system');
+      // Following the system onto an unfinished language, the page says so.
+      // Either way it fits at the smallest window (U.31).
       if (process.platform === 'linux') {
-        await expect(second.window.locator('html')).toHaveAttribute(
-          'lang',
-          `${tag}-${tag.toUpperCase()}`,
+        await resizeWindow(second.app, second.window, 860, 600);
+        await expect(second.window.getByTestId('language-followed-preview')).toHaveCount(
+          isPreview(tag) ? 1 : 0,
         );
+        expect(
+          await second.window
+            .getByTestId('settings-pane-language')
+            .evaluate((pane) => pane.scrollHeight <= pane.clientHeight),
+        ).toBe(true);
+        await expectNoViolations(second.window, `${tag} followed from the system`);
+        await capture(second.window, `${tag}-followed`);
+      }
+      if (process.platform === 'linux') {
+        await expect(second.window.locator('html')).toHaveAttribute('lang', regional(tag));
       }
     } finally {
       await closeApp(second.app);
@@ -344,29 +394,6 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
         await noHorizontalOverflow(window);
         await expectNoViolations(window, `${tag} templates ${width}`);
         await capture(window, `${tag}-templates-${width}`);
-        if (width === 860) {
-          const details = window.locator('.template-detail-body');
-          await details.focus();
-          await expect(details).toBeFocused();
-          const choice = await window
-            .getByTestId('template-list')
-            .getAttribute('aria-activedescendant');
-          if (choice === null) throw new Error('No chosen template');
-          await window.keyboard.press('ArrowDown');
-          await expect
-            .poll(() => details.evaluate((element) => element.scrollTop))
-            .toBeGreaterThan(0);
-          await expect(window.getByTestId('template-list')).toHaveAttribute(
-            'aria-activedescendant',
-            choice,
-          );
-          await window.keyboard.press('End');
-          await expect
-            .poll(() => details.evaluate((element) => element.scrollTop))
-            .toBeGreaterThan(0);
-          await window.keyboard.press('Home');
-          await expect.poll(() => details.evaluate((element) => element.scrollTop)).toBe(0);
-        }
         await window.keyboard.press('Escape');
       }
       await app.evaluate(({ dialog }, path) => {
@@ -393,10 +420,11 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
           const order = DRAW_MODES.map((mode) => words.drawMode[mode]);
           const modes = window.getByTestId('draw-as-select');
           if ((await expectWorkRowFits(window, `${tag} design at 860 px`)).select) {
-            await expect(modes.locator('option')).toHaveText(order);
-            await modes.selectOption('marking');
-            await expect(modes).toHaveValue('marking');
-            await modes.selectOption('outline');
+            await expect((await openSelect(modes)).getByRole('option')).toHaveText(order);
+            await window.keyboard.press('Escape');
+            await choose(modes, 'marking');
+            await expectChosen(modes, 'marking');
+            await choose(modes, 'outline');
           } else {
             await expect(
               window.getByTestId('tool-options').locator('button[data-testid^="draw-as-"]'),
@@ -418,7 +446,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
           await expectNoViolations(window, `${tag} settings ${section} ${width}`);
           await capture(window, `${tag}-settings-${section}-${width}`);
         }
-        await window.getByTestId('settings-close').click();
+        await window.getByTestId('settings-dialog-x').click();
         await window.getByTestId('export-more').click();
         await window.getByTestId('export-svg').click();
         await expect(window.getByTestId('export-dialog')).toContainText(
@@ -478,7 +506,7 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await drawAPanel(window);
       await openSettings(window);
       await window.getByTestId('setting-keep-unsaved').uncheck();
-      await window.getByTestId('settings-close').click();
+      await window.getByTestId('settings-dialog-x').click();
       await window.keyboard.press('ControlOrMeta+w');
       await expect(window.getByTestId('unsaved-dialog')).toContainText(
         words.unsaved.consequence.close,
@@ -487,6 +515,40 @@ for (const tag of ['pl', 'de', 'ru', 'fr', 'es'] as const) {
       await capture(window, `${tag}-unsaved`);
       await window.getByTestId('unsaved-cancel').click();
       expect(loadProject(readFileSync(project)).project).toEqual(loadProject(original).project);
+    } finally {
+      await closeApp(app);
+    }
+  });
+
+  test(`${tag} keeps a seam's buttons and the import dialog's in view and apart`, async () => {
+    const { app, window } = await openApp({
+      args: [resolve('fixtures/projects/card-holder.lcp')],
+      size: [1440, 900],
+      env: ENGLISH_SYSTEM,
+    });
+    try {
+      await switchLanguage(window, tag);
+      await window.getByTestId('feature-row-pocket-holes').click();
+      // Unsew was past the panel's edge in five languages (Q51).
+      const unsew = window.getByTestId('seam-unsew').first();
+      await unsew.scrollIntoViewIfNeeded();
+      await expect(unsew).toBeInViewport({ ratio: 1 });
+      await resizeWindow(app, window, 860, 600);
+      await chooseSvg(app, 'cardHolder');
+      await window.getByTestId('project-menu').click();
+      await window.getByTestId('import-svg').click();
+      await expect(window.getByTestId('svg-import-dialog')).toBeVisible();
+      // Its first button's label ran under Cancel in five languages.
+      const over = await window
+        .getByTestId('svg-import-dialog')
+        .locator('.dialog-actions button')
+        .evaluateAll((buttons) =>
+          buttons
+            .filter((button) => button.scrollWidth > button.clientWidth + 1)
+            .map((button) => button.textContent),
+        );
+      expect(over).toEqual([]);
+      await capture(window, `${tag}-import-860`);
     } finally {
       await closeApp(app);
     }

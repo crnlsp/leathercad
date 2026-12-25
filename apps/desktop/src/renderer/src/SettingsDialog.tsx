@@ -2,15 +2,19 @@ import { IRON_STYLES, MIN_PITCH_MM } from '@leathercad/domain';
 import type { Iron, Preferences, UpdateStatus } from '@leathercad/platform';
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
 
+import { THICKNESS_UNIT, TOOL_UNIT } from '../../shared/lengths.js';
 import {
   LANGUAGES,
   SYSTEM_LANGUAGE,
+  createI18n,
+  isPreview,
   catalogueFor,
   languageName,
   resolveLocale,
@@ -18,11 +22,13 @@ import {
 } from '../../shared/i18n.js';
 import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
+import { Dialog } from './Dialog.js';
 import { Icon } from './icons/Icon.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons.js';
 import { MenuButton } from './Menu.js';
 import { focusAfter } from './menus.js';
 import { NumberField } from './NumberField.js';
+import { PaperFields } from './PaperFields.js';
 import { getPlatformHost } from './platformBridge.js';
 import {
   IS_MAC,
@@ -48,6 +54,7 @@ import { shortcutGroups } from './shortcuts.js';
 import { Spinner, useChecking } from './Spinner.js';
 import { HelpTip } from './Tooltip.js';
 import { useMinutesUntilAgain } from './updateWait.js';
+import { Select, type SelectOption } from './Select.js';
 
 export type SettingsSection =
   'general' | 'appearance' | 'tools' | 'language' | 'shortcuts' | 'updates';
@@ -58,6 +65,8 @@ const TRANSLATE_URL = 'https://github.com/crnlsp/leathercad#translations';
 interface Props {
   section: SettingsSection;
   onSection: (next: SettingsSection) => void;
+  /** The shortcut to open at, from the sheet's *Change…* (U.32). */
+  shortcut?: CommandId | null;
   preferences: Preferences;
   onPreferences: (changes: Partial<Preferences>) => void;
   /** The operating system's languages, most preferred first: what *Follow system* follows. */
@@ -105,94 +114,77 @@ const SECTIONS: readonly {
  * surface that grows a section when a setting needs one.
  *
  * Every change applies at once, through the same preference its in-place
- * control changes: there is no Save and no Cancel. A fixed height, so moving
- * between sections never resizes it. Keys stop here, as in the other dialogs,
- * so a letter typed in it cannot switch tools behind it.
+ * control changes: there is no Save and no Cancel, only the ✕. Focus starts
+ * on the section it opened on (U.27's `asks`). One height whatever the
+ * section (U.31); the pane is named by its tab, so it repeats no heading.
  */
 export function SettingsDialog(props: Props) {
   const { section, onSection, onClose } = props;
   const { t } = useI18n();
   const current = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0]!;
 
-  // Focus goes to the section it opened on, once: afterwards it is the maker's.
-  const openedOn = useRef(section);
-  useEffect(() => {
-    document.getElementById(`settings-tab-${openedOn.current}`)?.focus();
-  }, []);
+  // The tab it opened on, which the frame focuses once: afterwards it is the maker's.
+  const [openedOn] = useState(section);
+  const openedTab = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
-      <div
-        className="dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-dialog-title"
-        data-testid="settings-dialog"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') onClose();
-        }}
-      >
-        {/* A div, not a header: a header here would be a second banner. */}
-        <div className="settings-header">
-          <h2 id="settings-dialog-title">{t('settings.title')}</h2>
-          <button
-            type="button"
-            className="tool quiet icon-only"
-            aria-label={t('settings.close')}
-            data-testid="settings-close"
-            onClick={onClose}
-          >
-            <Icon of="close" />
-          </button>
+    <Dialog
+      title={t('settings.title')}
+      kind="asks"
+      asking={openedTab}
+      width="wide"
+      testId="settings-dialog"
+      className="settings-dialog"
+      onClose={onClose}
+      cancel={false}
+    >
+      <div className="settings-body">
+        <div
+          className="settings-sections"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label={t('settings.sections')}
+          onKeyDown={(event) => {
+            const at = SECTIONS.findIndex((entry) => entry.id === section);
+            const next = SECTIONS[focusAfter(event.key, at, SECTIONS.length)];
+            if (next === undefined) return;
+            event.preventDefault();
+            onSection(next.id);
+            document.getElementById(`settings-tab-${next.id}`)?.focus();
+          }}
+        >
+          {SECTIONS.map((entry) => (
+            <button
+              key={entry.id}
+              ref={entry.id === openedOn ? openedTab : undefined}
+              id={`settings-tab-${entry.id}`}
+              type="button"
+              role="tab"
+              aria-selected={entry.id === section}
+              aria-controls="settings-pane"
+              tabIndex={entry.id === section ? 0 : -1}
+              className={entry.id === section ? 'settings-tab active' : 'settings-tab'}
+              data-testid={`settings-tab-${entry.id}`}
+              onClick={() => onSection(entry.id)}
+            >
+              {t(entry.title)}
+            </button>
+          ))}
         </div>
-        <div className="settings-body">
-          <div
-            className="settings-sections"
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label={t('settings.sections')}
-            onKeyDown={(event) => {
-              const at = SECTIONS.findIndex((entry) => entry.id === section);
-              const next = SECTIONS[focusAfter(event.key, at, SECTIONS.length)];
-              if (next === undefined) return;
-              event.preventDefault();
-              onSection(next.id);
-              document.getElementById(`settings-tab-${next.id}`)?.focus();
-            }}
-          >
-            {SECTIONS.map((entry) => (
-              <button
-                key={entry.id}
-                id={`settings-tab-${entry.id}`}
-                type="button"
-                role="tab"
-                aria-selected={entry.id === section}
-                aria-controls="settings-pane"
-                tabIndex={entry.id === section ? 0 : -1}
-                className={entry.id === section ? 'settings-tab active' : 'settings-tab'}
-                data-testid={`settings-tab-${entry.id}`}
-                onClick={() => onSection(entry.id)}
-              >
-                {t(entry.title)}
-              </button>
-            ))}
-          </div>
-          <div
-            id="settings-pane"
-            className="settings-pane"
-            role="tabpanel"
-            aria-labelledby={`settings-tab-${current.id}`}
-            tabIndex={0}
-            data-testid={`settings-pane-${current.id}`}
-          >
-            <h3>{t(current.title)}</h3>
-            {current.pane(props)}
-          </div>
+        {/* One pane a page, so that each starts at its top: they scroll in one box. */}
+        <div
+          key={current.id}
+          id="settings-pane"
+          className="settings-pane"
+          role="tabpanel"
+          aria-labelledby={`settings-tab-${current.id}`}
+          tabIndex={0}
+          data-testid={`settings-pane-${current.id}`}
+        >
+          {current.pane(props)}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -200,6 +192,51 @@ function General({ recentCount, onClearRecent, preferences, onPreferences }: Pro
   const { t } = useI18n();
   return (
     <>
+      {/* What lengths and leather are shown in (9.32): display only, in no project. */}
+      <Choice
+        id="length-unit"
+        name={t('settings.units.length')}
+        note={t('settings.units.lengthNote')}
+        value={preferences.lengthUnit}
+        options={[
+          { value: 'mm', label: t('settings.units.mm') },
+          { value: 'in', label: t('settings.units.in') },
+        ]}
+        onChange={(lengthUnit) => onPreferences({ lengthUnit })}
+      />
+      <Choice
+        id="leather-area-unit"
+        name={t('settings.units.area')}
+        note={t('settings.units.areaNote')}
+        value={preferences.leatherAreaUnit}
+        options={[
+          { value: 'dm2', label: t('settings.units.dm2') },
+          { value: 'ft2', label: t('settings.units.ft2') },
+        ]}
+        onChange={(leatherAreaUnit) => onPreferences({ leatherAreaUnit })}
+      />
+      <div className="setting" role="group" aria-labelledby="setting-new-projects">
+        <div className="setting-text">
+          <span>
+            <span className="setting-name" id="setting-new-projects">
+              {t('settings.newProjects.name')}
+            </span>
+            <HelpTip text={t('settings.newProjects.note')} />
+          </span>
+        </div>
+        <div className="setting-paper">
+          <PaperFields
+            value={{
+              paper: preferences.newProjectPaper,
+              orientation: preferences.newProjectOrientation,
+            }}
+            onChange={({ paper, orientation }) =>
+              onPreferences({ newProjectPaper: paper, newProjectOrientation: orientation })
+            }
+            testPrefix="new-projects-"
+          />
+        </div>
+      </div>
       <Toggle
         id="keep-unsaved"
         name={t('settings.keepUnsaved.name')}
@@ -292,6 +329,23 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
     if (added.current !== null && editName(added.current)) added.current = null;
   }, [irons]);
 
+  /** Deletes one, and leaves the focus on the menu of the iron that takes its place. */
+  const remove = (id: string): void => {
+    const at = irons.findIndex((iron) => iron.id === id);
+    const beside = irons[at + 1] ?? irons[at - 1];
+    onPreferences(withoutIron(preferences, id));
+    // After the menu has closed and settled focus.
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          beside === undefined
+            ? '[data-testid="add-iron"]'
+            : `[data-testid="iron-menu-${CSS.escape(beside.id)}"]`,
+        )
+        ?.focus(),
+    );
+  };
+
   const change = (id: string, patch: Partial<Iron>): void =>
     onPreferences({ irons: irons.map((iron) => (iron.id === id ? { ...iron, ...patch } : iron)) });
   const add = (): void => {
@@ -307,10 +361,10 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
 
   return (
     <>
-      <h4 className="settings-subhead">
+      <h3 className="settings-subhead">
         {t('settings.tools.irons')}
         <HelpTip text={t('settings.tools.intro')} />
-      </h4>
+      </h3>
       {irons.length === 0 ? (
         <p className="setting-note" data-testid="no-irons">
           {t('settings.tools.noIrons')}
@@ -358,27 +412,23 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                     value={iron.pitchMm}
                     // The domain's floor, as the hole set's own Pitch field.
                     min={MIN_PITCH_MM}
+                    suffix={TOOL_UNIT}
                     step={0.05}
                     onCommit={(pitchMm) => change(iron.id, { pitchMm })}
                   />
                 </td>
                 <td className="iron-style">
                   {/* Fills a new hole set's tooth at this iron's pitch (9.26). */}
-                  <select
-                    data-testid={`iron-style-${iron.id}`}
-                    aria-label={t('settings.tools.styleOf', { name: iron.name })}
+                  <Select
+                    testId={`iron-style-${iron.id}`}
+                    label={t('settings.tools.styleOf', { name: iron.name })}
                     value={iron.style ?? 'french'}
-                    onChange={(event) => {
-                      const style = IRON_STYLES.find((each) => each === event.target.value);
-                      if (style !== undefined) change(iron.id, { style });
-                    }}
-                  >
-                    {IRON_STYLES.map((style) => (
-                      <option key={style} value={style}>
-                        {t(`settings.tools.styles.${style}`)}
-                      </option>
-                    ))}
-                  </select>
+                    options={IRON_STYLES.map((style) => ({
+                      value: style,
+                      label: t(`settings.tools.styles.${style}`),
+                    }))}
+                    onChange={(style) => change(iron.id, { style })}
+                  />
                 </td>
                 <td>
                   <MenuButton
@@ -402,7 +452,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                         icon: 'delete',
                         danger: true,
                         note: t('settings.tools.deleteNote'),
-                        onChoose: () => onPreferences(withoutIron(preferences, iron.id)),
+                        onChoose: () => remove(iron.id),
                       },
                     ]}
                   >
@@ -419,7 +469,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
         {t('settings.tools.addIron')}
       </button>
 
-      <h4 className="settings-subhead">{t('settings.tools.forNewPieces')}</h4>
+      <h3 className="settings-subhead">{t('settings.tools.forNewPieces')}</h3>
       <div className="setting">
         <div className="setting-text">
           <span>
@@ -454,6 +504,7 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
             // Leather has thickness: "none" is said by clearing, never by 0.
             min={0.1}
             step={0.1}
+            suffix={THICKNESS_UNIT}
             onCommit={(leatherThicknessMm) => onPreferences({ leatherThicknessMm })}
             onClear={() => onPreferences({ leatherThicknessMm: null })}
           />
@@ -524,12 +575,10 @@ function IronName({
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             commit();
-            event.currentTarget.blur();
           } else if (event.key === 'Escape') {
             // Escape leaves the name, not the dialog.
             event.stopPropagation();
             setDraft(null);
-            event.currentTarget.blur();
           }
         }}
       />
@@ -542,8 +591,8 @@ function IronName({
  * at once, as every setting does. Lists the languages LeatherCAD supports —
  * `SUPPORTED_LANGUAGES`, not whatever files exist — each by its own name, so
  * the maker can find theirs whatever the window is in, and by this language's
- * name for it. A development build adds any translation not supported yet,
- * marked as a preview.
+ * name for it. One not finished says it is a preview, in its own words (E9).
+ * A development build adds any translation not supported yet, marked so.
  */
 function Language({ preferences, onPreferences, systemLanguages }: Props) {
   const i18n = useI18n();
@@ -551,6 +600,10 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
   const named = (tag: string): string => languageName(catalogueFor(tag) ?? tag, i18n.locale);
 
   const followed = resolveLocale(SYSTEM_LANGUAGE, systemLanguages);
+  const previews = useMemo(
+    () => new Set(LANGUAGES.filter((language) => isPreview(language)).map(({ tag }) => tag)),
+    [],
+  );
   // The system's own first language, when it is not the one followed: said,
   // so English on a French system is not a mystery.
   const wanted = systemLanguages[0];
@@ -577,7 +630,13 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
             })}
           </span>
         )}
+        {preferences.language === SYSTEM_LANGUAGE && previews.has(catalogueFor(followed) ?? '') && (
+          <span className="setting-note" data-testid="language-followed-preview">
+            {t('settings.language.followedPreview', { language: named(followed) })}
+          </span>
+        )}
         <span className="setting-note">
+          {previews.size > 0 && `${t('settings.language.previewNote')} `}
           {before}
           {/* An https link: the window-open handler sends it to the browser. */}
           <a href={TRANSLATE_URL} target="_blank" rel="noreferrer">
@@ -586,27 +645,31 @@ function Language({ preferences, onPreferences, systemLanguages }: Props) {
           {after}
         </span>
       </div>
-      <select
+      <Select
         id="setting-language"
-        data-testid="setting-language"
+        testId="setting-language"
+        label={t('settings.language.name')}
         value={preferences.language}
-        onChange={(event) => onPreferences({ language: event.target.value })}
-      >
-        <option value={SYSTEM_LANGUAGE}>
-          {t('settings.language.system', { language: named(followed) })}
-        </option>
-        {LANGUAGES.map(({ tag, name, preview }) => {
-          const label =
-            tag === catalogueFor(i18n.locale)
-              ? name
-              : t('settings.language.option', { own: name, here: named(tag) });
-          return (
-            <option key={tag} value={tag} lang={tag}>
-              {preview === true ? t('settings.language.preview', { language: label }) : label}
-            </option>
-          );
-        })}
-      </select>
+        options={[
+          {
+            value: SYSTEM_LANGUAGE,
+            label: t('settings.language.system', { language: named(followed) }),
+          },
+          ...LANGUAGES.map(({ tag, name, unregistered }) => {
+            let label =
+              tag === catalogueFor(i18n.locale)
+                ? name
+                : t('settings.language.option', { own: name, here: named(tag) });
+            if (unregistered === true) {
+              label = t('settings.language.unregistered', { language: label });
+            } else if (previews.has(tag)) {
+              label = createI18n(tag).t('settings.language.preview', { language: label });
+            }
+            return { value: tag, lang: tag, label };
+          }),
+        ]}
+        onChange={(language) => onPreferences({ language })}
+      />
     </div>
   );
 }
@@ -703,6 +766,44 @@ function UpdateCard({ status }: { status: UpdateStatus | null }) {
   );
 }
 
+/** One setting picked from a few: its name, what it changes, and the choices. */
+function Choice<T extends string>({
+  id,
+  name,
+  note,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  name: string;
+  note: string;
+  value: T;
+  options: readonly SelectOption<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="setting">
+      <div className="setting-text">
+        <span>
+          <label className="setting-name" htmlFor={`setting-${id}`}>
+            {name}
+          </label>
+          <HelpTip text={note} />
+        </span>
+      </div>
+      <Select
+        id={`setting-${id}`}
+        testId={`setting-${id}`}
+        label={name}
+        value={value}
+        options={options}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
 /** One on-or-off setting: its name, what it changes, and the box. */
 function Toggle({
   id,
@@ -743,7 +844,7 @@ function Toggle({
  * command's keys back, *Reset all* every one. Each change applies at once,
  * everywhere a key is shown or heard, as every setting does.
  */
-function Shortcuts({ preferences, onPreferences }: Props) {
+function Shortcuts({ preferences, onPreferences, shortcut: openAt }: Props) {
   const { t } = useI18n();
   const keymap = useKeymap();
   const layout = useLayout();
@@ -766,6 +867,17 @@ function Shortcuts({ preferences, onPreferences }: Props) {
   const [said, setSaid] = useState('');
   const swapRef = useRef<HTMLButtonElement>(null);
   useEffect(() => swapRef.current?.focus(), [clash]);
+  // A frame after the dialog has focused its section (U.27), which would
+  // otherwise take the focus back.
+  useEffect(() => {
+    if (openAt === null || openAt === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const button = document.getElementById(`shortcut-change-${openAt}`);
+      button?.scrollIntoView({ block: 'center' });
+      button?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openAt]);
   // While a key is awaited the main process leaves F11 and Ctrl+Q alone, so
   // they can be given to a command; closing the dialog ends it too.
   const capturing = listening !== null;
@@ -858,6 +970,10 @@ function Shortcuts({ preferences, onPreferences }: Props) {
   const changed = Object.keys(bindings).length > 0;
   return (
     <>
+      {/* The row's own words arrive with what they are about; a reader is told here (A12). */}
+      <p className="visually-hidden" role="status" data-testid="shortcut-listening">
+        {capturing ? t('settings.shortcuts.listening', sentences) : ''}
+      </p>
       <div className="shortcuts-intro">
         <span>
           <button
@@ -883,7 +999,7 @@ function Shortcuts({ preferences, onPreferences }: Props) {
       <div className="shortcuts-groups">
         {shortcutGroups(keymap).map((group) => (
           <section key={group.id} aria-label={t(`shortcuts.group.${group.id}`)}>
-            <h4>{t(`shortcuts.group.${group.id}`)}</h4>
+            <h3>{t(`shortcuts.group.${group.id}`)}</h3>
             <div className="shortcut-list">
               {group.shortcuts.map((shortcut) => {
                 const { id } = shortcut;

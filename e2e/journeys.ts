@@ -8,7 +8,9 @@ import {
   differences,
   type Expected,
 } from '../tests/smart-features/src/harness/expectDiagnostics.js';
+import { exportPdf } from './exportDialog.js';
 import { fromProjectMenu } from './projectMenu.js';
+import { choose } from './select.js';
 
 /**
  * What R16's manufacturing journeys share: a maker's steps through the real
@@ -77,7 +79,7 @@ export async function stitchAndPunch(window: Page, margin: number, sides?: strin
   await step.click();
   await enter(panel(window).getByLabel('Edge margin'), String(margin));
   if (sides !== undefined) {
-    await panel(window).getByTestId('stitch-run').selectOption({ label: sides });
+    await choose(panel(window).getByTestId('stitch-run'), { label: sides });
   }
   await expect(step).toHaveAttribute('data-step', 'holes');
   await step.click();
@@ -106,15 +108,15 @@ export async function sew(window: Page, a: SideChoice, b: SideChoice): Promise<v
   const sides = window.getByTestId('seam-panel').getByTestId('seam-side');
   for (const [i, side] of [a, b].entries()) {
     const fields = sides.nth(i);
-    await fields.getByTestId('seam-holes').selectOption({ label: side.holes });
+    await choose(fields.getByTestId('seam-holes'), { label: side.holes });
     if ('between' in side) {
-      await fields.getByTestId('seam-where').selectOption('between');
-      await fields.getByLabel('From', { exact: true }).selectOption(side.between[0]);
-      await fields.getByLabel('To', { exact: true }).selectOption(side.between[1]);
+      await choose(fields.getByTestId('seam-where'), 'between');
+      await choose(fields.getByLabel('From', { exact: true }), side.between[0]);
+      await choose(fields.getByLabel('To', { exact: true }), side.between[1]);
     } else {
-      await fields.getByTestId('seam-where').selectOption('from');
-      await fields.getByLabel('From', { exact: true }).selectOption(side.from);
-      await fields.getByLabel('Direction', { exact: true }).selectOption(side.toward);
+      await choose(fields.getByTestId('seam-where'), 'from');
+      await choose(fields.getByLabel('From', { exact: true }), side.from);
+      await choose(fields.getByLabel('Direction', { exact: true }), side.toward);
     }
   }
   await window.getByTestId('seam-commit').click();
@@ -147,7 +149,7 @@ export async function exportPdfTo(
   pdf: string,
 ): Promise<void> {
   await answerSaveWith(app, pdf);
-  await window.getByTestId('export-pdf').click();
+  await exportPdf(window);
   await expect.poll(() => existsSync(pdf), { timeout: 10_000 }).toBe(true);
   await expect(window.getByTestId('file-error')).toHaveCount(0);
   expect(readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');

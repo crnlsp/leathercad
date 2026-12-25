@@ -1,8 +1,12 @@
-import { quantise } from '@leathercad/core';
+import { QUANTUM_MM, approxZero, quantise } from '@leathercad/core';
 import {
   cornersThroughEdit,
+  evaluate,
   findFeature,
+  fitsIn,
+  isOpened,
   lockRefusal,
+  outlineOpenedAt,
   problem,
   type Feature,
   type FeatureId,
@@ -86,7 +90,41 @@ export function pointEditingRefusal(project: Project, featureId: FeatureId): Pro
   if (feature.kind === 'text-label' || feature.source.kind !== 'path') {
     return problem('NOT_A_DRAWN_PATH', { featureId: feature.id, featureName: feature.name });
   }
-  return null;
+  const about = { featureId: feature.id, featureName: feature.name };
+  if (isFittedElsewhere(project, feature)) return problem('GUSSET_FITTED', about);
+  return isShownElsewhere(project, feature) ? problem('FOLD_ALLOWANCE_APPLIED', about) : null;
+}
+
+/** The same of a gusset's outline that its seam makes longer or shorter (9.1c). */
+function isFittedElsewhere(project: Project, feature: Feature): boolean {
+  if (!fitsIn(project).has(feature.id)) return false;
+  return evaluate(project).parts.some((part) =>
+    part.features.some(
+      (entry) =>
+        entry.feature === feature &&
+        entry.ok &&
+        entry.fitted !== undefined &&
+        !approxZero(entry.fitted.changeMm, QUANTUM_MM),
+    ),
+  );
+}
+
+/**
+ * Whether a fold's allowance shows this outline or fold where it was not drawn
+ * (9.1b), so that a point pressed on the board is not the point stored. One
+ * whose allowance could not be applied is shown as drawn, and its points are
+ * how to put that right.
+ */
+function isShownElsewhere(project: Project, feature: Feature): boolean {
+  const outline = isOpened(feature)
+    ? feature
+    : feature.kind === 'fold-line'
+      ? outlineOpenedAt(project, feature.id)?.outline
+      : undefined;
+  if (outline === undefined) return false;
+  return evaluate(project).parts.some((part) =>
+    part.features.some((entry) => entry.feature === outline && entry.ok),
+  );
 }
 
 /**
@@ -210,7 +248,7 @@ export function renumberCorners(
       }
       if (
         source.kind === 'derived' &&
-        source.op.type === 'offset' &&
+        (source.op.type === 'offset' || source.op.type === 'skive-band') &&
         source.op.run.kind === 'between' &&
         family.has(source.sourceId)
       ) {

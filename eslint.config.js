@@ -26,6 +26,16 @@ const NO_LOCAL_EPSILON = {
     'that value. See CLAUDE.md invariant 7.',
 };
 
+/**
+ * The app hears Cmd on macOS, where the suite runs only at night: a test that
+ * pressed `Control+s` there waited for a save nobody asked for. Control held
+ * alone, to draw without snapping, is Control on every platform.
+ */
+const NO_CONTROL_SHORTCUT = {
+  selector: 'Literal[value=/^Control\\+/]',
+  message: 'Press ControlOrMeta+…: on macOS the app’s shortcuts are Cmd.',
+};
+
 /** Restricted syntax in the pure layers: packages/core, geometry, domain. */
 const PURE_LAYER_SYNTAX = [
   {
@@ -180,9 +190,9 @@ export default tseslint.config(
 
   {
     // The end-to-end suite measures what the app wrote, so its slack is a
-    // test's, as above; nothing else is restricted there.
+    // test's, as above; only a shortcut's modifier is restricted there.
     files: ['e2e/**/*.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
+    rules: { 'no-restricted-syntax': ['error', NO_CONTROL_SHORTCUT] },
   },
 
   {

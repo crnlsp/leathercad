@@ -3,7 +3,7 @@ import {
   convertToPathRefusal,
   setDerivation,
   setFoldDirection,
-  setFoldThickness,
+  setFoldNesting,
   setHardwareType,
   setLabelSize,
   setLabelText,
@@ -11,26 +11,36 @@ import {
   setMeasurement,
   setShape,
 } from '@leathercad/document';
+import { QUANTUM_MM, approxZero } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
-import type {
-  Derivation,
-  Feature,
-  ParametricShape,
-  Severity,
-  StitchHoles,
+import {
+  findFeature,
+  isOpened,
+  type Derivation,
+  type Feature,
+  type ParametricShape,
+  type Project,
+  type Severity,
+  type StitchHoles,
 } from '@leathercad/domain';
 import type { Iron } from '@leathercad/platform';
 import type { JSX } from 'react';
 
+import { reading } from '../../../shared/lengths.js';
+import { openedBy } from '../foldAllowance.js';
+import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
+import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { ReasonedButton } from '../ReasonedButton.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
+import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { HardwareHoleEditor } from './HardwareHoleEditor.js';
 import { HoleRowEditor } from './HoleRowEditor.js';
+import { SkiveBandEditor } from './SkiveBandEditor.js';
 import { MarkingLineEditor } from './MarkingLineEditor.js';
 import { MeasurementEditor } from './MeasurementEditor.js';
 import { StitchHoleSetEditor } from './StitchHoleSetEditor.js';
@@ -101,8 +111,22 @@ export function FeatureEditor({
         {own}
         <ShapeEditor
           shape={source.shape}
+          punched={feature.kind === 'hardware-hole'}
+          refuseSize={(side, size) =>
+            source.shape.type === 'rect'
+              ? lockedRefusal(
+                  store.getState().document.project,
+                  feature.id,
+                  source.shape,
+                  side,
+                  size,
+                  t,
+                )
+              : null
+          }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
+        <OpenedNote project={store.getState().document.project} feature={feature} />
         <ConvertToPath store={store} feature={feature} shape={source.shape} />
       </>
     );
@@ -140,6 +164,8 @@ export function FeatureEditor({
         );
       case 'hole-row':
         return <HoleRowEditor op={source.op} holes={holes} onChange={change} />;
+      case 'skive-band':
+        return <SkiveBandEditor op={source.op} onChange={change} />;
       case 'mirror':
         // Nothing, deliberately. A counterpart's parameters are an axis and a
         // glide, and neither is a number anyone should have to reason about:
@@ -158,6 +184,39 @@ export function FeatureEditor({
     // points are the parameters of a drawn path.
     <p className="panel-empty">
       {t('editor.drawnByHandLabel')} <HelpTip text={t('editor.drawnByHand', keys)} />
+    </p>
+  );
+}
+
+/** Under sizes the board does not show: an outline its fold's allowance makes longer (9.1b). */
+function OpenedNote({ project, feature }: { project: Project; feature: Feature }) {
+  const { t } = useI18n();
+  const fit = fittedBy(project, feature.id);
+  if (fit !== null) return <FittedNote {...fit} />;
+  if (!isOpened(feature)) return null;
+  const fold = findFeature(project, feature.foldAllowance.foldId)?.feature.name ?? '';
+  const allowanceMm = openedBy(project, feature.id);
+  return (
+    <p className="panel-note" data-testid="sizes-as-drawn">
+      {allowanceMm === null
+        ? t('fold.asDrawnFailed', { fold })
+        : t('fold.asDrawn', { fold, allowance: reading(allowanceMm) })}
+    </p>
+  );
+}
+
+/** The same under a gusset fitted to its seam (9.1c). */
+function FittedNote({ panel, changeMm }: NonNullable<ReturnType<typeof fittedBy>>) {
+  const { t } = useI18n();
+  if (changeMm !== null && approxZero(changeMm, QUANTUM_MM)) return null;
+  return (
+    <p className="panel-note" data-testid="sizes-as-drawn">
+      {changeMm === null
+        ? t('gusset.asDrawnFailed', { panel })
+        : t(changeMm > 0 ? 'gusset.asDrawnLonger' : 'gusset.asDrawnShorter', {
+            panel,
+            change: reading(Math.abs(changeMm)),
+          })}
     </p>
   );
 }
@@ -202,11 +261,18 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
   switch (feature.kind) {
     case 'fold-line':
       return (
-        <FoldLineEditor
-          feature={feature}
-          onDirection={(direction) => store.dispatch(setFoldDirection(feature.id, direction))}
-          onThickness={(mm) => store.dispatch(setFoldThickness(feature.id, mm))}
-        />
+        <>
+          <FoldLineEditor
+            feature={feature}
+            onDirection={(direction) => store.dispatch(setFoldDirection(feature.id, direction))}
+          />
+          <FoldNestingEditor
+            project={store.getState().document.project}
+            feature={feature}
+            onNesting={(nesting) => store.dispatch(setFoldNesting(feature.id, nesting))}
+            dispatch={(command) => store.dispatch(command)}
+          />
+        </>
       );
     case 'marking-line':
       return (

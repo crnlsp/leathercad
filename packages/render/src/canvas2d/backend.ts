@@ -1,12 +1,12 @@
 import { MatOps, PathOps, Vec2Ops, type Path, type Rect, type Segment } from '@leathercad/geometry';
-import { FONT_FAMILY } from '@leathercad/typography';
+import { FONT, FONT_FAMILY } from '@leathercad/typography';
 
 import type { DisplayList, DisplayItem } from '../displayList.js';
 import { foldTickShape, hatchLines, linkTickShape } from '../leather.js';
 import { markerShape } from '../marker.js';
 import { CANVAS, GROUND, screenDash } from '../theme/index.js';
 import { cssPxPerMm, worldToCss, worldToScreen, type ViewportView } from '../view.js';
-import { wrapLines } from '../wrapLines.js';
+import { captionLines } from '../wrapLines.js';
 
 /**
  * The slice of CanvasRenderingContext2D this backend actually uses.
@@ -259,32 +259,44 @@ export function renderDisplayList(
         }
         // A readout — a length, an angle — is set as a measurement, one weight
         // above body (UI Foundations §4.3); the board's words in their voice.
-        ctx.font = `${String(item.weight ?? 500)} ${item.sizePx}px ${options.fontFamily ?? vendoredFamily()}`;
+        const boardFont = (weight: number, sizePx: number): string =>
+          `${String(weight)} ${sizePx}px ${options.fontFamily ?? vendoredFamily()}`;
+        ctx.font = boardFont(item.weight ?? 500, item.sizePx);
         ctx.textAlign = item.align ?? 'left';
         ctx.textBaseline = item.baseline ?? 'alphabetic';
         // A sheet's caption, broken to its sheet's width at this zoom (U.24g).
         const lines =
           item.wrap === undefined
             ? [item.text]
-            : wrapLines(
-                item.text,
-                item.wrap.widthMm * perMm,
-                (line) => ctx.measureText(line).width,
-              );
+            : captionLines(item.text, item.wrap, perMm, (line) => ctx.measureText(line).width);
         const lineHeightPx = item.wrap?.lineHeightPx ?? 0;
         const firstY = at.y - (item.baseline === 'bottom' ? (lines.length - 1) * lineHeightPx : 0);
-        lines.forEach((line, i) => {
-          const y = firstY + i * lineHeightPx;
+        const write = (line: string, x: number, y: number): void => {
           if (item.halo !== undefined) {
             // The ground, out from every glyph's edge, so the words read over a
             // line or a piece (R-01). Round, or a corner of the stroke spikes.
             ctx.strokeStyle = item.halo.colour;
             ctx.lineWidth = item.halo.widthPx * 2;
             ctx.lineJoin = 'round';
-            ctx.strokeText(line, at.x, y);
+            ctx.strokeText(line, x, y);
           }
-          ctx.fillText(line, at.x, y);
-        });
+          ctx.fillText(line, x, y);
+        };
+        lines.forEach((line, i) => write(line, at.x, firstY + i * lineHeightPx));
+        if (item.then !== undefined) {
+          const end = at.x + ctx.measureText(item.text).width;
+          const x = end + item.then.gapPx;
+          if (item.halo !== undefined) {
+            // The gap too, as high as the words' halos reach: a line behind it
+            // read as a minus sign before the number.
+            const above = (FONT.capHeight / FONT.unitsPerEm) * item.sizePx + item.halo.widthPx;
+            ctx.fillStyle = item.halo.colour;
+            ctx.fillRect(end, firstY - above, item.then.gapPx, above + item.halo.widthPx);
+          }
+          ctx.font = boardFont(item.then.weight, item.sizePx);
+          ctx.fillStyle = item.then.colour;
+          write(item.then.text, x, firstY);
+        }
         continue;
       }
 

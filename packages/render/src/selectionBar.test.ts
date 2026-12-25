@@ -376,7 +376,7 @@ describe('placeSelectionBar over a piece the display list captions (U.17)', () =
           expect(bounds.maxY).toBeGreaterThan(h + offset - 1);
 
           const list = buildDisplayList(resolved, {
-            caption: (part) => ({ name: part.part.name, detail: '52 holes · 3.85 mm' }),
+            caption: (part) => ({ name: part.part.name, size: null, detail: '52 holes · 3.85 mm' }),
             view: v,
           });
           const name = list.items.find(

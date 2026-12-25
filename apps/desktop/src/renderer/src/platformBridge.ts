@@ -8,10 +8,14 @@ import type {
   OpenDialogOptions,
   OpenSession,
   OutsideChange,
+  ProjectSave,
   PlatformHost,
   Preferences,
   PrintJob,
   PrinterList,
+  ProblemReport,
+  ReportFacts,
+  ReportOutcome,
   RecentFile,
   RecentOutcome,
   RecoveredCopy,
@@ -28,6 +32,7 @@ import type {
 interface PreloadBridge {
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: Uint8Array): Promise<void>;
+  writeProject(path: string, data: Uint8Array, over: boolean): Promise<ProjectSave>;
   showOpenDialog(options: OpenDialogOptions): Promise<string | null>;
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
   openInExternalViewer(path: string): Promise<void>;
@@ -51,14 +56,20 @@ interface PreloadBridge {
   getSystemLanguages(): Promise<readonly string[]>;
   noteRecentFile(path: string): Promise<void>;
   getRecentFiles(): Promise<readonly RecentFile[]>;
+  readRecent(path: string): Promise<Uint8Array | null>;
   openRecent(path: string): Promise<RecentOutcome>;
   clearRecent(): Promise<void>;
   pinRecent(path: string, pinned: boolean): Promise<void>;
   removeRecent(path: string): Promise<void>;
   showLogFolder(): Promise<void>;
+  openGettingStarted(): Promise<void>;
+  captureWindow(): Promise<Uint8Array | null>;
+  getReportFacts(): Promise<ReportFacts>;
+  copyReport(report: ProblemReport): Promise<void>;
+  sendReport(report: ProblemReport): Promise<ReportOutcome>;
   readNotices(): Promise<string | null>;
   onOpenFile(listener: (path: string) => void): () => void;
-  takeLaunchFile(): Promise<string | null>;
+  takeLaunchFiles(): Promise<readonly string[]>;
   getUpdateStatus(): Promise<UpdateStatus>;
   checkForUpdates(): Promise<UpdateStatus>;
   takeSession(): Promise<OpenSession>;

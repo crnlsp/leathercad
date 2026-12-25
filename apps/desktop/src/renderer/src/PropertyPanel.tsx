@@ -1,7 +1,7 @@
-import { formatEditable, formatMm, formatNumber } from '@leathercad/core';
 import {
   type DocumentStore,
   addHoleRow,
+  addSkiveBand,
   addOverallSize,
   allowanceRefusal,
   deleteRefusal,
@@ -15,6 +15,8 @@ import {
   renameFeature,
   setSource,
   setPartName,
+  setPartGrain,
+  setPartThickness,
   setPartMirroredPair,
   setPartQuantity,
   selectedFeatureIds,
@@ -24,12 +26,15 @@ import type { FlipAxis, MirrorDirection } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import { PathOps } from '@leathercad/geometry';
 import { followRefusal, isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
+import { dimensionNumber } from '@leathercad/render';
 import { useId, type ReactNode } from 'react';
 
 import { PocketReading } from './PocketReading.js';
 import { PocketRequirementEditor } from './PocketRequirementEditor.js';
 import { outlineOf } from './pocketRequirement.js';
 import type { Translate } from '../../shared/i18n.js';
+import { THICKNESS_UNIT, reading, typed } from '../../shared/lengths.js';
+import { pieceArea } from './areaText.js';
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, type MakerTools } from './irons.js';
@@ -48,6 +53,7 @@ import { FeatureEditor } from './featureEditors/index.js';
 import { FLIP_ICON, MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
+import { Select } from './Select.js';
 
 /**
  * Exact numeric editing for whatever is selected.
@@ -97,7 +103,7 @@ export function PropertyPanel({
   /** Its fold (U.5), at the end of the header's first row. */
   toggle?: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, length } = useI18n();
   const keys = useKeysInSentences();
   const found = findSelected(project, selected);
   const parts = selected.size === 0 ? project.parts.filter((p) => selectedParts.has(p.id)) : [];
@@ -160,7 +166,7 @@ export function PropertyPanel({
             ).map(([name, label, value]) => (
               <div className="readout" key={name}>
                 <span>{label}</span>
-                <b data-testid={`drawing-${name}`}>{formatEditable(value, 2)} mm</b>
+                <b data-testid={`drawing-${name}`}>{length(typed(value))}</b>
               </div>
             ))}
           </section>
@@ -501,6 +507,30 @@ function PartFields({
           onChange={(event) => store.dispatch(setPartMirroredPair(part.id, event.target.checked))}
         />
       </div>
+      {/* Which way the grain runs (9.22): an angle, or blank for not said. */}
+      <NumberField
+        label={t('properties.grain')}
+        value={part.grainDeg ?? null}
+        suffix="°"
+        accessibleName={t('properties.grainName')}
+        placeholder={t('properties.grainNotSaid')}
+        precision={1}
+        onCommit={(value) => store.dispatch(setPartGrain(part.id, value))}
+        onClear={() => store.dispatch(setPartGrain(part.id, null))}
+      />
+      {/* How thick its leather is (9.1a, E1), or blank for not said: a fold's allowance reads it. */}
+      <NumberField
+        label={t('editor.thickness')}
+        value={part.leatherThicknessMm ?? null}
+        accessibleName={t('properties.thicknessName')}
+        placeholder={t('editor.notSet')}
+        // Leather has thickness: none is said by clearing the field, not by 0.
+        min={0.1}
+        step={0.2}
+        suffix={THICKNESS_UNIT}
+        onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
+        onClear={() => store.dispatch(setPartThickness(part.id, null))}
+      />
     </section>
   );
 }
@@ -785,6 +815,14 @@ function DeriveActions({
           {t('properties.addStitchLine')}
         </ReasonedButton>
         <ReasonedButton
+          testId="add-skive-band"
+          reason={null}
+          hint={t('properties.addSkiveBandHint')}
+          onClick={() => derive(store, nextId, (id) => addSkiveBand(part.id, id, feature.id))}
+        >
+          {t('properties.addSkiveBand')}
+        </ReasonedButton>
+        <ReasonedButton
           testId="add-overall-size"
           reason={null}
           hint={t('properties.addOverallSizeHint')}
@@ -829,7 +867,12 @@ function DeriveActions({
     );
   }
 
-  if (feature.kind === 'marking-line') {
+  // Not along a skive band (9.21): its line is where the thinning stops, not
+  // a line to punch along.
+  if (
+    feature.kind === 'marking-line' &&
+    !(feature.source.kind === 'derived' && feature.source.op.type === 'skive-band')
+  ) {
     return (
       <div className="panel-group">
         <ReasonedButton
@@ -945,22 +988,18 @@ function FollowsField({
   const mirrored = isMirrored(feature);
 
   return (
-    <label className="field">
+    <div className="field">
       <span className="field-label">
         {mirrored ? t('properties.mirrors') : t('properties.follows')}
       </span>
-      <select
-        data-testid="follows"
+      <Select
+        testId="follows"
+        label={mirrored ? t('properties.mirrors') : t('properties.follows')}
         value={current}
-        onChange={(event) => store.dispatch(setSource(feature.id, event.target.value))}
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={options.map((option) => ({ value: option.id, label: option.label }))}
+        onChange={(source) => store.dispatch(setSource(feature.id, source))}
+      />
+    </div>
   );
 }
 
@@ -983,7 +1022,7 @@ function Measured({
   feature: Feature;
   resolved: Extract<ResolvedFeature, { ok: true }>;
 }) {
-  const { t } = useI18n();
+  const { t, length: written, units } = useI18n();
   if (
     feature.kind === 'text-label' ||
     feature.kind === 'hardware-hole' ||
@@ -1006,7 +1045,9 @@ function Measured({
         <div className="readout key">
           <span>{t('properties.reads')}</span>
           <b data-testid="dimension-value">
-            {resolved.text === undefined ? '—' : `${resolved.text.layout.text} mm`}
+            {resolved.text === undefined
+              ? '—'
+              : `${dimensionNumber(resolved.text.layout.text, resolved.path, source, units.length)} ${units.length}`}
           </b>
         </div>
         <div className="readout">
@@ -1017,8 +1058,11 @@ function Measured({
     );
   }
 
-  const length = <b data-testid="measured-length">{formatMm(PathOps.length(resolved.path))}</b>;
-  if (!resolved.path.closed || feature.kind === 'stitch-line') {
+  const length = (
+    <b data-testid="measured-length">{written(reading(PathOps.length(resolved.path)))}</b>
+  );
+  // A skive band's path is its inner edge: what it encloses is not the band.
+  if (!resolved.path.closed || feature.kind === 'stitch-line' || resolved.edge !== undefined) {
     return (
       <section className="panel-section">
         <div className="panel-heading">{t('properties.measured')}</div>
@@ -1039,7 +1083,7 @@ function Measured({
       </div>
       <div className="readout">
         <span>{t('properties.area')}</span>
-        <b>{formatNumber(PathOps.area(resolved.path) / 100, 2)} cm²</b>
+        <b>{pieceArea(PathOps.area(resolved.path), units.length)}</b>
       </div>
     </section>
   );
@@ -1076,22 +1120,18 @@ function AfterTheOutline({
       {tools.irons.length === 0 ? (
         <p className="panel-note">{t('settings.tools.noIrons')}</p>
       ) : (
-        <label className="field">
+        <div className="field">
           <span className="field-label">{t('properties.afterOutline.holes')}</span>
           <span className="field-input">
-            <select
-              data-testid="drawing-iron"
+            <Select
+              testId="drawing-iron"
+              label={t('properties.afterOutline.holes')}
               value={tools.defaultIronId ?? ''}
-              onChange={(event) => onTools({ defaultIronId: event.target.value })}
-            >
-              {tools.irons.map((iron) => (
-                <option key={iron.id} value={iron.id}>
-                  {iron.name}
-                </option>
-              ))}
-            </select>
+              options={tools.irons.map((iron) => ({ value: iron.id, label: iron.name }))}
+              onChange={(defaultIronId) => onTools({ defaultIronId })}
+            />
           </span>
-        </label>
+        </div>
       )}
     </section>
   );

@@ -21,6 +21,7 @@ function part(id: string, widthMm: number, heightMm: number, x = 0, y = 0): Expo
   return {
     id,
     name: id,
+    title: id,
     quantity: 1,
     boundsMm: RectOps.fromCorners({ x, y }, { x: x + widthMm, y: y + heightMm }),
     paths: [

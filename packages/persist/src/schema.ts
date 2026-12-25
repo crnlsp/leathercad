@@ -104,19 +104,30 @@ const path = z.looseObject({ segments: z.array(segment), closed: z.boolean() });
  * must open identically on a machine that has never heard of the author's iron
  * library. `ironLabel` rides along purely so the panel can name it.
  */
+const run = z.discriminatedUnion('kind', [
+  z.looseObject({ kind: z.literal('whole') }),
+  z.looseObject({
+    kind: z.literal('between'),
+    fromAnchor: z.number().int().nonnegative(),
+    toAnchor: z.number().int().nonnegative(),
+  }),
+]);
+
 const derivation = z.discriminatedUnion('type', [
   z.looseObject({
     type: z.literal('offset'),
     distanceMm: mm,
     side: z.enum(['inward', 'outward']),
-    run: z.discriminatedUnion('kind', [
-      z.looseObject({ kind: z.literal('whole') }),
-      z.looseObject({
-        kind: z.literal('between'),
-        fromAnchor: z.number().int().nonnegative(),
-        toAnchor: z.number().int().nonnegative(),
-      }),
-    ]),
+    run,
+  }),
+  // Version 17 (9.21): a skive band along an outline's run. Its width and the
+  // thickness the skiving leaves, never its edges or its hatching —
+  // evaluation draws them. Sizes are evaluation's to name, as a row's are.
+  z.looseObject({
+    type: z.literal('skive-band'),
+    widthMm: nonNegativeMm,
+    thicknessLeftMm: nonNegativeMm,
+    run,
   }),
   z.looseObject({
     type: z.literal('stitch-holes'),
@@ -226,6 +237,21 @@ const pocketRequirement = z.looseObject({
   fully: z.boolean(),
 });
 
+const foldNesting = z.looseObject({
+  layer: z.enum(['outer', 'inner']),
+  // Not checked against the pieces: one since deleted is reported, not refused.
+  otherPartId: z.string().min(1),
+  betweenMm: nonNegativeMm,
+});
+
+// Version 19 (9.1b): where the outline is opened and which side moves out. By
+// how much is read from the pieces (§3.3), and whether the fold is there is
+// reported, not refused.
+const appliedFoldAllowance = z.looseObject({
+  foldId: z.string().min(1),
+  side: z.enum(['left', 'right']),
+});
+
 const featureBase = {
   id: z.string().min(1),
   name: z.string(),
@@ -241,6 +267,7 @@ const feature = z.discriminatedUnion('kind', [
     ...featureBase,
     kind: z.literal('cut-contour'),
     role: z.enum(['outer', 'inner']),
+    foldAllowance: appliedFoldAllowance.optional(),
   }),
   z.looseObject({
     ...featureBase,
@@ -254,7 +281,8 @@ const feature = z.discriminatedUnion('kind', [
     ...featureBase,
     kind: z.literal('fold-line'),
     direction: z.enum(['mountain', 'valley']),
-    materialThicknessMm: nonNegativeMm.optional(),
+    // Version 18 (9.1a): the piece it folds with. Read only for its allowance.
+    nesting: foldNesting.optional(),
   }),
   z.looseObject({
     ...featureBase,
@@ -293,6 +321,12 @@ const part = z
     // Version 15 (Q21): cut as a mirrored pair. Present only when true, and
     // only on an even count: half a piece cannot be turned over.
     mirroredPair: z.literal(true).optional(),
+    // Version 16 (9.22): which way the grain runs, in degrees in the piece's
+    // own frame, folded onto [0, 180) since a grain has no head. Absent: not said.
+    grainDeg: z.number().min(0).lt(180).optional(),
+    // Version 18 (9.1a): one thickness for the piece, which each fold said
+    // for itself until then. Absent: not said.
+    leatherThicknessMm: positiveMm.optional(),
     features: z.array(feature),
   })
   .refine((one) => one.mirroredPair !== true || one.quantity % 2 === 0, {
@@ -334,6 +368,13 @@ const seamMarks = z.discriminatedUnion('kind', [
   z.looseObject({ kind: z.literal('every'), n: z.number().int().min(1) }),
 ]);
 
+// Which end moves and how it is joined, never how far (9.1c, §3.3).
+const seamGusset = z.looseObject({
+  side: z.enum(['a', 'b']),
+  joint: z.enum(['turned', 'on-panel', 'round-panel']).optional(),
+  fit: z.enum(['start', 'end']).optional(),
+});
+
 export const ProjectSchema = z
   .looseObject({
     id: z.string().min(1),
@@ -349,6 +390,7 @@ export const ProjectSchema = z
           a: seamSide,
           b: seamSide,
           marks: seamMarks.optional(),
+          gusset: seamGusset.optional(),
         }),
       )
       .optional(),

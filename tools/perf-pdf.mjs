@@ -6,7 +6,8 @@
  * Build first (`pnpm build`): it drives `apps/desktop/out` on this machine, so numbers compare
  * only with others taken here. It does both things a maker does with a PDF:
  *
- *   export   Export PDF: the dialogs answer with a temporary file, which is measured once written
+ *   export   Export PDF: from *Export* in its dialog; the system's own dialogs answer with a
+ *            temporary file, which is measured once written
  *   preview  Print: the Print Preview writes the PDF and shows it
  *
  * and reports, from the click until the result is there, the long tasks the page saw (50 ms or
@@ -15,11 +16,10 @@
  * the 5.8 m strap on 33 A4 sheets. Each is done three times; `--preview` does only the preview.
  *
  * For the preview it also reports, over the 3 s from the click, the renderer's main-thread busy
- * time (Chromium's TaskDuration) and how many sheets pdf.js had drawn into the list beside the page
- * (PERF-013): every one of them, before the list drew only the ones near view. And the renderer
- * process's CPU time over those 3 s, which counts the pdf.js worker reading each page as well.
- * Last, twenty previews closed or re-papered at every moment from the click on, and the pdf.js
- * workers still running after them, with the post-GC heap.
+ * time (Chromium's TaskDuration), its process's CPU time, workers included, and how many canvases
+ * the dialog holds: one, the sheet looked at, since U.29. Last, twenty previews closed or
+ * re-papered at every moment from the click on, and the workers still running after them — the
+ * PDF writer's and pdf.js's — with the post-GC heap.
  */
 /* global PerformanceObserver, document, performance, requestAnimationFrame */
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -122,9 +122,12 @@ async function measure(name, act, done, settle = 400) {
 
 for (let i = 0; i < (previewOnly ? 0 : 3); i++) {
   rmSync(pdf, { force: true });
+  // Export PDF asks first (U.30), so the clock starts at the click that writes the file.
+  await window.getByTestId('export-pdf').click();
+  await window.getByTestId('export-go').waitFor();
   await measure(
     'export',
-    () => window.getByTestId('export-pdf').click(),
+    () => window.getByTestId('export-go').click(),
     async () => {
       for (let n = 0; n < 1200 && !existsSync(pdf); n++) await window.waitForTimeout(50);
       await window.waitForTimeout(300);
@@ -148,39 +151,37 @@ for (let i = 0; i < 3; i++) {
       ),
     3000,
   );
-  const thumbs = await window.evaluate(() => {
-    const all = [...document.querySelectorAll('[data-testid="print-thumb"]')];
-    return {
-      sheets: all.length,
-      drawn: all.filter((t) => (t.querySelector('canvas')?.width ?? 300) !== 300).length,
-    };
-  });
-  console.log(`  thumbnails drawn ${String(thumbs.drawn)} of ${String(thumbs.sheets)}`);
+  console.log(
+    `  canvases drawn ${String(await window.getByTestId('print-preview').locator('canvas').count())}`,
+  );
   await window.keyboard.press('Escape');
   await window.getByTestId('print-preview').waitFor({ state: 'detached' });
   await window.waitForTimeout(500);
 }
 
-// PERF-013: twenty previews closed, or their paper changed, at every moment from the click on —
-// while the file is written, while pdf.js reads it, while it draws — then the pdf.js workers
-// still running and the heap after a garbage collection.
+// PERF-013: twenty previews closed, or their paper changed, at every moment from the click on,
+// then the workers still running and the heap after a garbage collection.
 await window.evaluate(() => {
   const w = window;
   const Native = w.Worker;
-  w.__pdfjs = { started: 0, ended: 0 };
+  w.__workers = { started: 0, ended: 0 };
   w.Worker = class extends Native {
     constructor(url, options) {
       super(url, options);
-      if (!/pdf\.worker/.test(String(url))) return;
-      w.__pdfjs.started += 1;
+      w.__workers.started += 1;
       const terminate = this.terminate.bind(this);
       this.terminate = () => {
-        w.__pdfjs.ended += 1;
+        w.__workers.ended += 1;
         terminate();
       };
     }
   };
 });
+// The app's own select (U.28): open it, then press the paper.
+const choosePaper = async (paper) => {
+  await window.getByTestId('print-paper').click();
+  await window.locator(`[role="option"][data-value="${paper}"]`).click();
+};
 const heap = async () => {
   await cdp.send('HeapProfiler.collectGarbage');
   return (await cdp.send('Runtime.getHeapUsage')).usedSize / 2 ** 20;
@@ -190,9 +191,9 @@ for (let i = 0; i < 20; i++) {
   await window.getByTestId('print').click();
   await window.waitForTimeout(i * 50);
   if (i % 2 === 1) {
-    await window.getByTestId('print-paper').selectOption('A3');
+    await choosePaper('A3');
     await window.waitForTimeout(i * 25);
-    await window.getByTestId('print-paper').selectOption('A4');
+    await choosePaper('A4');
   }
   await window.keyboard.press('Escape');
   await window.getByTestId('print-preview').waitFor({ state: 'detached' });
@@ -201,12 +202,12 @@ for (let i = 0; i < 20; i++) {
     heaps.push(await heap());
   }
 }
-const workers = await window.evaluate(() => window.__pdfjs);
+const workers = await window.evaluate(() => window.__workers);
 console.log(
   [
     label,
     'cycles  ',
-    `pdf.js workers started=${String(workers.started)} still running=${String(workers.started - workers.ended)}`,
+    `workers started=${String(workers.started)} still running=${String(workers.started - workers.ended)}`,
     `post-GC heap ${heaps.map((h) => h.toFixed(1)).join(' → ')} MiB at 0/10/20 cycles`,
   ].join('  '),
 );

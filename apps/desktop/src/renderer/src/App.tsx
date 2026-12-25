@@ -1,4 +1,4 @@
-import { createIdFactory, formatMm, formatNumber, ResourceLimitError } from '@leathercad/core';
+import { createIdFactory, ResourceLimitError } from '@leathercad/core';
 import {
   DocumentStore,
   deleteFeatures,
@@ -11,6 +11,7 @@ import {
   isEmptySelection,
   selectedFeatureIds,
   planDelete,
+  takesNothingElse,
   setProjectName,
   type DeleteResolution,
   type Document,
@@ -37,7 +38,7 @@ import {
 } from '@leathercad/platform';
 import { rolesNamed } from '@leathercad/export';
 import type { Vec2 } from '@leathercad/geometry';
-import { InvalidProjectFileError, loadProject } from '@leathercad/persist';
+import { InvalidProjectFileError, loadProject, type MigrationNote } from '@leathercad/persist';
 import { zoomPercent } from '@leathercad/render';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -51,9 +52,11 @@ import {
   type MoveReadout,
 } from '@leathercad/editor';
 
+import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
+import { AppContexts } from './AppContexts.js';
 import { SeamWorkflow, sewableIds, sewingSides } from './seams.js';
 import { SeamPanel } from './SeamPanel.js';
 import { CanvasHost, type CanvasHandle, type CanvasStatus, type CanvasView } from './CanvasHost.js';
@@ -91,13 +94,16 @@ import { fileErrorText } from './fileErrorText.js';
 import {
   fileName,
   useProjectFile,
-  type DrawingFormat,
+  type ExportFormat,
   type ExportReport,
+  type OverAnswer,
 } from './useProjectFile.js';
 import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
+import { GoneDialog, type GoneProjects } from './GoneDialog.js';
 import { MessageDialog } from './MessageDialog.js';
+import { openedText } from './openedText.js';
 import { NewTabMenu, ProjectMenu } from './ProjectMenu.js';
 import {
   SaveTemplateDialog,
@@ -108,17 +114,22 @@ import {
 import { StartScreen } from './StartScreen.js';
 import { importedName } from './templates.js';
 import {
+  KeptWorkUnreadableError,
+  OpenElsewhereError,
   ProjectTabs,
+  changedOutside,
   isDirty,
   isUnnamed,
+  keptCopyOf,
   newTab,
+  outsideAnswered,
   projectNameOf,
   tabName,
   type ProjectTab,
 } from './projectTabs.js';
 import { TabContextMenu, TabStrip } from './TabStrip.js';
 import { printStatusFor, releaseDerived, sheetPlanFor } from './sheets.js';
-import { SheetsSummary } from './ViewSwitch.js';
+import { DesignNote, SheetsSummary } from './ViewSwitch.js';
 import { PartsList } from './PartsList.js';
 import { PointerValue, usePointerValue } from './pointerValue.js';
 import { historyText } from './historyText.js';
@@ -129,12 +140,14 @@ import { nextDiagnostic } from './problemNavigation.js';
 import { PropertyPanel } from './PropertyPanel.js';
 import { SheetsParts, SheetsProperties } from './SheetsPanels.js';
 import { selectedParts } from './sheetContents.js';
-import { ToolOptions, WorkHead, useWorkRowFit } from './ToolOptions.js';
+import { ToolOptions, useWorkRowFit } from './ToolOptions.js';
 import { ToolPalette } from './ToolPalette.js';
+import { OverwriteDialog } from './OverwriteDialog.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
 import { WrittenNote } from './WrittenNote.js';
 import { HelpButton } from './HelpButton.js';
-import { I18nProvider } from './i18n.js';
+import { useProblemReport } from './useProblemReport.js';
+import { useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
 import { SettingsDialog, type SettingsSection } from './SettingsDialog.js';
@@ -149,7 +162,8 @@ import {
   type Press,
 } from './PanelFold.js';
 import { readBindings } from './rebind.js';
-import { isTyping, pressesControl } from './shortcuts.js';
+import { ShortcutSheet } from './ShortcutSheet.js';
+import { isTyping, pressesControl, typesInto } from './shortcuts.js';
 import { useRecovery } from './useRecovery.js';
 import { getPlatformHost } from './platformBridge.js';
 import { OptionHints } from './OptionHintsRow.js';
@@ -197,13 +211,36 @@ export function App({
   const [move] = useState(() => new PointerValue<MoveReadout | null>(null));
   const [toolId, setToolId] = useState<string>('rectangle');
 
+  // How the maker likes the frame, kept in preferences.json (8.2) — not
+  // localStorage, which a second window blocks on for seconds because both
+  // share one profile. Read before the first render (main.tsx).
+  const [preferences, setPreferences] = useState<Preferences>(initialPreferences);
+  const changePreferences = useCallback((asked: Partial<Preferences>) => {
+    // The maker's keys are heard, and every cap shows them, from this press on
+    // (U.12) — read as the main process reads them, so both hear the same keys.
+    const keyBindings =
+      asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
+    const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
+    if (keyBindings !== undefined) applyBindings(keyBindings);
+    setPreferences((previous) => ({ ...previous, ...changes }));
+    // A preference that could not be kept still applies to this session.
+    void getPlatformHost()
+      .setPreferences(changes)
+      .catch(() => undefined);
+  }, []);
+
   // The open projects (8.12): one tab each, and the one the window shows.
   // Every document, its history and its file are a tab's; the window holds
   // the list, and the chrome below shows the active tab.
   const nextId = useMemo(() => createIdFactory(systemIdSource), []);
   // Without a name: shown as *Untitled* in the interface's words, and named
   // after its file when first saved (8.12).
-  const blank = useCallback(() => emptyDocument(nextId(), ''), [nextId]);
+  // On the paper the maker starts projects on (9.32).
+  const { newProjectPaper: paper, newProjectOrientation: orientation } = preferences;
+  const blank = useCallback(
+    () => emptyDocument(nextId(), '', { paper, orientation }),
+    [nextId, paper, orientation],
+  );
   const tabFor = useCallback(
     (opened: Document, untitled = 0): ProjectTab =>
       newTab(
@@ -222,7 +259,7 @@ export function App({
   // the chrome below is not shown. Its hooks still run, in their order, over
   // an empty project of their own that is never shown, saved or written to
   // recovery; the window's keys leave it alone.
-  const idle = useMemo(() => tabFor(blank()), [tabFor, blank]);
+  const idle = useMemo(() => tabFor(emptyDocument(nextId(), '')), [tabFor, nextId]);
   const tab = active ?? idle;
   const store = tab.store;
   // The start screen asks about no project, so nothing would let the last
@@ -314,24 +351,6 @@ export function App({
 
   // The frame's own state (UI Foundations §7.1–7.2). None of it is the
   // document's, and none of it is persisted with it.
-  //
-  // How the maker likes the frame, kept in preferences.json (8.2) — not
-  // localStorage, which a second window blocks on for seconds because both
-  // share one profile. Read before the first render (main.tsx).
-  const [preferences, setPreferences] = useState<Preferences>(initialPreferences);
-  const changePreferences = useCallback((asked: Partial<Preferences>) => {
-    // The maker's keys are heard, and every cap shows them, from this press on
-    // (U.12) — read as the main process reads them, so both hear the same keys.
-    const keyBindings =
-      asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
-    const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
-    if (keyBindings !== undefined) applyBindings(keyBindings);
-    setPreferences((previous) => ({ ...previous, ...changes }));
-    // A preference that could not be kept still applies to this session.
-    void getPlatformHost()
-      .setPreferences(changes)
-      .catch(() => undefined);
-  }, []);
 
   // The maker's irons and starting values (U.13, Settings › My tools): what
   // the panel's Iron menu lists and what the app makes new things with.
@@ -365,8 +384,12 @@ export function App({
   // change in Settings re-renders every word at once. The document's `lang`
   // follows, for the screen reader's voice and the browser's hyphenation.
   const i18n = useMemo(
-    () => createI18n(resolveLocale(preferences.language, systemLanguages)),
-    [preferences.language, systemLanguages],
+    () =>
+      createI18n(resolveLocale(preferences.language, systemLanguages), undefined, {
+        length: preferences.lengthUnit,
+        area: preferences.leatherAreaUnit,
+      }),
+    [preferences.language, preferences.lengthUnit, preferences.leatherAreaUnit, systemLanguages],
   );
   const { t } = i18n;
   useEffect(() => {
@@ -400,6 +423,26 @@ export function App({
   }, [legendOpen, changePreferences]);
   // Settings (8.7), open on a section, or closed.
   const [settings, setSettings] = useState<SettingsSection | null>(null);
+  // The shortcut sheet (U.32), and the row its *Change…* opens Settings at.
+  const [shortcutSheet, setShortcutSheet] = useState(false);
+  const [settingsShortcut, setSettingsShortcut] = useState<CommandId | null>(null);
+  const showShortcuts = useCallback(() => {
+    setSettings(null);
+    setShortcutSheet(true);
+  }, []);
+  const changeShortcut = useCallback((id: CommandId) => {
+    setShortcutSheet(false);
+    setSettingsShortcut(id);
+    setSettings('shortcuts');
+  }, []);
+  const showSection = useCallback((section: SettingsSection) => {
+    setSettingsShortcut(null);
+    setSettings(section);
+  }, []);
+  const closeSettings = useCallback(() => {
+    setSettingsShortcut(null);
+    setSettings(null);
+  }, []);
 
   const [problemsOpen, setProblemsOpen] = useState(false);
   // Print's second half opens the drawer (R-06); from the keyboard, focus
@@ -412,8 +455,6 @@ export function App({
       );
     }
   }, []);
-  // The Help menu's button: F1 opens it (U.7).
-  const helpRef = useRef<HTMLButtonElement>(null);
 
   // The canvas owns the viewport; this is the only handle on it. Anyone may
   // ask it to show a rectangle, zoom about its centre, or fit the pattern.
@@ -478,6 +519,50 @@ export function App({
     designToolRef.current = initial;
     setToolId(opened.view === 'sheets' ? 'select' : initial);
   }, []);
+  // What opening older projects chose for the maker (9.1a), one line each:
+  // several can open at once, as a session is restored.
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const noteOpened = useCallback(
+    (project: Project, notes: readonly MigrationNote[]) => {
+      if (notes.length === 0) return;
+      setOpened((said) => [...said, ...openedText(project, notes, i18n)]);
+    },
+    [i18n],
+  );
+  // A save that would replace what another program wrote (QA3), asked about
+  // with its project in view, wherever the save came from: Ctrl+S, *Save all*,
+  // the question before closing. One at a time; a second is not saved.
+  const [pendingOver, setPendingOver] = useState<{
+    file: string;
+    resolve: (answer: OverAnswer) => void;
+  } | null>(null);
+  const askingOver = useRef(false);
+  const askOver = useCallback(
+    (about: ProjectTab): Promise<OverAnswer> => {
+      if (askingOver.current) return Promise.resolve('cancel');
+      askingOver.current = true;
+      tabs.activate(about.id);
+      return new Promise((resolve) =>
+        setPendingOver({
+          file: fileName(about.file.path ?? ''),
+          resolve: (answer) => {
+            askingOver.current = false;
+            setPendingOver(null);
+            resolve(answer);
+          },
+        }),
+      );
+    },
+    [tabs],
+  );
+  // Read: on to the project's board, as when there is nothing to tell (QA2-6).
+  const closeOpened = useCallback(() => {
+    setOpened([]);
+    requestAnimationFrame(() => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
+      document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+    });
+  }, []);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -487,6 +572,8 @@ export function App({
     t,
     setStartError,
     startTab,
+    noteOpened,
+    askOver,
   );
   // Read from the tab, which the store's mirror re-renders for.
   const dirty = isDirty(tab);
@@ -552,6 +639,20 @@ export function App({
       );
     },
     [tabs],
+  );
+
+  /**
+   * *Reload*, once its unsaved work is saved or let go. Saved elsewhere, that
+   * is this tab now, and the file asked for opens in one of its own.
+   */
+  const reloadTab = useCallback(
+    async (about: ProjectTab) => {
+      const path = about.file.path;
+      if (!(await confirmDiscard('reload', about))) return;
+      if (path === null || about.file.path === path) await file.reload(about);
+      else await file.openPath(path);
+    },
+    [confirmDiscard, file],
   );
 
   // The projects closed this session that had a file, the last closed last:
@@ -644,13 +745,43 @@ export function App({
   // The Project menu's recent projects (8.7), asked for each time it opens,
   // since saving and opening change them.
   const [recent, setRecent] = useState<readonly RecentFile[]>([]);
+  // The start screen leads with them or with the templates (U.34), so it says
+  // neither until the list is here.
+  const [recentKnown, setRecentKnown] = useState(false);
   const refreshRecent = useCallback(() => {
     void getPlatformHost()
       .getRecentFiles()
       .then(setRecent)
+      .catch(() => undefined)
+      .finally(() => setRecentKnown(true));
+  }, []);
+  // Projects asked for that are no longer there, told in one dialog however
+  // they were asked for. The list is read again as it closes, so the start
+  // screen's card goes then, and the focus can move to its neighbour.
+  const [gone, setGone] = useState<GoneProjects | null>(null);
+  const openRecent = useCallback((path: string) => {
+    // The main process checks it is on the list, grants it, and hands it back
+    // through onOpenFile, which opens it in a tab.
+    void getPlatformHost()
+      .openRecent(path)
+      .then((outcome) => {
+        if (outcome === 'gone') setGone({ from: 'recent', paths: [path] });
+      })
       .catch(() => undefined);
   }, []);
+  const readRecent = useCallback((path: string) => getPlatformHost().readRecent(path), []);
   const [aboutOpen, setAboutOpen] = useState(false);
+  // *Report a problem* (U.36), with the project as the board has it.
+  const report = useProblemReport(
+    tabs.active === null
+      ? null
+      : () => ({
+          project: tab.store.committedDocument.project,
+          applicationVersion: version ?? '0.0.0',
+          at: new Date().toISOString(),
+          ...(tab.createdUtc === undefined ? {} : { createdUtc: tab.createdUtc }),
+        }),
+  );
 
   // The Project menu (8.7), at the tab strip's left since 8.12, and *Rename…*,
   // which turns the active tab's name into a field. One edit, one undo step.
@@ -668,7 +799,9 @@ export function App({
   // do Undo and Redo of it, so the two never part. Only a change with a
   // history behind it — reading the file again starts a history afresh, and a
   // project opened under another name keeps its file's. A name taken in the
-  // folder leaves the file as it is, and says so.
+  // folder leaves the file as it is, and says so. Nor does the file it has
+  // follow a name given by a save to another: that save would write over it.
+  const { renameFile, savingElsewhere } = file;
   const namesSeen = useRef(new Map<string, string>());
   useEffect(() => {
     const named = tabs.active;
@@ -679,23 +812,20 @@ export function App({
     const path = named.file.path;
     if (last === undefined || last === name || path === null || isUnnamed(name)) return;
     if (!storeState.canUndo && !storeState.canRedo) return;
-    if (projectNameOf(path) === name) return;
-    void getPlatformHost()
-      .renameProjectFile(path, name)
+    if (projectNameOf(path) === name || savingElsewhere(named)) return;
+    void renameFile(named, path, name)
       .then((outcome) => {
-        if (outcome.kind === 'renamed') {
-          tabs.update(named.id, (each) => {
-            each.file = { ...each.file, path: outcome.path };
-          });
-        } else if (outcome.kind === 'exists') {
+        if (outcome.kind === 'exists') {
           setNotice({
             title: t('rename.title'),
             text: t('rename.followExists', { name, file: outcome.file }),
           });
+        } else if (outcome.kind === 'open') {
+          setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
         }
       })
       .catch(() => undefined);
-  }, [storeState, tabs, t]);
+  }, [renameFile, savingElsewhere, setRenameRefusal, storeState, tabs, t]);
 
   /**
    * An SVG pattern (9.20b): chosen in the app's own dialog, which grants the
@@ -769,12 +899,12 @@ export function App({
       entries.map(async (entry): Promise<TemplateChoice> => {
         try {
           const data = await host.readTemplate(entry.id);
-          if (data === null) return { entry, project: null };
-          const { project } = loadProject(data);
+          if (data === null) return { entry, project: null, notes: [] };
+          const { project, notes } = loadProject(data);
           evaluate(project); // Refuse oversized previews inside the same file boundary.
-          return { entry, project };
+          return { entry, project, notes };
         } catch {
-          return { entry, project: null };
+          return { entry, project: null, notes: [] };
         }
       }),
     );
@@ -802,9 +932,11 @@ export function App({
    */
   const templateActions = useMemo((): TemplateActions => {
     const host = getPlatformHost();
-    // Read again, but only into a picker still open: a removal can land after it closed.
+    // Read again, into the start screen's cards, which the picker opens over,
+    // and into a picker still open: a removal can land after it closed.
     const refresh = async (): Promise<void> => {
       const fresh = await listTemplates();
+      setStartChoices(fresh);
       setTemplateList((list) => (list === null ? null : fresh));
     };
     return {
@@ -826,8 +958,9 @@ export function App({
         };
       },
       duplicate: async (id, name) => {
-        await host.duplicateTemplate(id, name);
+        const saved = await host.duplicateTemplate(id, name);
         await refresh();
+        return saved.kind === 'saved' ? `mine:${saved.name}` : null;
       },
       describe: async (id, description, tags) => {
         await host.describeTemplate(id, description, tags);
@@ -924,21 +1057,24 @@ export function App({
         // A project with a file renames its file too (8.12) — never over
         // another: then nothing is renamed, and the maker is told why. A
         // name cleared leaves the file as it is; the tab shows its name.
+        // A save under way first: it would write the old name again (QA3).
+        await file.saved(named);
         const path = named.file.path;
         if (path !== null && next.trim() !== '') {
           try {
-            const outcome = await getPlatformHost().renameProjectFile(path, next);
+            const outcome = await file.renameFile(named, path, next);
             if (outcome.kind === 'exists') {
               setRenameRefusal(t('rename.exists', { file: outcome.file }));
+              return false;
+            }
+            if (outcome.kind === 'open') {
+              setRenameRefusal(fileErrorText(new OpenElsewhereError(outcome.path), t));
               return false;
             }
             if (outcome.kind === 'invalid') {
               setRenameRefusal(t('rename.invalid', { name: next.trim() }));
               return false;
             }
-            tabs.update(named.id, (each) => {
-              each.file = { ...each.file, path: outcome.path };
-            });
           } catch (error) {
             setRenameRefusal(t('rename.failed', { reason: fileErrorText(error, t) }));
             return false;
@@ -952,7 +1088,7 @@ export function App({
         if (pendingRename.current === run) pendingRename.current = null;
       });
     },
-    [renaming, setRenameRefusal, t, tabs],
+    [file, renaming, setRenameRefusal, t, tabs],
   );
   // General says how many are listed, so it asks as Settings opens.
   useEffect(() => {
@@ -960,7 +1096,7 @@ export function App({
   }, [settings, refreshRecent]);
 
   // The start (8.12): the tabs open when the app last closed, in their order,
-  // the one that was showing in front — then a project double-clicked in the
+  // the one that was showing in front — then the projects double-clicked in the
   // file manager (8.5), in front of them. Asked for once the app is ready to
   // open them; the main process hands each over once, so a second run of this
   // effect (React's development double run) waits on the first.
@@ -973,26 +1109,37 @@ export function App({
       const host = getPlatformHost();
       try {
         const session = await host.takeSession();
+        if (session.gone.length > 0) setGone({ from: 'tabs', paths: session.gone });
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
+        let unread: unknown = null;
         for (const entry of session.tabs) {
           const restore = { view: entry.view, camera: entry.camera };
-          if (entry.data !== null) {
-            opened.push(file.restoreKept(entry.data, entry.path, restore)?.id);
-          } else if (entry.path !== null) {
+          if (entry.data !== null && entry.kept !== null) {
+            const copy = { id: entry.kept, data: entry.data };
+            try {
+              opened.push(file.restoreKept(copy, entry.path, restore).id);
+              continue;
+            } catch {
+              // Its file as last saved, then, if it has one; and it is said.
+              unread = new KeptWorkUnreadableError(entry.path);
+            }
+          }
+          if (entry.path === null) opened.push(undefined);
+          else {
             await openPath(entry.path, restore);
             opened.push(tabs.byPath(entry.path)?.id);
           }
         }
         const front = session.active === null ? undefined : opened[session.active];
         if (front !== undefined) tabs.activate(front);
+        if (unread !== null) file.failed(unread);
       } catch {
         // A start without its tabs is better than a start that fails over them.
       }
       try {
-        const path = await host.takeLaunchFile();
-        if (path !== null) await openPath(path);
+        for (const path of await host.takeLaunchFiles()) await openPath(path);
       } catch {
         // As above: the window opens all the same.
       }
@@ -1002,17 +1149,18 @@ export function App({
 
   /**
    * The open tabs, as the next start should find them (8.12): each with a
-   * file, its view, and where its board is looking. `kept` names the tabs
-   * whose unsaved work was just written for it, as the window closes.
+   * file, its view, and where its board is looking. `keptAs` names the copy
+   * that holds a tab's unsaved work: the one it was handed over in, as the
+   * tabs change, and the one just written for it as the window closes.
    */
   const sessionOf = useCallback(
-    (kept: ReadonlySet<string> = new Set()): KeptSession => {
-      const listed = tabs.tabs.filter((each) => each.file.path !== null || kept.has(each.id));
+    (keptAs: (tab: ProjectTab) => string | null = keptCopyOf): KeptSession => {
+      const listed = tabs.tabs.filter((each) => each.file.path !== null || keptAs(each) !== null);
       const shown = tabs.active === null ? -1 : listed.indexOf(tabs.active);
       return {
         tabs: listed.map((each) => ({
           path: each.file.path,
-          kept: kept.has(each.id) ? each.id : null,
+          kept: keptAs(each),
           view: each.view,
           camera: cameraOf(each),
         })),
@@ -1050,7 +1198,9 @@ export function App({
     const left = unsaved.filter((each) => !kept.has(each.id));
     for (const each of left) if (!(await confirmDiscard('close', each))) return;
     closing.current = true;
-    await host.keepSession(sessionOf(kept)).catch(() => undefined);
+    await host
+      .keepSession(sessionOf((each) => (kept.has(each.id) ? each.id : null)))
+      .catch(() => undefined);
     window.close();
   }, [confirmDiscard, sessionOf, tabs, version]);
 
@@ -1088,8 +1238,19 @@ export function App({
   }, [active]);
 
   // A recent project (8.2, 8.7), a second launch's (8.11), macOS's open-file:
-  // the main process chose and granted the path, and it opens in a tab.
-  useEffect(() => getPlatformHost().onOpenFile((path) => void openPath(path)), [openPath]);
+  // the main process chose and granted the path, and it opens in a tab. One
+  // after another, after the start's own: in the order they were handed over,
+  // and one handed over twice at once finds its tab rather than open two.
+  const handedOver = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(
+    () =>
+      getPlatformHost().onOpenFile((path) => {
+        handedOver.current = Promise.all([starting.current, handedOver.current]).then(() =>
+          openPath(path),
+        );
+      }),
+    [openPath],
+  );
 
   // Projects dropped on the window (8.12), each into a tab, as Open does. Only
   // files: a tab dragged along the strip is the strip's own.
@@ -1139,9 +1300,7 @@ export function App({
       getPlatformHost().onProjectChanged((path, change) => {
         const changed = tabs.byPath(path);
         if (changed === undefined) return;
-        tabs.update(changed.id, (each) => {
-          each.file = { ...each.file, outside: change };
-        });
+        tabs.update(changed.id, (each) => changedOutside(each, change));
       }),
     [tabs],
   );
@@ -1154,6 +1313,9 @@ export function App({
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
       if (closing.current) return;
+      // A size typed and not entered is unsaved work too: leaving its field
+      // enters it, as Ctrl+S does (QA3).
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       // Where every board is looking now, for the next start (8.12).
       keepSessionNow();
       if (!tabs.tabs.some(isDirty)) return;
@@ -1168,12 +1330,16 @@ export function App({
       void confirmDiscardAll().then((proceed) => {
         if (!proceed) return;
         closing.current = true;
-        window.close();
+        // Work let go is let go: no copy it was handed over in brings it back.
+        void getPlatformHost()
+          .keepSession(sessionOf(() => null))
+          .catch(() => undefined)
+          .then(() => window.close());
       });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [confirmDiscardAll, keepSessionNow, keepUnsaved, keepUnsavedThenClose, tabs]);
+  }, [confirmDiscardAll, keepSessionNow, keepUnsaved, keepUnsavedThenClose, sessionOf, tabs]);
 
   // Whether a newer release exists (8.9): asked only when the maker presses
   // *Check now* in Settings or the version in the status bar. The main
@@ -1213,24 +1379,24 @@ export function App({
   // when there was nothing to say, which is the common case.
   const [exportNotice, setExportNotice] = useState<ExportReport | null>(null);
 
-  const exportPdf = useCallback(async () => {
-    setExportNotice(await file.exportPdfFile());
-  }, [file]);
-
-  // The same for an SVG or a DXF, from the menu beside Export PDF (6.2, 6.5).
-  // They ask first (6.4), in a dialog: an intent, and the layers it chooses.
-  const [exporting, setExporting] = useState<DrawingFormat | null>(null);
+  // Every file is made through one dialog (U.30), opened on the format asked
+  // for: *Export PDF* and its key on PDF, the menu beside it on SVG or DXF.
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const exportPdf = useCallback(() => setExporting('pdf'), []);
   const exportRoles = useMemo(() => rolesNamed(preferences.exportRoles), [preferences.exportRoles]);
-  const exportDrawing = useCallback(
-    async (format: DrawingFormat) => {
-      setExporting(null);
-      setExportNotice(await file.exportDrawingFile(format, exportRoles));
-    },
-    [exportRoles, file],
-  );
 
   // The Print Preview (7.6), open or not.
   const [printing, setPrinting] = useState(false);
+
+  // Both are of the project they were opened for. Another one coming to the
+  // front — opened from the file manager — took its place in the dialog, with
+  // the copies chosen for the first (QA2-3).
+  const [outputOf, setOutputOf] = useState(tab.id);
+  if (outputOf !== tab.id) {
+    setOutputOf(tab.id);
+    setPrinting(false);
+    setExporting(null);
+  }
 
   // A cursor in this tab's diagnostic list, not a selected feature: the same
   // feature can have multiple problems, and another tab may reuse its ids.
@@ -1300,7 +1466,7 @@ export function App({
       saveAs: () => (tabs.active === null ? undefined : void file.save(tabs.active, true)),
       openProject: () => void openProject(),
       newProject: () => void newProject(),
-      exportPdf: () => void exportPdf(),
+      exportPdf,
       print: () => setPrinting(true),
       // The project tabs (8.12).
       nextTab: () => tabs.cycle(1),
@@ -1311,10 +1477,14 @@ export function App({
       reopenTab,
       design: () => showView('design'),
       sheets: () => showView('sheets'),
-      // The shortcut map (8.2), where many apps keep it: in Settings (8.7).
-      keyboardShortcuts: () => setSettings('shortcuts'),
+      // The shortcut map (8.2), as a sheet to read and search (U.32).
+      keyboardShortcuts: showShortcuts,
       settings: openSettings,
-      help: () => helpRef.current?.click(),
+      // F1 opens the guide (9.33), as Help's first item does.
+      help: () =>
+        void getPlatformHost()
+          .openGettingStarted()
+          .catch(() => undefined),
       // The view (8.4b, U.4): zoom in and out, fit, and true size.
       zoomIn: () => runZoom('zoomIn'),
       zoomOut: () => runZoom('zoomOut'),
@@ -1336,7 +1506,7 @@ export function App({
       // Save is the exception to a field's keys: there is no Save button to
       // reach for, and a name typed is unsaved work (MS.2).
       const savesFromField = isTyping(event.target) && commandFor(event, IS_MAC) === 'save';
-      if ((isTyping(event.target) && !savesFromField) || pressesControl(event)) return;
+      if ((typesInto(event) && !savesFromField) || pressesControl(event)) return;
       // Esc, once nothing before it claimed it — a menu, a field, a dialog,
       // the overlay it was pressed in, or a tool giving something up: an
       // overlay closes, then focus mode ends.
@@ -1384,6 +1554,7 @@ export function App({
     tabs,
     afterPendingRename,
     openSettings,
+    showShortcuts,
     closeTab,
     moveActiveTab,
     reopenTab,
@@ -1402,17 +1573,23 @@ export function App({
     navigateProblems,
   ]);
 
+  // A shape under way is taken back before a finished step is; the board knows.
+  const undo = useCallback(() => {
+    if (canvasRef.current === null) store.undo();
+    else canvasRef.current.undo();
+  }, [store]);
+
   // macOS's native menu (8.7) sends what the platform keeps there; each runs
   // the handler its key and its button run.
   useEffect(
     () =>
       getPlatformHost().onMenuAction((action) => {
-        if (action === 'undo') store.undo();
+        if (action === 'undo') undo();
         else if (action === 'redo') store.redo();
         else if (action === 'about') setAboutOpen(true);
         else openSettings();
       }),
-    [store, openSettings],
+    [store, undo, openSettings],
   );
 
   const handleStatus = useCallback((next: CanvasStatus) => setStatus(next), []);
@@ -1436,7 +1613,7 @@ export function App({
       // no question. The command refuses it too — this is what keeps the user
       // from being asked (S7).
       if (deleteRefusal(project, ids) !== null) return;
-      if (plan.dependents.length === 0 && plan.seams.length === 0) {
+      if (takesNothingElse(plan)) {
         store.dispatch(deleteFeatures(ids));
         store.clearSelection();
         return;
@@ -1454,7 +1631,7 @@ export function App({
       const project = store.getState().document.project;
       if (deleteRefusal(project, ids) !== null) return;
       const plan = planDelete(project, ids);
-      if (plan.dependents.length === 0 && plan.seams.length === 0) {
+      if (takesNothingElse(plan)) {
         store.dispatch(deletePart(partId));
         store.clearSelection();
         return;
@@ -1564,15 +1741,20 @@ export function App({
    * paste, one undo step, selected and framed as an import's are.
    */
   const insertFromTemplate = (id: string, partIds: readonly string[]): void => {
-    const template = templateList?.find((choice) => choice.entry.id === id)?.project;
+    const choice = templateList?.find((each) => each.entry.id === id);
     setTemplateList(null);
-    if (template === null || template === undefined) return;
-    const made = insertPieces(template, partIds, nextId);
+    if (choice === undefined || choice.project === null) return;
+    const made = insertPieces(choice.project, partIds, nextId);
     store.dispatch(made.command);
     selectCopies(store, made.copies);
     runZoom('fitSelection');
     const said = copyNotice(made.copied, i18n, 'duplicate');
     if (said !== null) setNotice({ title: t('templates.insertedTitle'), text: said });
+    // Only of the pieces it brought: the template's others are not here.
+    noteOpened(
+      choice.project,
+      choice.notes.filter((note) => partIds.includes(note.partId)),
+    );
     // It leads *Recently used*, as a project made from it would (8.14).
     void getPlatformHost()
       .templateUsed(id)
@@ -1582,7 +1764,7 @@ export function App({
   /**
    * An import's pieces, as one undo step (9.20b): into the open project,
    * selected and framed as a paste is, or as a new project's first step.
-   * Folds take the maker's leather, as the fold tool's do.
+   * They are of the maker's leather, as a drawn piece is.
    */
   const importPiecesInto = useCallback(
     (pieces: readonly DrawnPiece[], target: ImportTarget) => {
@@ -1646,8 +1828,8 @@ export function App({
   }
 
   // The Menu key and Shift+F10 (8.8). A Parts row answers for itself; from
-  // anywhere else — the tool just chosen has focus, and the canvas cannot —
-  // the menu is about the selection, opened where it is on the board. A
+  // anywhere else — the board, or the tool just chosen — the menu is about the
+  // selection, opened where it is on the board. A
   // keyboard's menu comes with no button (-1); a right-click with the mouse
   // somewhere that has no menu of its own opens nothing.
   useEffect(() => {
@@ -1718,8 +1900,9 @@ export function App({
         selected: !isEmptySelection(storeState.selection),
         sizable: chipSubject(storeState.document.project, storeState.selection) !== null,
         underway: status?.underway ?? false,
+        arcPending: status?.arcPending ?? false,
       }),
-    [activeTool, storeState.selection, storeState.document, status?.underway],
+    [activeTool, storeState.selection, storeState.document, status?.underway, status?.arcPending],
   );
 
   // The pieces the Sheets view's panels show as picked (U.9): the board's selection.
@@ -1730,11 +1913,22 @@ export function App({
 
   // An area that failed to draw tries again after the maker's next step (QA2):
   // an Undo, another selection, another tab or view.
+  const fileError = bridgeError === null ? tab.file.error : bridgeError.error;
+  const statusError =
+    storeState.resourceLimit !== null
+      ? { of: 'file-error', said: fileErrorText(storeState.resourceLimit, t) }
+      : status?.notice !== null && status?.notice !== undefined
+        ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
+        : fileError !== null
+          ? { of: 'file-error', said: fileErrorText(fileError, t) }
+          : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
-    <I18nProvider value={i18n}>
-      <div className={hasProject ? 'app' : 'app no-project'}>
+    <AppContexts i18n={i18n} report={report.open}>
+      {/* Out of reach under the report, a dialog in it too: one dialog at a time
+          for the keys and a screen reader, and nothing unmounted. */}
+      <div className={hasProject ? 'app' : 'app no-project'} inert={report.dialog !== null}>
         <TabStrip
           tabs={openTabs}
           active={active}
@@ -1760,9 +1954,7 @@ export function App({
               }}
               onSaveAsTemplate={() => saveTabAsTemplate(active)}
               onRename={setRenaming}
-              // The main process checks it is on the list, grants it, and
-              // hands it back through onOpenFile, which opens it in a tab.
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
               onSettings={openSettings}
               updateAvailable={updates.state === 'available'}
             />
@@ -1774,7 +1966,7 @@ export function App({
               label: there is nothing to undo. */}
                 <Tooltip
                   text={
-                    storeState.undoLabel === null
+                    storeState.undoLabel === null || status?.underway === true
                       ? null
                       : t('work.undoTooltip', { action: historyText(storeState.undoLabel, t) })
                   }
@@ -1785,8 +1977,8 @@ export function App({
                     className="tool quiet icon-only"
                     data-testid="undo"
                     aria-label={t('work.undo')}
-                    disabled={!storeState.canUndo}
-                    onClick={() => store.undo()}
+                    disabled={!storeState.canUndo && status?.underway !== true}
+                    onClick={undo}
                   >
                     <Icon of="undo" />
                   </button>
@@ -1820,7 +2012,7 @@ export function App({
               onNew={newProject}
               onNewFromTemplate={showTemplates}
               onOpen={() => void openProject()}
-              onOpenRecent={(path) => getPlatformHost().openRecent(path)}
+              onOpenRecent={openRecent}
             />
           }
           nudged={tabs.nudged}
@@ -1837,7 +2029,8 @@ export function App({
           !started ? null : (
             <>
               <StartScreen
-                recent={recent}
+                recent={recentKnown ? recent : null}
+                readRecent={readRecent}
                 templates={startChoices}
                 onRefresh={refreshStart}
                 error={startError === null ? null : fileErrorText(startError, t)}
@@ -1845,12 +2038,7 @@ export function App({
                 onUseTemplate={(id) => void file.newFromTemplate(id)}
                 onNewFromTemplate={showTemplates}
                 onOpen={() => void openProject()}
-                onOpenRecent={(path) =>
-                  void getPlatformHost()
-                    .openRecent(path)
-                    .then(refreshRecent)
-                    .catch(() => undefined)
-                }
+                onOpenRecent={openRecent}
                 onPin={(path, pinned) =>
                   void getPlatformHost()
                     .pinRecent(path, pinned)
@@ -1872,9 +2060,9 @@ export function App({
                   </span>
                 </span>
                 <HelpButton
-                  helpRef={helpRef}
-                  onShortcuts={() => setSettings('shortcuts')}
+                  onShortcuts={showShortcuts}
                   onAbout={() => setAboutOpen(true)}
+                  onReport={report.open}
                 />
               </footer>
             </>
@@ -1887,13 +2075,14 @@ export function App({
               store={store}
               dirty={dirty}
               saved={tab.file.path !== null}
+              written={file.written}
               room={room}
               view={view}
               onView={showView}
               counts={counts}
               settled={!store.inTransaction}
               onShowProblems={showProblems}
-              onExport={() => void exportPdf()}
+              onExport={exportPdf}
               onExportSvg={() => setExporting('svg')}
               onExportDxf={() => setExporting('dxf')}
               onPrint={() => setPrinting(true)}
@@ -1904,12 +2093,11 @@ export function App({
           are the bar above's; nothing here is about files. */}
             <div
               ref={workBar}
-              className={layout.railNames ? 'work-bar' : 'work-bar rail-collapsed'}
+              className="work-bar"
               data-testid="work-bar"
               role="region"
               aria-label={t('work.region')}
             >
-              <WorkHead toolId={activeTool} names={layout.railNames} />
               {view === 'design' ? (
                 <ToolOptions
                   toolId={toolId}
@@ -1924,7 +2112,10 @@ export function App({
               ) : (
                 /* The plan in words, for a screen reader: the sheet count, what is taped and
                   what is left off now sit in Parts and Properties. */
-                <SheetsSummary project={storeState.document.project} />
+                <>
+                  <DesignNote />
+                  <SheetsSummary project={storeState.document.project} />
+                </>
               )}
               <OptionHints hints={ALL_KEYS} testId="all-keys" shown={workFit.allKeys} />
             </div>
@@ -1933,6 +2124,7 @@ export function App({
               className={[
                 'workspace',
                 layout.railNames ? '' : 'rail-collapsed',
+                view === 'sheets' ? 'no-rail' : '',
                 room === 'wide' ? '' : 'narrow',
                 `parts-${layout.parts}`,
                 `properties-${layout.properties}`,
@@ -1945,15 +2137,17 @@ export function App({
               // a test waits for it after resizing before it presses anything.
               data-room={room}
             >
-              <ToolPalette
-                activeId={toolId}
-                onSelect={chooseTool}
-                collapsed={!layout.railNames}
-                onToggleCollapsed={focus ? undefined : toggleRail}
-                view={view}
-              />
+              {view === 'design' && (
+                <ToolPalette
+                  activeId={toolId}
+                  onSelect={chooseTool}
+                  collapsed={!layout.railNames}
+                  onToggleCollapsed={focus ? undefined : toggleRail}
+                />
+              )}
               {layout.parts === 'strip' && (
                 <PartsStrip
+                  view={view}
                   project={storeState.document.project}
                   selected={storeState.selection.features}
                   selectedParts={storeState.selection.parts}
@@ -1961,6 +2155,7 @@ export function App({
                   toggle={
                     <PanelToggle
                       panel="parts"
+                      view={view}
                       shown={open === 'parts'}
                       onToggle={(press) => togglePanel('parts', press, true)}
                     />
@@ -1982,6 +2177,7 @@ export function App({
                       toggle={
                         <PanelToggle
                           panel="parts"
+                          view={view}
                           shown
                           onToggle={(press) => togglePanel('parts', press, true)}
                         />
@@ -2011,6 +2207,7 @@ export function App({
                       toggle={
                         <PanelToggle
                           panel="parts"
+                          view={view}
                           shown
                           onToggle={(press) => togglePanel('parts', press, true)}
                         />
@@ -2084,18 +2281,9 @@ export function App({
                       <OutsideChangeBar
                         change={tab.file.outside}
                         file={fileName(tab.file.path)}
-                        onReload={() =>
-                          void confirmDiscard('reload', tab).then((proceed) =>
-                            proceed ? file.reload(tab) : undefined,
-                          )
-                        }
+                        onReload={() => void reloadTab(tab)}
                         onSave={() => void file.save(tab)}
-                        onKeep={() =>
-                          tabs.update(tab.id, (each) => {
-                            const { outside: _outside, ...rest } = each.file;
-                            each.file = rest;
-                          })
-                        }
+                        onKeep={() => tabs.update(tab.id, outsideAnswered)}
                       />
                     )}
                   </CanvasHost>
@@ -2192,7 +2380,7 @@ export function App({
                 <PanelChip
                   testId="toggle-parts"
                   icon={CHIP_ICON.parts}
-                  label={t('status.parts')}
+                  label={t(view === 'sheets' ? 'view.sheets' : 'status.parts')}
                   command="toggleParts"
                   pressed={layout.parts === 'docked' || open === 'parts'}
                   hiding={layout.parts !== 'docked' && open !== 'parts'}
@@ -2219,19 +2407,17 @@ export function App({
               </span>
 
               <span className="status-left">
-                {storeState.resourceLimit !== null ? (
-                  <span className="status-error" data-testid="file-error" role="alert">
-                    {fileErrorText(storeState.resourceLimit, t)}
+                {statusError !== null && (
+                  // One line of the bar: the whole of it under the pointer (QA-8).
+                  <span
+                    className="status-error"
+                    data-testid={statusError.of}
+                    role="alert"
+                    title={statusError.said}
+                  >
+                    {statusError.said}
                   </span>
-                ) : status?.notice !== null && status?.notice !== undefined ? (
-                  <span className="status-error" data-testid="tool-notice">
-                    {describeProblem(status.notice, t)}
-                  </span>
-                ) : bridgeError !== null || tab.file.error !== null ? (
-                  <span className="status-error" data-testid="file-error">
-                    {fileErrorText(bridgeError === null ? tab.file.error : bridgeError.error, t)}
-                  </span>
-                ) : null}
+                )}
                 {tab.file.error === null && storeState.resourceLimit === null && (
                   <WrittenNote written={file.written} />
                 )}
@@ -2258,9 +2444,9 @@ export function App({
                 )}
               </span>
               <HelpButton
-                helpRef={helpRef}
-                onShortcuts={() => setSettings('shortcuts')}
+                onShortcuts={showShortcuts}
                 onAbout={() => setAboutOpen(true)}
+                onReport={report.open}
               />
             </footer>
           </>
@@ -2304,16 +2490,23 @@ export function App({
         {/* A text field's own (U.20): Cut, Copy, Paste and Select all. */}
         <TextFieldMenu />
 
-        {settings !== null && (
+        {shortcutSheet && (
           <AreaBoundary
             area="dialog"
-            testArea="settings"
+            testArea="shortcuts"
             retryOn={[]}
-            onClose={() => setSettings(null)}
+            onClose={() => setShortcutSheet(false)}
           >
+            <ShortcutSheet onChange={changeShortcut} onClose={() => setShortcutSheet(false)} />
+          </AreaBoundary>
+        )}
+
+        {settings !== null && (
+          <AreaBoundary area="dialog" testArea="settings" retryOn={[]} onClose={closeSettings}>
             <SettingsDialog
               section={settings}
-              onSection={setSettings}
+              onSection={showSection}
+              shortcut={settingsShortcut}
               preferences={preferences}
               onPreferences={changePreferences}
               systemLanguages={systemLanguages}
@@ -2324,7 +2517,7 @@ export function App({
                   .then(refreshRecent)
                   .catch(() => undefined)
               }
-              onClose={() => setSettings(null)}
+              onClose={closeSettings}
               nextId={nextId}
               updates={updates}
               onCheckUpdates={checkUpdates}
@@ -2412,9 +2605,11 @@ export function App({
           </AreaBoundary>
         )}
 
+        {/* Not a dialog: nothing to answer, and the parser holds the window, so
+            no key or ✕ could be heard until it is done (U.27). */}
         {svgReading !== null && (
-          <div className="dialog-backdrop">
-            <p className="dialog" role="status" data-testid="svg-import-reading">
+          <div className="busy-backdrop">
+            <p className="busy-notice" role="status" data-testid="svg-import-reading">
               {t('svgImport.reading', { name: svgReading })}
             </p>
           </div>
@@ -2437,10 +2632,35 @@ export function App({
           </AreaBoundary>
         )}
 
+        {opened.length > 0 && (
+          <AreaBoundary area="dialog" testArea="opened-notice" retryOn={[]} onClose={closeOpened}>
+            <MessageDialog
+              title={t('file.thicknessTitle')}
+              testId="opened-notice"
+              onClose={closeOpened}
+            >
+              {opened.map((said, i) => (
+                <p key={i}>{said}</p>
+              ))}
+            </MessageDialog>
+          </AreaBoundary>
+        )}
+
         {notice !== null && (
-          <MessageDialog title={notice.title} testId="file-notice" onClose={() => setNotice(null)}>
-            <p>{notice.text}</p>
-          </MessageDialog>
+          <AreaBoundary
+            area="dialog"
+            testArea="file-notice"
+            retryOn={[]}
+            onClose={() => setNotice(null)}
+          >
+            <MessageDialog
+              title={notice.title}
+              testId="file-notice"
+              onClose={() => setNotice(null)}
+            >
+              <p>{notice.text}</p>
+            </MessageDialog>
+          </AreaBoundary>
         )}
 
         {tabMenuAt !== null && menuTab !== undefined && (
@@ -2463,10 +2683,7 @@ export function App({
                 save: () => void file.save(menuTab),
                 saveAs: () => void file.save(menuTab, true),
                 saveAsTemplate: () => saveTabAsTemplate(menuTab),
-                reload: () =>
-                  void confirmDiscard('reload', menuTab).then((proceed) =>
-                    proceed ? file.reload(menuTab) : undefined,
-                  ),
+                reload: () => void reloadTab(menuTab),
                 duplicate: () => file.duplicate(menuTab),
                 showInFolder: () => {
                   if (menuTab.file.path !== null) {
@@ -2496,37 +2713,44 @@ export function App({
         )}
 
         {trashing !== null && trashing.file.path !== null && (
-          <MessageDialog
-            title={t('tabMenu.trashTitle', { name: tabName(trashing, t) })}
-            testId="trash-dialog"
+          <AreaBoundary
+            area="dialog"
+            testArea="trash"
+            retryOn={[]}
             onClose={() => setTrashing(null)}
-            confirm={{
-              label: t('tabMenu.trashConfirm'),
-              danger: true,
-              onConfirm: () => {
-                const doomed = trashing;
-                const path = doomed.file.path;
-                setTrashing(null);
-                if (path === null) return;
-                void getPlatformHost()
-                  .trashProjectFile(path)
-                  // Its file is gone: the tab goes without a question.
-                  .then(() => tabs.close(doomed.id))
-                  .catch((error: unknown) =>
-                    setNotice({
-                      title: t('tabMenu.trashTitle', { name: tabName(doomed, t) }),
-                      text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
-                    }),
-                  );
-              },
-            }}
           >
-            <p>
-              {t(isDirty(trashing) ? 'tabMenu.trashBodyUnsaved' : 'tabMenu.trashBody', {
-                file: trashing.file.path,
-              })}
-            </p>
-          </MessageDialog>
+            <MessageDialog
+              title={t('tabMenu.trashTitle', { name: tabName(trashing, t) })}
+              testId="trash-dialog"
+              onClose={() => setTrashing(null)}
+              confirm={{
+                label: t('tabMenu.trashConfirm'),
+                danger: true,
+                onConfirm: () => {
+                  const doomed = trashing;
+                  const path = doomed.file.path;
+                  setTrashing(null);
+                  if (path === null) return;
+                  void getPlatformHost()
+                    .trashProjectFile(path)
+                    // Its file is gone: the tab goes without a question.
+                    .then(() => tabs.close(doomed.id))
+                    .catch((error: unknown) =>
+                      setNotice({
+                        title: t('tabMenu.trashFailedTitle', { name: tabName(doomed, t) }),
+                        text: t('tabMenu.trashFailed', { reason: fileErrorText(error, t) }),
+                      }),
+                    );
+                },
+              }}
+            >
+              <p>
+                {t(isDirty(trashing) ? 'tabMenu.trashBodyUnsaved' : 'tabMenu.trashBody', {
+                  file: trashing.file.path,
+                })}
+              </p>
+            </MessageDialog>
+          </AreaBoundary>
         )}
 
         {printing && (
@@ -2546,11 +2770,16 @@ export function App({
                 setPrinting(false);
                 goToDiagnostic(diagnostic);
               }}
+              lastPrinter={preferences.lastPrinter}
+              onPrinted={(printer) => {
+                if (printer !== preferences.lastPrinter)
+                  changePreferences({ lastPrinter: printer });
+              }}
               // Where the app cannot print itself: the bytes previewed are the
               // bytes saved, and the export's own notice follows.
               onSavePdf={(bytes) => {
                 setPrinting(false);
-                void file.exportPdfFile(bytes).then(setExportNotice);
+                void file.savePdfShown(bytes).then(setExportNotice);
               }}
               onClose={() => setPrinting(false)}
             />
@@ -2566,10 +2795,19 @@ export function App({
           >
             <ExportDialog
               project={storeState.document.project}
-              format={exporting}
+              store={store}
+              initialFormat={exporting}
               roles={exportRoles}
               onRoles={(roles) => changePreferences({ exportRoles: roles })}
-              onExport={() => void exportDrawing(exporting)}
+              onExport={(format, signal, onWriting) =>
+                format === 'pdf'
+                  ? file.exportPdfFile(signal, onWriting)
+                  : file.exportDrawingFile(format, exportRoles, onWriting)
+              }
+              onWritten={(report) => {
+                setExporting(null);
+                setExportNotice(report);
+              }}
               onCancel={() => setExporting(null)}
             />
           </AreaBoundary>
@@ -2587,14 +2825,38 @@ export function App({
         )}
 
         {recovery.offer !== null && (
-          <RecoveryDialog
-            projectName={recovery.offer.project?.name ?? ''}
-            canRecover={recovery.error === null}
-            savedAt={recovery.offer.savedAt}
-            error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
-            onRecover={() => void recovery.recover()}
-            onDecline={() => void recovery.decline()}
-          />
+          <AreaBoundary
+            area="dialog"
+            testArea="recovery"
+            retryOn={[]}
+            onClose={() => void recovery.decline()}
+          >
+            <RecoveryDialog
+              projectName={recovery.offer.project?.name ?? ''}
+              canRecover={recovery.error === null}
+              savedAt={recovery.offer.savedAt}
+              error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
+              onRecover={() => void recovery.recover()}
+              onDecline={() => void recovery.decline()}
+            />
+          </AreaBoundary>
+        )}
+
+        {gone !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="recent-gone"
+            retryOn={[]}
+            onClose={() => setGone(null)}
+          >
+            <GoneDialog
+              gone={gone}
+              onClose={() => {
+                setGone(null);
+                refreshRecent();
+              }}
+            />
+          </AreaBoundary>
         )}
 
         {pendingAll !== null && (
@@ -2626,7 +2888,19 @@ export function App({
           </AreaBoundary>
         )}
 
-        {pendingDiscard !== null && (
+        {pendingOver !== null && (
+          <AreaBoundary
+            area="dialog"
+            testArea="overwrite"
+            retryOn={[]}
+            onClose={() => pendingOver.resolve('cancel')}
+          >
+            <OverwriteDialog file={pendingOver.file} onAnswer={pendingOver.resolve} />
+          </AreaBoundary>
+        )}
+
+        {/* Its *Save* can ask about the file itself: one question at a time. */}
+        {pendingDiscard !== null && pendingOver === null && (
           <AreaBoundary
             area="dialog"
             testArea="unsaved-changes"
@@ -2663,7 +2937,8 @@ export function App({
           </AreaBoundary>
         )}
       </div>
-    </I18nProvider>
+      {report.dialog}
+    </AppContexts>
   );
 }
 
@@ -2674,7 +2949,8 @@ export function App({
 /** Where the pointer is on the board, as the status bar says it: the one thing a move renders. */
 function CursorReadout({ cursor }: { cursor: PointerValue<Vec2 | null> }) {
   const at = usePointerValue(cursor);
-  return at === null ? '— , —' : `${formatNumber(at.x, 2)} , ${formatMm(at.y)}`;
+  const { length } = useI18n();
+  return at === null ? '— , —' : `${length(bare(reading(at.x)))} , ${length(reading(at.y))}`;
 }
 
 /** How far the move under way has gone (3.17), beside the cursor's place; nothing between moves. */

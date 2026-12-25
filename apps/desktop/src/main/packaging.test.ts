@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { LCP_EXTENSION, LCP_MIME } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
 
-import { SUPPORTED_LANGUAGES } from '../shared/i18n.js';
+import { SUPPORTED_LANGUAGES, catalogueFor } from '../shared/i18n.js';
 import { APP_USER_MODEL_ID } from './appUserModelId.js';
 
 /**
@@ -121,7 +121,7 @@ describe('desktop integration', () => {
   it("speaks the app's languages in the Windows installer, for which installer.nsh has words", async () => {
     const { nsis } = await config();
     const nsh = readFileSync(join(DESKTOP, 'build/installer.nsh'), 'utf8');
-    expect(nsis.installerLanguages.map((lang) => lang.split('_')[0])).toEqual(
+    expect(nsis.installerLanguages.map((lang) => catalogueFor(lang.replace('_', '-')))).toEqual(
       SUPPORTED_LANGUAGES.map(({ tag }) => tag),
     );
     expect(nsh.match(/^LangString leathercadFolderRule /gm)).toHaveLength(
@@ -170,7 +170,7 @@ describe('the Microsoft Store package (B5)', () => {
 
   it("speaks the app's languages", async () => {
     const { appx } = await config();
-    expect(appx.languages.map((lang) => lang.split('-')[0])).toEqual(
+    expect(appx.languages.map((lang) => catalogueFor(lang))).toEqual(
       SUPPORTED_LANGUAGES.map(({ tag }) => tag),
     );
   });
@@ -222,6 +222,17 @@ describe('opening a project from the file manager (8.5)', () => {
       expect(size?.[2]).toBe(icon);
       expect(pngSize(readFileSync(from))).toEqual([Number(size?.[1]), Number(size?.[1])]);
     }
+  });
+
+  it("names no icon but LeatherCAD's own for the type, or a theme's is drawn instead", () => {
+    // GTK looks for every name a type has in the maker's icon theme before it
+    // looks for any in hicolor, where ours is installed: `x-office-drawing`,
+    // the generic icon before, is in Adwaita, Yaru and Breeze, and so was the
+    // one Files drew. With none named, GIO adds `application-x-generic`.
+    const xml = readFileSync(join(DESKTOP, 'build/linux/io.github.crnlsp.leathercad.xml'), 'utf8');
+    const names = [...xml.matchAll(/<(icon|generic-icon) name="([^"]+)"\/>/g)];
+    expect(names.map(([, element]) => element)).toEqual(['icon', 'generic-icon']);
+    expect(names[1]?.[2]).toBe(names[0]?.[2]);
   });
 
   it('describes that type to Linux, by name and by the mimetype entry inside the file', async () => {

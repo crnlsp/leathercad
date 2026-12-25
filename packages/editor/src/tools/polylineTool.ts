@@ -1,4 +1,4 @@
-import { EPS_POINT, approxZero, formatAngle, formatEditable } from '@leathercad/core';
+import { EPS_POINT, approxZero, formatAngle } from '@leathercad/core';
 import {
   PathOps,
   SegmentOps,
@@ -13,6 +13,7 @@ import { CANVAS, pathItem, textItem, type DisplayList } from '@leathercad/render
 import { isDrag } from './gesture.js';
 import { createDrawCommit } from './commitDrawn.js';
 
+import { lengthReadout } from '../lengthReadout.js';
 import { means, type Tool, type ToolContext } from '../tool.js';
 import { constrainToAngleStep } from './angleConstraint.js';
 
@@ -255,6 +256,33 @@ function polylineLike(
     onKey(ctx, event): boolean {
       if (state.kind !== 'drawing') return false;
 
+      // An arc's through-point is pending: Esc, L or a second A let the arc go
+      // and keep the run, the end standing as a straight point (Q52). Without
+      // this the next click — often the one meant to close the shape — became
+      // the through-point and ballooned the arc.
+      const wantsArc = means(event, 'arc');
+      if (
+        state.pending !== null &&
+        (event.key === 'Escape' || wantsArc || means(event, 'straight'))
+      ) {
+        const { points, throughs, pending } = state;
+        if (pending.closes && points.length >= 3) {
+          finish(ctx, points, throughs, true);
+          return true;
+        }
+        const end = pending.closes ? [] : [pending.end];
+        state = {
+          ...state,
+          points: [...points, ...end],
+          throughs: [...throughs, ...end.map(() => null)],
+          cursor: end[0] ?? points[points.length - 1]!,
+          pending: null,
+          arc: wantsArc,
+        };
+        ctx.invalidate();
+        return true;
+      }
+
       if (event.key === 'Escape') {
         reset(ctx);
         return true;
@@ -305,7 +333,7 @@ function polylineLike(
       return false;
     },
 
-    buildOverlay(): DisplayList {
+    buildOverlay(ctx): DisplayList {
       if (state.kind !== 'drawing') return { items: [] };
 
       const { points, throughs, cursor, pending, arc: arcNext } = state;
@@ -323,12 +351,12 @@ function polylineLike(
         const bend = rubber[0];
         reading =
           bend?.kind === 'arc'
-            ? `R ${formatEditable(bend.radius, 2)} mm`
-            : `${formatEditable(dist(last, pending.end), 2)} mm`;
+            ? `R ${lengthReadout(ctx, bend.radius)}`
+            : lengthReadout(ctx, dist(last, pending.end));
       } else {
         rubber = [SegmentOps.line(last, cursor)];
         const angle = (Math.atan2(cursor.y - last.y, cursor.x - last.x) * 180) / Math.PI;
-        const run = `${formatEditable(dist(last, cursor), 2)} mm  ${formatAngle(angle)}`;
+        const run = `${lengthReadout(ctx, dist(last, cursor))}  ${formatAngle(angle)}`;
         // Placing an arc's end looks like placing a point, so it says so.
         reading = arcNext ? `Arc to · ${run}` : run;
       }
@@ -348,6 +376,8 @@ function polylineLike(
     },
 
     underway: () => state.kind === 'drawing',
+
+    arcPending: () => state.kind === 'drawing' && state.pending !== null,
 
     onDeactivate(ctx) {
       reset(ctx);

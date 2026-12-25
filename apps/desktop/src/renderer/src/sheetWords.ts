@@ -1,4 +1,5 @@
-import { formatMm, formatNumber } from '@leathercad/core';
+import { formatMm, formatNumber, type Mm } from '@leathercad/core';
+import type { Part } from '@leathercad/domain';
 import {
   isContiguous,
   isScaleCheckOnly,
@@ -9,6 +10,7 @@ import {
 } from '@leathercad/export';
 
 import type { I18n, Translate } from '../../shared/i18n.js';
+import type { SheetContents } from './sheetContents.js';
 
 /**
  * The sheet plan in the interface's words (7.4a–7.4d, ADR 0018): what the
@@ -29,9 +31,41 @@ export function describeSheets(plan: SheetPlan, t: Translate): string {
   return isScaleCheckOnly(plan) ? t('sheets.scaleCheckOnly', { sheets }) : sheets;
 }
 
+/** More than this many pieces are counted, not named. */
+const MOST_NAMED = 4;
+
+/**
+ * `Pocket isn't printed.`, `Pocket and Strap aren't printed.`: the pieces that
+ * reach no sheet, or no file for a cutter, whichever is being made. Null when
+ * all do. The two leave out the same pieces, whatever layers are chosen: a
+ * scene drops a piece with no line to draw before it looks at its layers.
+ */
+export function describeNotPrinted(
+  parts: readonly Part[],
+  statuses: ReadonlyMap<string, PartPrintStatus>,
+  i18n: I18n,
+  on: 'paper' | 'file' = 'paper',
+): string | null {
+  const { t } = i18n;
+  const paper = on === 'paper';
+  const names = parts
+    .filter((part) => statuses.get(part.id)?.sheets === null)
+    .map((part) => part.name);
+  if (names.length === 0) return null;
+  if (names.length === 1) {
+    return t(paper ? 'sheets.partNotPrinted' : 'sheets.partNotInFile', { name: names[0]! });
+  }
+  if (names.length <= MOST_NAMED) {
+    return t(paper ? 'sheets.namedNotPrinted' : 'sheets.namedNotInFile', {
+      names: i18n.list(names),
+    });
+  }
+  return t(paper ? 'sheets.partsNotPrinted' : 'sheets.partsNotInFile', { count: names.length });
+}
+
 /** Which pieces are taped across sheets: `Strap taped`, `3 pieces taped`. Null when none is. */
 export function describeTaped(plan: SheetPlan, i18n: I18n): string | null {
-  const names = plan.pagination.tiled.map((entry) => entry.part.name);
+  const names = plan.pagination.tiled.map((entry) => entry.part.title);
   if (names.length === 0) return null;
   return names.length <= 2
     ? i18n.t('sheets.taped', { names: i18n.list(names) })
@@ -67,6 +101,17 @@ export function describeTapedAcross(name: string, sheets: readonly number[], i18
   return isContiguous(sheets)
     ? i18n.t('tapedAcross.range', { name, first: sheets[0]!, last: sheets[sheets.length - 1]! })
     : i18n.t('tapedAcross.list', { name, numbers: i18n.list(sheets.map(String), 'unit') });
+}
+
+/** What is on one sheet: `Pocket, Outer panel`, `Assembly map of Strap`, `No pieces`. */
+export function describeSheetContents(sheet: SheetContents, i18n: I18n): string {
+  if (sheet.assemblyOf !== null) return i18n.t('sheetsView.assembly', { name: sheet.assemblyOf });
+  return sheet.pieces.length === 0
+    ? i18n.t('sheetsView.noPieces')
+    : i18n.list(
+        sheet.pieces.map((piece) => piece.name),
+        'unit',
+      );
 }
 
 /**
@@ -106,12 +151,16 @@ export function describePrintStatus(
 
 /**
  * A part printed across sheets, for the export notice: its size, the paper it
- * outgrew, its grid, and the paper that would hold it whole.
+ * outgrew, its grid, and the paper that would hold it whole. A dimension beside
+ * the piece takes paper too, and can be why it is taped, so both sizes are said.
  */
 export function describeTiled(entry: TiledPart, t: Translate): string {
+  const sizeOf = (of: { readonly widthMm: Mm; readonly heightMm: Mm }) =>
+    `${formatNumber(of.widthMm, 1)} × ${formatMm(of.heightMm, 1)}`;
+  const [piece, onPaper] = [sizeOf(entry.pieceMm), sizeOf(entry)];
   const printed = t('exportNotice.tiled', {
-    name: entry.part.name,
-    size: `${formatNumber(entry.widthMm, 1)} × ${formatMm(entry.heightMm, 1)}`,
+    name: entry.part.title,
+    size: piece === onPaper ? piece : t('exportNotice.tiledDrawn', { piece, onPaper }),
     paper: entry.on.paper.name,
     orientation: t(`sheets.orientation.${entry.on.orientation}`),
     count: entry.rows * entry.columns,

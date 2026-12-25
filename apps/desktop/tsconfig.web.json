@@ -11,12 +11,17 @@
     "src/renderer/**/*.ts",
     "src/renderer/**/*.tsx",
     // The interface's words (ADR 0018), shared with the main process.
+    "src/shared/fileNames.ts",
     "src/shared/i18n.ts",
     "src/shared/catalogue.ts",
+    // Lengths in the unit the maker reads (9.32), which those words are given.
+    "src/shared/lengths.ts",
     // Whether a printer offers the paper (7.6), checked again by the main process.
     "src/shared/paper.ts",
     // The main process's refusals, by code, which the renderer words (U.24h).
     "src/shared/refusals.ts",
+    // What a problem report may hold (U.36), checked by the main process.
+    "src/shared/report.ts",
     "src/locales/*.json"
   ],
   "references": [

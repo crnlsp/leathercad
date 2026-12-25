@@ -7,9 +7,15 @@ import { BrowserWindow, Menu, app, net, protocol, session, shell } from 'electro
 import log from 'electron-log/main';
 
 import sampleProject from '../../../../fixtures/projects/bifold-wallet.lcp?asset';
+import bagTemplate from '../../../../fixtures/projects/bag.lcp?asset';
+import beltTemplate from '../../../../fixtures/projects/belt.lcp?asset';
 import cardHolderTemplate from '../../../../fixtures/projects/card-holder.lcp?asset';
 import coasterTemplate from '../../../../fixtures/projects/coaster.lcp?asset';
 import keyFobTemplate from '../../../../fixtures/projects/key-fob.lcp?asset';
+import longWalletTemplate from '../../../../fixtures/projects/long-wallet.lcp?asset';
+import passportCoverTemplate from '../../../../fixtures/projects/passport-cover.lcp?asset';
+import sheathTemplate from '../../../../fixtures/projects/sheath.lcp?asset';
+import watchStrapTemplate from '../../../../fixtures/projects/watch-strap.lcp?asset';
 import windowIcon from '../../build/icon.png?asset';
 import { NOTICES_FILE } from '../notices/thirdPartyNotices.js';
 import { SOURCE_LOCALE, createI18n, resolveLocale, type I18n } from '../shared/i18n.js';
@@ -18,11 +24,12 @@ import { APP_URL, createAppProtocolHandler } from './appProtocol.js';
 import { APP_USER_MODEL_ID } from './appUserModelId.js';
 import { startDiagnostics, stateDirectory, watchWindow } from './diagnostics.js';
 import { mayOpenExternally } from './externalLinks.js';
-import { projectPathFromArgs } from './launchFile.js';
+import { projectPathsFromArgs } from './launchFile.js';
 import { applyBindings } from '../renderer/src/keymap.js';
 import { macMenuTemplate, windowKeyFor } from './menu.js';
 import { PathGrants } from './pathGrants.js';
 import { registerPlatformHandlers } from './platformHandlers.js';
+import { registerReportHandlers } from './reportHandlers.js';
 import { KeptCopies } from './keptCopies.js';
 import { Templates } from './templates.js';
 import { PreferencesStore } from './preferences.js';
@@ -77,6 +84,11 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+// Whether LeatherCAD has run here before (9.32): every start leaves a log, a
+// maker who never saved or changed a setting has no preferences.json. Asked
+// before this start writes its own.
+const ranBefore = existsSync(join(stateDirectory(), 'logs', 'main.log'));
+
 // The log and the crash handler, before anything else can fail.
 startDiagnostics();
 
@@ -92,7 +104,13 @@ const recovery = new RecoveryStore(join(stateDirectory(), 'recovery'), {
 const templates = new Templates(
   {
     'bifold-wallet': sampleProject,
+    'long-wallet': longWalletTemplate,
+    'passport-cover': passportCoverTemplate,
     'card-holder': cardHolderTemplate,
+    'watch-strap': watchStrapTemplate,
+    belt: beltTemplate,
+    sheath: sheathTemplate,
+    bag: bagTemplate,
     'key-fob': keyFobTemplate,
     coaster: coasterTemplate,
   },
@@ -149,26 +167,27 @@ const projectWatch = new ProjectWatch((path, change) => {
 app.on('will-quit', () => projectWatch.close());
 
 /**
- * A project the operating system asked this launch to open (8.5): a `.lcp`
- * double-clicked on Linux or Windows arrives on the command line, one opened
- * before the app was ready on macOS arrives as *open-file*. Granted — the
- * maker chose it in their file manager, which is a dialog of its own — and
- * held, by its real path, until the renderer asks for it.
+ * The projects the operating system asked this launch to open (8.5): `.lcp`s
+ * double-clicked on Linux or Windows arrive on the command line, ones opened
+ * before the app was ready on macOS arrive as *open-file*. Granted — the
+ * maker chose them in their file manager, which is a dialog of its own — and
+ * held, by their real paths, until the renderer asks for them.
  */
-let launchFile: string | null = projectPathFromArgs(process.argv.slice(1), process.cwd());
-if (launchFile !== null) launchFile = grants.grant(launchFile);
+let launchFiles: string[] = projectPathsFromArgs(process.argv.slice(1), process.cwd())
+  .map((path) => grants.grant(path))
+  .filter((path) => path !== null);
 
 /**
  * A project the operating system handed to the running app: granted, as the
  * launch file is, and named by its real path — so one already open, by
  * another path, is found in its tab (R17). One that arrives before the window
- * is up waits with the launch file; after, it goes to the renderer, which
+ * is up waits with the launch files; after, it goes to the renderer, which
  * asks about unsaved work first, as for Open.
  */
 function openFromSystem(path: string): void {
   const granted = grants.grant(path);
   if (granted === null) return;
-  if (mainWindow === null) launchFile = granted;
+  if (mainWindow === null) launchFiles.push(granted);
   else mainWindow.webContents.send(IPC.openFile, granted);
 }
 
@@ -194,8 +213,7 @@ app.on('open-file', (event, path) => {
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
   bringForward();
-  const path = projectPathFromArgs(argv, workingDirectory);
-  if (path !== null) openFromSystem(path);
+  for (const path of projectPathsFromArgs(argv, workingDirectory)) openFromSystem(path);
 });
 
 function createWindow(): void {
@@ -265,6 +283,9 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow?.show());
   mainWindow.on('closed', () => {
     mainWindow = null;
+    // On macOS the app lives on: the next window opens what this one kept,
+    // and with none handed over it would keep an empty session over it (QA3).
+    sessionTaken = false;
   });
 
   // Nothing in this app should ever open a new window or navigate away. A
@@ -332,24 +353,36 @@ function buildMenu(): void {
  * a dialog in an earlier session, as for the recent list — and the unsaved
  * work kept for any, read back. A second ask, from a reloaded page, gets none:
  * what it shows now is the session. Kept copies the last session no longer
- * names are let go.
+ * names are let go. A tab with neither is named, for the renderer to tell.
  */
 let sessionTaken = false;
 async function takeSession(): Promise<OpenSession> {
-  if (sessionTaken) return { tabs: [], active: null };
+  if (sessionTaken) return { tabs: [], active: null, gone: [] };
   sessionTaken = true;
   const { tabs, active } = preferences.session;
   const handed: OpenSessionTab[] = [];
+  const gone: string[] = [];
   let front: number | null = null;
   for (const [index, tab] of tabs.entries()) {
     const path = tab.path !== null && existsSync(tab.path) ? grants.grant(tab.path) : null;
     const data = tab.kept === null ? null : await kept.read(tab.kept);
-    if (path === null && data === null) continue;
+    if (path === null && data === null) {
+      if (tab.path !== null) gone.push(tab.path);
+      continue;
+    }
     if (index === active) front = handed.length;
-    handed.push({ path, data, view: tab.view, camera: tab.camera });
+    // Work kept of a file is of that file as it was then.
+    if (path !== null && data !== null && tab.seen !== undefined) projectWatch.took(path, tab.seen);
+    handed.push({
+      path,
+      data,
+      kept: data === null ? null : tab.kept,
+      view: tab.view,
+      camera: tab.camera,
+    });
   }
   await kept.keepOnly(new Set(tabs.flatMap((tab) => (tab.kept === null ? [] : [tab.kept]))));
-  return { tabs: handed, active: front };
+  return { tabs: handed, active: front, gone };
 }
 
 async function openRecent(path: string): Promise<RecentOutcome> {
@@ -364,6 +397,13 @@ async function openRecent(path: string): Promise<RecentOutcome> {
 }
 
 app.whenReady().then(() => {
+  // Before the window asks for them. An existing maker keeps millimetres and A4.
+  if (!ranBefore) {
+    preferences.seedFirstRun(app.getPreferredSystemLanguages()).catch((error: unknown) => {
+      log.error('first preferences not kept:', error);
+    });
+  }
+
   protocol.handle(
     'app',
     createAppProtocolHandler(join(__dirname, '../renderer'), (url) => net.fetch(url)),
@@ -392,9 +432,9 @@ app.whenReady().then(() => {
       app.addRecentDocument(path);
     },
     () => {
-      const file = launchFile;
-      launchFile = null;
-      return file;
+      const files = launchFiles;
+      launchFiles = [];
+      return files;
     },
     takeSession,
     (path) => openRecent(path),
@@ -412,6 +452,10 @@ app.whenReady().then(() => {
     projectWatch,
     kept,
     templates,
+  );
+  registerReportHandlers(
+    () => mainWindow,
+    () => i18n,
   );
 
   followLanguage();

@@ -1,5 +1,7 @@
+import type { LengthUnit } from '@leathercad/core';
 import {
   alignmentMarks,
+  grainMark,
   draftDimensionLine,
   isHolesAlongALine,
   type Diagnostic,
@@ -21,7 +23,7 @@ import {
   type Rect,
   type Vec2,
 } from '@leathercad/geometry';
-import { FONT, layoutText } from '@leathercad/typography';
+import { FONT, layoutText, textWidthMm } from '@leathercad/typography';
 
 import {
   ROLE_STROKES,
@@ -39,7 +41,10 @@ import {
   type DisplayList,
 } from './displayList.js';
 import { alignmentTick } from './alignmentTick.js';
+import { grainArrow } from './grainArrow.js';
+import { skiveTicks } from './skiveTicks.js';
 import { captionStacks } from './captions.js';
+import { dimensionNumber } from './dimensionNumber.js';
 import {
   foldTicksAlong,
   linkTickOn,
@@ -50,10 +55,12 @@ import {
 import { CANVAS, DIMENSION_MARKS, GROUND, ROLE_STYLES, STATE } from './theme/index.js';
 import { TRUE_SIZE_CSS_PX_PER_MM, cssPxPerMm, visibleBoundsMm, type ViewportView } from './view.js';
 
-/** What a piece is called on the board: its name, and the detail under it (R-01). */
+/** What a piece is called on the board: its name and size, and the detail under them (R-01). */
 export interface Caption {
   /** "Card pocket ×2". */
   readonly name: string;
+  /** "95 × 60 mm", quietly after the name; null for a piece with no outline. */
+  readonly size: string | null;
   /** "52 holes · pitch 3.85 mm"; null with nothing to add. */
   readonly detail: string | null;
 }
@@ -90,6 +97,13 @@ export interface BuildOptions {
    * zoom — what a test or an export of the screen wants.
    */
   readonly pxPerMm?: number;
+  /**
+   * The unit a dimension's number is shown in (9.32). In inches it names it,
+   * `3.75 in`: the same dimension prints a bare number of millimetres, and the
+   * two must never be taken for one another. Absent, or in millimetres, it is
+   * the number evaluation laid out, as it prints.
+   */
+  readonly lengthUnit?: LengthUnit;
 }
 
 /** How a problem marks the drawing: the severity's value on the ground. */
@@ -208,6 +222,14 @@ export function buildDisplayList(
         ) {
           continue;
         }
+        const unit = options.lengthUnit ?? 'mm';
+        const shown = dimensionNumber(
+          entry.text.layout.text,
+          entry.path,
+          entry.feature.source,
+          unit,
+        );
+        const value = unit === 'mm' ? shown : `${shown} ${unit}`;
         const colour = ROLE_STROKES[entry.role].colour;
         // Drawn like drafting (4.10b): arrowheads, and the line broken where
         // the number sits, or the number beside it when the line is too short
@@ -216,14 +238,9 @@ export function buildDisplayList(
         const drafted = draftDimensionLine(dimensionLine, {
           arrowLengthMm: arrow.lengthPx / zoom,
           arrowWidthMm: arrow.widthPx / zoom,
-          gapMm: words.valueRoomMm(entry.text.layout.text),
+          gapMm: words.valueRoomMm(value),
         });
-        const number = words.value(
-          drafted.number,
-          entry.text.layout.text,
-          entry.text.rotationRad,
-          colour,
-        );
+        const number = words.value(drafted.number, value, entry.text.rotationRad, colour);
         for (const extension of [extensionFrom, extensionTo]) {
           items.push(pathItem(entry.role, { closed: false, segments: [extension] }));
         }
@@ -298,6 +315,9 @@ export function buildDisplayList(
 
       halo(id, entry.path, feature.locked);
       items.push(pathItem(entry.role, entry.path));
+      // A skive band is hatched across, between its inner edge and the edge
+      // it is thinned along (9.21), as it prints.
+      for (const tick of skiveTicks(entry, part)) items.push(pathItem(entry.role, tick));
 
       // A fold says which way it folds, on the drawing itself (F.7).
       if (feature.kind === 'fold-line') {
@@ -315,6 +335,8 @@ export function buildDisplayList(
     for (const mark of marks) {
       if (mark.partId === part.part.id) items.push(pathItem('mark', alignmentTick(mark)));
     }
+    const grain = grainMark(part);
+    if (grain !== null) for (const path of grainArrow(grain)) items.push(pathItem('mark', path));
     items.splice(partStart, 0, ...beneath);
 
     // Filled even-odd, so a cut-out shows the ground through it as a hole in
@@ -461,6 +483,11 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
   const valueRoomMm = (words: string): number =>
     layoutText(words, mm(text.value.sizePx)).widthMm + 2 * mm(text.haloPx);
 
+  // By the regular weight's advances, the ones to hand; the name is a little
+  // wider in its semibold, which moves where the size goes by a pixel or two.
+  const firstLinePx = (name: string, size: string): number =>
+    textWidthMm(name, text.name.sizePx) + spacing.sizeGapPx + textWidthMm(size, text.meta.sizePx);
+
   return {
     /**
      * A dimension's value, centred on its line's middle and turned along it,
@@ -490,8 +517,10 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
     valueRoomMm,
 
     /**
-     * A piece's caption: its name over its detail, left-aligned above the
-     * piece — the name alone below 40 %. Once it would run under the ruler —
+     * A piece's caption: its name and size over its detail, left-aligned above
+     * the piece. Below 40 % the detail goes, and the size stays only where the
+     * line is no longer than the piece, so an overview has the sizes of the
+     * pieces with room for them and is no more crowded than by the names. Once it would run under the ruler —
      * the piece's top off the canvas, or so near it that the name would hide —
      * while the piece is still on the canvas, pinned to the canvas's top-left,
      * under any caption pinned there already. `liftPx` higher, above the
@@ -508,6 +537,12 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
       if (caption.detail !== null && detailed) {
         lines.push([caption.detail, text.meta, GROUND.label]);
       }
+      const { size } = caption;
+      const then =
+        size !== null &&
+        (detailed || firstLinePx(caption.name, size) <= RectOps.width(bounds) * zoom)
+          ? { text: size, weight: text.meta.weight, colour: GROUND.label, gapPx: spacing.sizeGapPx }
+          : undefined;
       const line = text.name.lineHeightPx;
 
       // The first line's baseline, and the left edge of both.
@@ -525,7 +560,13 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
       }
       return {
         items: lines.map(([words, voice, colour], index) =>
-          boardTextItem({ x, y: first - mm(index * line) }, words, voice, colour),
+          boardTextItem(
+            { x, y: first - mm(index * line) },
+            words,
+            voice,
+            colour,
+            index === 0 && then !== undefined ? { then } : {},
+          ),
         ),
         heightPx: lines.length * line + spacing.gapPx,
       };

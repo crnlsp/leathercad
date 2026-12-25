@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { launchApp } from './launchApp.js';
 import { openPrintTest } from './printTest.js';
+import { choose, expectChosen } from './select.js';
 import { expectPrintTestTrue, measureVectorFile, readDxf, readSvg } from './vectorFiles.js';
 
 /**
@@ -200,3 +201,61 @@ for (const format of ['svg', 'dxf'] as const) {
     }
   });
 }
+
+test('one dialog for all three formats: a cancelled save leaves it open, and the paper is the project’s (U.30)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-u30-'));
+  const app = await launchApp();
+  try {
+    const window = await app.firstWindow();
+    await window.waitForLoadState('domcontentloaded');
+    await expect(window.getByTestId('project-menu')).toBeVisible();
+    await openPrintTest(app, window, join(dir, 'out.pdf'));
+    await app.evaluate(({ dialog }) => {
+      dialog.showSaveDialog = async () => ({ canceled: true, filePath: '' });
+    });
+
+    // *Export PDF*'s key opens it on PDF, with Export focused.
+    await window.keyboard.press('ControlOrMeta+e');
+    const dialog = window.getByTestId('export-dialog');
+    await expect(dialog).toContainText('Export PDF');
+    await expect(window.getByTestId('export-go')).toBeFocused();
+
+    // Cancelled: the dialog is still there, and Enter asks again.
+    await window.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(window.getByTestId('export-go')).toBeFocused();
+    await expect(window.getByTestId('export-failure')).toHaveCount(0);
+    expect(readdirSync(dir)).toEqual([]);
+
+    // The paper chosen here is the project's, as in Print and Sheets.
+    await choose(window.getByTestId('export-paper'), 'A3');
+    await expect(window.getByTestId('paper-button')).toContainText('A3');
+
+    // The same dialog, on the other formats.
+    await choose(window.getByTestId('export-format'), 'svg');
+    await expect(dialog).toContainText('Export SVG');
+    await expect(window.getByTestId('export-intent-template-print')).toBeChecked();
+
+    // Away and back keeps what was just chosen: the layers and the paper.
+    await window.getByTestId('export-layer-annotation').uncheck();
+    await choose(window.getByTestId('export-format'), 'pdf');
+    await expectChosen(window.getByTestId('export-paper'), 'A3');
+    await choose(window.getByTestId('export-format'), 'svg');
+    await expect(window.getByTestId('export-layer-annotation')).not.toBeChecked();
+
+    const svg = join(dir, 'out.svg');
+    await app.evaluate(({ dialog: native }, path) => {
+      native.showSaveDialog = async () => ({ canceled: false, filePath: path });
+    }, svg);
+    await window.getByTestId('export-go').click();
+    await expect.poll(() => existsSync(svg), { timeout: 10_000 }).toBe(true);
+    await expect(dialog).toHaveCount(0);
+
+    // *Export PDF* opens on PDF, whatever was exported last.
+    await window.getByTestId('export-pdf').click();
+    await expect(dialog).toContainText('Export PDF');
+  } finally {
+    await closeApp(app);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -238,3 +238,59 @@ describe('renderRulers — labels that never run together (F.5)', () => {
     }
   });
 });
+
+describe('the grid and the rulers in inches (9.32)', () => {
+  it('labels round inches where they are on the board', () => {
+    const ctx = recorder();
+    // 2 px/mm: an inch is 50.8 px from the origin at (400, 300).
+    renderRulers(ctx, on(2), undefined, null, 'in');
+    const top = ctx.placed.filter((label) => label.y < 22);
+    expect(top.map((label) => label.text)).toEqual([
+      '−7',
+      '−6',
+      '−5',
+      '−4',
+      '−3',
+      '−2',
+      '−1',
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ]);
+    for (const { text, x } of top) {
+      const inch = Number(text.replace('−', '-'));
+      expect(Math.abs(x - (400 + inch * 50.8 + 3))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('keeps the labels round and apart at any zoom', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.05, max: 40, noNaN: true }), (css) => {
+        const ctx = recorder();
+        renderRulers(ctx, on(css), undefined, null, 'in');
+        const top = ctx.placed.filter((label) => label.y < 22).sort((a, b) => a.x - b.x);
+        for (let i = 1; i < top.length; i++) {
+          const previous = top[i - 1]!;
+          expect(top[i]!.x - previous.x).toBeGreaterThanOrEqual(previous.text.length * 0.6 * 11);
+        }
+      }),
+    );
+  });
+
+  it('drops a tier at the spacing on screen its millimetre tier does', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.05, max: 40, noNaN: true }), (css) => {
+        const inches = recorder();
+        const millimetres = recorder();
+        renderGrid(inches, on(css / 2.54), 'in');
+        renderGrid(millimetres, on(css));
+        expect(inches.strokes).toEqual(millimetres.strokes);
+      }),
+    );
+  });
+});

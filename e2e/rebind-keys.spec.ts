@@ -174,7 +174,7 @@ test('a clash names the command, and Cancel leaves both while Swap exchanges the
     await pane.getByTestId('clash-swap').click();
     await expect(keysOf(window, 'settings')).toHaveText([caption('Ctrl+S')]);
     await expect(keysOf(window, 'save')).toHaveText([caption('Ctrl+,')]);
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     // Both keys do the other's work now.
     await window.getByTestId('editor-canvas').focus();
@@ -229,7 +229,7 @@ test('Ctrl+Q and F11 can be captured: they clash with Quit and Full screen, and 
     await pane.getByTestId('clash-cancel').click();
 
     // Listening over, the window hears F11 again.
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await pressInWindow(app, 'F11');
     await expect.poll(isFullScreen).toBe(true);
     await pressInWindow(app, 'F11');
@@ -259,7 +259,7 @@ test('Reset puts one command’s keys back, through a swap if it must; Reset all
     await change(window, 'tool.select', 'KeyB');
     await change(window, 'keyboardShortcuts', 'F4');
     await expect(pane.getByTestId('shortcuts-reset-all')).toBeEnabled();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await window.getByTestId('tool-rectangle').click();
     await expect(hint(window, 'hints.backToSelect').locator('kbd')).toHaveText('B');
     await expect(window.getByTestId('all-keys').locator('kbd')).toHaveText('F4');
@@ -269,7 +269,7 @@ test('Reset puts one command’s keys back, through a swap if it must; Reset all
     await pane.getByTestId('shortcuts-reset-all').click();
     await expect(keysOf(window, 'tool.select')).toHaveText(['V']);
     await expect(pane.getByTestId('shortcuts-reset-all')).toBeDisabled();
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     await expect(hint(window, 'hints.backToSelect').locator('kbd')).toHaveText('V');
     await expect(window.getByTestId('all-keys').locator('kbd')).toHaveText('?');
     await expect(window.getByTestId('tool-select').locator('kbd')).toHaveText('V');
@@ -351,7 +351,7 @@ test('a key moved stays out of fields, and a drawing tool keeps its own', async 
     await expect(pane.getByTestId('shortcut-clash')).toContainText('“Arc”');
     await pane.getByTestId('clash-swap').click();
     await expect(keysOf(window, 'focusMode')).toHaveText(['A']);
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
     const focus = window.getByTestId('toggle-focus');
 
     // Typed in a name, A is a letter.
@@ -393,7 +393,7 @@ test('the polyline’s arc moved to Q is Q mid-run, and A is the Arc tool again'
     await change(window, 'arc', 'KeyQ');
     await expect(keysOf(window, 'arc')).toHaveText(['Q']);
     await expect(pane.getByTestId('shortcut-clash')).toHaveCount(0);
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await watchClaims(window);
     await window.getByTestId('tool-polyline').click();
@@ -420,7 +420,7 @@ test('Parts’ rename moved to F4 renames a focused row, and nothing on the boar
     await openShortcuts(window);
     await change(window, 'rename', 'F4');
     await expect(keysOf(window, 'rename')).toHaveText(['F4']);
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('F4');
@@ -445,7 +445,7 @@ test('take back moved to R takes a point back mid-run, and is not Rectangle as w
     // The polyline is a place of its own: R there shadows the Rectangle tool.
     await expect(pane.getByTestId('shortcut-clash')).toHaveCount(0);
     await expect(keysOf(window, 'takeBack')).toHaveText(['R']);
-    await window.getByTestId('settings-close').click();
+    await window.getByTestId('settings-dialog-x').click();
 
     await watchClaims(window);
     await window.getByTestId('tool-polyline').click();

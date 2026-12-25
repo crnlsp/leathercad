@@ -55,10 +55,11 @@ provenance, with the [GitHub CLI](https://cli.github.com/):
 When a project was saved by a newer LeatherCAD than yours, the app says so and names the version:
 update, and it opens.
 
-**To see a finished pattern first,** choose *Bifold wallet* on the start screen, or *New project from
-template…* in the Project menu or under *+*: the wallet this page draws, with its lining and
-card pocket. It opens untitled, so saving it asks where, and nothing you change reaches the copy inside
-the app.
+**To see a finished pattern first,** choose a template on the start screen, or *New project from
+template…* in the Project menu or under *+*. *Bifold wallet* is the wallet this page draws, with its
+lining and card pocket; the others are a long wallet, a passport cover, a card holder, a watch strap,
+a belt, a knife sheath, a bag with a gusset, a key fob and a coaster. It opens untitled, so saving it asks where, and nothing you change
+reaches the copy inside the app.
 
 ### Supported systems
 
@@ -68,7 +69,7 @@ a release.
 | Level | Systems | What it promises |
 |---|---|---|
 | **1 · measured** | Arch Linux; Ubuntu LTS (22.04, 24.04 and 26.04 today) | Everything works, including a printed sheet that measures true. A bug found here holds back the whole release. |
-| **2 · tested** | Windows 10 (22H2) and Windows 11, 64-bit | Its installer is built, and the packaged app tested, on every change. A confirmed bug here holds back the Windows files, not the release. |
+| **2 · tested** | Windows 10 (22H2) and Windows 11, 64-bit | Its installer is built, and the packaged app tested, every night and before every release. A confirmed bug here holds back the Windows files, not the release. |
 | **3 · shipped** | Other Linux distributions; macOS 12 or newer, on Apple silicon and Intel | The files are built and shipped. A bug here is listed as a known issue in the release notes; only a drawing that does not print at 1:1, or lost work, holds back that platform's file. |
 
 The versions:
@@ -81,8 +82,9 @@ The versions:
 - **Not supported:** Linux on ARM, Windows 7, 8 and 8.1, and any 32-bit system. They may run;
   nothing is tested or promised there.
 
-If something breaks on your system, [open a bug report](https://github.com/crnlsp/leathercad/issues/new?template=bug_report.yml)
-and say the system. Confirmed bugs that do not hold a release are labelled `known-issue`, and the
+If something breaks on your system, choose *Report a problem* (at the window's bottom right), or
+[open a bug report](https://github.com/crnlsp/leathercad/issues/new?template=bug_report.yml) and say
+the system. Confirmed bugs that do not hold a release are labelled `known-issue`, and the
 open ones are listed in each release's notes.
 
 ## 2. Draw a part
@@ -94,10 +96,20 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    **Esc** goes back to Select — or, halfway through a rectangle, cancels it first.
 2. In **Properties** on the right, type **96** for *Width* and **60** for *Height*. Every number is
    in millimetres, and every number is exact: what you type is what prints. A size can also be
-   typed as a sum or in another unit, and is shown in millimetres: `95-2*3.5`, `3.75in`, `3/4"`,
-   `9,5 cm`. A sum gives every number its unit, or none, so `10cm + 5mm` and not `10cm + 5`; and
-   3½ inches is `3.5in` or `(3+1/2)in`, since `3-1/2"` is a sum. What a field cannot read stays
-   in it after Enter, with the reason beneath; Escape puts the size back.
+   typed as a sum or in another unit, and is shown in millimetres (or in inches, below):
+   `95-2*3.5`, `3.75in`, `3/4"`, `9,5 cm`. A sum gives every number its unit, or none, so
+   `10cm + 5mm` and not `10cm + 5`; and 3½ inches is `3 1/2in`, `3½"` or `3.5in`,
+   since `3-1/2"` is a sum. What a field cannot read stays in it after Enter, with the reason
+   beneath; Escape puts the size back. A fold, slot or hole in the middle of a piece stays in the
+   middle when you type a new size.
+
+   To work in inches, choose them in *Settings → General → Show lengths in*; *Leather area in* sets
+   what the summary totals leather by. A number typed without a unit is then in inches, as the field
+   says beside it, and `96mm` still works. Tool sizes, such as an iron's pitch or a punch's
+   diameter, and leather thickness stay in millimetres, and so does everything printed: the project
+   itself is always in millimetres. On a computer set to
+   US or Canadian English, a first start begins in inches, square feet and on Letter paper;
+   *New projects on* sets the paper new ones start with.
 
    Or type them on the drawing: while the outline is selected, its width, height and corner
    radius sit beside it — and, once it has a stitch line, the stitch margin just inside the edge.
@@ -114,6 +126,9 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    over. The printed sheet says so under the piece — *Pocket — cut 2, turn the template over for
    the second* — and Parts and the summary read *1 + 1 mirrored*. Ticking it on an odd count
    rounds the count up.
+
+Each piece's size, as it is cut, is beside its name on the board. It prints there too, in millimetres,
+unless the piece is narrower than the words.
 
 For a thumb scoop, draw the outline with **Polyline** (**P**) instead: click the corners, press
 **A** before a segment to make it an arc, then **L** to go straight again. Click the first point to
@@ -209,14 +224,14 @@ A pocket's holes have to meet the holes of the panel it is sewn to. Select the t
 click one, then Shift-click or Ctrl-click (⌘ on macOS) the other, on the board or in Parts — and
 choose **Sew together…** under *Seams* in Properties. With one selected, the second side starts on
 another piece's holes; for a piece folded onto itself, choose its own hole set and another stretch
-of it. Say where each side runs (*All round*, between two corners or ends, or part of a run from a
-corner), and the preview reads both at once: how many holes each side has, and how far the pairs
+of it. Each side starts on all of its line. Say where it runs otherwise (between two corners or ends,
+or part of a run from a corner), and the preview reads both at once: how many holes each side has, and how far the pairs
 **drift** apart along the line. **Sew** keeps it, one Undo step; *Edit* and *Unsew* sit beside the
 seam afterwards. The board highlights the paired holes and numbers every fifth pair, and the
 selection bar adds the seam's reading.
 
 Problems then says when the two sides have different numbers of holes (an error), when both sides
-are the same holes, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
+are the same holes or neither has any, so the seam joins nothing (an error), or when a pair drifts more than 0.5 mm
 (a warning). A seam is kept in the file, and goes with its pieces when you
 copy them or save them as a template.
 
@@ -224,12 +239,34 @@ copy them or save them as a template.
 beside those paired holes on both pieces, inside the leather, on the board, the sheets, the PDF, the
 SVG and the DXF, to line the pieces up while gluing.
 
+**A gusset** — the strip round the sides and bottom of a bag — has to be as long as the stitching it
+is sewn to. In the seam, say which piece is the *Gusset* and how it is *Sewn*: its edge turned **out** and
+flat on the panel; its cut edge standing on the panel, or its edge turned **in**, which needs a longer
+strip; or round the panel's cut edge. Properties then
+says how long it must be along the seam and how far out it is, and **Fit gusset** makes a straight
+part of it that much longer or shorter. The outline you drew is kept: *Remove fit* brings it back, and
+the fit follows if you change the panel or the gusset's thickness. The figure is worked out and has not
+been checked in leather, so try it on scrap first.
+
+**A fold's allowance** — where one piece folds round another, as a wallet's outer round its lining, it
+has to be a little longer to lie flat. Give both pieces a *Thickness*, select the fold line, and choose
+the piece it *Folds with*. *Between* is the thickness of what lies between those two pieces, measured flat
+with the wallet open: notes behind the lining count, cards in the lining's own pockets do not. Properties
+says how much longer the outer one must be, and **Add allowance** opens its outline by that much at the
+fold; *Remove allowance* takes it out again. This figure is worked out too, and not yet checked in leather:
+try it on scrap first.
+
 ## 4. Save
 
 **Ctrl+S** (**⌘S** on macOS) saves the project as a `.lcp` file, as **Save** in the project menu
 (**☰**) does; there is no Save button. The project's tab wears a dot while there is unsaved work, and a screen reader hears *Unsaved changes* or *Saved*. If LeatherCAD or the computer
 stops unexpectedly, it offers your unsaved work back the next time it starts; if you close with
 unsaved changes, it asks first.
+
+If another program changes the file while it is open, such as a synced folder bringing in a
+version from another computer, LeatherCAD says so over the board. Saving then asks before it
+replaces that version: **Save as…** keeps both. If the file is moved or deleted, what you have open
+is the only copy, so it counts as unsaved.
 
 The project's name is the file's and the PDF footer's. To change it, open the project menu, **☰**,
 and choose **Rename…**, or right-click its tab; **Enter** keeps the new name, **Esc** puts the old one
@@ -242,7 +279,7 @@ back.
    tooltip of **Portrait** and **Landscape** what the other way up would take, and the line under
    them what is taped across sheets, so you can pick the one that uses the fewest sheets.
    In Design, a piece that will not print has a mark on its row in **Parts**, whose tooltip says
-   why (it is hidden, or it has a problem); on the Sheets view, **Parts** says which sheet each
+   why (it is hidden, or it has a problem); on the Sheets view, the **Sheets** panel says which sheet each
    piece prints on.
 2. Choose the **Sheets** tab (**Ctrl+2**), or *See the sheets* under the paper,
    to see the pieces on the paper exactly as the PDF will put them. A part bigger than a sheet is printed across
@@ -267,10 +304,12 @@ back.
    and the paper scaled it — a viewer's setting, or the printer's driver — so fix that and print
    again.
 
-**Export PDF** (**Ctrl+E**) saves the same PDF to keep or send, and opens it in your PDF viewer.
+**Export PDF** (**Ctrl+E**) saves the same PDF to keep or send, and opens it in your PDF viewer. It
+opens the export dialog, which holds the paper and a **Format** (PDF, SVG or DXF); press **Enter**
+to export as it stands.
 
-**For a laser cutter, a plotter or a vector editor**, the **▾** beside **Export PDF** saves the
-drawing as an **SVG** or a **DXF**, in millimetres. It is the board as you arranged it, not the sheets, with each
+**For a laser cutter, a plotter or a vector editor**, the **▾** beside **Export PDF** opens the same
+dialog on **SVG** or **DXF**, which save the drawing in millimetres. It is the board as you arranged it, not the sheets, with each
 layer — `cut`, `stitch`, `stitch-holes` and the rest — in a group of its own and in the colour it
 has on the board. It holds what the PDF would print: a hidden feature is not in it, and neither is
 one that failed to build, which LeatherCAD tells you about after saving. The first time, look at
@@ -301,7 +340,17 @@ not cut through both: move them apart, or *Export anyway*.
   *Save*, *Save as…*, *Rename…*, your recent projects and *Settings…*), then Undo and Redo, then the
   project tabs. The second is the view and the output: the **Design | Sheets** tabs, then the
   paper, **Export PDF** (with **▾** for SVG and DXF) and **Print** (with the problems). The third
-  holds the active tool's options. **?** Help (**F1**) is at the status bar's right.
+  holds the active tool's options. *Report a problem* and **?** Help are at the status bar's right.
+- **Help:** *Getting started* (**F1**) opens this guide in your browser, as it was for the version
+  you run. *Report a problem…* opens the same dialog as the corner's button, and so does the
+  same button beside a dialog's ✕, with that dialog in the picture.
+- **Report a problem:** say what happened, or give an idea. The dialog shows what goes with it (the
+  version, system and language) and, for a problem, what you can attach: a picture of the window,
+  taken as you pressed the button, this project, and the app's log. *Continue on GitHub* saves what
+  you ticked as one `.zip`, shows it in its folder and opens the filled-in issue page: drag the
+  `.zip` into its *What happened* box. Press the picture to see it large first. LeatherCAD sends nothing; nothing is public until you submit it there. Reports on
+  GitHub are public and need a GitHub account; without one, or offline, *Copy report* puts the text
+  on the clipboard.
 - **Moving by keyboard:** with the board focused — click it, or reach it with **Tab** — the arrow
   keys move what is selected 1 mm, **Shift** with an arrow 10 mm, and **Alt** with an arrow (**⌥**
   on macOS) 0.1 mm. One press is one Undo step, and so is a key held down. **Ctrl+A** selects every
@@ -340,15 +389,17 @@ not cut through both: move them apart, or *Export anyway*.
   by** takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each
   move is one Undo step.
-- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select; **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo;
-  **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
+- **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select;
+  **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo, and half-way through a shape Ctrl+Z takes back
+  what you have drawn of it; **Ctrl+1** and **Ctrl+2** switch between Design and Sheets; **Ctrl+N**, **Ctrl+O**, **Ctrl+S**
   and **Ctrl+Shift+S** make, open, save and save as; **Ctrl+E** exports the PDF and **Ctrl+P**
   prints; **Ctrl+C**, **Ctrl+V** and **Ctrl+D** copy, paste and duplicate on the board; **F8** and
   **Shift+F8** go through the problems; **F6** reaches the selection bar; **Delete** deletes;
   **Shift+F10** opens the menu of what is selected; **Ctrl+PageDown** and **Ctrl+PageUp** change
   tab, with **Shift** they move it, **Ctrl+W** closes one and **Ctrl+Shift+T** opens it again.
-  *Settings → Keyboard shortcuts*
-  (**Ctrl+/** or **?**) lists every key. **F11** is full screen. On macOS, **Ctrl** is **⌘**. A key
+  *Help → Keyboard shortcuts*
+  (**Ctrl+/** or **?**) is a sheet of every key, narrowed as you type a name or a key; its
+  *Change…* opens *Settings → Keyboard shortcuts* at that one. **F11** is full screen. On macOS, **Ctrl** is **⌘**. A key
   works by where it is on the keyboard — **Shift+1** is the key with 1 on it, whatever it types
   there — and every list and tooltip shows it as your keyboard prints it; a tool's letter stays its
   letter, and zoom its **+** and **−**, wherever your layout puts them.
@@ -378,8 +429,8 @@ not cut through both: move them apart, or *Export anyway*.
 - **Settings** (**Ctrl+,**): clear the recent projects, and choose how the legend and the tool
   rail start. They stay as you left them.
 - **Settings › My tools:** the pricking irons you own, by your own names, and the one a new hole
-  set takes; and the stitch margin and leather thickness new stitch lines, seam allowances and
-  folds start with. Each new thing keeps its own numbers, so a pattern sent to someone with other
+  set takes; the stitch margin new stitch lines and seam allowances start with; and the leather
+  thickness each new piece starts with. Each new thing keeps its own numbers, so a pattern sent to someone with other
   irons opens the same.
 - **Logs:** *Help → About LeatherCAD → Show log folder*. Nothing is ever uploaded; attach the log
   to a bug report.
@@ -391,6 +442,11 @@ not cut through both: move them apart, or *Export anyway*.
 
 What LeatherCAD does not do yet, so it does not surprise you on the bench. Bugs confirmed on one
 system are listed in each release's notes instead.
+
+**Without a pointer, only a rectangle can be drawn.** Press **R**, type its width and height and
+press **Enter**. Everything already in a project can be selected, moved and changed with the
+keys, a template's pieces too; a circle, an arc, a line, hardware, text, a measurement or
+a guide needs a mouse, a pen or a touchpad to place it.
 
 **The pocket check (*Holds*) is geometric.** It measures the stitching and the outline, nothing
 else:
@@ -415,5 +471,4 @@ built-in irons' teeth never meet.
 
 **Printing:** *Print* sends the job itself only on Linux and macOS; on Windows and in the Flatpak
 you save the PDF and print it at 100 %. Printed sheets have been measured on paper on Linux only;
-a reading from Windows or macOS is still wanted, and so are the first paper readings of the
-alignment marks and the mirrored pair's caption ([print log](print-verification-log.md)).
+a reading from Windows or macOS is still wanted ([print log](print-verification-log.md)).

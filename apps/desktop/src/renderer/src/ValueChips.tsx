@@ -1,4 +1,4 @@
-import { approxEq, formatEditable, parseLength, quantise } from '@leathercad/core';
+import { approxEq, formatEditableLength, quantise } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
 import type { SizeDraft, SizeField } from '@leathercad/editor';
 import {
@@ -24,7 +24,7 @@ import {
 } from 'react';
 
 import { intoMenu } from './fieldMenu.js';
-import { fieldErrorText } from './fieldText.js';
+import { fieldErrorText, typedOver } from './fieldText.js';
 import { useI18n } from './i18n.js';
 import { useKeysInSentences } from './keyCaps.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
@@ -32,6 +32,7 @@ import {
   CHIP_MIN,
   chipCommand,
   chipRefusal,
+  lockedRefusal,
   chipSubject,
   chipsOf,
   drawnSubject,
@@ -349,10 +350,13 @@ function Chip({
   register: (element: HTMLLabelElement | null) => void;
 }) {
   const { t } = words;
+  const unit = useI18n().units.length;
   const value = chipValue(subject, chip);
   // While open, what is typed; otherwise the document's number.
   const [draft, setDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
+  /** The text it opened with: still that, nothing was typed. */
+  const openedText = useRef<string | null>(null);
   // The outline as it was when the chip opened: a click on another piece
   // ends the edit, and must not type this size into that one.
   const openedOn = useRef<ChipSubject>(subject);
@@ -382,11 +386,13 @@ function Chip({
       updateDraft(null);
       return true;
     };
-    if (pending.trim() === '') return close();
+    // A shape being drawn takes even the size it opened with, as the pointer's
+    // size it settles.
+    const parsed = typedOver(pending, drawn === null ? openedText.current : null, unit);
+    if (parsed === null) return close();
 
     // Said once; a second Tab leaves without it, and leaving the chip drops it.
     const said = note !== null;
-    const parsed = parseLength(pending);
     if (!parsed.ok) {
       if (leaving === 'blur' || (leaving === 'tab' && said)) return close();
       onNote({ chip, reason: fieldErrorText(parsed.error, true, t), use: null });
@@ -394,7 +400,18 @@ function Chip({
     }
 
     let typed = quantise(Math.max(CHIP_MIN[chip], parsed.value));
-    const refusal = chipRefusal(target, chip, typed, words);
+    const refusal =
+      chipRefusal(target, chip, typed, words) ??
+      (drawn === null && (chip === 'width' || chip === 'height')
+        ? lockedRefusal(
+            store.getState().document.project,
+            target.outlineId,
+            target.shape,
+            chip,
+            typed,
+            t,
+          )
+        : null);
     if (refusal !== null) {
       if (leaving === 'blur' || (leaving === 'tab' && said)) return close();
       // Enter again takes what the note offers.
@@ -439,7 +456,7 @@ function Chip({
     }
   };
 
-  const shown = draft ?? (value === null ? t('chips.mixed') : formatEditable(value, 2));
+  const shown = draft ?? (value === null ? t('chips.mixed') : formatEditableLength(value, unit));
   useLayoutEffect(() => onResize(), [shown, editing, onResize]);
   const prefix =
     chip === 'corner' ? t('chips.corner') : chip === 'margin' ? t('chips.margin') : null;
@@ -484,7 +501,8 @@ function Chip({
           openedOn.current = now;
           if (draftRef.current === null) {
             const opened = chipValue(now, chip);
-            updateDraft(opened === null ? '' : formatEditable(opened, 2));
+            openedText.current = opened === null ? '' : formatEditableLength(opened, unit);
+            updateDraft(openedText.current);
           }
         }}
         onChange={(event) => updateDraft(event.target.value)}
@@ -496,9 +514,10 @@ function Chip({
         // Stop canvas shortcuts firing while a chip has focus, as a field does.
         onKeyUp={(event) => event.stopPropagation()}
       />
-      {editing && (
+      {/* In inches always named: a bare number on the board reads as millimetres. */}
+      {(editing || unit !== 'mm') && (
         <span className="value-chip-unit" aria-hidden="true">
-          mm
+          {unit}
         </span>
       )}
     </label>

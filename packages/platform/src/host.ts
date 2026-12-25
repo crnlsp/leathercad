@@ -1,4 +1,4 @@
-import type { ScaleCorrection } from '@leathercad/core';
+import type { LengthUnit, ScaleCorrection } from '@leathercad/core';
 
 /** A file-type filter shown in a native open/save dialog. */
 export interface FileFilter {
@@ -19,6 +19,36 @@ export interface SaveDialogOptions {
   defaultPath?: string;
   filters?: FileFilter[];
 }
+
+/** What the maker says in a report, and which files go with it (U.36). */
+export interface ProblemReport {
+  readonly kind: 'problem' | 'idea';
+  /** *What happened?*, or what an idea is for. */
+  readonly what: string;
+  /** *How to make it happen*, or what would help. */
+  readonly steps: string;
+  /** The window's picture, as `captureWindow` gave it. None with an idea. */
+  readonly picture: Uint8Array | null;
+  /** The project as a `.lcp`. None with an idea. */
+  readonly project: Uint8Array | null;
+  /** Whether the app's log goes too. */
+  readonly log: boolean;
+}
+
+/** Facts that help and name nobody; null where one is not what it should be. */
+export interface ReportFacts {
+  readonly version: string | null;
+  readonly system: string | null;
+  readonly language: string | null;
+}
+
+/** What came of *Continue on GitHub* (U.36). */
+export type ReportOutcome =
+  /** `shortened`: the address could not hold every word, so all of them were copied. */
+  | { readonly kind: 'opened'; readonly saved: boolean; readonly shortened: boolean }
+  | { readonly kind: 'browser-failed'; readonly saved: boolean; readonly shortened: boolean }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'zip-failed'; readonly reason: string };
 
 /**
  * Everything the application is allowed to ask of the operating system.
@@ -45,10 +75,22 @@ export interface PlatformHost {
    */
   writeFile(path: string, data: Uint8Array): Promise<void>;
 
+  /**
+   * Saves a project over its file, as `writeFile` writes — unless another
+   * program has written it since the app last read or wrote it, which is
+   * `changed`, with nothing written. `over` writes it all the same: the maker
+   * was asked.
+   */
+  writeProject(path: string, data: Uint8Array, over: boolean): Promise<ProjectSave>;
+
   /** Returns the chosen path, or null if the user cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string | null>;
 
-  /** Returns the chosen path, or null if the user cancelled. */
+  /**
+   * Returns the chosen path, or null if the user cancelled. It ends in the first
+   * filter's extension, added where the name typed has none, and the user has
+   * agreed to replace whatever file it names.
+   */
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
 
   /** Opens a file in the system's default application. */
@@ -172,11 +214,19 @@ export interface PlatformHost {
   getRecentFiles(): Promise<readonly RecentFile[]>;
 
   /**
+   * The bytes of a project on the recent list, to draw it (U.34). It only
+   * reads: nothing is granted, written or moved up the list. Null, never a
+   * rejection, for a path not on the list, a file that is gone or larger than
+   * a project may be, and one a slow or absent drive does not give in time.
+   */
+  readRecent(path: string): Promise<Uint8Array | null>;
+
+  /**
    * Opens a project from the recent list (8.7). The main process opens only a
    * path on its own list: it grants it and hands it back through
    * `onOpenFile`, so unsaved work is asked about as for *Open* — `opening`.
    * One that is `gone` is taken off the list, for the app to tell the maker
-   * why in its own dialog (U.20). A path not on the list is `unlisted`, and
+   * why in its own dialog (U.20), wherever it was chosen. A path not on the list is `unlisted`, and
    * nothing happens.
    */
   openRecent(path: string): Promise<RecentOutcome>;
@@ -194,6 +244,32 @@ export interface PlatformHost {
   showLogFolder(): Promise<void>;
 
   /**
+   * Opens the getting started guide for the running version in the system
+   * browser (9.33). Rejects where the system cannot open a page.
+   */
+  openGettingStarted(): Promise<void>;
+
+  /**
+   * A picture of the window as it is drawn now, as PNG, for a report (U.36):
+   * null where none can be taken. Kept by no one but the caller.
+   */
+  captureWindow(): Promise<Uint8Array | null>;
+
+  /** What goes with a report besides the maker's words and files (U.36). */
+  getReportFacts(): Promise<ReportFacts>;
+
+  /** The report as text, onto the clipboard (U.36). Rejects where it cannot be written. */
+  copyReport(report: ProblemReport): Promise<void>;
+
+  /**
+   * *Continue on GitHub* (U.36): saves the ticked files as one `.zip` the maker
+   * places, shows it in its folder, and opens the filled-in new issue in the
+   * system browser. Nothing is sent: the maker attaches and submits it there.
+   * Failures are outcomes, so the dialog can keep the maker's words.
+   */
+  sendReport(report: ProblemReport): Promise<ReportOutcome>;
+
+  /**
    * The licences of what the app ships (8.6b), as the text the build wrote,
    * for About to show (U.20); null in a development build, which writes none.
    */
@@ -208,13 +284,14 @@ export interface PlatformHost {
   onOpenFile(listener: (path: string) => void): () => void;
 
   /**
-   * The project this launch was asked to open — a `.lcp` double-clicked in
-   * the file manager (slice 8.5) — once, or null. Already a path the app may
-   * read and write. Asked for by the renderer when it is ready, so the answer
-   * cannot arrive before anything is listening for it; a project the system
-   * hands over later (macOS's *open-file*) comes through `onOpenFile`.
+   * The projects this launch was asked to open — `.lcp`s double-clicked in
+   * the file manager (slice 8.5) — once, in order; empty after that, and when
+   * it named none. Already paths the app may read and write. Asked for by the
+   * renderer when it is ready, so the answer cannot arrive before anything is
+   * listening for it; a project the system hands over later (macOS's
+   * *open-file*) comes through `onOpenFile`.
    */
-  takeLaunchFile(): Promise<string | null>;
+  takeLaunchFiles(): Promise<readonly string[]>;
 
   /**
    * What the update check found (8.9): the last one the maker asked for,
@@ -239,7 +316,8 @@ export interface PlatformHost {
   /**
    * Keeps the open tabs, for the next start (8.12). A path is kept only if
    * chosen in the app's dialogs this session, or opened again from the last;
-   * a kept copy only if written this session (`keepUnsaved`).
+   * a kept copy only if written this session (`keepUnsaved`), or handed over
+   * at its start.
    */
   keepSession(session: KeptSession): Promise<void>;
 
@@ -343,6 +421,8 @@ export type FileRename =
   | { readonly kind: 'renamed' | 'unchanged'; readonly path: string }
   /** Another file in the folder has the name: nothing was touched. */
   | { readonly kind: 'exists'; readonly file: string }
+  /** Another open project has the file of that name, there or gone: nothing was touched. */
+  | { readonly kind: 'open'; readonly path: string }
   /** No file can have the name. */
   | { readonly kind: 'invalid' };
 
@@ -376,6 +456,9 @@ export type TemplateShow = 'all' | 'builtin' | 'mine';
 /** What happened to an open project's file outside the app (8.12). */
 export type OutsideChange = 'changed' | 'gone';
 
+/** What a save over a project's file came to: written, or left alone as changed outside the app. */
+export type ProjectSave = 'saved' | 'changed';
+
 /** Where a tab's board was looking (8.12): millimetres, and the zoom in percent. */
 export interface TabCamera {
   readonly x: number;
@@ -388,6 +471,8 @@ export interface OpenSessionTab {
   readonly path: string | null;
   /** The unsaved work kept for it, as `.lcp` bytes, or null. */
   readonly data: Uint8Array | null;
+  /** That copy's name, to go on keeping it by until newer work is on disk; null with no copy. */
+  readonly kept: string | null;
   readonly view: 'design' | 'sheets';
   readonly camera: TabCamera | null;
 }
@@ -396,13 +481,15 @@ export interface OpenSessionTab {
 export interface OpenSession {
   readonly tabs: readonly OpenSessionTab[];
   readonly active: number | null;
+  /** The projects whose files are gone and had no work kept: told, not opened. */
+  readonly gone: readonly string[];
 }
 
 /** The tabs kept for the next start (8.12), as the renderer names them. */
 export interface KeptSession {
   readonly tabs: readonly {
     readonly path: string | null;
-    /** A copy written with `keepUnsaved`: the tab's id. */
+    /** A copy written with `keepUnsaved`: the tab's id, or the one it was handed over by. */
     readonly kept: string | null;
     readonly view: 'design' | 'sheets';
     readonly camera: TabCamera | null;
@@ -541,6 +628,20 @@ export interface Preferences {
    */
   readonly language: string;
   /**
+   * The unit the app shows lengths in, and reads a bare number as (9.32).
+   * Display only: a project and every calculation are in millimetres, so one
+   * opened by two makers shows each their own. Paper keeps millimetres.
+   */
+  readonly lengthUnit: LengthUnit;
+  /** The unit a job's leather is totalled in (9.32): what the maker buys it by. */
+  readonly leatherAreaUnit: LeatherAreaUnit;
+  /**
+   * The paper a new project starts on (9.32). Copied into the project when it
+   * is made, which then keeps its own: a change here changes no project.
+   */
+  readonly newProjectPaper: PaperChoice;
+  readonly newProjectOrientation: 'portrait' | 'landscape';
+  /**
    * The pricking irons the maker owns, in their order (U.13): what a hole
    * set's Iron menu offers. A hole set stores the pitch and the iron's name it
    * was made with, never a reference to this list, so a project opens the same
@@ -580,7 +681,19 @@ export interface Preferences {
    * choice is stored once, as the roles it comes to.
    */
   readonly exportRoles: readonly string[] | null;
+  /**
+   * The printer a job was last sent to, by the name the system gives it; `null`
+   * until one is. This computer's, so never in a project. Print starts on it
+   * while the system still lists it, and on the system's default otherwise.
+   */
+  readonly lastPrinter: string | null;
 }
+
+/** Square decimetres, or square feet as US suppliers sell by. */
+export type LeatherAreaUnit = 'dm2' | 'ft2';
+
+/** The domain's `PaperName`, restated here because the platform sits below the domain. */
+export type PaperChoice = 'A5' | 'A4' | 'A3' | 'Letter' | 'Legal';
 
 /**
  * A key, as the app's keymap binds it: by its place on the keyboard
@@ -638,6 +751,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   partsFolded: false,
   propertiesFolded: false,
   language: 'system',
+  // What every maker had before the choice (9.32), so that updating changes
+  // no one's units. A first run on a US or Canadian system starts on others:
+  // `firstRunPreferences`, in the main process.
+  lengthUnit: 'mm',
+  leatherAreaUnit: 'dm2',
+  newProjectPaper: 'A4',
+  newProjectOrientation: 'portrait',
   irons: STARTER_IRONS,
   defaultIronId: 'ks-3.85',
   stitchMarginMm: 3.5,
@@ -645,6 +765,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pocketEaseMm: null,
   keyBindings: {},
   exportRoles: null,
+  lastPrinter: null,
 };
 
 /** What macOS's native menu can ask the renderer to do (8.7). */

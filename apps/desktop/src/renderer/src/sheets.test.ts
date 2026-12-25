@@ -21,7 +21,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
 import {
-  paperLimitFor,
   paperOptionsFor,
   printStatusFor,
   releaseDerived,
@@ -186,11 +185,11 @@ describe('the plan of each revision, kept for the one on screen (PERF-001)', () 
     const onPaper = () => captionOnPaper(sheetPlanFor(store.getState().document.project), 'part-0');
 
     store.dispatch(setPartName('part-0', 'Gusset'));
-    expect(onPaper()).toBe('Gusset');
+    expect(onPaper()).toBe('Gusset · 200 × 40 mm');
     store.undo();
-    expect(onPaper()).toBe('Strap 0');
+    expect(onPaper()).toBe('Strap 0 · 200 × 40 mm');
     store.redo();
-    expect(onPaper()).toBe('Gusset');
+    expect(onPaper()).toBe('Gusset · 200 × 40 mm');
   });
 
   it('puts a resized outline on paper, and takes it off again on undo', () => {
@@ -313,10 +312,6 @@ it('keeps a valid A3 project when smaller paper choices exceed the work limit (P
   expect(
     options.find((option) => option.paper === 'A3' && option.orientation === 'portrait')?.plan,
   ).toBe(chosen);
-  expect(paperLimitFor(project, 'A5', 'portrait')).toMatchObject({
-    resource: 'pages',
-    limit: 1000,
-  });
   expect(options.some((option) => option.paper === 'A5' && option.orientation === 'portrait')).toBe(
     false,
   );

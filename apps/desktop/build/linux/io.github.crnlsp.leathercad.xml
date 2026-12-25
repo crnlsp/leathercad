@@ -9,14 +9,16 @@
   starts, and its contents follow the name.
 
   The icon is build/document.svg, installed by the .deb and the Flatpak under
-  this name (R14); a Flatpak exports only icons named for its app id.
+  this name (R14); a Flatpak exports only icons named for its app id. It is the
+  generic icon too: GTK tries every name in the maker's icon theme before any
+  in hicolor, where ours is, so a name the theme has is the one Files draws.
 -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/vnd.leathercad.project">
     <comment>LeatherCAD project</comment>
     <sub-class-of type="application/zip"/>
     <icon name="io.github.crnlsp.leathercad.project"/>
-    <generic-icon name="x-office-drawing"/>
+    <generic-icon name="io.github.crnlsp.leathercad.project"/>
     <glob pattern="*.lcp"/>
     <magic priority="70">
       <match type="string" offset="30" value="mimetypeapplication/vnd.leathercad.project"/>

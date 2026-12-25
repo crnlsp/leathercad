@@ -7,7 +7,7 @@ import { foldTickShape, hatchLines, linkTickShape } from '../leather.js';
 import { markerShape } from '../marker.js';
 import { CANVAS, GROUND, screenDash } from '../theme/index.js';
 import { cssPxPerMm, worldToCss, type ViewportView } from '../view.js';
-import { wrapLines } from '../wrapLines.js';
+import { captionLines } from '../wrapLines.js';
 
 export interface SvgOptions {
   /** Defaults to the vendored typeface. Never a platform font. */
@@ -166,16 +166,20 @@ export function renderToSvgString(
       const lines =
         item.wrap === undefined
           ? [item.text]
-          : wrapLines(item.text, item.wrap.widthMm * perMm, (line) =>
-              textWidthMm(line, item.sizePx),
-            );
+          : captionLines(item.text, item.wrap, perMm, (line) => textWidthMm(line, item.sizePx));
       const lineHeightPx = item.wrap?.lineHeightPx ?? 0;
       const firstY = at.y - (item.baseline === 'bottom' ? (lines.length - 1) * lineHeightPx : 0);
+      // On from wherever the first ends: the viewer has the font (R-01).
+      const then =
+        item.then === undefined
+          ? ''
+          : `<tspan dx="${n(item.then.gapPx)}" font-weight="${item.then.weight}" ` +
+            `fill="${item.then.colour}">${escapeText(item.then.text)}</tspan>`;
       lines.forEach((line, i) => {
         parts.push(
           `<text x="${n(at.x)}" y="${n(firstY + i * lineHeightPx)}" font-size="${n(item.sizePx)}" fill="${item.colour}"` +
             `${weight}${halo}${rotate}${anchor(item.align)}${baseline(item.baseline)}>` +
-            `${escapeText(line)}</text>`,
+            `${escapeText(line)}${then}</text>`,
         );
       });
     }

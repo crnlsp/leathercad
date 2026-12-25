@@ -69,9 +69,10 @@ by lines; the only boxes are the Draw as groups and the field-style paper contro
 
 ### Row 3 — the tool
 
-- The row's first cell is as wide as the rail (`--rail-w`) and sits above it, so the rail rises
-  into the row: it shows the active tool's icon, name and key, and only the icon when the rail is
-  narrow. The row then reads "Line · Draw as …".
+- The row starts with the active tool's options, in line with the rail's icons. It does not name the
+  tool: the rail below highlights it. (Until 1.8 a first cell as wide as the rail repeated its icon,
+  name and key, which read as the tool listed twice.) A tool with no options leaves the row empty, at
+  its fixed height, so the board never moves.
 - **Draw as** leads the options, then three boxed groups with a quiet name before each:
   **Cut** (Outline, Cut-out) · **Stitch** (Stitch line, Stitch line + allowance) · **Mark** (Fold,
   Marking). The groups follow the workshop. Each choice shows a line sample — the app's
@@ -99,25 +100,23 @@ What gives way, in order: the rail's names (below 1280, as today), Properties to
 1280), the paper's orientation word ("2 × A4"), Parts out of its column (below 900, where both
 panels fold away to their chips in the status bar, which open them over the board), "? all keys"
 (the ? corner still lists every key), the group names Cut, Stitch and Mark, and, only when the
-choices themselves do not fit, the Draw as choices become the select the app already has. The
-rail's head cell shows the tool's icon only while the rail is narrow.
+choices themselves do not fit, the Draw as choices become the select the app already has.
 
 **As built (MS.7).** The panels and the paper give way at the window's widths, as the frame's rooms
 say (`panelLayout.ts`). Below 900 px the paper's field keeps "2 × A4", and "Paper" is no longer
 seen but still names it. Row 3's steps go by measure, not by width: `fitWorkRow` (`workRow.ts`)
 takes each part's width as drawn, in the language shown, and the room the row has. A step is taken
 only when the ones before it were not enough, and is never undone by the room it frees. Measured
-in the build, with the rail narrow:
+in the build, less the 60 px the row's first cell took until 1.8:
 
 | Row 3 needs | English | German | French |
 |---|---|---|---|
-| Everything | 941 px | 1024 px | 1220 px |
-| Without "? all keys" | 877 px | 909 px | 1096 px |
-| Without the group names too | 774 px | 806 px | 993 px |
+| Everything | 881 px | 964 px | 1160 px |
+| Without "? all keys" | 817 px | 849 px | 1036 px |
+| Without the group names too | 714 px | 746 px | 933 px |
 
 So at 1024 px English and German keep everything, and French lets "? all keys" and the group names
-go. At 860 px English and German keep their chips without the names, and French takes the select.
-With the rail's names, from 1280 px, the head is 96 px wider.
+go. At 860 px English and German let only "? all keys" go, and French takes the select.
 
 ## Words
 

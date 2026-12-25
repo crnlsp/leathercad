@@ -16,6 +16,9 @@ const platformBridge = {
   writeFile: (path: string, data: Uint8Array): Promise<void> =>
     ipcRenderer.invoke(IPC.writeFile, path, data),
 
+  writeProject: (path: string, data: Uint8Array, over: boolean): Promise<unknown> =>
+    ipcRenderer.invoke(IPC.writeProject, path, data, over),
+
   showOpenDialog: (options: unknown): Promise<string | null> =>
     ipcRenderer.invoke(IPC.showOpenDialog, options),
 
@@ -73,6 +76,8 @@ const platformBridge = {
   getRecentFiles: (): Promise<{ path: string; shown: string; pinned: boolean }[]> =>
     ipcRenderer.invoke(IPC.getRecentFiles),
 
+  readRecent: (path: string): Promise<Uint8Array | null> =>
+    ipcRenderer.invoke(IPC.readRecent, path),
   openRecent: (path: string): Promise<'opening' | 'gone' | 'unlisted'> =>
     ipcRenderer.invoke(IPC.openRecent, path),
 
@@ -83,6 +88,11 @@ const platformBridge = {
 
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke(IPC.removeRecent, path),
   showLogFolder: (): Promise<void> => ipcRenderer.invoke(IPC.showLogFolder),
+  openGettingStarted: (): Promise<void> => ipcRenderer.invoke(IPC.openGettingStarted),
+  captureWindow: (): Promise<Uint8Array | null> => ipcRenderer.invoke(IPC.captureWindow),
+  getReportFacts: (): Promise<unknown> => ipcRenderer.invoke(IPC.getReportFacts),
+  copyReport: (report: unknown): Promise<void> => ipcRenderer.invoke(IPC.copyReport, report),
+  sendReport: (report: unknown): Promise<unknown> => ipcRenderer.invoke(IPC.sendReport, report),
 
   readNotices: (): Promise<string | null> => ipcRenderer.invoke(IPC.readNotices),
 
@@ -90,7 +100,7 @@ const platformBridge = {
 
   checkForUpdates: (): Promise<unknown> => ipcRenderer.invoke(IPC.checkForUpdates),
 
-  takeLaunchFile: (): Promise<string | null> => ipcRenderer.invoke(IPC.takeLaunchFile),
+  takeLaunchFiles: (): Promise<string[]> => ipcRenderer.invoke(IPC.takeLaunchFiles),
 
   takeSession: (): Promise<unknown> => ipcRenderer.invoke(IPC.takeSession),
 
@@ -105,6 +115,7 @@ const platformBridge = {
   ): Promise<
     | { kind: 'renamed' | 'unchanged'; path: string }
     | { kind: 'exists'; file: string }
+    | { kind: 'open'; path: string }
     | { kind: 'invalid' }
   > => ipcRenderer.invoke(IPC.renameProjectFile, path, name),
 

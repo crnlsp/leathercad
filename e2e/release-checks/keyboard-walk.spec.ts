@@ -11,7 +11,7 @@ import { openApp } from '../launchApp.js';
 /**
  * U.21's keyboard-only walk, repeated on the candidate (1.7 plan §7,
  * *Accessibility*), scripted for R17: from the start screen to an exported
- * PDF with the keys alone, through Print, Settings and Help on the way. At
+ * PDF with the keys alone, through Print, Settings, Help and Export on the way. At
  * every stop the Tab key reaches: the control is on screen, has a name in the
  * accessibility tree, and wears a focus ring; in a dialog, the focus stays in
  * it, and goes back where it was when the dialog closes. The order of the
@@ -199,19 +199,29 @@ test('U.21 keyboard only: the start screen to a PDF, every stop named, ringed an
     await window.keyboard.press('Escape');
     await expect(settings).toHaveCount(0);
 
-    // Help, by F1: a menu, gone round with ↓; Escape gives the focus back.
-    await window.keyboard.press('F1');
+    // Help: a menu, gone round with ↓; Escape gives the focus back. F1 opens
+    // the guide in the browser (9.33), which this walk leaves alone.
+    await tabTo(window, 'help-menu');
+    await window.keyboard.press('Enter');
     const help = window.getByTestId('help-menu-items');
-    await expect(window.getByTestId('help-shortcuts')).toBeFocused();
+    await expect(window.getByTestId('help-getting-started')).toBeFocused();
     expectReachable(await walk(window, 'Help', help, 'ArrowDown'), 'Help');
     await window.keyboard.press('Escape');
     await expect(help).toHaveCount(0);
     await expect(window.getByTestId('help-menu')).toBeFocused();
 
-    // Export PDF, by Enter: the file is written.
+    // Export PDF, by Enter: the export dialog (U.30) opens on *Export* and
+    // keeps the focus; Enter there writes the file, and gives the focus back.
     await tabTo(window, 'export-pdf');
     await window.keyboard.press('Enter');
+    const exporting = window.getByTestId('export-dialog');
+    await expect(window.getByTestId('export-go')).toBeFocused();
+    expectReachable(await walk(window, 'Export', exporting), 'Export');
+    await tabTo(window, 'export-go');
+    await window.keyboard.press('Enter');
     await expect.poll(() => existsSync(pdf), { timeout: 15_000 }).toBe(true);
+    await expect(exporting).toHaveCount(0);
+    await expect(window.getByTestId('export-pdf')).toBeFocused();
   } finally {
     await closeApp(app);
     rmSync(dir, { recursive: true, force: true });

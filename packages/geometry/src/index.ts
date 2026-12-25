@@ -60,10 +60,20 @@ export {
   removePathVertex,
   roundPathVertex,
   sharpenPathArc,
+  transformKeepingRoundings,
 } from './ops/editPath.js';
 
 export type { OffsetOptions, OffsetPiece, OffsetRange } from './ops/offset.js';
 export { offsetPath, offsetPathTraced } from './ops/offset.js';
+
+export type { OpenedPath, OpeningLine, OpeningRefusal } from './ops/openAcross.js';
+export { openAcross, reachAcross } from './ops/openAcross.js';
+
+export type { ClosingRefusal } from './ops/closeAcross.js';
+export { closeAcross } from './ops/closeAcross.js';
+
+export type { Turning } from './ops/turning.js';
+export { turning } from './ops/turning.js';
 
 export type { DistributedPoint, Distribution, DistributeOptions } from './ops/distribute.js';
 export { distributeAlongPath, planDistribution } from './ops/distribute.js';

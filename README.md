@@ -111,8 +111,8 @@ A line drawn as 100 mm measures 100 mm on paper. These four rules keep that true
 
 - **Millimetres throughout.** Pixels exist only on screen, never in your pattern.
 - **Never scaled to fit.** A part too big for the sheet gets more sheets, not a smaller drawing.
-- **Measured on every change.** CI exports a test print on Linux, Windows and macOS, and an
-  independent renderer measures the PDF.
+- **Measured on every change.** CI exports a test print on Linux, and every night on Windows and
+  macOS, and an independent renderer measures the PDF.
 - **Measured on paper.** Before each release, someone prints it and measures it with a steel rule
   ([log](docs/print-verification-log.md)).
 
@@ -123,15 +123,16 @@ Choose one in *Settings › Language*, or let LeatherCAD follow your system.
 | | Language | How it was translated | Native-speaker review | Coverage |
 |---|---|---|---|---:|
 | 🇬🇧 | English | Source language (British spelling) | — | 100 % |
-| 🇵🇱 | Polski | AI-assisted, checked with Hunspell | Pending: the maintainer's own | 71.1 % |
-| 🇩🇪 | Deutsch | AI-assisted, checked with Hunspell | **Wanted** | 70.3 % |
-| 🇷🇺 | Русский | Based on F1ystar's [PR #87](https://github.com/crnlsp/leathercad/pull/87), updated with AI assistance, checked with Hunspell | **Wanted** | 71.3 % |
-| 🇫🇷 | Français | AI-assisted, checked with Hunspell | **Wanted** | 70.4 % |
-| 🇪🇸 | Español | AI-assisted | **Wanted** | 71.5 % |
+| 🇵🇱 | Polski | AI-assisted, checked with Hunspell and LanguageTool | Pending: the maintainer's own | 96.7 % |
+| 🇩🇪 | Deutsch | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.3 % |
+| 🇷🇺 | Русский | Based on F1ystar's [PR #87](https://github.com/crnlsp/leathercad/pull/87), updated with AI assistance, checked with Hunspell and LanguageTool | **Wanted** | 96.9 % |
+| 🇫🇷 | Français | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 95.7 % |
+| 🇪🇸 | Español | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 97.0 % |
+| 🇧🇷 | Português (Brasil) | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.7 % |
 
 The flags show which variant each translation is written in, not who it's for. Coverage leaves
-out what the interface gained after a translation was made, and words that are the same as
-English, such as *PDF*. Anything not yet translated shows in English. Printed patterns stay in English.
+out words that are the same as English, such as *PDF*, and what the interface gained after a
+translation was made. Anything not yet translated shows in English. Printed patterns stay in English.
 
 > **Native speakers: corrections are very welcome.** None of these translations has had a native
 > speaker's review yet. Leathercraft has its own words, and a maker who uses them every day will

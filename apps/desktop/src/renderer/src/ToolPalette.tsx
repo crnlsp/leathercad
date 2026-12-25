@@ -22,26 +22,24 @@ import { ToolIcon } from './icons/ToolIcon.js';
  * wraps, and its shortcut follows it (R17). **Collapsed**, 56 px: the icon,
  * with its key as a corner badge and the name and the guidance in the tooltip.
  * In focus mode (U.5) it stays collapsed, and has no toggle of its own.
+ * The Sheets view has no rail: no tool acts on paper (U.33).
  */
 export function ToolPalette({
   activeId,
   onSelect,
   collapsed,
   onToggleCollapsed,
-  view = 'design',
 }: {
   activeId: string;
   onSelect: (id: string) => void;
   collapsed: boolean;
   /** Absent in focus mode, where the rail shows keys only. */
   onToggleCollapsed?: (() => void) | undefined;
-  /** On the Sheets view no tool acts but Select, and the rail says where the others are (U.9). */
-  view?: 'design' | 'sheets';
 }) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const toggle = collapsed ? t('tools.showNames') : t('tools.hideNames');
-  const [tight, rail] = useRailFit(view, collapsed);
+  const [tight, rail] = useRailFit(collapsed);
   return (
     <nav
       ref={rail}
@@ -51,9 +49,7 @@ export function ToolPalette({
       data-testid="tool-rail"
       aria-label={t('tools.label')}
     >
-      {TOOL_GROUPS.filter(
-        (group) => group.tools.length > 0 && (view === 'design' || group.id === null),
-      ).map((group) => (
+      {TOOL_GROUPS.filter((group) => group.tools.length > 0).map((group) => (
         <div className="rail-group" key={group.id ?? 'lead'}>
           {group.id !== null &&
             (collapsed ? (
@@ -74,6 +70,7 @@ export function ToolPalette({
                   type="button"
                   className={tool.id === activeId ? 'tool active' : 'tool'}
                   data-testid={`tool-${tool.id}`}
+                  aria-pressed={tool.id === activeId}
                   aria-label={collapsed ? name : undefined}
                   onClick={() => onSelect(tool.id)}
                 >
@@ -97,19 +94,12 @@ export function ToolPalette({
         </div>
       ))}
 
-      {view === 'sheets' && !collapsed && (
-        <p className="rail-note" data-testid="rail-note">
-          {t('sheetsView.drawingTools', keys)}
-        </p>
-      )}
-
       {onToggleCollapsed !== undefined && (
         <Tooltip text={toggle}>
           <button
             type="button"
             className="tool rail-toggle"
             data-testid="rail-toggle"
-            aria-pressed={!collapsed}
             aria-label={toggle}
             onClick={onToggleCollapsed}
           >
@@ -130,10 +120,7 @@ export function ToolPalette({
  * to 671 px. Read with the tight layout off, and applied in the frame the
  * size changed in, before it is painted.
  */
-function useRailFit(
-  view: 'design' | 'sheets',
-  collapsed: boolean,
-): readonly [boolean, (rail: HTMLElement | null) => void] {
+function useRailFit(collapsed: boolean): readonly [boolean, (rail: HTMLElement | null) => void] {
   const [tight, setTight] = useState(false);
   const [rail, setRail] = useState<HTMLElement | null>(null);
 
@@ -151,8 +138,8 @@ function useRailFit(
     // The rail as the window changes; its groups as their words do.
     for (const element of [rail, ...rail.children]) observer.observe(element);
     return () => observer.disconnect();
-    // The view and the names change which groups there are.
-  }, [rail, view, collapsed]);
+    // The names change how tall the groups are.
+  }, [rail, collapsed]);
 
   return [tight, setRail];
 }

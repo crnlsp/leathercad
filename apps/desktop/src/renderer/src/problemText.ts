@@ -1,4 +1,3 @@
-import { formatEditable, formatMm } from '@leathercad/core';
 import {
   SEAM_DRIFT_LIMIT_MM,
   type Problem,
@@ -7,6 +6,16 @@ import {
 } from '@leathercad/domain';
 
 import type { MessageKey, Translate } from '../../shared/i18n.js';
+import {
+  THICKNESS_UNIT,
+  bare,
+  pitch,
+  reading,
+  shortOf,
+  toolSize,
+  typed,
+  type Length,
+} from '../../shared/lengths.js';
 
 /**
  * The message catalogue: the one place a problem becomes words, in the
@@ -35,16 +44,17 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       a: f.a.partName,
       b: f.b.partName,
       pair: f.worstPair ?? 0,
-      drift: formatMm(f.driftMm),
+      drift: reading(f.driftMm),
     }),
   SEAM_NOT_A_HOLE_SET: (_, t) => t('problems.SEAM_NOT_A_HOLE_SET.description'),
   SEAM_HAS_NO_LENGTH: (_, t) => t('problems.SEAM_HAS_NO_LENGTH.description'),
   SEAM_SIDE_MISSING: (_, t) => t('problems.SEAM_SIDE_MISSING.description'),
   SEAM_JOINS_ITSELF: (_, t) => t('problems.SEAM_JOINS_ITSELF.description'),
+  SEAM_PAIRS_NO_HOLES: (_, t) => t('problems.SEAM_PAIRS_NO_HOLES.description'),
   SEAM_RUNS_OFF_THE_LINE: (f, t) =>
     t('problems.SEAM_RUNS_OFF_THE_LINE.description', {
-      length: formatMm(f.lengthMm),
-      available: formatMm(f.availableMm),
+      length: reading(f.lengthMm),
+      available: reading(f.availableMm),
     }),
   DUPLICATE_ID: (f, t) => t('problems.DUPLICATE_ID.description', f),
   SOURCE_MISSING: (f, t) => t('problems.SOURCE_MISSING.description', f),
@@ -74,6 +84,47 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   MIRROR_WOULD_SCALE: (f, t) => t('problems.MIRROR_WOULD_SCALE.description', f),
   MIRROR_NO_AXIS: (_, t) => t('problems.MIRROR_NO_AXIS.description'),
 
+  FOLD_ALLOWANCE_REFUSED: (f, t) =>
+    t(`problems.FOLD_ALLOWANCE_REFUSED.reason.${f.why}`, {
+      fold: f.featureName,
+      about: 'aboutName' in f ? f.aboutName : '',
+    }),
+  FOLD_ALLOWANCE_APPLIED: (f, t) => t('problems.FOLD_ALLOWANCE_APPLIED.description', f),
+  FOLD_ALLOWANCE_NOT_APPLIED: (f, t) =>
+    t('problems.FOLD_ALLOWANCE_NOT_APPLIED.description', {
+      featureName: f.featureName,
+      // The same sentence *Add allowance* gives, so the two never differ.
+      reason: t(`problems.FOLD_ALLOWANCE_REFUSED.reason.${f.why}`, { fold: f.foldName }),
+    }),
+  DRAWN_BEYOND_FOLD: (f, t) =>
+    t('problems.DRAWN_BEYOND_FOLD.description', {
+      featureName: f.featureName,
+      foldName: f.foldName,
+      allowance: reading(f.allowanceMm),
+    }),
+  GUSSET_FIT_REFUSED: (f, t) =>
+    t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+      gusset: f.gussetName,
+      panel: f.panelName,
+      about: 'aboutName' in f ? f.aboutName : '',
+    }),
+  GUSSET_FITTED: (f, t) => t('problems.GUSSET_FITTED.description', f),
+  GUSSET_NOT_FITTED: (f, t) =>
+    t('problems.GUSSET_NOT_FITTED.description', {
+      gusset: f.gussetName,
+      // The same sentence *Fit gusset* gives, so the two never differ.
+      reason: t(`problems.GUSSET_FIT_REFUSED.reason.${f.why}`, {
+        gusset: f.gussetName,
+        panel: f.panelName,
+      }),
+    }),
+  DRAWN_BEYOND_FIT: (f, t) =>
+    t(`problems.DRAWN_BEYOND_FIT.${f.changeMm > 0 ? 'out' : 'in'}`, {
+      featureName: f.featureName,
+      panel: f.panelName,
+      change: reading(Math.abs(f.changeMm)),
+    }),
+
   FEATURE_LOCKED: (f, t) => t('problems.FEATURE_LOCKED.description', f),
   FEATURE_MISSING: (_, t) => t('problems.FEATURE_MISSING.description'),
   NOT_A_DRAWN_PATH: (f, t) => t('problems.NOT_A_DRAWN_PATH.description', f),
@@ -83,7 +134,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   ROUNDING_DOES_NOT_FIT: (f, t) =>
     t('problems.ROUNDING_DOES_NOT_FIT.description', {
       featureName: f.featureName,
-      radius: formatEditable(f.radiusMm, 2),
+      radius: typed(f.radiusMm),
     }),
   NOT_A_ROUNDED_CORNER: (f, t) => t('problems.NOT_A_ROUNDED_CORNER.description', f),
   FIX_NO_LONGER_APPLIES: (f, t) => t(`problems.FIX_NO_LONGER_APPLIES.${f.why}`),
@@ -109,13 +160,16 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     // The rule, not the value, for a floor: a pitch of 1e-300 would round to
     // "0" here, and a positive number must not be called zero.
     return f.requirement === 'at-least'
-      ? t('problems.PARAMETER_INVALID.at-least', { ...about, minimum: formatMm(f.minimum) })
+      ? t('problems.PARAMETER_INVALID.at-least', {
+          ...about,
+          minimum: TOOL_SIZES.has(f.parameter) ? pitch(f.minimum) : reading(f.minimum),
+        })
       : f.requirement === 'at-most'
-        ? t('problems.PARAMETER_INVALID.at-most', { ...about, maximum: formatMm(f.maximum) })
-        : t(`problems.PARAMETER_INVALID.${f.requirement}`, { ...about, value: typed(f.value) });
+        ? t('problems.PARAMETER_INVALID.at-most', { ...about, maximum: pitch(f.maximum) })
+        : t(`problems.PARAMETER_INVALID.${f.requirement}`, { ...about, value: valueOf(f) });
   },
   OFFSET_COLLAPSED: (f, t) =>
-    t(`problems.OFFSET_COLLAPSED.${f.side}`, { distance: formatEditable(f.distanceMm, 2) }),
+    t(`problems.OFFSET_COLLAPSED.${f.side}`, { distance: typed(f.distanceMm) }),
   OFFSET_SPLIT: (f, t) =>
     t('problems.OFFSET_SPLIT.description', {
       featureName: f.featureName,
@@ -127,7 +181,11 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       ? t(`problems.ANCHOR_MISSING.${f.anchor}`)
       : f.available < 1
         ? t('problems.ANCHOR_MISSING.noCorners')
-        : t('problems.ANCHOR_MISSING.description', { anchor: f.anchor, available: f.available }),
+        : t('problems.ANCHOR_MISSING.description', {
+            // Named as Properties and the board number them, from 1.
+            anchor: f.anchor + 1,
+            available: f.available,
+          }),
   SOURCE_FAILED: (f, t) => t('problems.SOURCE_FAILED.description', f),
   GEOMETRY_FAILED: (f, t) => t('problems.GEOMETRY_FAILED.description', f),
 
@@ -141,8 +199,8 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     t('problems.TEXT_TOO_SMALL_TO_PRINT.description', {
       featureName: f.featureName,
       // A warning just below the limit must not round up to the limit it names.
-      height: formatMm(f.capHeightMm, 4),
-      minimum: formatMm(f.minimumMm),
+      height: reading(f.capHeightMm, 4),
+      minimum: reading(f.minimumMm),
     }),
 
   CONTOUR_SELF_INTERSECTS: (f, t) =>
@@ -153,19 +211,19 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   HOLES_OVERLAP: (f, t) =>
     t('problems.HOLES_OVERLAP.description', {
       featureName: f.featureName,
-      spacing: formatMm(f.spacingMm),
-      diameter: formatMm(f.diameterMm),
+      spacing: pitch(f.spacingMm),
+      diameter: pitch(f.diameterMm),
     }),
   HOLE_SPACING_DEVIATION: (f, t) =>
     t('problems.HOLE_SPACING_DEVIATION.description', {
-      achieved: formatMm(f.achievedMm),
-      pitch: formatMm(f.pitchMm),
+      achieved: pitch(f.achievedMm),
+      pitch: pitch(f.pitchMm),
     }),
   HOLE_SPACING_UNEVEN: (f, t) =>
     t('problems.HOLE_SPACING_UNEVEN.description', {
       featureName: f.featureName,
-      narrowest: formatMm(f.narrowestMm),
-      widest: formatMm(f.widestMm),
+      narrowest: pitch(f.narrowestMm),
+      widest: pitch(f.widestMm),
     }),
   HOLE_COUNT_TOO_LOW: (f, t) =>
     f.count < 1
@@ -181,8 +239,8 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   HOLE_TOO_CLOSE_TO_EDGE: (f, t) =>
     t('problems.HOLE_TOO_CLOSE_TO_EDGE.description', {
       featureName: f.featureName,
-      clearance: formatMm(f.clearanceMm),
-      minimum: formatMm(f.minimumMm),
+      clearance: reading(f.clearanceMm),
+      minimum: reading(f.minimumMm),
     }),
 
   EMPTY_PART: (f, t) => t('problems.EMPTY_PART.description', f),
@@ -190,14 +248,14 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     t(`problems.POCKET_TOO_NARROW.${f.content}`, {
       featureName: f.featureName,
       width: shortOf(f.widthMm, f.neededMm),
-      ease: formatMm(f.easeMm),
-      needed: formatMm(f.neededMm),
+      ease: reading(f.easeMm),
+      needed: reading(f.neededMm),
     }),
   POCKET_TOO_SHALLOW: (f, t) =>
     t(`problems.POCKET_TOO_SHALLOW.${f.content}`, {
       featureName: f.featureName,
       depth: shortOf(f.depthMm, f.neededMm),
-      needed: formatMm(f.neededMm),
+      needed: reading(f.neededMm),
     }),
   POCKET_NOT_MEASURABLE: (f, t) =>
     t(`problems.POCKET_NOT_MEASURABLE.${f.reading}`, { featureName: f.featureName }),
@@ -209,9 +267,10 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
 const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   SEAM_HOLE_COUNT_MISMATCH: 'problems.SEAM_HOLE_COUNT_MISMATCH.fix',
   SEAM_HOLES_DRIFT: (_, t) =>
-    t('problems.SEAM_HOLES_DRIFT.fix', { limit: formatMm(SEAM_DRIFT_LIMIT_MM) }),
+    t('problems.SEAM_HOLES_DRIFT.fix', { limit: reading(SEAM_DRIFT_LIMIT_MM) }),
   SEAM_SIDE_MISSING: 'problems.SEAM_SIDE_MISSING.fix',
   SEAM_JOINS_ITSELF: 'problems.SEAM_JOINS_ITSELF.fix',
+  SEAM_PAIRS_NO_HOLES: 'problems.SEAM_PAIRS_NO_HOLES.fix',
   SEAM_RUNS_OFF_THE_LINE: 'problems.SEAM_RUNS_OFF_THE_LINE.fix',
   PARAMETER_INVALID: 'problems.PARAMETER_INVALID.fix',
   OFFSET_COLLAPSED: 'problems.OFFSET_COLLAPSED.fix',
@@ -225,6 +284,10 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   SOURCE_FAILED: 'problems.SOURCE_FAILED.fix',
   GEOMETRY_FAILED: 'problems.GEOMETRY_FAILED.fix',
   FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',
+  FOLD_ALLOWANCE_NOT_APPLIED: 'problems.FOLD_ALLOWANCE_NOT_APPLIED.fix',
+  DRAWN_BEYOND_FOLD: 'problems.DRAWN_BEYOND_FOLD.fix',
+  GUSSET_NOT_FITTED: 'problems.GUSSET_NOT_FITTED.fix',
+  DRAWN_BEYOND_FIT: 'problems.DRAWN_BEYOND_FIT.fix',
   TEXT_GLYPH_MISSING: (f, t) =>
     t(`problems.TEXT_GLYPH_MISSING.${f.featureId === undefined ? 'fixPart' : 'fixLabel'}`),
   TEXT_TOO_SMALL_TO_PRINT: 'problems.TEXT_TOO_SMALL_TO_PRINT.fix',
@@ -297,20 +360,28 @@ export function describeProblemWithSubject(p: Problem, t: Translate): string {
     : t('problems.withSubject', { name, sentence });
 }
 
-/**
- * A measurement that falls short, never rounded up to the figure it misses:
- * 89.59996 mm against 89.60 mm reads 89.5999 mm, not 89.60 (as Q34's text
- * height). Only ever given a value under the need, so cutting the digits off
- * keeps it under.
- */
-function shortOf(measuredMm: number, neededMm: number): string {
-  const shown = formatMm(measuredMm);
-  return shown === formatMm(neededMm)
-    ? formatMm(Math.floor(measuredMm * 10_000) / 10_000, 4)
-    : shown;
-}
+/** The parameters that are angles or directions, which no unit of length changes. */
+const NOT_LENGTHS: ReadonlySet<ProblemFacts['PARAMETER_INVALID']['parameter']> = new Set([
+  'mirror angle',
+  'mirror axis',
+  'rotation',
+  'start angle',
+  'sweep',
+  'tooth slant',
+]);
 
-/** Enough precision to recognise a typed value, without float noise. */
-function typed(value: number): string {
-  return String(Math.round(value * 10_000) / 10_000);
+/** The parameters that are an iron's: in millimetres, as their fields are. */
+const TOOL_SIZES: ReadonlySet<ProblemFacts['PARAMETER_INVALID']['parameter']> = new Set([
+  'pitch',
+  'tooth diameter',
+  'tooth length',
+  'tooth width',
+]);
+
+/** The value a parameter has, as its field shows it: enough precision to recognise, no float noise. */
+function valueOf(f: ProblemFacts['PARAMETER_INVALID']): string | Length {
+  if (NOT_LENGTHS.has(f.parameter)) return String(Math.round(f.value * 10_000) / 10_000);
+  const length = typed(f.value, 4);
+  if (TOOL_SIZES.has(f.parameter)) return bare(toolSize(length));
+  return bare(f.parameter === 'thickness left' ? { ...length, always: THICKNESS_UNIT } : length);
 }

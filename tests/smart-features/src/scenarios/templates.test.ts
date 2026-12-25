@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdsCard, resize } from '../harness/actions.js';
+import { holdsCard, holdsSize, resize } from '../harness/actions.js';
 import { checkMatrixClaims } from '../harness/coverage.js';
 import { Bench } from '../harness/bench.js';
 import type { Expected } from '../harness/expectDiagnostics.js';
@@ -13,7 +13,18 @@ import type { Expected } from '../harness/expectDiagnostics.js';
 
 checkMatrixClaims();
 
-const TEMPLATES = ['bifold-wallet', 'card-holder', 'key-fob', 'coaster'] as const;
+const TEMPLATES = [
+  'bifold-wallet',
+  'long-wallet',
+  'passport-cover',
+  'card-holder',
+  'watch-strap',
+  'belt',
+  'sheath',
+  'bag',
+  'key-fob',
+  'coaster',
+] as const;
 const POCKET_STITCH = 'pocket-stitch';
 
 describe('I — the built-in templates', () => {
@@ -88,5 +99,52 @@ describe('I — the built-in templates', () => {
       .expect([narrow], 'with 4 mm of ease')
       .do(holdsCard(POCKET_STITCH, 2, true))
       .expect([], 'with 2 mm of ease');
+  });
+
+  it('SF-I6 · the long wallet’s note pocket takes a €500 note whole, 160 × 82 mm, with 2 mm of ease', () => {
+    // 180 mm between stitch lines; 84.0614 mm below the opening.
+    Bench.open('long-wallet')
+      .do(holdsSize('panel-stitch', { widthMm: 160, heightMm: 82 }, 2, true))
+      .expect([]);
+  });
+
+  it('SF-I7 · the passport cover’s sleeve takes a passport’s cover, 125 × 88 mm, with 4 mm of ease, standing proud', () => {
+    // 130 mm between stitch lines; 57.5089 mm below the opening. The rest of
+    // the cover lies between the two sleeves, so held fully it is too shallow.
+    const passport = { widthMm: 125, heightMm: 88 };
+    Bench.open('passport-cover')
+      .do(holdsSize('sleeve-stitch', passport, 4))
+      .expect([], 'standing proud')
+      .do(holdsSize('sleeve-stitch', passport, 4, true))
+      .expect(
+        [
+          {
+            code: 'POCKET_TOO_SHALLOW',
+            severity: 'warning',
+            on: 'sleeve-stitch',
+            facts: { depthMm: 57.5089, neededMm: 88 },
+          },
+        ],
+        'held fully',
+      );
+  });
+
+  it('SF-I8 · the bag made 20 mm wider asks for its flap to be too, and its gusset follows by itself', () => {
+    // Panels 250 mm: the flap's row on the back is 20 mm longer than the flap's own.
+    Bench.open('bag')
+      .do(resize('front', { width: 250 }), resize('back', { width: 250 }))
+      .expect(
+        [
+          {
+            code: 'SEAM_HOLE_COUNT_MISMATCH',
+            severity: 'error',
+            on: 'flap-holes',
+            related: ['back-flap-holes'],
+          },
+        ],
+        'the panels alone',
+      )
+      .do(resize('flap', { width: 230 }))
+      .expect([], 'and the flap');
   });
 });
