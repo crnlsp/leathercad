@@ -262,7 +262,7 @@ function hardwareInTheWay(resolved: ResolvedPart): Diagnostic[] {
         hitProblem(hit, { featureId, featureName: nameOf(featureId) }, nameOf(hit.other)),
         part.id,
         featureId,
-        { kind: 'points', points: hit.points },
+        { kind: 'points', points: [...hit.points, ...(hit.thread ?? [])] },
       ),
       related: [hit.other],
     })),

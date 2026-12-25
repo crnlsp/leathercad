@@ -1,4 +1,12 @@
-import { MatOps, PathOps, uniformRadii, type Mat2x3, type Vec2 } from '@leathercad/geometry';
+import {
+  MatOps,
+  PathOps,
+  decomposeGlide,
+  glideMatrix,
+  uniformRadii,
+  type Mat2x3,
+  type Vec2,
+} from '@leathercad/geometry';
 import { quantise } from '@leathercad/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -223,6 +231,39 @@ describe('a punched hole and the stitching', () => {
     );
   });
 
+  /** 1.5 mm holes along the seam 9.625 mm apart: at a stitch, between two, at one, between. */
+  const alongSeam = [
+    line('along', 'marking-line', at(10 + 3.85, 30), at(10 + 3.85 + 3 * 9.625, 30)),
+    row('row', 'along', 9.625, 1.5),
+  ];
+
+  it('a row with a hole on a stitch and another between two marks them all, and is said once', () => {
+    const [hit, ...more] = hitsOf(resolve(outline(), sewn, holes(), ...alongSeam));
+    expect(more).toEqual([]);
+    expect(hit).toMatchObject({ id: 'row', with: 'stitch-holes', other: 'holes' });
+    const xs = (points: readonly Vec2[] | undefined) => points?.map(({ x }) => quantise(x));
+    expect(xs(hit!.points)).toEqual([13.85, 33.1]);
+    expect(xs(hit!.thread)).toEqual([23.475, 42.725]);
+  });
+
+  it('a row between the stitches of two hole sets on one line marks each hole once', () => {
+    // Sewn from its start to x = 21.55, and from 33.1 to its end.
+    const first = holes({ endOffsetMm: 26.95 }, 'first');
+    const last = holes({ startOffsetMm: 23.1 }, 'last');
+    const hits = hitsOf(
+      resolve(
+        outline(),
+        sewn,
+        first,
+        last,
+        line('along', 'marking-line', at(10 + 1.5 * 3.85, 30), at(10 + 8.5 * 3.85, 30)),
+        row('row', 'along', 7 * 3.85, 1.5),
+      ),
+    );
+    expect(hits).toMatchObject([{ with: 'stitch-line', other: 'stitch' }]);
+    expect(hits[0]!.points.map(({ x }) => quantise(x))).toEqual([15.775, 42.725]);
+  });
+
   it('two hole sets on one line say the holes, and not their line as well', () => {
     const coarse = holes({ pitchMm: 38.5 }, 'coarse');
     const r = rivet('r', at(10 + 3.85, 30), 2);
@@ -253,6 +294,12 @@ describe('a punched hole and a fold', () => {
     expect(hits).toMatchObject([{ id: 'row', with: 'fold', other: 'fold' }]);
     expect(hits[0]!.points).toHaveLength(1);
     expect(hits[0]!.points[0]!.y).toBeCloseTo(30, 9);
+  });
+
+  it('touching is not hitting, whatever the last digits of a distance are', () => {
+    // Over it by a hundredth of EPS_LENGTH, as arithmetic leaves it, and by ten times it.
+    expect(with_(32 - 1e-9)).toEqual([]);
+    expect(with_(32 - 1e-6)).toHaveLength(1);
   });
 
   it('a marking line and an outline are neither', () => {
@@ -416,6 +463,32 @@ describe('what is kept', () => {
     const renamed = { ...part, part: { ...part.part, name: 'Renamed' } };
     expect(hardwareHits(renamed)).toBe(hardwareHits(part));
   });
+
+  it('is found again when only the iron’s pitch changes, on the same line and rivet', () => {
+    const drawn = [
+      line('stitch', 'stitch-line', at(10, 30), at(50, 30)),
+      rivet('r', at(30, 30), 9),
+    ];
+    const cutBy = (pitchMm: number) =>
+      hitsOf(resolve(...drawn, holes({ pitchMm })))[0]!.points.length;
+    expect([cutBy(4), cutBy(2), cutBy(4)]).toEqual([3, 5, 3]);
+  });
+
+  it('is found again when the same shapes are another feature’s', () => {
+    const part = resolve(
+      line('fold', 'fold-line', at(20, 0), at(20, 60)),
+      rivet('r', at(20, 30), 4),
+    );
+    const renumbered = {
+      ...part,
+      features: part.features.map((entry) => ({
+        ...entry,
+        feature: { ...entry.feature, id: `${entry.feature.id}-2` },
+      })),
+    } as ResolvedPart;
+    expect(namesOf(part)).toEqual([['r', 'fold', 'fold', 1]]);
+    expect(namesOf(renumbered)).toEqual([['r-2', 'fold', 'fold-2', 1]]);
+  });
 });
 
 // ——— As problems —————————————————————————————————————————————————————————
@@ -487,6 +560,17 @@ describe('what Problems says of them (9.23a)', () => {
     ]);
   });
 
+  it('marks every hole of a row that is on the stitching, and counts the stitch holes', () => {
+    const along = line('along', 'marking-line', at(50, 8), at(50 + 1.5 * (84 / 22), 8));
+    const onSeam = row('row', 'along', 1.5 * (84 / 22), 1.5);
+    const [said, ...more] = diagnose(projectOf([outline(), inset(8), holes(), along, onSeam]));
+    expect(more).toEqual([]);
+    expect(said).toMatchObject({
+      problem: { code: 'HARDWARE_OVER_STITCHING', facts: { stitchingId: 'holes', holes: 1 } },
+      location: { kind: 'points', points: [expect.anything(), expect.anything()] },
+    });
+  });
+
   it('tells apart two things one hole hits', () => {
     const second = line('fold-2', 'fold-line', at(0, 30), at(100, 30));
     const keys = diagnose(projectOf([outline(), fold, second, rivet('r', at(20, 30), 4)])).map(
@@ -549,26 +633,132 @@ describe('accepting one (9.16)', () => {
     expect(meets?.accepted).toBeUndefined();
   });
 
-  it('on a mirrored piece, minds the original’s hole and not where the original lies', () => {
+  /** A left piece, and a right one that mirrors all of it and has these drawn on it as well. */
+  const mirrored = (left: readonly Feature[], right: readonly Feature[] = []): Project => {
     const axis: MirrorAxis = { kind: 'line', origin: at(-50, 0), angleRad: Math.PI / 2 };
-    const pieces = (dx: number, rivetX: number): Project => {
-      const f = line('fold', 'fold-line', at(20 + dx, 0), at(20 + dx, 60));
-      const r = rivet('r', at(rivetX + dx, 30), 4);
-      const part = { id: 'part', name: 'Left', quantity: 1, features: [f, r] };
-      const other = [mirrorOf(f, 'fold-2', axis), mirrorOf(r, 'r-2', axis)];
-      return projectOf([], {
-        parts: [part, { ...part, id: 'part-2', name: 'Right', features: other }],
-      });
+    const part = { id: 'left', name: 'Left', quantity: 1, features: left };
+    const counterparts = left.map((f) => mirrorOf(f, `${f.id}-2`, axis));
+    return projectOf([], {
+      parts: [part, { ...part, id: 'right', name: 'Right', features: [...counterparts, ...right] }],
+    });
+  };
+
+  /** One piece moved whole, as the board does it: a mirror takes the move into its axis. */
+  const movePiece = (project: Project, id: string, by: Vec2): Project => {
+    const shift = MatOps.fromTranslation(by);
+    const move = (feature: Feature): Feature => {
+      const { source } = feature;
+      if (source.kind === 'path') {
+        const path = PathOps.transform(source.path, shift);
+        return { ...feature, source: { ...source, path } } as Feature;
+      }
+      if (source.kind === 'shape' && source.shape.type === 'circle') {
+        const centre = MatOps.apply(shift, source.shape.centre);
+        return { ...feature, source: { ...source, shape: { ...source.shape, centre } } } as Feature;
+      }
+      if (source.kind !== 'derived' || source.op.type !== 'mirror') return feature;
+      const { op } = source;
+      if (op.axis.kind !== 'line') return feature;
+      const m = glideMatrix(op.axis.origin, op.axis.angleRad, op.glideMm);
+      const { glideMm, ...axis } = decomposeGlide(MatOps.compose(m, shift))!;
+      const placed = { ...op, axis: { kind: 'line', ...axis }, glideMm };
+      return { ...feature, source: { ...source, op: placed } } as Feature;
     };
-    const quiet = (after: Project) => {
-      const before = pieces(0, 20);
-      const acceptedWarnings = diagnose(before).flatMap((d) =>
-        d.severity === 'warning' ? [acceptance(before, d)] : [],
+    return {
+      ...project,
+      parts: project.parts.map((part) =>
+        part.id === id ? { ...part, features: part.features.map(move) } : part,
+      ),
+    };
+  };
+
+  /** Whether what was said of `on` in `before`, accepted, still is in `after`. */
+  const acceptedOn = (on: string, before: Project, after: Project): boolean => {
+    const said = (p: Project) => {
+      const found = diagnose(p).filter(
+        (d) => d.featureId === on && d.problem.code.startsWith('HARDWARE_'),
       );
-      return diagnose({ ...after, acceptedWarnings }).find((d) => d.featureId === 'r-2')?.accepted;
+      expect(found).toHaveLength(1);
+      return found[0]!;
     };
-    expect(quiet(pieces(0, 20))).toBe(true);
-    expect(quiet(pieces(7, 20))).toBe(true);
-    expect(quiet(pieces(0, 21))).toBeUndefined();
+    return (
+      said({ ...after, acceptedWarnings: [acceptance(before, said(before))] }).accepted === true
+    );
+  };
+
+  it('on a mirrored piece, minds the original’s hole and not where either piece lies', () => {
+    const pieces = (x: number) => mirrored([fold(20), rivet('r', at(x, 30), 4)]);
+    const before = pieces(20);
+    expect(acceptedOn('r-2', before, before)).toBe(true);
+    expect(acceptedOn('r-2', before, pieces(21))).toBe(false);
+    for (const by of [at(10, 0), at(0, 10), at(7, 3)]) {
+      expect(acceptedOn('r-2', before, movePiece(before, 'left', by))).toBe(true);
+      expect(acceptedOn('r-2', before, movePiece(before, 'right', by))).toBe(true);
+    }
+  });
+
+  it('on a mirrored piece, is said again when the original moves under what is drawn there', () => {
+    // The rivet at x = 18.1 lands at −118.1: its rim is 0.1 mm over a crease at −120.
+    const onFold = (x: number) =>
+      mirrored(
+        [rivet('r', at(x, 30), 4)],
+        [line('crease', 'fold-line', at(-120, 0), at(-120, 60))],
+      );
+    expect(acceptedOn('r-2', onFold(18.1), onFold(20))).toBe(false);
+    const onHole = (x: number) =>
+      mirrored([rivet('r', at(x, 30), 4)], [rivet('own', at(-120, 30), 4)]);
+    expect(acceptedOn('own', onHole(16.1), onHole(20))).toBe(false);
+    expect(acceptedOn('own', onHole(20), movePiece(onHole(20), 'right', at(7, 3)))).toBe(true);
+    expect(acceptedOn('own', onHole(20), movePiece(onHole(20), 'left', at(1, 0)))).toBe(false);
+  });
+
+  it('on a mirrored piece, comes back exactly when the two came nearer or further apart', () => {
+    const offset = fc.integer({ min: -9_000, max: 9_000 }).map((n) => n / 10_000);
+    const anywhere = fc.record({ x: coord(-900, 900), y: coord(-900, 900) });
+    fc.assert(
+      fc.property(offset, offset, anywhere, anywhere, (dx, dy, left, right) => {
+        const pieces = (x: number, y: number) =>
+          mirrored([rivet('a', at(40, 30), 4), rivet('b', at(x, y), 4)]);
+        const after = (x: number, y: number) =>
+          movePiece(movePiece(pieces(x, y), 'left', left), 'right', right);
+        expect(acceptedOn('b-2', pieces(41, 30), after(41, 30))).toBe(true);
+        fc.pre(Math.hypot(dx, dy) > 1e-3);
+        expect(acceptedOn('b-2', pieces(41, 30), after(41 + dx, 30 + dy))).toBe(false);
+      }),
+    );
+  });
+
+  /** A flap folded round a lining this thick, its outline opened at x = 50. */
+  const wallet = (liningMm: number, ...features: Feature[]): Project => {
+    const opened = { ...outline(), foldAllowance: { foldId: 'fold', side: 'right' } } as Feature;
+    const crease = {
+      ...fold(50),
+      nesting: { layer: 'outer', otherPartId: 'lining', betweenMm: 0 },
+    } as Feature;
+    const piece = { quantity: 1, name: 'Piece' };
+    return projectOf([], {
+      parts: [
+        { ...piece, id: 'part', leatherThicknessMm: 1.2, features: [opened, crease, ...features] },
+        { ...piece, id: 'lining', leatherThicknessMm: liningMm, features: [] },
+      ],
+    });
+  };
+
+  it('is said again when the fold’s allowance moves the crease under it', () => {
+    // π·(1.2 + 1)/4 = 1.73 mm from the drawn fold, and 1.10 with a 0.2 mm lining.
+    const r = rivet('r', at(50 + 1.7279 - 1.9, 30), 4);
+    expect(acceptedOn('r', wallet(1, r), wallet(1, r))).toBe(true);
+    expect(acceptedOn('r', wallet(1, r), wallet(0.2, r))).toBe(false);
+  });
+
+  it('is said again when the allowance moves the stitching under it', () => {
+    const sewnAround = [inset(8), holes(), rivet('r', at(66.54, 8), 10)];
+    const cutBy = (liningMm: number) =>
+      diagnose(wallet(liningMm, ...sewnAround)).flatMap(({ problem }) =>
+        problem.code === 'HARDWARE_OVER_STITCHING' ? [problem.facts.holes] : [],
+      );
+    expect([cutBy(1), cutBy(4)]).toEqual([[2], [3]]);
+    expect(acceptedOn('r', wallet(1, ...sewnAround), wallet(1, ...sewnAround))).toBe(true);
+    expect(acceptedOn('r', wallet(1, ...sewnAround), wallet(4, ...sewnAround))).toBe(false);
   });
 });

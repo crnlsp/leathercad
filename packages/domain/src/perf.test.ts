@@ -128,6 +128,49 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
     // No thread is measured where a stitch hole is cut away already.
     expect(line.count).toBeLessThan(200);
   });
+
+  it('measures only what a rivet is over, where a stitch line of 2,000 edges rings them all', () => {
+    // Inside the ring and clear of it, so no stitch hole cut answers first. Every
+    // edge for every rivet is 400,000 distances, after moving any one of them.
+    const ring = PathOps.polyline(
+      Array.from({ length: 2000 }, (_, i) => {
+        const angle = (i / 1000) * Math.PI;
+        return { x: 200 * Math.cos(angle), y: 200 * Math.sin(angle) };
+      }),
+      true,
+    );
+    const base = { visible: true, locked: false };
+    const line: Feature = {
+      ...base,
+      ...{ id: 'stitch', name: 'Stitch line', kind: 'stitch-line' },
+      source: { kind: 'path', path: ring },
+    };
+    const rivets = Array.from({ length: 200 }, (_, i): Feature => ({
+      ...base,
+      ...{ id: `rivet-${i}`, name: 'Rivet', kind: 'hardware-hole', hardwareType: 'rivet' },
+      source: {
+        kind: 'shape',
+        shape: {
+          type: 'circle',
+          centre: { x: (i % 20) * 9 - 90, y: Math.floor(i / 20) * 9 - 45 },
+          radius: 2,
+        },
+      },
+    }));
+    const project: Project = {
+      ...strap(100),
+      parts: [{ id: 'part', name: 'Part', quantity: 1, features: [line, ...rivets] }],
+    };
+    const part = evaluate(project).parts[0]!;
+    const edges = { count: 0 };
+    const features = part.features.map((entry): ResolvedFeature =>
+      entry.ok && entry.feature.id === 'stitch'
+        ? { ...entry, path: { ...entry.path, segments: counted(entry.path.segments, edges) } }
+        : entry,
+    );
+    expect(hardwareHits({ ...part, features }).size).toBe(0);
+    expect(edges.count).toBeLessThan(2 * 2000);
+  });
 });
 
 /**
