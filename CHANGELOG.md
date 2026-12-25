@@ -7,6 +7,68 @@ yet is listed in the open
 [release pull request](https://github.com/crnlsp/leathercad/pulls?q=is%3Apr+is%3Aopen+label%3A%22autorelease%3A+pending%22).
 Downloads are on the [releases page](https://github.com/crnlsp/leathercad/releases).
 
+## [1.8.0](https://github.com/crnlsp/leathercad/compare/leathercad-v1.7.2...leathercad-v1.8.0) (2026-12-25)
+
+
+### Features
+
+* **desktop:** an unfinished language is offered as a preview (Q51) ([#430](https://github.com/crnlsp/leathercad/issues/430)) ([7dc20ce](https://github.com/crnlsp/leathercad/commit/7dc20ce90eced53c585ffd718828843263161982))
+* **desktop:** Help › Keyboard shortcuts opens a sheet to read and search (U.32) ([#417](https://github.com/crnlsp/leathercad/issues/417)) ([d75af67](https://github.com/crnlsp/leathercad/commit/d75af67fafbdef23c7c8e1c7a2fc43c84819b235))
+* **desktop:** Help opens the guide, and Report a problem opens an issue with the version (9.33) ([#409](https://github.com/crnlsp/leathercad/issues/409)) ([f547888](https://github.com/crnlsp/leathercad/commit/f54788848a05d881c346cb0a41f0e05f85b4260f))
+* **desktop:** inches typed as fractions, thread and folds that agree (9.32, 9.1a) ([#441](https://github.com/crnlsp/leathercad/issues/441)) ([0e8f25f](https://github.com/crnlsp/leathercad/commit/0e8f25fad2b037ca9a1e3f232ea945132331f7d2))
+* **desktop:** lengths in inches, area in square feet, and new projects on your paper (9.32) ([#415](https://github.com/crnlsp/leathercad/issues/415)) ([8d95fe6](https://github.com/crnlsp/leathercad/commit/8d95fe675f6073b8ca856c8fa0f2e6f3c9bdc759))
+* **desktop:** paper is set the same way everywhere, and Print lists what is on each sheet (U.29) ([0bf7ec4](https://github.com/crnlsp/leathercad/commit/0bf7ec45f394a0adf341ad8d8965f6e9ea744aaf))
+* **desktop:** PDF, SVG and DXF exported from one dialog (U.30) ([#422](https://github.com/crnlsp/leathercad/issues/422)) ([86980ad](https://github.com/crnlsp/leathercad/commit/86980ad13acd79807dc3615af147d23678542518))
+* **desktop:** Print remembers the printer, and save dialogs start beside the project ([#447](https://github.com/crnlsp/leathercad/issues/447)) ([303f377](https://github.com/crnlsp/leathercad/commit/303f377957b042023ec8d464ed449a91fe57619d))
+* **desktop:** report a problem from any dialog, with the dialog in the picture (U.36) ([#444](https://github.com/crnlsp/leathercad/issues/444)) ([0750c1f](https://github.com/crnlsp/leathercad/commit/0750c1ffecf95abcc81143b40881ab0c6e968b5e))
+* **desktop:** report a problem from the corner, with what helps to fix it (U.36) ([#431](https://github.com/crnlsp/leathercad/issues/431)) ([c43aacf](https://github.com/crnlsp/leathercad/commit/c43aacf75960ab14960b8a61f32f55232b695951))
+* **desktop:** the start screen leads with recent projects, drawn (U.34) ([#429](https://github.com/crnlsp/leathercad/issues/429)) ([1a00bdd](https://github.com/crnlsp/leathercad/commit/1a00bddf9d8198cf25cceb029355d9b324e9e0ee))
+* **desktop:** what is centred on a piece stays centred when its size is typed (9.31) ([#445](https://github.com/crnlsp/leathercad/issues/445)) ([aa2942d](https://github.com/crnlsp/leathercad/commit/aa2942dc71873e4b7c365d121709e03132891f10))
+* **domain:** a fold reads the allowance its leather needs (9.1a) ([#408](https://github.com/crnlsp/leathercad/issues/408)) ([9c9324c](https://github.com/crnlsp/leathercad/commit/9c9324cce0a69bc67dc26f51e0c86a67303cd944))
+* **domain:** a fold's allowance, applied to the outline as a derivation (9.1b) ([#454](https://github.com/crnlsp/leathercad/issues/454)) ([2b240c6](https://github.com/crnlsp/leathercad/commit/2b240c691c9f587f245bc1f0a693fba68bd1ebe8))
+* **domain:** a gusset’s length read and fitted along its seam (9.1c) ([#462](https://github.com/crnlsp/leathercad/issues/462)) ([bf00808](https://github.com/crnlsp/leathercad/commit/bf00808356612b22925d5235b26cec35a42c30d3))
+* **domain:** a piece's grain, drawn and printed, turns with it on paper (9.22) ([#397](https://github.com/crnlsp/leathercad/issues/397)) ([00171fa](https://github.com/crnlsp/leathercad/commit/00171fa9b034281e5afac13bd2f6dc32007b4237))
+* **domain:** a skive band, derived from an edge, printed hatched (9.21) ([#406](https://github.com/crnlsp/leathercad/issues/406)) ([6c43495](https://github.com/crnlsp/leathercad/commit/6c4349552b4b331841547d0559d79fc4980308f1))
+* every piece says its size beside its name, on the board and on paper ([#474](https://github.com/crnlsp/leathercad/issues/474)) ([031affb](https://github.com/crnlsp/leathercad/commit/031affb81587d10956daf2f6edf5f88c5d4944d7))
+* **locales:** the gusset and the bag in every offered language (Q51) ([#464](https://github.com/crnlsp/leathercad/issues/464)) ([e654af8](https://github.com/crnlsp/leathercad/commit/e654af8ce3264e0f22ea37b62a0049cfd393259c))
+* **locales:** the offered languages complete, and Portuguese (Brazil) (Q51) ([#458](https://github.com/crnlsp/leathercad/issues/458)) ([6da2fed](https://github.com/crnlsp/leathercad/commit/6da2fed6944749e04a001d65968d0d82bbbf6298))
+* **locales:** what QA reworded and added, in every offered language (Q51) ([#471](https://github.com/crnlsp/leathercad/issues/471)) ([8f6a901](https://github.com/crnlsp/leathercad/commit/8f6a90172bbc6f6aa43177d01dc5faa5af4f2d0f))
+* **templates:** a bag with a gusset, audited as leatherwork (9.31) ([#463](https://github.com/crnlsp/leathercad/issues/463)) ([669fcba](https://github.com/crnlsp/leathercad/commit/669fcba91a0256ac94e5c0be79530e31cded0ecb))
+* **templates:** a belt, audited as leatherwork (9.31) ([#433](https://github.com/crnlsp/leathercad/issues/433)) ([d687420](https://github.com/crnlsp/leathercad/commit/d68742010ebb051c35f44bffe1b68eb60c354911))
+* **templates:** a long wallet, audited as leatherwork (9.31) ([f3379db](https://github.com/crnlsp/leathercad/commit/f3379db259abe759fd771100685ca8e3d5a5bc10))
+* **templates:** a passport cover, audited as leatherwork (9.31) ([#432](https://github.com/crnlsp/leathercad/issues/432)) ([59b85de](https://github.com/crnlsp/leathercad/commit/59b85def5b0dd3d972a75c62d6f9449623e658d6))
+* **templates:** a sheath, audited as leatherwork (9.31) ([#453](https://github.com/crnlsp/leathercad/issues/453)) ([5d8cd8f](https://github.com/crnlsp/leathercad/commit/5d8cd8f836fd773277b37266e9a2997d92a05176))
+* **templates:** a watch strap, audited as leatherwork (9.31) ([#434](https://github.com/crnlsp/leathercad/issues/434)) ([d360ddd](https://github.com/crnlsp/leathercad/commit/d360ddd2cf6020fe40cdd88ba32a60eb8462b616))
+
+
+### Bug Fixes
+
+* **deps:** plist is forced to 5, which fixes GHSA-rwwr-mcmf-whxp ([#412](https://github.com/crnlsp/leathercad/issues/412)) ([9fcc4c6](https://github.com/crnlsp/leathercad/commit/9fcc4c6052b14fc6cdfbba464dfa09e3233d9709))
+* **desktop:** a letter typed as a dialog opens is no longer lost (U.27) ([#465](https://github.com/crnlsp/leathercad/issues/465)) ([12c6706](https://github.com/crnlsp/leathercad/commit/12c67068ed092dbcda6ff636d53ec0a47cacc659))
+* **desktop:** a save never replaces a file it did not ask about ([#440](https://github.com/crnlsp/leathercad/issues/440)) ([a16fb02](https://github.com/crnlsp/leathercad/commit/a16fb0277af582fb35b29379463a38be5c84fe6b))
+* **desktop:** a size clicked and left alone is no longer changed (9.32) ([#437](https://github.com/crnlsp/leathercad/issues/437)) ([857aa27](https://github.com/crnlsp/leathercad/commit/857aa2715c6cb8776d4d05fbaa5ec3a4c98b4cda))
+* **desktop:** dialogs, the keyboard and languages, as QA found them ([#470](https://github.com/crnlsp/leathercad/issues/470)) ([b33631e](https://github.com/crnlsp/leathercad/commit/b33631eaea3a6a119bf4a21edc6f832dd8b0d6e4))
+* **desktop:** every project opened from Files opens, and a screen reader hears each thing once ([#455](https://github.com/crnlsp/leathercad/issues/455)) ([a025e25](https://github.com/crnlsp/leathercad/commit/a025e25e2e9fc13befef3125dacc4f4c897d9bfa))
+* **desktop:** Print and Export say what will be missing, and Ctrl+Z works after a choice ([#446](https://github.com/crnlsp/leathercad/issues/446)) ([3c145ce](https://github.com/crnlsp/leathercad/commit/3c145cebff8b9ad288f70f43be1b9ad0f4283378))
+* **desktop:** reports keep names out of the log and say where files go; shortcuts are found by key name ([#436](https://github.com/crnlsp/leathercad/issues/436)) ([267cdb9](https://github.com/crnlsp/leathercad/commit/267cdb995d38204d951f03d306526d67af3140bf))
+* **desktop:** Settings sized to its pages, the chosen one marked (U.31) ([#427](https://github.com/crnlsp/leathercad/issues/427)) ([e404c2b](https://github.com/crnlsp/leathercad/commit/e404c2b499054255d4d55726bbb0ead5e68288a0))
+* **desktop:** Sheets drops the empty tool rail and names its panel (U.33) ([#420](https://github.com/crnlsp/leathercad/issues/420)) ([688cffc](https://github.com/crnlsp/leathercad/commit/688cffc7531ad6f0249db677da20f76127a43720))
+* **desktop:** the next steps say "Cut edge" for an outline drawn first (Q53) ([#405](https://github.com/crnlsp/leathercad/issues/405)) ([b596227](https://github.com/crnlsp/leathercad/commit/b5962273ab5618a696f31cc1e33ed7b696941e35))
+* **desktop:** the shortcut list's search finds zoom in by its + on macOS (U.32) ([#452](https://github.com/crnlsp/leathercad/issues/452)) ([7408ba1](https://github.com/crnlsp/leathercad/commit/7408ba18a019dbe8ba14604e2775d0104f01bbce))
+* **desktop:** the start screen, template picker, Delete and Settings after their audit ([#442](https://github.com/crnlsp/leathercad/issues/442)) ([8fa4cda](https://github.com/crnlsp/leathercad/commit/8fa4cda28d613e5653362640478d40df5047c4d2))
+* **desktop:** the template picker, Delete's words, selected text and the project menu (U.35) ([#428](https://github.com/crnlsp/leathercad/issues/428)) ([af2b32e](https://github.com/crnlsp/leathercad/commit/af2b32e7bd0cf08df3c2e3e112bb3c95b3103ef5))
+* **desktop:** the tool row no longer repeats the name of the tool highlighted below it ([#473](https://github.com/crnlsp/leathercad/issues/473)) ([a125300](https://github.com/crnlsp/leathercad/commit/a1253009f8e5434aae708127fade394f8cd11d68))
+* **domain:** a grain arrow no longer sits on a fold it runs along (9.22) ([f3379db](https://github.com/crnlsp/leathercad/commit/f3379db259abe759fd771100685ca8e3d5a5bc10))
+* **domain:** thickness words and answers that could cost leather ([#466](https://github.com/crnlsp/leathercad/issues/466)) ([c2b5919](https://github.com/crnlsp/leathercad/commit/c2b59199be07f6777e9942a4a25428fab8991187))
+* **editor:** L, Esc or A cancel a pending arc, and the hint names the through-point (Q52) ([#396](https://github.com/crnlsp/leathercad/issues/396)) ([9ddb432](https://github.com/crnlsp/leathercad/commit/9ddb43240245e84af5f8bf51efed0a40a86ff483))
+* **export:** a name in Cyrillic prints as it is written ([#467](https://github.com/crnlsp/leathercad/issues/467)) ([d5fa0b8](https://github.com/crnlsp/leathercad/commit/d5fa0b8891468d451ef4dee674fa6b96d7da287c))
+* **geometry:** a line meeting a curve at a shallow angle no longer loses the crossing ([#426](https://github.com/crnlsp/leathercad/issues/426)) ([d9bb6de](https://github.com/crnlsp/leathercad/commit/d9bb6de574e394ba8ee2390b7c2ae7bf1a4ff7a3)), refs [#424](https://github.com/crnlsp/leathercad/issues/424)
+* **render:** a fold shorter than 7 mm no longer prints solid, as a cut does (9.31) ([#435](https://github.com/crnlsp/leathercad/issues/435)) ([f024a5a](https://github.com/crnlsp/leathercad/commit/f024a5a59908336b78ac5e47725b0dec25329e8d))
+* stitching, seams and undo act on what the maker is working on ([#468](https://github.com/crnlsp/leathercad/issues/468)) ([c9b3c8b](https://github.com/crnlsp/leathercad/commit/c9b3c8b85e7d0ba2d31c21bd6e39e9e9e17d71d8))
+* **templates:** the straps and the long wallet, corrected after an audit (9.31) ([#443](https://github.com/crnlsp/leathercad/issues/443)) ([79bafe9](https://github.com/crnlsp/leathercad/commit/79bafe9433050bbe02382d6dbfaf8063a3aebd2a))
+* what QA's second look found, and 1.8's QA record (R19) ([#472](https://github.com/crnlsp/leathercad/issues/472)) ([502bf8d](https://github.com/crnlsp/leathercad/commit/502bf8df300dd010dd294805ded0d335eff1ebb6))
+* work saved or kept is never lost without a word ([#469](https://github.com/crnlsp/leathercad/issues/469)) ([cd2c3e8](https://github.com/crnlsp/leathercad/commit/cd2c3e81c668e4b6e684baff341067affe8f4dd7))
+
 ## [1.7.2](https://github.com/crnlsp/leathercad/compare/leathercad-v1.7.1...leathercad-v1.7.2) (2026-12-08)
 
 
