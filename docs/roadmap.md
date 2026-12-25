@@ -80,7 +80,7 @@ pull request, ticked by the pull request that finishes it.
 
 - ✅ **9.23a What a punched hole hits** — a warning for a hole through stitching, on a fold, or into another
   hole, from the geometry already there.
-- ☐ **9.3a A hole knows its hardware** — a name and the diameter of its widest part, drawn at that size on
+- ✅ **9.3a A hole knows its hardware** — a name and the diameter of its widest part, drawn at that size on
   screen and kept with the hole, so a file opens the same on any machine
   ([domain-model](domain-model.md) §6.2).
 - ☐ **9.3b My hardware** — the maker's own snaps and rivets in *My tools*, starting from a few common sizes;

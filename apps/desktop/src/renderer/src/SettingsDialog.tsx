@@ -20,13 +20,13 @@ import {
   resolveLocale,
   type MessageKey,
 } from '../../shared/i18n.js';
-import { intoMenu } from './fieldMenu.js';
 import { useI18n } from './i18n.js';
 import { Dialog } from './Dialog.js';
 import { Icon } from './icons/Icon.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons.js';
 import { MenuButton } from './Menu.js';
 import { focusAfter } from './menus.js';
+import { NameField } from './NameField.js';
 import { NumberField } from './NumberField.js';
 import { PaperFields } from './PaperFields.js';
 import { getPlatformHost } from './platformBridge.js';
@@ -396,8 +396,11 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
                   />
                 </td>
                 <td>
-                  <IronName
-                    iron={iron}
+                  <NameField
+                    label={t('settings.tools.name')}
+                    hideLabel
+                    value={iron.name}
+                    testId={`iron-name-${iron.id}`}
                     inputRef={(input) => {
                       if (input === null) names.current.delete(iron.id);
                       else names.current.set(iron.id, input);
@@ -537,54 +540,6 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
 
 /** What a new iron's pitch starts at when the maker has no default to copy. */
 const DEFAULT_PITCH_MM = 3.85;
-
-/**
- * An iron's name, kept as typed until Enter or leaving the field; Escape, or
- * a name left blank, puts it back. Whitespace is the maker's typo, not a name.
- */
-function IronName({
-  iron,
-  inputRef,
-  onName,
-}: {
-  iron: Iron;
-  inputRef: (input: HTMLInputElement | null) => void;
-  onName: (name: string) => void;
-}) {
-  const { t } = useI18n();
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = (): void => {
-    if (draft === null) return;
-    const name = draft.trim();
-    setDraft(null);
-    if (name !== '' && name !== iron.name) onName(name);
-  };
-  return (
-    <label className="field">
-      <span className="visually-hidden">{t('settings.tools.name')}</span>
-      <input
-        ref={inputRef}
-        type="text"
-        data-testid={`iron-name-${iron.id}`}
-        value={draft ?? iron.name}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={(event) => {
-          // The field's own menu is not leaving it (U.20).
-          if (!intoMenu(event.relatedTarget)) commit();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            commit();
-          } else if (event.key === 'Escape') {
-            // Escape leaves the name, not the dialog.
-            event.stopPropagation();
-            setDraft(null);
-          }
-        }}
-      />
-    </label>
-  );
-}
 
 /**
  * The interface's language (ADR 0018): the system's, or one chosen. Applies

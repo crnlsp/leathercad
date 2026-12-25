@@ -367,6 +367,9 @@ not cut through both: move them apart, or *Export anyway*.
   *Copy* and *Paste* too, and a right-click on empty board offers *Paste* alone. A mirrored piece
   copied without the piece it mirrors pastes as the shape it is now, and a dimension to a piece
   left behind is left out; the app says so when you copy. Each paste is one Undo step.
+- **Say what a hole is for:** with a hardware hole or a row of holes selected, type its **Hardware**, such as
+  *Line 24 snap*, and its **Widest part** in Properties — measure yours across the cap. A thin circle on
+  the board shows how much room it takes. It is never printed or cut. A mirrored hole follows its original.
 - **Copy and paste features:** pick features inside one piece — a card slot, a stitch line, a
   rivet — without its outline, and **Ctrl+C** copies just those. **Ctrl+V** pastes them under the
   pointer into the piece the selection is in, so select the piece first; with no piece selected

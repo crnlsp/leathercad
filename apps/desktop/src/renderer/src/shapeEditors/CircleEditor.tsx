@@ -4,6 +4,7 @@ import type { ParametricShape } from '@leathercad/domain';
 import { useI18n } from '../i18n.js';
 import { TOOL_UNIT } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
+import type { Refusal } from '../outlineSizes.js';
 
 type Circle = Extract<ParametricShape, { type: 'circle' }>;
 
@@ -20,11 +21,14 @@ type Circle = Extract<ParametricShape, { type: 'circle' }>;
 export function CircleEditor({
   shape,
   punched = false,
+  refuseDiameter,
   onChange,
 }: {
   shape: Circle;
   /** A hole a punch makes, whose size is the punch's: in millimetres (9.32). */
   punched?: boolean | undefined;
+  /** Why a hole's new diameter is refused by the hardware it is for (9.3a). */
+  refuseDiameter?: ((diameterMm: number) => Refusal | null) | undefined;
   onChange: (shape: Circle) => void;
 }) {
   const { t } = useI18n();
@@ -35,6 +39,7 @@ export function CircleEditor({
         value={shape.radius * 2}
         min={0.01}
         suffix={punched ? TOOL_UNIT : undefined}
+        {...(refuseDiameter === undefined ? {} : { refuse: refuseDiameter })}
         onCommit={(diameter) => onChange({ ...shape, radius: quantise(diameter / 2) })}
       />
     </>

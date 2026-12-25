@@ -1,18 +1,12 @@
-import type { HardwareHole } from '@leathercad/domain';
+import type { Fastener, HardwareHole } from '@leathercad/domain';
 
 import { useI18n } from '../i18n.js';
+import { HARDWARE_TYPES } from '../punches.js';
 import { Select } from '../Select.js';
-
-const TYPES: readonly HardwareHole['hardwareType'][] = [
-  'rivet',
-  'snap',
-  'screw',
-  'eyelet',
-  'other',
-];
+import { FastenerFields } from './FastenerFields.js';
 
 /**
- * What the hole is for.
+ * What the hole is for: its type, and the hardware itself (9.3a).
  *
  * Centre and diameter are not here on purpose: the hole's geometry is a circle
  * shape, so `CircleEditor` already edits them — and already halves the typed
@@ -21,22 +15,27 @@ const TYPES: readonly HardwareHole['hardwareType'][] = [
  */
 export function HardwareHoleEditor({
   feature,
-  onChange,
+  onType,
+  onFastener,
 }: {
   feature: HardwareHole;
-  onChange: (next: HardwareHole) => void;
+  onType: (type: HardwareHole['hardwareType']) => void;
+  onFastener: (fastener: Fastener | undefined) => void;
 }) {
   const { t } = useI18n();
   return (
-    <div className="field">
-      <span className="field-label">{t('toolOptions.for')}</span>
-      <Select
-        testId="hardware-hole-type"
-        label={t('toolOptions.for')}
-        value={feature.hardwareType}
-        options={TYPES.map((type) => ({ value: type, label: t(`hardware.${type}`) }))}
-        onChange={(hardwareType) => onChange({ ...feature, hardwareType })}
-      />
-    </div>
+    <>
+      <div className="field">
+        <span className="field-label">{t('toolOptions.for')}</span>
+        <Select
+          testId="hardware-hole-type"
+          label={t('toolOptions.for')}
+          value={feature.hardwareType}
+          options={HARDWARE_TYPES.map((type) => ({ value: type, label: t(`hardware.${type}`) }))}
+          onChange={onType}
+        />
+      </div>
+      <FastenerFields key={feature.id} hole={feature} onChange={onFastener} />
+    </>
   );
 }

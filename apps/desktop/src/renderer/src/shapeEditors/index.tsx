@@ -23,6 +23,7 @@ export function ShapeEditor({
   shape,
   punched,
   refuseSize,
+  refuseDiameter,
   onChange,
 }: {
   shape: ParametricShape;
@@ -30,13 +31,22 @@ export function ShapeEditor({
   punched?: boolean;
   /** Why a rectangle's new width or height is refused by the piece it is the outline of. */
   refuseSize?: (side: 'width' | 'height', size: number) => Refusal | null;
+  /** Why a circle's new diameter is refused by what it is a hole for. */
+  refuseDiameter?: (diameterMm: number) => Refusal | null;
   onChange: (shape: ParametricShape) => void;
 }) {
   switch (shape.type) {
     case 'rect':
       return <RectEditor shape={shape} refuseSize={refuseSize} onChange={onChange} />;
     case 'circle':
-      return <CircleEditor shape={shape} punched={punched} onChange={onChange} />;
+      return (
+        <CircleEditor
+          shape={shape}
+          punched={punched}
+          refuseDiameter={refuseDiameter}
+          onChange={onChange}
+        />
+      );
     case 'arc':
       return <ArcEditor shape={shape} onChange={onChange} />;
     default:

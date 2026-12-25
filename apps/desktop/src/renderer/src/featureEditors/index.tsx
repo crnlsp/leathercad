@@ -2,6 +2,7 @@ import {
   convertToPath,
   convertToPathRefusal,
   setDerivation,
+  setFastener,
   setFoldDirection,
   setFoldNesting,
   setHardwareType,
@@ -15,7 +16,9 @@ import { QUANTUM_MM, approxZero } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
 import {
   findFeature,
+  hardwareOriginals,
   isOpened,
+  isPunched,
   type Derivation,
   type Feature,
   type ParametricShape,
@@ -27,6 +30,7 @@ import type { Iron } from '@leathercad/platform';
 import type { JSX } from 'react';
 
 import { reading } from '../../../shared/lengths.js';
+import { diameterRefusal } from '../fastener.js';
 import { openedBy } from '../foldAllowance.js';
 import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
@@ -36,6 +40,7 @@ import { useKeysInSentences } from '../keyCaps.js';
 import { ReasonedButton } from '../ReasonedButton.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
+import { HardwareReading } from './FastenerFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { HardwareHoleEditor } from './HardwareHoleEditor.js';
@@ -124,6 +129,11 @@ export function FeatureEditor({
                 )
               : null
           }
+          refuseDiameter={(diameterMm) =>
+            feature.kind === 'hardware-hole'
+              ? diameterRefusal(diameterMm, feature.fastener, { t, enter: keys['enter'] ?? '' })
+              : null
+          }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
         <OpenedNote project={store.getState().document.project} feature={feature} />
@@ -163,7 +173,15 @@ export function FeatureEditor({
           />
         );
       case 'hole-row':
-        return <HoleRowEditor op={source.op} holes={holes} onChange={change} />;
+        return feature.kind === 'hole-row' ? (
+          <HoleRowEditor
+            feature={feature}
+            op={source.op}
+            holes={holes}
+            onChange={change}
+            onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+          />
+        ) : null;
       case 'skive-band':
         return <SkiveBandEditor op={source.op} onChange={change} />;
       case 'mirror':
@@ -172,7 +190,8 @@ export function FeatureEditor({
         // *where it is* is said by dragging it, and *what it is* is said by
         // the note above. Falling through to the freehand message below would
         // be worse than silence — a counterpart is not freehand geometry, and
-        // vertex editing would not help it.
+        // vertex editing would not help it. A hole's hardware is said (9.3a),
+        // since the board draws it.
         return own;
     }
   }
@@ -258,6 +277,14 @@ function ConvertToPath({
 
 /** The fields belonging to the feature itself, or null if it has none. */
 function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | null {
+  if (
+    isPunched(feature) &&
+    feature.source.kind === 'derived' &&
+    feature.source.op.type === 'mirror'
+  ) {
+    const originalOf = hardwareOriginals(store.getState().document.project);
+    return <HardwareReading original={originalOf(feature)} />;
+  }
   switch (feature.kind) {
     case 'fold-line':
       return (
@@ -285,7 +312,8 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
       return (
         <HardwareHoleEditor
           feature={feature}
-          onChange={(next) => store.dispatch(setHardwareType(feature.id, next.hardwareType))}
+          onType={(type) => store.dispatch(setHardwareType(feature.id, type))}
+          onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
         />
       );
     default:
