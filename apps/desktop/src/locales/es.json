@@ -1186,6 +1186,7 @@
     "holes_one": "{{count}} agujero · paso nominal {{pitch}}",
     "holes_other": "{{count}} agujeros · paso nominal {{pitch}}",
     "holes_many": "{{count}} de agujeros · paso nominal {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Pieza"
   },
   "spacing": {

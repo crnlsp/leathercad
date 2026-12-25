@@ -106,7 +106,11 @@ const scene = buildExportScene(resolved, project.name);
  * (ADR 0018), so these stand in for them; the drawing of them is what counts.
  * Without it the screen half would measure a frame the app never draws (U.2).
  */
-const caption = (): Caption => ({ name: 'Strap', detail: '636 holes · 3.85 mm' });
+const caption = (): Caption => ({
+  name: 'Strap',
+  size: '1200 × 40 mm',
+  detail: '636 holes · 3.85 mm',
+});
 
 test('build the display list', ({ bench }) =>
   measure(bench, 'display-list', () => buildDisplayList(resolved, { caption })));

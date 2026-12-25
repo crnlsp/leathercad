@@ -1149,6 +1149,7 @@
     "cutMirrored": "{{name}} {{drawn}} + {{turned}} mirrored",
     "holes_one": "{{count}} hole · pitch {{pitch}}",
     "holes_other": "{{count}} holes · pitch {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Part"
   },
   "spacing": {

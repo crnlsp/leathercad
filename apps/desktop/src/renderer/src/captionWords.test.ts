@@ -30,9 +30,10 @@ const bare = (part: Partial<Part>): ResolvedPart => ({
 });
 
 describe('captionOf', () => {
-  it('reads "Card pocket ×2" over "52 holes · pitch 3.85 mm"', () => {
+  it('reads "Card pocket ×2" and its size over "52 holes · pitch 3.85 mm"', () => {
     expect(captionOf(english, samplePart('Card pocket'))).toEqual({
       name: 'Card pocket ×2',
+      size: '95 × 60 mm',
       detail: '52 holes · pitch 3.85 mm',
     });
   });
@@ -40,12 +41,18 @@ describe('captionOf', () => {
   it('says no ×1 for a piece cut once', () => {
     expect(captionOf(english, samplePart('Outer'))).toEqual({
       name: 'Outer',
+      size: '200 × 95 mm',
       detail: '146 holes · pitch 3.85 mm',
     });
   });
 
+  it('says the size in the maker’s unit', () => {
+    const inches = createI18n('en', undefined, { length: 'in', area: 'dm2' });
+    expect(captionOf(inches, samplePart('Outer')).size).toBe('7.87 × 3.74 in');
+  });
+
   it('says nothing under a piece without stitching', () => {
-    expect(captionOf(english, bare({}))).toEqual({ name: 'Panel', detail: null });
+    expect(captionOf(english, bare({}))).toEqual({ name: 'Panel', size: null, detail: null });
   });
 
   it('names a piece whose name was cleared', () => {

@@ -1186,6 +1186,7 @@
     "holes_one": "{{count}} trou · pas nominal {{pitch}}",
     "holes_other": "{{count}} trous · pas nominal {{pitch}}",
     "holes_many": "{{count}} de trous · pas nominal {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Pièce"
   },
   "spacing": {

@@ -122,6 +122,10 @@ over leather.
 - ✅ **Q51 The offered languages, complete** — German, Spanish, French, Polish and Russian translated in full, and Portuguese (Brazil) added; a language is shown as a preview while it is short of 95 %; and the names templates give their pieces stay as written.
 - ✅ **Q52 Polyline arcs say how they work** — the hint names the through-point; L, Esc or a second A cancels a pending arc instead of taking the next click.
 - ✅ **Q53 "✓ Seam allowance" only when one was added** — today it ticks for an outline cut as drawn.
+- ✅ **9.37 Every piece says its size** — the width and height it is cut at, after its name: on the board, quietly
+  and in the maker's unit, and on paper in millimetres, where a rule checks it. Zoomed out, and always on paper,
+  only where the words are no longer than the piece is wide, so a size never crowds the board or costs a sheet.
+  Asked for by the maintainer on 2026-12-25, during QA.
 
 ### Polish — one set of frames
 

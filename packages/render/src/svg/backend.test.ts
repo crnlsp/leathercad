@@ -127,6 +127,17 @@ describe('renderToSvgString', () => {
     expect(svg).toContain('>100 mm<');
   });
 
+  it('says a piece’s size on from its name, wherever the name ends', () => {
+    const then = { text: '95 × 60 mm', weight: 400, colour: GROUND.label, gapPx: 8 } as const;
+    const svg = renderToSvgString(
+      listOf(boardTextItem(vec(0, 0), 'Pocket', CANVAS.text.name, GROUND.ink, { then })),
+      view,
+    );
+    expect(svg).toContain(
+      `>Pocket<tspan dx="8" font-weight="400" fill="${GROUND.label}">95 × 60 mm</tspan></text>`,
+    );
+  });
+
   it('sets the board’s words in their weight, on a halo of the ground, as the canvas does', () => {
     const svg = renderToSvgString(
       listOf(boardTextItem(vec(0, 0), 'Card pocket ×2', CANVAS.text.name, GROUND.ink)),

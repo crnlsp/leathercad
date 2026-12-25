@@ -173,6 +173,12 @@ the Sheets view, the PDF, the SVG and the DXF draw the same marks, and a preset 
 laser cut — has none. They are never a notch in the cut edge, which would be a flaw where the
 edge is burnished, and are not the registration crosses of §7, which join sheets of paper.
 
+**A piece's caption says its size** (9.37): "Card pocket — cut 2 · 95 × 60 mm", the width and height it is cut
+at, in millimetres whatever the maker reads on screen, to a tenth. They are the outline's, allowance and
+all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A piece narrower than those words
+keeps its name alone: a caption past a piece's edge takes room on the sheet (Q12), and a size must never
+cost one. A laser cut has no captions, and so no sizes.
+
 **Text on paper is outlines, not a font.** Every string printed — part captions, measurement values,
 text labels, the verification strip's words — is laid out once in millimetres and written as
 filled glyph paths from the vendored typeface. Nothing then depends on a viewer's or a cutter

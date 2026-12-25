@@ -1232,6 +1232,7 @@
     "holes_few": "{{count}} otwory · nominalnie {{pitch}}",
     "holes_many": "{{count}} otworów · nominalnie {{pitch}}",
     "holes_other": "{{count}} otworu · nominalnie {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Część"
   },
   "spacing": {

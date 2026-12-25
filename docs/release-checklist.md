@@ -193,7 +193,7 @@ Build a bifold, as in [`getting-started.md`](getting-started.md):
    - the PDF's page count.
 
    All three are the same.
-3. **The pocket's printed caption** reads *— cut 2*.
+3. **The pocket's printed caption** reads *— cut 2* and its size, and a rule laid across the pocket reads the same.
 4. **Print and cut out** the pieces, then:
    - the outer measures **200.0 × 95.0**;
    - the lining measures **196.0 × 91.0**;

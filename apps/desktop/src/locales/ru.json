@@ -1232,6 +1232,7 @@
     "holes_few": "{{count}} отверстия · номинальный шаг {{pitch}}",
     "holes_many": "{{count}} отверстий · номинальный шаг {{pitch}}",
     "holes_other": "{{count}} отверстия · номинальный шаг {{pitch}}",
+    "size": "{{width}} × {{height}}",
     "unnamed": "Деталь"
   },
   "spacing": {

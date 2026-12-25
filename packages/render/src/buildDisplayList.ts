@@ -23,7 +23,7 @@ import {
   type Rect,
   type Vec2,
 } from '@leathercad/geometry';
-import { FONT, layoutText } from '@leathercad/typography';
+import { FONT, layoutText, textWidthMm } from '@leathercad/typography';
 
 import {
   ROLE_STROKES,
@@ -55,10 +55,12 @@ import {
 import { CANVAS, DIMENSION_MARKS, GROUND, ROLE_STYLES, STATE } from './theme/index.js';
 import { TRUE_SIZE_CSS_PX_PER_MM, cssPxPerMm, visibleBoundsMm, type ViewportView } from './view.js';
 
-/** What a piece is called on the board: its name, and the detail under it (R-01). */
+/** What a piece is called on the board: its name and size, and the detail under them (R-01). */
 export interface Caption {
   /** "Card pocket ×2". */
   readonly name: string;
+  /** "95 × 60 mm", quietly after the name; null for a piece with no outline. */
+  readonly size: string | null;
   /** "52 holes · pitch 3.85 mm"; null with nothing to add. */
   readonly detail: string | null;
 }
@@ -481,6 +483,11 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
   const valueRoomMm = (words: string): number =>
     layoutText(words, mm(text.value.sizePx)).widthMm + 2 * mm(text.haloPx);
 
+  // By the regular weight's advances, the ones to hand; the name is a little
+  // wider in its semibold, which moves where the size goes by a pixel or two.
+  const firstLinePx = (name: string, size: string): number =>
+    textWidthMm(name, text.name.sizePx) + spacing.sizeGapPx + textWidthMm(size, text.meta.sizePx);
+
   return {
     /**
      * A dimension's value, centred on its line's middle and turned along it,
@@ -510,8 +517,10 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
     valueRoomMm,
 
     /**
-     * A piece's caption: its name over its detail, left-aligned above the
-     * piece — the name alone below 40 %. Once it would run under the ruler —
+     * A piece's caption: its name and size over its detail, left-aligned above
+     * the piece. Below 40 % the detail goes, and the size stays only where the
+     * line is no longer than the piece, so an overview has the sizes of the
+     * pieces with room for them and is no more crowded than by the names. Once it would run under the ruler —
      * the piece's top off the canvas, or so near it that the name would hide —
      * while the piece is still on the canvas, pinned to the canvas's top-left,
      * under any caption pinned there already. `liftPx` higher, above the
@@ -528,6 +537,12 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
       if (caption.detail !== null && detailed) {
         lines.push([caption.detail, text.meta, GROUND.label]);
       }
+      const { size } = caption;
+      const then =
+        size !== null &&
+        (detailed || firstLinePx(caption.name, size) <= RectOps.width(bounds) * zoom)
+          ? { text: size, weight: text.meta.weight, colour: GROUND.label, gapPx: spacing.sizeGapPx }
+          : undefined;
       const line = text.name.lineHeightPx;
 
       // The first line's baseline, and the left edge of both.
@@ -545,7 +560,13 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
       }
       return {
         items: lines.map(([words, voice, colour], index) =>
-          boardTextItem({ x, y: first - mm(index * line) }, words, voice, colour),
+          boardTextItem(
+            { x, y: first - mm(index * line) },
+            words,
+            voice,
+            colour,
+            index === 0 && then !== undefined ? { then } : {},
+          ),
         ),
         heightPx: lines.length * line + spacing.gapPx,
       };
