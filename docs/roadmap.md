@@ -324,6 +324,7 @@ None is in a release until it is moved into one.
   *Known limitations*. Each with its evidence in
   [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md), and in this order:
   - *Every tool from the keyboard* (A3, S2): only a rectangle can be drawn without a pointer.
+    The maintainer accepted this for 1.8 (2026-12-25).
   - *A recovery that says everything*: copies that cannot be written (L11), a copy that cannot be read
     kept past the next start (L12), and files left out when many are opened together (L13, L16).
   - *Properties from the keyboard*: where the focus goes after Enter (A4), the zoom buttons it covers
