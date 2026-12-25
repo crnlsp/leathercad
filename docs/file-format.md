@@ -758,7 +758,10 @@ size — belongs in preferences.
   that order; a copy whose tab was saved, reloaded or closed while it was made is not written; and a
   window that cannot start the worker makes the bytes itself, so a save is never lost to it.
 - **One after another, and never blindly.** A tab's saves run in turn, so the newest lands last
-  (QA3). A file is open in one tab: *Save as…* over one another tab holds is refused. The main
+  (QA3). A file is open in one tab: *Save as…* over one another tab holds is refused, and so is
+  *Rename…* onto its name, even when that file has gone from the disk (R19). A rename waits for
+  the saves being written, and a save for the renames before it; and a project with no name takes its
+  file's only once that file is written. The main
   process remembers each project file's modification time as the app last read or wrote it, and
   writes nothing over a file that has moved on since; the maker is asked, *Save as…*, *Replace it* or
   *Cancel*. A file marked read-only is refused.

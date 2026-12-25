@@ -143,7 +143,7 @@ In this order: the frame and the select first, which the rest are built from.
 Added on 2026-12-01 by the maintainer. The last step before `develop` goes to `main`, once every
 other 1.8 item is ✅.
 
-- ☐ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
+- ✅ **R19 QA by agents** — fresh agents, one per area, each check the built app, on a hidden
   screen with throwaway settings and Print never pressed.
   - **Functional paths:** every journey, tool and dialog; save, open, recover; print and export.
   - **Non-functional paths:** speed against the PERF budgets; memory over a long session;
@@ -337,6 +337,11 @@ None is in a release until it is moved into one.
     that turns sharply within its last micrometres, because whole and halves agree before either sees the
     turn. Found by the deep property run (seed 962364597, `reverse preserves length`: −103,0 · 2.57e-322,0 ·
     0,0 · 0,0.000213756); 1.7.2 has it too. Pin the case, and refine towards the slow end; not a looser test.
+  - *One file, one tab, on every disk*: letter case (R8), links and their like (R10); and recovery copies
+    told apart when two apps cannot see each other (R9). And a file *Save as…* made keeps its name through
+    Undo and Redo (R13).
+  - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
+    where there is no pocket (R7).
   - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
