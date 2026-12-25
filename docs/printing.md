@@ -175,7 +175,9 @@ edge is burnished, and are not the registration crosses of §7, which join sheet
 
 **A piece's caption says its size** (9.37): "Card pocket — cut 2 · 95 × 60 mm", the width and height it is cut
 at, in millimetres whatever the maker reads on screen, to a tenth. They are the outline's, allowance and
-all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A mirrored piece reads
+all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A drawn outline whose
+straight sides are all square to each other is read along them too, the way nearest to how it lies, so a
+turned rectangle converted to a path keeps its numbers; any other is read as it lies. A mirrored piece reads
 the size of the piece it mirrors, however either is turned. A piece narrower than those words
 keeps its name alone: a caption past a piece's edge takes room on the sheet (Q12), and a size must never
 cost one. A laser cut has no captions, and so no sizes.

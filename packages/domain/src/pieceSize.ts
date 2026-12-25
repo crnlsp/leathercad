@@ -17,8 +17,10 @@ export interface PieceSize {
  * Across the piece rather than across the sheet: an outline drawn as a
  * rectangle, or grown from one, is read along that rectangle's own sides, as
  * its width and height are in Properties. A 100 × 50 panel turned 30° is
- * still 100 × 50, not the 112 × 93 it takes up. Any other outline has no sides
- * to read along, and is read as it lies.
+ * still 100 × 50, not the 112 × 93 it takes up. Once it is a drawn path — kept
+ * when its original went, or converted — it is still read along its sides, as
+ * long as they are square, the way nearest to how it lies (`squareTurnOf`).
+ * Any other outline has no sides to read along, and is read as it lies.
  *
  * A mirrored outline is read as the one it mirrors is, so the two of a pair
  * are one size however either is turned (`ResolvedPart.outlineTurnedRad`).

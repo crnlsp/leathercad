@@ -277,9 +277,9 @@ describe('a piece’s size on paper (9.37)', () => {
     expect(captions(stitched(Math.PI / 6))).toEqual(['A · 100 × 50 mm', 'B · 100 × 50 mm']);
 
     // The stitch line deleted and the outline kept as drawn: the same path,
-    // with no rectangle to be read along any more. The counterpart's features
+    // said the way nearest to how it lies now. The counterpart's features
     // are the objects they were, and so is all it is drawn from.
-    const turned = stitched(Math.PI / 6);
+    const turned = stitched(Math.PI / 3);
     expect(captions(turned)).toEqual(['A · 100 × 50 mm', 'B · 100 × 50 mm']);
     const alone: Part = { id: 'original', name: 'A', quantity: 1, features: turned };
     const { parts } = evaluate({
@@ -292,7 +292,7 @@ describe('a piece’s size on paper (9.37)', () => {
     if (!entry.ok) throw new Error('the outline failed');
     const kept = { ...entry.feature, source: { kind: 'path', path: entry.path } } as Feature;
     const [a, b] = captions([kept]);
-    expect(a).not.toBe('A · 100 × 50 mm');
+    expect(a).toBe('A · 50 × 100 mm');
     expect(b).toBe(a!.replace('A', 'B'));
   });
 });

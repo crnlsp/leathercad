@@ -1,9 +1,9 @@
 import { EPS_LENGTH, EPS_POINT, formatNumber, quantise } from '@leathercad/core';
-import { PathOps, uniformRadii } from '@leathercad/geometry';
+import { MatOps, PathOps, Shapes, uniformRadii, type Path } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { evaluate } from './evaluate.js';
+import { evaluate, pathForShape } from './evaluate.js';
 import {
   DEFAULT_SETTINGS,
   type Feature,
@@ -270,15 +270,15 @@ describe('pieceSize of a mirrored piece', () => {
   it('follows its original when that is turned, converted or replaced by the same line', () => {
     const axis: MirrorAxis = { kind: 'line', origin: { x: 200, y: 0 }, angleRad: Math.PI / 2 };
     const counterpart = [outlineFrom(mirrorOf('outline', axis), { id: 'mirrored' })];
-    const stitched = grown(rect(100, 50, { rotation: 0.5 }), 5);
+    const stitched = grown(rect(100, 50, { rotation: 1.1 }), 5);
     expectSame(sizesIn(pieces(stitched, counterpart))[1]!, { widthMm: 110, heightMm: 60 });
 
     // The stitch line is deleted and the outline kept as drawn: the very same
-    // path object, with no sides to read along any more, for either piece.
+    // path object, said the way nearest to how it lies now, for either piece.
     const grownPath = evaluate(pieces(stitched, counterpart)).parts[0]!.features[1]!;
     const kept = outlineFrom({ kind: 'path', path: grownPath.ok ? grownPath.path : null! });
     const [original, mirrored] = sizesIn(pieces([kept], counterpart));
-    expect(original!.widthMm).toBeGreaterThan(115);
+    expectSame(original!, { widthMm: 60, heightMm: 110 });
     expectSame(mirrored!, original!);
 
     const [turned, follows] = sizesIn(
@@ -324,5 +324,93 @@ describe('pieceSize of a mirrored piece', () => {
         }
       }),
     );
+  });
+});
+
+describe('pieceSize of a drawn outline', () => {
+  const drawn = (path: Path): PieceSize => sizeOf(outlineFrom({ kind: 'path', path }))!;
+  const turn = fc.double({ min: -7, max: 7, noNaN: true });
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < EPS_POINT;
+
+  it('is a converted rectangle’s own two numbers, rounded or not, turned by anything', () => {
+    const corners = fc.double({ min: 0, max: 0.49, noNaN: true });
+    fc.assert(
+      fc.property(mm, mm, placed, corners, (w, h, at, part) => {
+        const source = rect(w, h, { ...at, radius: Math.min(w, h) * part });
+        if (source.kind !== 'shape') throw new Error('not a shape');
+        const { widthMm, heightMm } = drawn(pathForShape(source.shape));
+        expect(
+          (near(widthMm, w) && near(heightMm, h)) || (near(widthMm, h) && near(heightMm, w)),
+          `${String(widthMm)} × ${String(heightMm)}`,
+        ).toBe(true);
+      }),
+    );
+  });
+
+  it('is said the way nearest to how it lies', () => {
+    const at = (degrees: number): number[] => {
+      const { shape } = rect(100, 50, { rotation: (degrees * Math.PI) / 180 }) as Extract<
+        GeometrySource,
+        { kind: 'shape' }
+      >;
+      const { widthMm, heightMm } = drawn(pathForShape(shape));
+      return [Math.round(widthMm), Math.round(heightMm)];
+    };
+    for (const turned of [0, 30, 44, 45, -30, 170, 225]) expect(at(turned)).toEqual([100, 50]);
+    for (const turned of [46, 60, 90, 120, -80, 135]) expect(at(turned)).toEqual([50, 100]);
+  });
+
+  it('is what its counterpart says too, and what an allowance round it grows', () => {
+    const { shape } = rect(100, 50, { rotation: 0.4 }) as Extract<
+      GeometrySource,
+      { kind: 'shape' }
+    >;
+    const stitched = grown({ kind: 'path', path: pathForShape(shape) }, 5);
+    const axis: MirrorAxis = { kind: 'line', origin: { x: 0, y: 0 }, angleRad: 1.1 };
+    const sizes = sizesIn(
+      pieces(stitched, [outlineFrom(mirrorOf('outline', axis), { id: 'mirrored' })]),
+    );
+    for (const size of sizes) expectSame(size, { widthMm: 110, heightMm: 60 });
+  });
+
+  it('is the box it fills, to the last bit, lying straight or with any side aslant', () => {
+    const box = (path: Path): PieceSize => {
+      const { minX, maxX, minY, maxY } = PathOps.bbox(path)!;
+      return { widthMm: maxX - minX, heightMm: maxY - minY };
+    };
+    const straight = Shapes.roundedRect({ x: 0.1, y: 0.2 }, 100.3, 50.7, uniformRadii(4));
+    expect(drawn(straight)).toEqual(box(straight));
+
+    // A rectangle with one corner cut off, or pulled out: never square again.
+    fc.assert(
+      fc.property(
+        mm,
+        mm,
+        turn,
+        fc.double({ min: 0.01, max: 0.9, noNaN: true }),
+        (w, h, by, cut) => {
+          const turned = MatOps.fromRotation(by);
+          const slanted = PathOps.transform(
+            PathOps.polyline(
+              [
+                { x: 0, y: 0 },
+                { x: w, y: 0 },
+                { x: w, y: h },
+                { x: 0, y: h * cut },
+              ],
+              true,
+            ),
+            turned,
+          );
+          expect(drawn(slanted)).toEqual(box(slanted));
+        },
+      ),
+    );
+    // Straight sides one way only, joined by curves, have no second side.
+    const slot = PathOps.transform(
+      Shapes.roundedRect({ x: 0, y: 0 }, 60, 20, uniformRadii(10)),
+      MatOps.fromRotation(0.5),
+    );
+    expect(drawn(slot)).toEqual(box(slot));
   });
 });

@@ -67,6 +67,7 @@ import { checkProjectSize } from './resourceSize.js';
 import { anchorsOf } from './anchors.js';
 import { mapAnchorsThroughOffset } from './derivedAnchors.js';
 import { keepLargestPiece } from './offsetPieces.js';
+import { squareTurnOf } from './squareTurn.js';
 import { MIN_PITCH_MM, distributeHoles, rowOfHoles, type StitchHoles } from './stitch.js';
 import type { LayerRole } from './layerRole.js';
 import {
@@ -274,7 +275,8 @@ export function evaluate(project: Project): ResolvedProject {
 }
 
 /**
- * How far the rectangle a feature is, was grown from or mirrors is turned;
+ * How far the rectangle a feature is, was grown from or mirrors is turned — a
+ * drawn outline that is still square (`squareTurnOf`) counts as one;
  * `undefined` when nothing turned it. Asked only of a feature that resolved,
  * so everything it follows is there and goes round in no circle.
  */
@@ -284,6 +286,7 @@ function turnOf({ source }: Feature, scope: Scope): Radians | undefined {
     // A turn too small to draw (`pathForShape`) is none.
     return approxZero(turned, EPS_ANGLE) ? undefined : turned;
   }
+  if (source.kind === 'path') return squareTurnOf(source.path);
   if (source.kind !== 'derived') return undefined;
 
   const turned = turnOf(scope.byId.get(source.sourceId)!, scope);
