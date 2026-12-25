@@ -58,6 +58,7 @@ export {
   formatLength,
   formatMm,
   formatNumber,
+  roundAsWritten,
   lengthIn,
   lengthPrecision,
   parseNumber,

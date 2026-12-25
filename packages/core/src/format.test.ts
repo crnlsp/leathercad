@@ -5,6 +5,8 @@ import {
   MINUS,
   formatAngle,
   formatEditable,
+  formatEditableLength,
+  formatLength,
   formatMm,
   formatNumber,
   parseNumber,
@@ -113,9 +115,32 @@ describe('formatEditable rounds the number it is, not its binary approximation',
       }),
     );
   });
+});
 
-  it('leaves formatNumber as it was: what a ruler and a printed dimension show does not move', () => {
-    expect(formatNumber(3.175, 2)).toBe('3.17');
+describe('one number for one length', () => {
+  it('rounds a reading, a caption and a printed dimension as a field is rounded', () => {
+    // A typed 40.75 read 40.8 in a field and 40.7 on the dimension beside it.
+    expect(formatNumber(40.75, 1)).toBe('40.8');
+    expect(formatNumber(3.175, 2)).toBe('3.18');
+    expect(formatMm(1.005)).toBe('1.01 mm');
+    // A thousandth of an inch: 1/16 in is the tie 0.0625.
+    expect(formatLength(1.5875, 'in')).toBe('0.063 in');
+    expect(formatEditableLength(1.5875, 'in')).toBe('0.063');
+  });
+
+  it('is the number typed, whatever turning and moving a piece did to its last bits', () => {
+    expect(formatEditable(40.74999999999999, 1)).toBe('40.8');
+    expect(formatNumber(40.75000000000001 - 1e-13, 1)).toBe('40.8');
+    const typed = fc.integer({ min: 1, max: 200_000 }).map((n) => Number(`${String(n * 5)}e-2`));
+    const at = fc.integer({ min: -100_000_000, max: 100_000_000 }).map((n) => n / 10_000);
+    fc.assert(
+      fc.property(typed, at, precision, (length, from, p) => {
+        const measured = from + length - from;
+        const shown = parseNumber(formatEditable(length, p));
+        expect(parseNumber(formatEditable(measured, p))).toBe(shown);
+        expect(parseNumber(formatNumber(measured, p))).toBe(shown);
+      }),
+    );
   });
 });
 
