@@ -17,6 +17,8 @@ import {
   type SeamSide,
 } from '@leathercad/domain';
 import {
+  PathOps,
+  Vec2Ops,
   insertPathVertex,
   movePathVertex,
   removePathVertex,
@@ -170,6 +172,12 @@ function plan(project: Project, edit: PathPointEdit): Plan {
   }
 
   const before = feature.source.path;
+  if (edit.kind === 'move') {
+    // Moved to where it is: the project as it was, which earns no undo step.
+    const at = PathOps.vertices(before)[edit.vertex];
+    const to = Vec2Ops.quantiseVec(edit.to);
+    if (at !== undefined && Vec2Ops.equals(at, to)) return { project };
+  }
   const edited = applyEdit(before, edit);
   if (edited === null) {
     // Said as what was asked: a rounding that does not fit is not a path with
