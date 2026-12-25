@@ -1563,6 +1563,74 @@ describe('a number in a caption is whole or not there (9.37)', () => {
     expect(sizesAt([strap], { view: at(200) })).toHaveLength(2);
   });
 
+  describe('one thing in the way at a time', () => {
+    const zoom = 4;
+    const size = '30 × 150 mm';
+    const px = (words: string): number => layoutText(words, 12).widthMm;
+    /** Piece 0 at the origin, called `name`; piece 1 where `at` says, in CSS px, called B. */
+    const withB = (
+      name: string,
+      at: { x: number; y: number },
+      {
+        detail = null,
+        dimensioned: dimension = false,
+      }: { detail?: string | null; dimensioned?: boolean } = {},
+    ) => {
+      const b = piece(1, { x: at.x / zoom, y: at.y / zoom - 10, w: 20, h: 10 });
+      return texts(
+        buildDisplayList(
+          project([
+            piece(0, { x: 0, y: -10, w: 2, h: 10 }),
+            dimension ? { ...b, features: [...b.features, width(1)] } : b,
+          ]),
+          {
+            pxPerMm: zoom,
+            caption: (part) =>
+              part.part.name === '0'
+                ? { name, size, detail: null }
+                : { name: 'B', size: null, detail },
+          },
+        ),
+      );
+    };
+    const sizeOfA = (drawn: ReturnType<typeof withB>) =>
+      drawn.find(({ then }) => then !== undefined)?.then?.text;
+    /** Where A's size ends, its name as wide as SemiBold can set it. */
+    const end = (name: string): number =>
+      px(name) * CANVAS.text.semiBoldWiderBy + CANVAS.caption.sizeGapPx + px(size);
+
+    it('keeps the next name’s halo, not only its letters, off the last digit', () => {
+      expect(sizeOfA(withB('A', { x: end('A') + 3, y: 0 }))).toBeUndefined();
+      expect(sizeOfA(withB('A', { x: end('A') + 5, y: 0 }))).toBe(size);
+    });
+
+    it('allows for a name set wider than it was measured', () => {
+      // "Illicit little fillet" is 81.8 px in Regular and 86.7 in the SemiBold
+      // it is drawn in, and the size after it starts, and ends, that much on.
+      const name = 'Illicit little fillet';
+      const asMeasured = px(name) + CANVAS.caption.sizeGapPx + px(size);
+      expect(sizeOfA(withB(name, { x: asMeasured + 5, y: 0 }))).toBeUndefined();
+    });
+
+    it('gives a drawn size its place: a neighbour’s detail does not run through it', () => {
+      // B starts past A's name, two px higher: its name clears A's line, and
+      // its detail starts on A's size.
+      const drawn = withB('A', { x: px('A') + 20, y: 2 }, { detail: '86 holes · pitch 3.85 mm' });
+      expect(sizeOfA(drawn)).toBe(size);
+      expect(drawn.map(({ text }) => text)).toEqual(['A', 'B']);
+    });
+
+    it('stays off a dimension’s number', () => {
+      // B's dimension, 8 mm over its top, at the height of A's words: its
+      // number is in the middle of the size, and B's own name over both.
+      const at = { x: 20, y: 12 - 8 * zoom };
+      const drawn = withB('A', at, { dimensioned: true });
+      expect(drawn.map(({ text }) => text).sort()).toEqual(['20.0', 'A', 'B']);
+      expect(sizeOfA(drawn)).toBeUndefined();
+      expect(sizeOfA(withB('A', at))).toBe(size);
+    });
+  });
+
   it('keeps a size off a warning’s marker', () => {
     // On the strap's top right corner: its glyph is drawn over the words.
     const marked = {
