@@ -34,14 +34,6 @@ export class OpenElsewhereError extends Error {
   }
 }
 
-/** Unsaved work kept for this start that does not load (QA3). */
-export class KeptWorkUnreadableError extends Error {
-  constructor(readonly file: string | null) {
-    super('A kept copy of unsaved work could not be read');
-    this.name = 'KeptWorkUnreadableError';
-  }
-}
-
 /** Unsaved work no recovery copy can be made of, as its file would not open again. */
 export class NotRecoverableError extends Error {
   constructor(cause: Error) {

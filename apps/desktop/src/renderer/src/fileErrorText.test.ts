@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../locales/en.json';
 import { CATALOGUES, createI18n, pseudoCatalogue, type Translate } from '../../shared/i18n.js';
 import { REFUSAL } from '../../shared/refusals.js';
-import { fileErrorText } from './fileErrorText.js';
+import { fileErrorText, unwrittenText } from './fileErrorText.js';
 import { NotRecoverableError } from './projectTabs.js';
 
 const english = createI18n('en').t;
@@ -151,3 +151,18 @@ function catching(run: () => unknown): unknown {
   }
   throw new Error('it did not throw');
 }
+
+/** Recovery copies go to the app's own folder, so *choose another place* is no advice. */
+describe('recovery copies that cannot be written', () => {
+  it('are said by what stops them, and what is left to do', () => {
+    const said = (message: string) => unwrittenText(overIpc(message), english);
+    expect(said('ENOSPC: no space left on device, write')).toContain('The disk is full');
+    expect(said('EDQUOT: disk quota exceeded, write')).toContain('The disk is full');
+    for (const refusal of ['EACCES: permission denied, open', 'EROFS: read-only file system']) {
+      expect(said(refusal)).toContain('can’t write to its own folder');
+    }
+    const other = said('EIO: i/o error, write');
+    expect(other).toContain('(EIO: i/o error, write)');
+    expect(other).toContain('Save your work');
+  });
+});

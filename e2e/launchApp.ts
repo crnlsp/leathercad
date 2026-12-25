@@ -64,6 +64,42 @@ export function recoveryCopies(state: string): string[] {
   return recoveryEntries(state).filter((name) => name.endsWith('.lcp'));
 }
 
+/** Calls of the main process that fail, though the file is there and whole. */
+export interface Refusal {
+  readonly call: 'readFileSync' | 'readFile' | 'readdir' | 'rename';
+  /** The end of the path it is asked for. */
+  readonly file: string;
+  readonly code: string;
+  /** Refused until this file is there, however often it is asked. */
+  readonly until?: string;
+  /** How many of the first calls: one unless said. */
+  readonly times?: number;
+}
+
+/** Electron's arguments for a main process whose first calls to the disk are refused. */
+function refusing(refusals: readonly Refusal[] = []): string[] {
+  if (refusals.length === 0) return [];
+  const script = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-refuse-')), 'refuse.cjs');
+  writeFileSync(
+    script,
+    `for (const { call, file, code, until, times = 1 } of ${JSON.stringify(refusals)}) {
+      const { existsSync } = require('node:fs');
+      const from = require(call.endsWith('Sync') ? 'node:fs' : 'node:fs/promises');
+      const real = from[call];
+      let left = times;
+      from[call] = (path, ...rest) => {
+        const over = until === undefined ? left === 0 : existsSync(until);
+        if (over || !String(path).endsWith(file)) return real(path, ...rest);
+        left -= 1;
+        const error = Object.assign(new Error(code + ': refused, ' + call), { code });
+        if (call.endsWith('Sync')) throw error;
+        return Promise.reject(error);
+      };
+    }`,
+  );
+  return ['-r', script];
+}
+
 /**
  * Starts the development build for a test, in a state directory of its own.
  *
@@ -96,6 +132,8 @@ export async function launchApp(
     readonly startScreen?: boolean;
     /** Leave the configuration as it is, so that an empty one is a first run (`usedConfig`). */
     readonly firstRun?: boolean;
+    /** What the disk refuses the main process, as it does while a file is locked. */
+    readonly refuse?: readonly Refusal[];
   } = {},
 ): Promise<ElectronApplication> {
   const env = {
@@ -106,6 +144,9 @@ export async function launchApp(
   };
   if (options.firstRun !== true) usedConfig(env.XDG_CONFIG_HOME);
   const args = options.args ?? [];
+  if (options.refuse !== undefined) {
+    test.skip(e2eExecutable() !== undefined, 'a packaged app loads no script of a test’s');
+  }
   // The development build, or the packaged one the release checks name (R17).
   const executable = e2eExecutable();
   if (executable !== undefined && oneAtATime()) {
@@ -127,7 +168,7 @@ export async function launchApp(
   if (executable !== undefined) adoptProfile(env.XDG_CONFIG_HOME, env.XDG_STATE_HOME);
   const app = await electron.launch({
     ...(executable === undefined
-      ? { args: ['.', ...args], cwd: DESKTOP_DIR }
+      ? { args: [...refusing(options.refuse), '.', ...args], cwd: DESKTOP_DIR }
       : { executablePath: executable, args: [...args] }),
     env,
   });

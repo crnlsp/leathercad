@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { OpenSession, OpenSessionTab, RecentOutcome } from '@leathercad/platform';
+import type { OpenSession, OpenSessionTab, RecentOutcome, UnreadCopy } from '@leathercad/platform';
 import { BrowserWindow, Menu, app, net, protocol, session, shell } from 'electron';
 import log from 'electron-log/main';
 
@@ -32,9 +32,10 @@ import { registerPlatformHandlers } from './platformHandlers.js';
 import { registerReportHandlers } from './reportHandlers.js';
 import { KeptCopies } from './keptCopies.js';
 import { Templates } from './templates.js';
-import { PreferencesStore } from './preferences.js';
+import { PreferencesStore, tabOfCopy } from './preferences.js';
 import { ProjectWatch } from './projectWatch.js';
 import { RecoveryStore } from './recovery.js';
+import { isGone } from './setAside.js';
 import { UpdateChecker, managedBy } from './updates.js';
 import { xdgHome } from './xdg.js';
 
@@ -128,6 +129,9 @@ const grants = new PathGrants();
 // preferences.json, beside nothing but the app's other settings
 // (docs/file-format.md §6). Read once, at start, so it is there for any quit.
 const preferences = new PreferencesStore(join(app.getPath('userData'), 'preferences.json'));
+if (preferences.trouble !== null) {
+  log.warn(`preferences.json could not be used: ${preferences.trouble}`);
+}
 
 // The main process's own words — macOS's menu, its dialogs — in the
 // interface's language (ADR 0018), the one the renderer resolves the same way.
@@ -353,19 +357,54 @@ function buildMenu(): void {
  * a dialog in an earlier session, as for the recent list — and the unsaved
  * work kept for any, read back. A second ask, from a reloaded page, gets none:
  * what it shows now is the session. Kept copies the last session no longer
- * names are let go. A tab with neither is named, for the renderer to tell.
+ * names are let go. A tab with neither is named, for the renderer to tell, and
+ * so is a kept copy that is gone, or that cannot be read, which the next start
+ * asks for again.
+ *
+ * With the list of tabs itself lost — preferences.json damaged — the copies no
+ * session names are not work let go: each is handed over, and none removed. Nor
+ * with the copies' folder closed to it, and then no session is kept until it
+ * has been looked in (`naming`).
  */
 let sessionTaken = false;
 async function takeSession(): Promise<OpenSession> {
-  if (sessionTaken) return { tabs: [], active: null, gone: [] };
+  const none: OpenSession = { tabs: [], active: null, gone: [], unread: [], unlisted: null };
+  if (sessionTaken) return none;
   sessionTaken = true;
+  if (preferences.sessionLost) {
+    let copies: readonly string[];
+    try {
+      copies = await kept.all();
+    } catch (error) {
+      log.error('the open tabs were lost, and the kept copies could not be listed:', error);
+      return { ...none, unlisted: (error as Error).message };
+    }
+    if (copies.length > 0) log.warn(`the open tabs were lost; ${copies.length} kept copies found`);
+    // Named again at once, so a crash before the window does loses nothing.
+    await preferences
+      .keepSession({ tabs: copies.map(tabOfCopy), active: null })
+      .catch(() => undefined);
+  }
   const { tabs, active } = preferences.session;
   const handed: OpenSessionTab[] = [];
   const gone: string[] = [];
+  const unread: UnreadCopy[] = [];
   let front: number | null = null;
   for (const [index, tab] of tabs.entries()) {
-    const path = tab.path !== null && existsSync(tab.path) ? grants.grant(tab.path) : null;
-    const data = tab.kept === null ? null : await kept.read(tab.kept);
+    const path = tab.path === null || (await isGone(tab.path)) ? null : grants.grant(tab.path);
+    let data: Uint8Array | null = null;
+    if (tab.kept !== null) {
+      try {
+        data = await kept.read(tab.kept, tab);
+        if (data === null) {
+          const at = await kept.setAsideBefore(tab.kept);
+          unread.push({ project: path, fate: at === null ? 'gone' : { at }, refusal: 'ENOENT' });
+        }
+      } catch (error) {
+        log.warn(`the kept copy ${tab.kept} could not be read; the next start tries again:`, error);
+        unread.push({ project: path, fate: 'next-start', refusal: (error as Error).message });
+      }
+    }
     if (path === null && data === null) {
       if (tab.path !== null) gone.push(tab.path);
       continue;
@@ -382,13 +421,15 @@ async function takeSession(): Promise<OpenSession> {
     });
   }
   await kept.keepOnly(new Set(tabs.flatMap((tab) => (tab.kept === null ? [] : [tab.kept]))));
-  return { tabs: handed, active: front, gone };
+  return { tabs: handed, active: front, gone, unread, unlisted: null };
 }
 
 async function openRecent(path: string): Promise<RecentOutcome> {
   if (!preferences.lists(path)) return 'unlisted';
-  if (!existsSync(path)) {
-    await preferences.forgetRecent(path);
+  if (await isGone(path)) {
+    await preferences.forgetRecent(path).catch((error: unknown) => {
+      log.warn('the recent projects were not kept:', error);
+    });
     return 'gone';
   }
   const granted = grants.grant(path);

@@ -10,12 +10,7 @@ import type { Translate } from '../../shared/i18n.js';
 import { REFUSAL } from '../../shared/refusals.js';
 import { PdfWriterError } from './pdfWriter.js';
 import { refusalOf } from './platformBridge.js';
-import {
-  KeptWorkUnreadableError,
-  NotRecoverableError,
-  OpenElsewhereError,
-  projectNameOf,
-} from './projectTabs.js';
+import { NotRecoverableError, OpenElsewhereError, projectNameOf } from './projectTabs.js';
 import { describeProblemWithSubject } from './problemText.js';
 
 /**
@@ -53,11 +48,6 @@ export function fileErrorText(error: unknown, t: Translate): string {
   if (error instanceof OpenElsewhereError) {
     return t('file.openElsewhere', { name: projectNameOf(error.path) });
   }
-  if (error instanceof KeptWorkUnreadableError) {
-    return error.file === null
-      ? t('file.keptUnreadable')
-      : t('file.keptUnreadableOf', { name: projectNameOf(error.file) });
-  }
   if (error instanceof PdfWriterError) {
     return t(error.kind === 'failed' ? 'file.pdfFailed' : 'file.pdfUnavailable', {
       reason: error.detail,
@@ -71,6 +61,22 @@ const tooMuch = ({ resource, limit }: ResourceLimitError, t: Translate) => ({
   resource: t(`file.resources.${resource}`),
   limit,
 });
+
+/** Why recovery copies are not being written, and what that leaves the maker to do. */
+export function unwrittenText(error: unknown, t: Translate): string {
+  const reason = refusalOf(error);
+  switch (codeOf(reason)) {
+    case 'ENOSPC':
+    case 'EDQUOT':
+      return t('recovery.unwritten.full');
+    case 'EACCES':
+    case 'EPERM':
+    case 'EROFS':
+      return t('recovery.unwritten.denied');
+    default:
+      return t('recovery.unwritten.other', { reason });
+  }
+}
 
 function refusalText(error: InvalidProjectFileError, t: Translate): string {
   const refusal = error.refusal;
@@ -100,6 +106,11 @@ function refusalText(error: InvalidProjectFileError, t: Translate): string {
   }
 }
 
+/** The system's code an error's words start with, if they do. */
+export function codeOf(said: string): string | undefined {
+  return /^[A-Z_]+/.exec(said)?.[0];
+}
+
 /**
  * An operating system's refusal, or the main process's, by its code. Node
  * starts an error's message with its code (`ENOENT: no such file…`), and that
@@ -107,7 +118,7 @@ function refusalText(error: InvalidProjectFileError, t: Translate): string {
  * (`REFUSAL`).
  */
 function systemText(said: string, t: Translate): string | null {
-  switch (/^[A-Z_]+/.exec(said)?.[0]) {
+  switch (codeOf(said)) {
     case 'ENOENT':
       return t('file.system.notFound');
     case 'EACCES':

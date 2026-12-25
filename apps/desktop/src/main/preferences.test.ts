@@ -1,9 +1,21 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { rename } from 'node:fs/promises';
+import type * as FsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 
 import { DEFAULT_PREFERENCES, STARTER_IRONS } from '@leathercad/platform';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>();
+  return { ...actual, rename: vi.fn(actual.rename) };
+});
+
+vi.mock('node:fs', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['readFileSync']);
+});
 
 import {
   PreferencesStore,
@@ -16,6 +28,7 @@ import {
   validChanges,
   withRecent,
 } from './preferences.js';
+import { refusals } from './refusals.js';
 
 /**
  * `preferences.json` (slice 8.2): how the maker likes the app, and the
@@ -26,6 +39,7 @@ let dir: string;
 let file: string;
 
 beforeEach(() => {
+  refusals.length = 0;
   dir = mkdtempSync(join(tmpdir(), 'leathercad-prefs-'));
   file = join(dir, 'preferences.json');
 });
@@ -583,6 +597,158 @@ describe('the open tabs, for the next start (8.12)', () => {
     writeFileSync(file, 'left alone');
     await store.keepSession({ tabs: [tab('/p/wallet.lcp')], active: 0 });
     expect(readFileSync(file, 'utf8')).toBe('left alone');
+  });
+});
+
+/** The list of open tabs is all that names the unsaved work kept for them. */
+describe('a list of open tabs that cannot be read, or written', () => {
+  const kept = {
+    tabs: [
+      { path: null, kept: '01JB5M00000000000000WALLET', view: 'design' as const, camera: null },
+    ],
+    active: 0,
+  };
+
+  it('is not the same as no open tabs', async () => {
+    writeFileSync(file, '{ "version": 2, "sess');
+    const store = new PreferencesStore(file);
+    expect(store.sessionLost).toBe(true);
+    // Another preference written does not make the empty list the maker's.
+    await store.update({ smartGuides: false });
+    expect(store.sessionLost).toBe(true);
+    expect(new PreferencesStore(file).sessionLost).toBe(true);
+    await store.keepSession({ tabs: [], active: null });
+    expect(store.sessionLost).toBe(false);
+    expect(new PreferencesStore(file).sessionLost).toBe(false);
+  });
+
+  it('is not said to be kept while the write that keeps it may still fail', async () => {
+    const store = new PreferencesStore(file);
+    mkdirSync(join(file, 'in the way'), { recursive: true });
+    const asked = [store.keepSession(kept), store.keepSession(kept)];
+    expect((await Promise.allSettled(asked)).map(({ status }) => status)).toEqual([
+      'rejected',
+      'rejected',
+    ]);
+  });
+
+  it('is written again when asked for again, after a write that failed', async () => {
+    const store = new PreferencesStore(file);
+    // In the way of the file, and not to be replaced.
+    mkdirSync(join(file, 'in the way'), { recursive: true });
+    await expect(store.keepSession(kept)).rejects.toThrow();
+    await expect(store.keepSession(kept)).rejects.toThrow();
+    rmSync(file, { recursive: true });
+    await store.keepSession(kept);
+    expect(new PreferencesStore(file).session).toEqual(kept);
+  });
+});
+
+/** The file is only ever written over once what it said is known, or set aside. */
+describe('preferences that could not be read', () => {
+  const mine = {
+    version: 2,
+    lengthUnit: 'in',
+    recentFiles: ['/p/a.lcp'],
+    pinnedFiles: ['/p/b.lcp'],
+    session: { tabs: [{ path: '/p/a.lcp', kept: null, view: 'design', camera: null }], active: 0 },
+  };
+  const onDisk = () => JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const refuse = (code: string, times: number) => {
+    for (let i = 0; i < times; i++) refusals.push({ call: 'readFileSync', code });
+  };
+
+  it.each(['EBUSY', 'EMFILE'])('once, with %s, are read again before they matter', (code) => {
+    writeFileSync(file, JSON.stringify(mine));
+    refuse(code, 1);
+    const store = new PreferencesStore(file);
+    expect(store.trouble).toMatch(new RegExp(`^${code}`));
+    expect(store.sessionLost).toBe(false);
+    expect(store.session).toEqual(mine.session);
+    expect(store.preferences.lengthUnit).toBe('in');
+    expect(store.trouble).toBeNull();
+  });
+
+  it.each(['EMFILE', 'EPERM', 'EACCES'])(
+    'are not written over, nor moved, while the disk refuses them with %s',
+    async (code) => {
+      writeFileSync(file, JSON.stringify(mine));
+      refuse(code, 99);
+      const store = new PreferencesStore(file);
+      const none = { tabs: [], active: null };
+      expect(store.sessionLost).toBe(true);
+      await expect(store.keepSession(none)).rejects.toThrow(code);
+      await expect(store.update({ smartGuides: false })).rejects.toThrow(code);
+      await expect(store.noteRecent('/p/new.lcp')).rejects.toThrow(code);
+      // For this session, all the same.
+      expect(store.preferences.smartGuides).toBe(false);
+      expect(store.recentFiles).toEqual(['/p/new.lcp']);
+      refusals.length = 0;
+      expect(onDisk()).toEqual(mine);
+      expect(readdirSync(dir)).toEqual(['preferences.json']);
+    },
+  );
+
+  it('keep the tabs the window could not be given, beside those open in it', async () => {
+    writeFileSync(file, JSON.stringify(mine));
+    refuse('EBUSY', 3);
+    const store = new PreferencesStore(file);
+    expect(store.sessionLost).toBe(true);
+    await expect(store.keepSession({ tabs: [], active: null })).rejects.toThrow('EBUSY');
+    // Read again by now: the tabs of the window, which never had the others.
+    await store.noteRecent('/p/new.lcp');
+    expect(onDisk()).toMatchObject({
+      session: mine.session,
+      recentFiles: ['/p/new.lcp', '/p/a.lcp'],
+    });
+    const open = { path: '/p/new.lcp', kept: null, view: 'design', camera: null } as const;
+    await store.keepSession({ tabs: [open], active: 0 });
+    expect(onDisk()['session']).toEqual({ tabs: [open, ...mine.session.tabs], active: 0 });
+  });
+
+  it('are kept again once read, when a change was refused and the tabs are the same', async () => {
+    writeFileSync(file, JSON.stringify(mine));
+    refuse('EBUSY', 2);
+    const store = new PreferencesStore(file);
+    await expect(store.update({ smartGuides: false })).rejects.toThrow('EBUSY');
+    await store.keepSession(readSession(mine.session));
+    await store.settled();
+    expect(onDisk()).toEqual(mine);
+  });
+
+  it('take no change from a window that was shown others, until it has seen them', async () => {
+    const irons = [{ ...STARTER_IRONS[0]!, name: 'Mine' }];
+    writeFileSync(file, JSON.stringify({ ...mine, irons }));
+    refuse('EBUSY', 2);
+    const store = new PreferencesStore(file);
+    const shown = store.shown().irons;
+    expect(shown).toEqual(STARTER_IRONS);
+    await expect(store.update({ irons: [...shown, irons[0]!] })).rejects.toThrow();
+    expect(onDisk()['irons']).toEqual(irons);
+    expect(store.shown().irons.map((each) => each.name)).toEqual(['Mine']);
+    await store.update({ smartGuides: false });
+    expect(onDisk()).toMatchObject({ irons, lengthUnit: 'in', smartGuides: false });
+  });
+
+  it('are set aside, not lost, when they are damaged', async () => {
+    const damaged = '{ "version": 2, "recentFiles": ["/p/a.lcp"], "sess';
+    writeFileSync(file, damaged);
+    const store = new PreferencesStore(file);
+    expect(readFileSync(file, 'utf8')).toBe(damaged);
+    await store.keepSession({ tabs: [], active: null });
+    await store.update({ smartGuides: false });
+    expect(readdirSync(dir).sort()).toEqual(['preferences.json', 'preferences.json.corrupt']);
+    expect(readFileSync(`${file}.corrupt`, 'utf8')).toBe(damaged);
+    expect(onDisk()).toMatchObject({ smartGuides: false });
+  });
+
+  it('are not written over when they cannot be set aside', async () => {
+    writeFileSync(file, 'damaged');
+    const store = new PreferencesStore(file);
+    vi.mocked(rename).mockRejectedValueOnce(new Error('EBUSY: refused, rename'));
+    await expect(store.update({ smartGuides: false })).rejects.toThrow('set aside');
+    expect(readFileSync(file, 'utf8')).toBe('damaged');
+    expect(readdirSync(dir)).toEqual(['preferences.json']);
   });
 });
 

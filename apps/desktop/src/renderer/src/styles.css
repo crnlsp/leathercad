@@ -3223,6 +3223,13 @@ body {
   color: var(--text-dim);
 }
 
+/* Unsaved work not opened (LeftOutDialog): what, why, and where its copy is. */
+.left-out {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 /* Report a problem (U.36): the maker's words beside what goes with them. */
 .report-columns {
   display: grid;

@@ -634,7 +634,19 @@ nothing else holds their work. A kept copy is unsaved work written as the window
 closed with *Keep unsaved projects* on: an ordinary `.lcp` named for its tab in `unsaved/` beside
 this file, let go at the next start once nothing names it. A start that opens one goes on naming it
 until newer work of that tab is on disk, a recovery copy or a save, so a crash soon after loses
-nothing (QA3). `seen` beside it is its project file's modification time as the app last knew it:
+nothing (QA3). One that is damaged is told, with where it is, and renamed `.corrupt`, which nothing
+deletes. One that could not be read, or that this build cannot open — a newer version's, or one past
+its [limits](resource-limits.md) — is told, left as it is, and named in `session` still, with its
+project, so the next start tries again. With `session` itself lost — this file damaged — every copy
+in `unsaved/` is opened again and none let go, and the file says nothing of a session until one is
+kept; if `unsaved/` cannot be looked in either, that is told, and none is kept until it can be. A
+closing window whose session cannot be written asks about the work instead. **Nothing is deleted or
+written over on the strength of a failed read:** this file, when it is there and cannot be read, is
+neither written nor moved, and is read again before each change. Until then a change to the settings
+lasts for the session at most, which the maker is told, and is not kept in place of what the file
+says once it can be read; the tabs open then are kept beside those the file lists, never instead of
+them. A damaged file is set aside as `preferences.json.corrupt` before the first write. `seen` beside a kept copy is
+its project file's modification time as the app last knew it:
 if the file has moved on by the next start, the maker is told. `pinnedFiles` are the recent projects
 pinned to the top of the list, in the order pinned, kept by *Clear list*. The maker's project
 templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, each named as the
@@ -781,7 +793,15 @@ size — belongs in preferences.
   - *Recover* opens it **untitled and unsaved**, so it can never be saved over the file it came
     from.
   - *Not now* keeps it until the next clean exit.
-  - A copy that does not load is renamed `.corrupt` and never offered again.
+  - A copy that is damaged is renamed `.corrupt`: never offered again and never deleted. The maker is
+    told once, with where it is, after the offers. One that cannot be renamed is told again at the
+    next start.
+  - A copy that could not be read, or that a newer version wrote, is told and left as it is, for the
+    next start to try again. One this build has no room for ([resource-limits.md](resource-limits.md))
+    is left too. The copies behind any of them are still offered.
+- **When it cannot be written** — a full disk, a folder it may not write to — the status bar says so
+  once and until a copy lands again, not at each minute or after each save. The last whole copy stays
+  as it was.
 - **Cleanup.** A tab's copy is deleted when its project is clean again (saved or reloaded), when
   the tab is closed, and at a clean exit. A renderer crash keeps it through the quit that follows,
   and so does a window whose whole interface failed to draw (QA2): its renderer lives on, blank but

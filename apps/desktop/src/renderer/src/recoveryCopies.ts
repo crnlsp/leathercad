@@ -17,19 +17,27 @@ import { isDirty, type ProjectTab } from './projectTabs.js';
  * main process runs writes and clears in the order they are asked.
  *
  * **A project whose copy would not open again gets none, and the maker is
- * told** through `refused`: a save of it is refused the same way, so a crash
+ * told** through `onUnsavable`: a save of it is refused the same way, so a crash
  * would lose work nobody knew was at risk. It is tried again once it changes.
  */
 export class RecoveryCopies {
   private readonly written = new Map<string, unknown>();
   private readonly making = new Set<string>();
+  /** The tabs whose last copy could not be written, and whether that has been told. */
+  private readonly refused = new Set<string>();
+  private told = false;
 
   constructor(
     private readonly host: () => PlatformHost,
     private readonly encode: (job: LcpJob) => Promise<Uint8Array>,
     private readonly now: () => Date,
+    /**
+     * Told why when copies stop being written, and null once they are again:
+     * not at each interval, nor for each tab, nor after each save.
+     */
+    private readonly onRefused: (error: unknown) => void,
     /** A tab no copy can be made of, and why; null once one is, or none is needed. */
-    private readonly refused: (tab: ProjectTab, error: UnsavableProjectError | null) => void,
+    private readonly onUnsavable: (tab: ProjectTab, error: UnsavableProjectError | null) => void,
   ) {}
 
   /**
@@ -70,9 +78,12 @@ export class RecoveryCopies {
         at: this.now().toISOString(),
       });
     } catch (error) {
-      // Made again from the same project, it would be refused again.
-      if (error instanceof UnsavableProjectError) this.refused(tab, error);
-      else this.unwritten(tab, document);
+      if (error instanceof UnsavableProjectError) {
+        // Made again from the same project, it would be refused again: the
+        // project's doing, not the disk's, and only while it is that project.
+        this.refused.delete(tab.id);
+        if (this.written.get(tab.id) === document) this.onUnsavable(tab, error);
+      } else this.unwritten(tab, document, error);
       await alongside?.();
       throw error;
     } finally {
@@ -88,9 +99,10 @@ export class RecoveryCopies {
       await Promise.all([this.host().writeRecovery(tab.id, bytes), alongside?.()]);
       // Newer work is on disk now, so the session may let the kept copy go.
       tab.kept = null;
-      this.refused(tab, null);
+      this.onUnsavable(tab, null);
+      this.landed(tab);
     } catch (error) {
-      this.unwritten(tab, document);
+      this.unwritten(tab, document, error);
       throw error;
     }
   }
@@ -100,8 +112,10 @@ export class RecoveryCopies {
     for (const id of [...this.written.keys()]) {
       const tab = open.find((each) => each.id === id);
       if (tab !== undefined && isDirty(tab)) continue;
+      // No copy to wait for. That one was refused stays told until one lands.
+      this.refused.delete(id);
       this.written.delete(id);
-      if (tab !== undefined) this.refused(tab, null);
+      if (tab !== undefined) this.onUnsavable(tab, null);
       void this.host()
         .clearRecovery(id)
         .catch(() => undefined);
@@ -109,7 +123,22 @@ export class RecoveryCopies {
   }
 
   /** Not written: written again at the next interval. */
-  private unwritten(tab: ProjectTab, document: unknown): void {
-    if (this.written.get(tab.id) === document) this.written.set(tab.id, null);
+  private unwritten(tab: ProjectTab, document: unknown, error: unknown): void {
+    // Settled meanwhile, it waits for no copy.
+    if (this.written.get(tab.id) === document) {
+      this.written.set(tab.id, null);
+      this.refused.add(tab.id);
+    }
+    if (this.told) return;
+    this.told = true;
+    this.onRefused(error);
+  }
+
+  /** Written. Over only once no other tab's is refused: a small copy may fit where a large one does not. */
+  private landed(tab: ProjectTab): void {
+    this.refused.delete(tab.id);
+    if (!this.told || this.refused.size > 0) return;
+    this.told = false;
+    this.onRefused(null);
   }
 }

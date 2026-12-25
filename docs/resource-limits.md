@@ -70,7 +70,8 @@ There is no new dependency and no approximation or sampling of pattern geometry.
   boundary. If admitting recovered work fails, its dialog shows the reason and keeps both its
   offer and the recovery file; it does not acknowledge or clear the only copy. A load-stage
   resource refusal is not marked corrupt either. Dismissing either resource refusal keeps its
-  recovery file through a clean exit, for a later attempt.
+  recovery file through a clean exit, for a later attempt, and goes on to the next copy. Work kept as
+  the window closed that is refused so is told, and left for the next start the same way.
 
 ## Compatibility
 

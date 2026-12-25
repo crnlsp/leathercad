@@ -460,6 +460,7 @@
     "previousProblem": "Go to the previous problem"
   },
   "settings": {
+    "unkept": "Your settings couldn’t be saved, so this change may not last.",
     "sections": "Sections",
     "title": "Settings",
     "section": {
@@ -605,7 +606,20 @@
     "version": "Version {{version}}",
     "noticesInDevelopment": "Third-party notices are written by a production build (pnpm build)."
   },
+  "leftOut": {
+    "title": "Unsaved work wasn’t opened",
+    "crash": "Unsaved work from when LeatherCAD did not close properly can’t be read, so it wasn’t recovered.",
+    "keptUnlisted": "LeatherCAD couldn’t look for the unsaved work kept from last time.",
+    "crashUnlisted": "LeatherCAD couldn’t look for unsaved work from a time it did not close properly.",
+    "nextStart": "Nothing was deleted. LeatherCAD will try again the next time it starts.",
+    "setAside": "The copy was not deleted. Another version of LeatherCAD may be able to open it: make a copy of this file with a name that ends in .lcp, and open that."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "The disk is full, so LeatherCAD can’t back up unsaved work. Save your work, and free some space.",
+      "denied": "LeatherCAD can’t write to its own folder, so it can’t back up unsaved work. Save your work.",
+      "other": "LeatherCAD can’t back up unsaved work ({{reason}}). Save your work."
+    },
     "decline": "Not now",
     "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. “Recover” opens it as a new, unsaved project, and leaves the original file alone. If you choose “Not now”, the saved copy is deleted when you quit LeatherCAD.",
     "recover": "Recover",
@@ -616,6 +630,7 @@
     "title": "Save changes to “{{name}}”?",
     "consequence": {
       "close": "If you close without saving, your changes are lost.",
+      "unkept": "“Keep unsaved projects when closing” is on, but this work couldn’t be kept. If you close without saving, your changes are lost.",
       "reload": "Reloading opens the file as last saved, and your changes are lost."
     }
   },

@@ -47,7 +47,8 @@ interface PreloadBridge {
   writeRecovery(tab: string, data: Uint8Array): Promise<void>;
   clearRecovery(tab: string): Promise<void>;
   findRecovery(): Promise<RecoveredCopy | null>;
-  resolveRecovery(id: string, how: 'adopt' | 'corrupt'): Promise<void>;
+  resolveRecovery(id: string, how: 'adopt' | 'keep'): Promise<void>;
+  setRecoveryAside(id: string): Promise<string>;
   getRecoveryIntervalMs(): Promise<number>;
   windowFailed(): Promise<void>;
   onMenuAction(listener: (action: MenuAction) => void): () => void;
@@ -75,6 +76,8 @@ interface PreloadBridge {
   takeSession(): Promise<OpenSession>;
   keepSession(session: KeptSession): Promise<void>;
   keepUnsaved(tab: string, data: Uint8Array): Promise<void>;
+  setKeptAside(kept: string): Promise<string>;
+  leaveKept(kept: string): Promise<void>;
   renameProjectFile(path: string, name: string): Promise<FileRename>;
   showInFolder(path: string): Promise<void>;
   trashProjectFile(path: string): Promise<void>;
