@@ -331,6 +331,8 @@ None is in a release until it is moved into one.
     below 1280 px (A8), and a field's border too faint against the panel (A11).
   - *Said aloud*: undo, redo, deleting and a tool chosen by letter (A5); a cut status message, from the
     keys (F4).
+  - *Speed on large boards*: moving one piece rebuilds every piece's print geometry (Q6-3, before 1.8
+    too), then skive bands (Q6-2), then fitted gussets and fold allowances (Q6-1, Q6-6).
   - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
