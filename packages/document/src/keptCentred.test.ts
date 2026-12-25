@@ -115,6 +115,18 @@ function placeOf(document: Document, id: FeatureId) {
   return { ...box, across: (box.minX + box.maxX) / 2, up: (box.minY + box.maxY) / 2 };
 }
 
+/**
+ * Whether a size left off the middle, in each direction, all that began off it.
+ * Twice the quantum the rule reads by, so that rounding never decides it.
+ */
+function nothingNewOnTheMiddle(before: Document, now: Document): boolean {
+  const onIt = (mm: number) => Math.abs(mm) <= 2 * QUANTUM_MM;
+  return [...ON_THE_MIDDLE, ...ON_NEITHER, 'fold-across' as const].every((id) => {
+    const [was, is] = [placeOf(before, id), placeOf(now, id)];
+    return (onIt(was.across) || !onIt(is.across)) && (onIt(was.up) || !onIt(is.up));
+  });
+}
+
 const size = fc.integer({ min: 400_000, max: 3_000_000 }).map((n) => quantise(n / 10_000));
 const side = fc.constantFrom<Side>('width', 'height');
 const turn = fc.oneof(
@@ -187,7 +199,7 @@ describe('a new width or height typed for a piece (9.31)', () => {
     );
   });
 
-  it('there and back, through any sizes on the way, gives the same drawing', () => {
+  it('there and back, through sizes that put nothing new on the middle, gives the same drawing', () => {
     fc.assert(
       fc.property(
         size,
@@ -197,8 +209,13 @@ describe('a new width or height typed for a piece (9.31)', () => {
         (width, height, steps, turned) => {
           const before = panel(width, height, turned);
           let next = before;
-          for (const [which, mm] of steps) next = typed(next, which, mm);
-          next = typed(typed(next, 'width', width), 'height', height);
+          for (const [which, mm] of steps) {
+            next = typed(next, which, mm);
+            fc.pre(nothingNewOnTheMiddle(before, next));
+          }
+          next = typed(next, 'width', width);
+          fc.pre(nothingNewOnTheMiddle(before, next));
+          next = typed(next, 'height', height);
           for (const id of [...ON_THE_MIDDLE, ...ON_NEITHER, 'fold-across'] as const) {
             const [was, is] = [PathOps.bbox(pathOf(before, id))!, PathOps.bbox(pathOf(next, id))!];
             for (const key of ['minX', 'maxX', 'minY', 'maxY'] as const)
@@ -207,6 +224,18 @@ describe('a new width or height typed for a piece (9.31)', () => {
         },
       ),
     );
+  });
+
+  // Nothing says why a line is on the middle, so one that a size puts there is
+  // on it like any other. Undo is what goes back to where it was.
+  it('keeps on the middle what a size on the way put there', () => {
+    const before = panel(40, 40);
+    expect(placeOf(before, 'hole-line').up).toBeCloseTo(10, 9);
+
+    const onIt = typed(before, 'height', 60);
+    expect(placeOf(onIt, 'hole-line').up).toBeCloseTo(0, 9);
+
+    expect(placeOf(typed(onIt, 'height', 40), 'hole-line').up).toBeCloseTo(0, 9);
   });
 
   it('is one step of undo, which restores it exactly', () => {
