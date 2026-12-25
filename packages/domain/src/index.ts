@@ -34,6 +34,7 @@ export type {
   SeamMarks,
   SeamSide,
   FeatureKind,
+  Fastener,
   FoldLine,
   FoldNesting,
   GussetJoint,
@@ -155,7 +156,16 @@ export type { CornerSite } from './anchors.js';
 export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './anchors.js';
 
 export type { Material } from './material.js';
-export { distanceToEdge, isOnMaterial, materialOf, openingsOf } from './material.js';
+export { distanceToEdge, isOnMaterial, materialOf, openingsOf, punchedBy } from './material.js';
+
+export type { PunchedFeature } from './hardware.js';
+export {
+  fastenerCovers,
+  hardwareOriginals,
+  isPunched,
+  punchRadius,
+  withOwnHardware,
+} from './hardware.js';
 export { pieceSize, type PieceSize } from './pieceSize.js';
 
 export type { EndOffsets } from './openRunOffsets.js';

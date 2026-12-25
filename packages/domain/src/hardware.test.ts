@@ -1,0 +1,206 @@
+import { PathOps, Shapes } from '@leathercad/geometry';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { evaluate } from './evaluate.js';
+import {
+  DEFAULT_SETTINGS,
+  type Fastener,
+  type Feature,
+  type HardwareHole,
+  type HoleRow,
+  type MirrorAxis,
+  type Project,
+} from './feature.js';
+import {
+  fastenerCovers,
+  hardwareOriginals,
+  isPunched,
+  punchRadius,
+  withOwnHardware,
+} from './hardware.js';
+import { punchedBy } from './material.js';
+import { productionSummary } from './productionSummary.js';
+
+const LINE_24: Fastener = { name: 'Line 24 snap', widthMm: 14.3 };
+const AXIS: MirrorAxis = { kind: 'line', origin: { x: 50, y: 0 }, angleRad: Math.PI / 2 };
+const base = { visible: true, locked: false } as const;
+
+function hole(id: string, own: Partial<HardwareHole> = {}): HardwareHole {
+  return {
+    ...base,
+    id,
+    name: id,
+    kind: 'hardware-hole',
+    hardwareType: 'rivet',
+    source: { kind: 'shape', shape: { type: 'circle', centre: { x: 20, y: 30 }, radius: 2 } },
+    ...own,
+  };
+}
+
+const mirrorOf = (sourceId: string, axis: MirrorAxis = AXIS) =>
+  ({ kind: 'derived', sourceId, op: { type: 'mirror', axis, glideMm: 0 } }) as const;
+
+const row = (id: string, own: Partial<HoleRow> = {}): HoleRow => ({
+  ...base,
+  id,
+  name: id,
+  kind: 'hole-row',
+  source: { kind: 'derived', sourceId: 'mark', op: { type: 'hole-row', pitchMm: 25, radiusMm: 3 } },
+  ...own,
+});
+
+const mark: Feature = {
+  ...base,
+  id: 'mark',
+  name: 'mark',
+  kind: 'marking-line',
+  purpose: 'other',
+  source: {
+    kind: 'path',
+    path: PathOps.polyline(
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      false,
+    ),
+  },
+};
+
+const outline: Feature = {
+  ...base,
+  id: 'cut',
+  name: 'cut',
+  kind: 'cut-contour',
+  role: 'outer',
+  source: { kind: 'path', path: Shapes.rect({ x: -50, y: -50 }, 300, 200) },
+};
+
+const project = (...features: Feature[]): Project => ({
+  id: 'p',
+  name: 'Test',
+  settings: DEFAULT_SETTINGS,
+  parts: [{ id: 'part', name: 'Flap', quantity: 1, features }],
+});
+
+describe('what hardware a hole is for (9.3a)', () => {
+  it('is read from the hole a counterpart mirrors, however many mirrors away', () => {
+    const drawn = hole('a', { hardwareType: 'snap', fastener: LINE_24 });
+    const pair = hole('b', { source: mirrorOf('a') });
+    const third = hole('c', { source: mirrorOf('b') });
+    const originalOf = hardwareOriginals(project(third, pair, drawn));
+    for (const each of [drawn, pair, third]) expect(originalOf(each)).toBe(drawn);
+  });
+
+  it('is not what a counterpart says of itself, so a pair cannot disagree', () => {
+    const drawn = hole('a');
+    const pair = hole('b', { fastener: LINE_24, hardwareType: 'stud', source: mirrorOf('a') });
+    expect(hardwareOriginals(project(drawn, pair))(pair)).toMatchObject({ hardwareType: 'rivet' });
+    expect(hardwareOriginals(project(drawn, pair))(pair).fastener).toBeUndefined();
+  });
+
+  it('stops at a row itself, not at the line it follows', () => {
+    const drawn = row('r', { fastener: LINE_24 });
+    const pair = row('s', { source: mirrorOf('r') });
+    const originalOf = hardwareOriginals(project(mark, drawn, pair));
+    expect(originalOf(drawn)).toBe(drawn);
+    expect(originalOf(pair)).toBe(drawn);
+  });
+
+  it('answers with the hole itself where its original is gone, or goes round in a loop', () => {
+    const lost = hole('b', { source: mirrorOf('gone') });
+    expect(hardwareOriginals(project(lost))(lost)).toBe(lost);
+    const a = hole('a', { source: mirrorOf('b') });
+    const b = hole('b', { source: mirrorOf('a') });
+    expect(isPunched(hardwareOriginals(project(a, b))(a))).toBe(true);
+  });
+
+  it('a hole made its own takes its original’s hardware, and loses one it only claimed', () => {
+    const drawn = hole('a', { hardwareType: 'snap', fastener: LINE_24 });
+    const pair = hole('b', { source: mirrorOf('a') });
+    expect(withOwnHardware(project(drawn, pair), pair)).toEqual({
+      ...pair,
+      hardwareType: 'snap',
+      fastener: LINE_24,
+    });
+
+    const bare = hole('a');
+    const claims = hole('b', { fastener: LINE_24, source: mirrorOf('a') });
+    expect(withOwnHardware(project(bare, claims), claims)).not.toHaveProperty('fastener');
+    // Nothing else has hardware to take.
+    expect(withOwnHardware(project(mark), mark)).toBe(mark);
+  });
+});
+
+describe('how wide a hole is', () => {
+  it('is the drawn circle’s, a frozen one’s, or the row’s, and a counterpart has none of its own', () => {
+    expect(punchRadius(hole('a'))).toBe(2);
+    const path = Shapes.circle({ x: 1, y: 2 }, 2.5);
+    expect(punchRadius(hole('a', { source: { kind: 'path', path } }))).toBe(2.5);
+    expect(punchRadius(row('r'))).toBe(3);
+    expect(punchRadius(hole('b', { source: mirrorOf('a') }))).toBeNull();
+  });
+
+  it('is covered by hardware as wide as the hole, whatever diameter was typed', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 1_000_000 }), (quanta) => {
+        // A diameter on the storage grid, halved onto it as the panel stores it.
+        const diameterMm = quanta / 10_000;
+        const radiusMm = Math.round(quanta / 2) / 10_000;
+        expect(fastenerCovers(diameterMm, radiusMm)).toBe(true);
+        expect(fastenerCovers(diameterMm + 1, radiusMm)).toBe(true);
+        expect(fastenerCovers(diameterMm, radiusMm + 0.0002)).toBe(false);
+      }),
+    );
+  });
+});
+
+describe('the holes one feature punches', () => {
+  it('are a hole’s circle, a counterpart’s, or every hole of a row, and nothing else’s', () => {
+    const resolved = evaluate(
+      project(mark, hole('a'), hole('b', { source: mirrorOf('a') }), row('r')),
+    ).parts[0]!;
+    const by = (id: string) => {
+      const entry = resolved.features.find((f) => f.feature.id === id);
+      if (entry?.ok !== true) throw new Error(`${id} did not resolve`);
+      return punchedBy(entry);
+    };
+    expect(by('mark')).toEqual([]);
+    expect(by('a')).toEqual([{ centre: { x: 20, y: 30 }, radiusMm: 2 }]);
+    expect(by('b')).toEqual([
+      { centre: { x: expect.closeTo(80, 9), y: expect.closeTo(30, 9) }, radiusMm: 2 },
+    ]);
+    expect(by('r').map(({ centre }) => centre.x)).toEqual(
+      [0, 25, 50, 75, 100].map((x) => expect.closeTo(x, 9)),
+    );
+  });
+});
+
+describe('the list to buy from', () => {
+  it('counts a pair across a fold as one piece of its original’s type', () => {
+    const fold: Feature = {
+      ...base,
+      id: 'fold',
+      name: 'fold',
+      kind: 'fold-line',
+      direction: 'valley',
+      source: {
+        kind: 'path',
+        path: PathOps.polyline(
+          [
+            { x: 60, y: -50 },
+            { x: 60, y: 150 },
+          ],
+          false,
+        ),
+      },
+    };
+    // Its type changed after it was mirrored, as 1.8 let one side be.
+    const drawn = hole('a', { hardwareType: 'stud' });
+    const pair = hole('b', { source: mirrorOf('a', { kind: 'fold', foldId: 'fold' }) });
+    expect(productionSummary(evaluate(project(outline, fold, drawn, pair))).hardware).toEqual([
+      { hardwareType: 'stud', diameterMm: 4, holes: 2, pieces: 1 },
+    ]);
+  });
+});

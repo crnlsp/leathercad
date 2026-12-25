@@ -1,16 +1,9 @@
-import {
-  EPS_LENGTH,
-  approxEq,
-  cleanName,
-  formatEditable,
-  quantise,
-  type Mm,
-  type Ulid,
-} from '@leathercad/core';
+import { EPS_LENGTH, approxEq, cleanName, quantise, type Mm, type Ulid } from '@leathercad/core';
 import type {
   Derivation,
   EndOffsets,
   ExtentRef,
+  Fastener,
   Feature,
   FeatureId,
   FeatureKind,
@@ -29,6 +22,7 @@ import type {
   Orientation,
   PaperName,
   Problem,
+  PunchedFeature,
   Project,
   ProjectSettings,
   ResolvedFeature,
@@ -43,6 +37,7 @@ import {
   cornersThroughEdit,
   dependentsOf,
   endOffsetsClearOfTheEdge,
+  fastenerCovers,
   seamsDependingOn,
   derivationRefusal,
   evaluate,
@@ -51,13 +46,16 @@ import {
   isHolesAlongALine,
   fitsIn,
   isOpened,
+  isPunched,
   keepsItsSize,
   lockRefusal,
   motionBetween,
   pathForShape,
   problem,
+  punchRadius,
   transformShape,
   transformTextSource,
+  withOwnHardware,
 } from '@leathercad/domain';
 import {
   MatOps,
@@ -75,6 +73,7 @@ import {
 } from '@leathercad/geometry';
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
+import { MIRRORED, ROW_NAME, holeName, withHardwareNames } from './hardwareNames.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
 import { keptCentred } from './keptCentred.js';
@@ -236,8 +235,8 @@ function withFlag(
 
 /** Replaces a parametric shape — the path is regenerated on evaluation. */
 export function setShape(id: FeatureId, shape: ParametricShape): Command {
-  const reshape = (project: Project): Project =>
-    mapFeature(project, id, (feature) => {
+  const reshape = (project: Project): Project => {
+    const reshaped = mapFeature(project, id, (feature) => {
       // A label is made of words; it has no shape to replace, and asking for
       // one is a no-op rather than a way to turn it into a rectangle.
       if (feature.kind === 'text-label') return feature;
@@ -249,6 +248,8 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
       // mirroring — which is exactly what X3 forbids. The panel offers no
       // shape fields for one; this is the guarantee underneath that.
       if (feature.source.kind === 'derived') return feature;
+      // A hole its hardware would fall through (9.3a); the field says so first.
+      if (shape.type === 'circle' && !coveredAt(feature, shape.radius)) return feature;
       // Changed, not rebuilt: a shape source keeps whatever else it carries —
       // a newer build's unknown fields among them (file-format.md §4.3).
       return {
@@ -257,6 +258,8 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
           feature.source.kind === 'shape' ? { ...feature.source, shape } : { kind: 'shape', shape },
       };
     });
+    return withHardwareNames(project, reshaped);
+  };
 
   return command({ action: 'edit-shape' }, (document) => {
     // A piece's outline typed somewhere else, or turned, is the piece moved or
@@ -269,7 +272,8 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
       // a line from edge to edge reaching both (9.31), refused whole likewise.
       const moves = outlineResize(document.project, id, shape);
       if (movesRefusal(document.project, moves) !== null) return document;
-      return { project: reshape(transformEach(document, moves).project) };
+      const project = reshape(transformEach(document, moves).project);
+      return project === document.project ? document : { project };
     }
 
     const { features } = pieceScope(document.project, [id]);
@@ -548,9 +552,13 @@ interface Scaling {
  * 4 mm, not 6. Anything else selected scales alone, as it always has.
  */
 export function scaleFeatures(ids: readonly FeatureId[], scaling: Scaling): Command {
-  return command({ action: 'scale' }, (document) =>
-    transformEach(document, scaleMoves(document.project, ids, scaling)),
-  );
+  return command({ action: 'scale' }, (document) => {
+    const scaled = transformEach(document, scaleMoves(document.project, ids, scaling));
+    // A hole scaled by itself is another size of hole, and is named so (H9).
+    return scaled === document
+      ? document
+      : { project: withHardwareNames(document.project, scaled.project) };
+  });
 }
 
 /** Why scaling `ids` would refuse, or `null`: the question Scale asks as it goes (X1). */
@@ -1385,7 +1393,7 @@ export function addHoleRow(partId: PartId, featureId: FeatureId, sourceId: Featu
   return addDerived(partId, sourceId, {
     id: featureId,
     kind: 'hole-row',
-    name: 'Row of holes',
+    name: ROW_NAME,
     visible: true,
     locked: false,
     source: { kind: 'derived', sourceId, op: { type: 'hole-row', ...NEW_ROW } },
@@ -1433,6 +1441,7 @@ export function setDerivation(id: FeatureId, op: Derivation): Command {
       return document;
     const candidate: Feature = { ...feature, source: { ...feature.source, op } };
     if (derivationRefusal(document.project, candidate) !== null) return document;
+    if (op.type === 'hole-row' && !coveredAt(candidate, op.radiusMm)) return document;
     const project = mapFeature(document.project, id, () => candidate);
     const opened =
       feature.source.op.type === 'offset' &&
@@ -2012,8 +2021,7 @@ export function addHardwareHole(
     id: featureId,
     kind: 'hardware-hole',
     hardwareType,
-    // "4" rather than "4.00", and "2.5" rather than "2.50".
-    name: `${HARDWARE_NAMES[hardwareType]} ${formatEditable(radiusMm * 2, 2)} mm`,
+    name: holeName(hardwareType, radiusMm),
     visible: true,
     locked: false,
     source: { kind: 'shape', shape: circleShape(centre, radiusMm) },
@@ -2111,14 +2119,6 @@ export function setLabelSize(id: FeatureId, sizeMm: Mm): Command {
   });
 }
 
-const HARDWARE_NAMES: Readonly<Record<HardwareHole['hardwareType'], string>> = {
-  rivet: 'Rivet',
-  snap: 'Snap',
-  screw: 'Screw',
-  eyelet: 'Eyelet',
-  other: 'Hole',
-};
-
 /**
  * Changes a feature's own parameters — the ones that are not its geometry.
  *
@@ -2194,14 +2194,84 @@ export function setMarkingPurpose(id: FeatureId, purpose: MarkingLine['purpose']
   }));
 }
 
+/** What a hole is for. A counterpart's is its original's (ADR 0012), so is not set on it. */
 export function setHardwareType(
   id: FeatureId,
   hardwareType: HardwareHole['hardwareType'],
 ): Command {
-  return setFeatureField(id, 'hardware-hole', { action: 'change-hardware-type' }, (hole) => ({
-    ...hole,
-    hardwareType,
-  }));
+  return command({ action: 'change-hardware-type' }, (document) =>
+    withHardware(document, id, (hole) =>
+      hole.kind === 'hardware-hole' ? { ...hole, hardwareType } : hole,
+    ),
+  );
+}
+
+/**
+ * Says which piece of hardware a hole, or each hole of a row, is for, and how
+ * wide it is across its widest part (9.3a); undefined unsays it. The name is
+ * cleaned and the width quantised. A counterpart's is its original's
+ * (ADR 0012), so is not set on it.
+ *
+ * A blank name, or a width narrower than the hole, is a `RangeError`: the
+ * fields that ask for them say why first.
+ */
+export function setFastener(id: FeatureId, fastener: Fastener | undefined): Command {
+  const label = { action: 'change-fastener' } as const;
+  if (fastener === undefined) {
+    return command(label, (document) =>
+      withHardware(document, id, (hole) => {
+        if (hole.fastener === undefined) return hole;
+        const { fastener: _dropped, ...rest } = hole;
+        return rest;
+      }),
+    );
+  }
+
+  const name = cleanName(fastener.name);
+  if (name.trim() === '') throw new RangeError('hardware needs a name, received a blank one');
+  if (!(Number.isFinite(fastener.widthMm) && fastener.widthMm > 0)) {
+    throw new RangeError(`hardware must be wider than nothing, received ${fastener.widthMm}`);
+  }
+  const said = { ...fastener, name, widthMm: quantise(fastener.widthMm) };
+  return command(label, (document) =>
+    withHardware(document, id, (hole) => {
+      const next = { ...hole, fastener: said };
+      const radiusMm = punchRadius(hole);
+      if (radiusMm !== null && !coveredAt(next, radiusMm)) {
+        throw new RangeError(
+          `hardware must be at least as wide as its ${radiusMm * 2} mm hole, received ${said.widthMm}`,
+        );
+      }
+      return next;
+    }),
+  );
+}
+
+/** Whether a feature punched at this radius is covered by the hardware it says, if any. */
+function coveredAt(feature: Feature, radiusMm: Mm): boolean {
+  return (
+    !isPunched(feature) ||
+    feature.fastener === undefined ||
+    fastenerCovers(feature.fastener.widthMm, radiusMm)
+  );
+}
+
+/** Changes what an original hole or row is for, and the names that say it (H9). */
+function withHardware(
+  document: Document,
+  id: FeatureId,
+  update: (hole: PunchedFeature) => PunchedFeature,
+): Document {
+  const project = mapFeature(document.project, id, (feature) =>
+    isPunched(feature) && !isCounterpart(feature) ? update(feature) : feature,
+  );
+  return project === document.project
+    ? document
+    : { project: withHardwareNames(document.project, project) };
+}
+
+function isCounterpart(feature: Feature): boolean {
+  return feature.source.kind === 'derived' && feature.source.op.type === 'mirror';
 }
 
 /** What to do with the features that depend on the ones being deleted. */
@@ -3053,15 +3123,22 @@ function counterpartOf(
   return {
     // Its original's fold allowance comes through the geometry it mirrors, and
     // must not be added a second time (9.1b).
-    ...(isOpened(feature) ? asDrawn(feature) : feature),
+    ...withoutFastener(isOpened(feature) ? asDrawn(feature) : feature),
     id,
-    name: `${feature.name} mirrored`,
+    name: `${feature.name}${MIRRORED}`,
     // A counterpart's own, not its original's: it starts visible and free
     // whatever the original happens to be.
     visible: true,
     locked: false,
     source,
   } as Feature;
+}
+
+/** A hole without the hardware it says: a counterpart reads its original's (9.3a). */
+function withoutFastener(feature: Feature): Feature {
+  if (!isPunched(feature)) return feature;
+  const { fastener: _originals, ...rest } = feature;
+  return rest;
 }
 
 /**
@@ -3083,15 +3160,15 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
     },
     apply: (document) => {
       if (followRefusal(document.project, id, sourceId) !== null) return document;
-      return {
-        project: mapFeature(document.project, id, (feature) =>
-          feature.kind !== 'text-label' &&
-          feature.kind !== 'measurement' &&
-          feature.source.kind === 'derived'
-            ? { ...feature, source: { ...feature.source, sourceId } }
-            : feature,
-        ),
-      };
+      const project = mapFeature(document.project, id, (feature) =>
+        feature.kind !== 'text-label' &&
+        feature.kind !== 'measurement' &&
+        feature.source.kind === 'derived'
+          ? { ...feature, source: { ...feature.source, sourceId } }
+          : feature,
+      );
+      // A hole mirroring another one is now for what that one is for.
+      return { project: withHardwareNames(document.project, project) };
     },
   };
 }
@@ -3199,7 +3276,7 @@ function keepDependents(
     ) {
       const followed = byId.get(feature.source.sourceId);
       frozen.set(feature.id, {
-        ...feature,
+        ...withOwnHardware(project, feature),
         source: { kind: 'path', path: entry.path },
         frozenFrom: followed?.name ?? 'a deleted feature',
       });

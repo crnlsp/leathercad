@@ -524,6 +524,20 @@ export interface StitchHoleSet extends FeatureBase {
 }
 
 /**
+ * A piece of hardware, as its maker says it (9.3a): their words for it, and
+ * the diameter of its widest part — a snap's cap, a rivet's head — which they
+ * measured. Values, never the id of an entry in a list, as an iron's pitch is:
+ * a file reads the same on a machine that has never seen the maker's list.
+ *
+ * Drawn on the board and in no export: it is not something to cut.
+ */
+export interface Fastener {
+  readonly name: string;
+  /** Never narrower than the hole when it is said (`fastenerCovers`). */
+  readonly widthMm: Mm;
+}
+
+/**
  * A row of holes punched along a marking line (4.14) — not a stitch line,
  * whose holes are a `StitchHoleSet`.
  *
@@ -533,6 +547,8 @@ export interface StitchHoleSet extends FeatureBase {
  */
 export interface HoleRow extends FeatureBase {
   readonly kind: 'hole-row';
+  /** What each hole is for, as a hardware hole's is. Absent: not said. */
+  readonly fastener?: Fastener;
 }
 
 /** A printed guide — glue areas, alignment, logo placement. Never cut. */
@@ -580,9 +596,14 @@ export interface HardwareHole extends FeatureBase {
   /**
    * What the hole is *for*. Not what size it is — that is the radius, and it
    * stays independent because this application does not know what hole a
-   * given snap needs until the hardware library (roadmap 9.3) lands.
+   * given snap needs: the maker does.
    */
-  readonly hardwareType: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'other';
+  readonly hardwareType: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'stud' | 'other';
+  /**
+   * The piece of hardware itself (9.3a). Absent: not said. On a counterpart it
+   * is never read: its original's is (`hardwareOriginals`).
+   */
+  readonly fastener?: Fastener;
 }
 
 /**
