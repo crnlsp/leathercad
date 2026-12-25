@@ -7,7 +7,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { openApp } from './launchApp.js';
 import { openSettings } from './openSettings.js';
-import { resizeWindow } from './windowSize.js';
 import { expectPieces } from './counts.js';
 import { choose, shownIn } from './select.js';
 
@@ -197,17 +196,19 @@ test('Stitch + allowance and the next steps make things with the values set in P
   }
 });
 
-test('row 3 names the tool and groups Draw as (MS.5)', async () => {
+test('row 3 leads with Draw as, grouped, and leaves the tool’s name to the rail (MS.5)', async () => {
   const { app, window } = await launch(freshConfig());
   try {
     await window.getByTestId('tool-line').click();
     const bar = window.getByTestId('work-bar');
-    const head = window.getByTestId('work-head');
-    await expect(head).toContainText('Line');
-    await expect(head.locator('kbd')).toHaveText('L');
-    // As wide as the rail below it, so the rail rises into the row.
-    const rail = (await window.getByTestId('tool-rail').boundingBox())!;
-    expect((await head.boundingBox())!.width).toBe(rail.width);
+    // The rail below says which tool is active; the row said it again, right above.
+    await expect(window.getByTestId('tool-line')).toHaveClass(/active/);
+    await expect(bar.locator('.tool-name')).toHaveCount(0);
+    // So its options start at the window's edge, in line with the rail's icons.
+    const edge = async (part: Locator): Promise<number> => (await part.boundingBox())!.x;
+    expect(await edge(bar.locator('.draw-as-label').first())).toBe(
+      await edge(window.getByTestId('tool-line').locator('svg')),
+    );
 
     await expect(
       bar.getByTestId('tool-options').locator('.draw-as-label, .draw-group-name'),
@@ -226,12 +227,11 @@ test('row 3 names the tool and groups Draw as (MS.5)', async () => {
       );
     }
 
-    // The rail narrow, the head shows the tool's icon alone.
-    await resizeWindow(app, window, 1024, 768);
-    await expect(head.locator('kbd')).toHaveCount(0);
-    expect((await head.boundingBox())!.width).toBe(
-      (await window.getByTestId('tool-rail').boundingBox())!.width,
-    );
+    // A tool with no options leaves the row there, empty, so the board never moves.
+    const height = (await bar.boundingBox())!.height;
+    await window.getByTestId('tool-select').click();
+    await expect(bar.getByTestId('tool-options')).toBeEmpty();
+    expect((await bar.boundingBox())!.height).toBe(height);
   } finally {
     await closeApp(app);
   }

@@ -153,8 +153,8 @@ test('860 px gives way in order', async () => {
     await expect(window.getByTestId('paper-button').locator('.paper-face')).toHaveText('1 × A4');
 
     const row = await expectWorkRowFits(window, 'English at 860 px');
-    expect(row).toMatchObject({ allKeys: false, groupNames: false, chips: true, select: false });
-    // Given way, a group's name still names it to a screen reader.
+    expect(row).toMatchObject({ allKeys: false, groupNames: true, chips: true, select: false });
+    // Seen or given way, a group's name names it to a screen reader.
     for (const group of ['Cut', 'Stitch', 'Mark']) {
       await expect(window.getByRole('group', { name: group })).toBeVisible();
     }
