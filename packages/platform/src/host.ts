@@ -421,6 +421,8 @@ export type FileRename =
   | { readonly kind: 'renamed' | 'unchanged'; readonly path: string }
   /** Another file in the folder has the name: nothing was touched. */
   | { readonly kind: 'exists'; readonly file: string }
+  /** Another open project has the file of that name, there or gone: nothing was touched. */
+  | { readonly kind: 'open'; readonly path: string }
   /** No file can have the name. */
   | { readonly kind: 'invalid' };
 

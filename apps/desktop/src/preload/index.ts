@@ -115,6 +115,7 @@ const platformBridge = {
   ): Promise<
     | { kind: 'renamed' | 'unchanged'; path: string }
     | { kind: 'exists'; file: string }
+    | { kind: 'open'; path: string }
     | { kind: 'invalid' }
   > => ipcRenderer.invoke(IPC.renameProjectFile, path, name),
 

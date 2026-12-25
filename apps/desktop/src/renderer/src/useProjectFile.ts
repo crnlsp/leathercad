@@ -124,6 +124,8 @@ export function useProjectFile(
   save: (tab: ProjectTab, forcePrompt?: boolean) => Promise<boolean>;
   /** Resolves once no save of the tab is under way: what a rename of its file waits for. */
   saved: (tab: ProjectTab) => Promise<unknown>;
+  /** Whether a save under way will leave the tab on another file than it has. */
+  savingElsewhere: (tab: ProjectTab) => boolean;
   open: () => Promise<void>;
   /**
    * Opens a project the main process already granted — a launch, a second
@@ -237,6 +239,10 @@ export function useProjectFile(
 
   // The file each save under way is writing, by its tab.
   const writing = useRef(new Map<string, string>());
+  const savingElsewhere = useCallback((tab: ProjectTab): boolean => {
+    const to = writing.current.get(tab.id);
+    return to !== undefined && to !== tab.file.path;
+  }, []);
 
   /** One save, from the question to the file. `ask` for a place: it has none, or *Save as…*. */
   const saveNow = useCallback(
@@ -634,6 +640,7 @@ export function useProjectFile(
     duplicate,
     save,
     saved,
+    savingElsewhere,
     failed,
     open,
     openPath,

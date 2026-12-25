@@ -5665,6 +5665,7 @@ button.problem-row,
   .chip[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;
+    outline-color: Highlight;
     forced-color-adjust: none;
   }
 

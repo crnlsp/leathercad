@@ -16,6 +16,7 @@ import { loadProject } from '../packages/persist/src/index.js';
 import { closeApp, crashApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
 import { drawAPanel, expectNoViolations, freshStateHome, openApp } from './launchApp.js';
+import { renameProject } from './projectMenu.js';
 
 /**
  * The ways 1.8's QA found to lose saved or kept work without a word (QA-3).
@@ -110,6 +111,65 @@ test('one file is never open in two tabs: Save as… over an open project is ref
     await window.keyboard.press('ControlOrMeta+S');
     await expect(saveState(window)).toHaveText('Saved');
     expect(piecesIn(elsewhere)).toBe(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+for (const [where, elsewhere] of [
+  ['beside it', false],
+  ['in another folder', true],
+] as const) {
+  // The save names a project that has no name, and the file follows a project's
+  // name: the one saved before was renamed over by the new one (1.8's QA, N4).
+  test(`Save as… ${where}, once Undo has taken back the first save’s name, leaves that first file alone`, async () => {
+    const dir = folder();
+    const [first, second] = [
+      join(dir, 'Strap v1.lcp'),
+      join(elsewhere ? folder() : dir, 'Strap v2.lcp'),
+    ];
+    const { app, window } = await openApp();
+    try {
+      await drawAPanel(window, { parts: '1' });
+      await drawAPanel(window, { left: 350, parts: '2' });
+      await saveInto(app, first);
+      await window.keyboard.press('ControlOrMeta+S');
+      await expect(tabsOf(window)).toHaveText(['Strap v1']);
+
+      // The name the save gave it, then the second piece.
+      await window.keyboard.press('ControlOrMeta+z');
+      await window.keyboard.press('ControlOrMeta+z');
+      await expectPieces(window, '1');
+      await saveInto(app, second);
+      await window.keyboard.press('ControlOrMeta+Shift+S');
+      await expect(tabsOf(window)).toHaveText(['Strap v2']);
+      await expect(saveState(window)).toHaveText('Saved');
+
+      expect(readdirSync(dir)).toContain('Strap v1.lcp');
+      expect(piecesIn(first)).toBe(2);
+      expect(piecesIn(second)).toBe(1);
+      await expect(window.getByRole('dialog')).toHaveCount(0);
+    } finally {
+      await closeApp(app);
+    }
+  });
+}
+
+test('Rename never gives a project the file of another open one, though that file is gone', async () => {
+  const dir = folder();
+  const [old, newer] = [join(dir, 'Wallet.lcp'), join(dir, 'Wallet v2.lcp')];
+  copyFileSync(sample, old);
+  copyFileSync(sample, newer);
+  const { app, window } = await openApp({ args: [old, newer] });
+  try {
+    await expect(tabsOf(window)).toHaveCount(2);
+    await tabsOf(window).nth(1).click();
+    // Moved away in the file manager, its project still open.
+    rmSync(old);
+    await renameProject(window, 'Wallet');
+    await expect(window.getByTestId('file-notice')).toContainText('is open in another tab');
+    expect(readdirSync(dir)).toEqual(['Wallet v2.lcp']);
+    expect(piecesIn(newer)).toBe(3);
   } finally {
     await closeApp(app);
   }
