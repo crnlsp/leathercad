@@ -12,4 +12,6 @@ export const REFUSAL = {
   notAProject: 'LEATHERCAD_NOT_A_PROJECT_FILE',
   /** A template that is not there any more. */
   noSuchTemplate: 'LEATHERCAD_NO_SUCH_TEMPLATE',
+  /** New words for a template whose kept ones could not be read, so were not shown. */
+  notShown: 'LEATHERCAD_TEMPLATE_WORDS_NOT_SHOWN',
 } as const;

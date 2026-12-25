@@ -38,7 +38,7 @@ interface PreloadBridge {
   openInExternalViewer(path: string): Promise<void>;
   listPrinters(): Promise<PrinterList>;
   printPdf(data: Uint8Array, job: PrintJob): Promise<string>;
-  getPrinterCorrection(printer: string): Promise<ScaleCorrection>;
+  getPrinterCorrection(printer: string): Promise<ScaleCorrection | null>;
   setPrinterCorrection(printer: string, correction: ScaleCorrection | null): Promise<void>;
   getUserConfigDir(): Promise<string>;
   getAppVersion(): Promise<string>;

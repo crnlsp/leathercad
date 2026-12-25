@@ -114,10 +114,10 @@ export interface PlatformHost {
   /**
    * The scale correction a printer was calibrated with (7.5), stored in the
    * app's configuration directory, never in a project. `NO_CORRECTION` for a
-   * printer never calibrated, and when the file is missing or damaged. See
-   * docs/printing.md §8.2.
+   * printer never calibrated; null when that is not known, because the file
+   * could not be read or was damaged. See docs/printing.md §8.2.
    */
-  getPrinterCorrection(printer: string): Promise<ScaleCorrection>;
+  getPrinterCorrection(printer: string): Promise<ScaleCorrection | null>;
 
   /**
    * Stores a printer's correction, or forgets it with `null`. Rejects a

@@ -998,8 +998,8 @@ export function App({
         return saved.kind === 'saved' ? `mine:${saved.name}` : null;
       },
       describe: async (id, description, tags) => {
-        await host.describeTemplate(id, description, tags);
-        await refresh();
+        // Refused when the words shown were not known to be those kept: shown again.
+        await host.describeTemplate(id, description, tags).finally(refresh);
       },
       pin: async (id, pinned) => {
         await host.pinTemplate(id, pinned);
@@ -1023,11 +1023,9 @@ export function App({
       show: (id) => {
         void host.showTemplate(id).catch(() => undefined);
       },
-      remove: (id) => {
-        void host
-          .removeTemplate(id)
-          .then(refresh)
-          .catch(() => undefined);
+      remove: async (id) => {
+        await host.removeTemplate(id);
+        await refresh();
       },
       // Read and loaded here, as opening a project is, before anything is
       // written (X29): what is listed always opens.

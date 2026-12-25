@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { writeFileAtomic } from './atomicWrite.js';
 import { isMissing, setAside } from './setAside.js';
 
 /**
- * A JSON file the app keeps for itself — the preferences — which holds
- * everything of its kind, and so is written whole. One that is there and cannot be used is
+ * A JSON file the app keeps for itself — the preferences, the printers'
+ * corrections, what is known about the templates — which holds everything of
+ * its kind, and so is written whole. One that is there and cannot be used is
  * not an empty one: it is never written over (the rule in `setAside.ts`). One
  * the disk will not give up is whole, for all anyone knows, so it is not even
  * moved: nothing is kept until it can be read.
@@ -34,6 +35,11 @@ export class OwnFile {
       if (!this.missing) this.unread = error as Error;
       return null;
     }
+  }
+
+  /** Whether one that could not be used was set aside, now or at an earlier start. */
+  get wasSetAside(): boolean {
+    return existsSync(`${this.path}.corrupt`);
   }
 
   /** Why the file is not being used, for the log; null when it is, or there is none. */

@@ -13,12 +13,14 @@ import {
 
 import { bare, toolSize, typed, written } from '../../shared/lengths.js';
 import type { MessageKey } from '../../shared/i18n.js';
+import { REFUSAL } from '../../shared/refusals.js';
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import type { IconName } from './icons/names.js';
 import { MenuButton } from './Menu.js';
 import type { MenuEntry } from './menus.js';
+import { refusalOf } from './platformBridge.js';
 import { overallOf, piecesOf, templatePreview } from './templatePreview.js';
 import { BUILT_IN_TEMPLATES } from './templates.js';
 import { Tooltip } from './Tooltip.js';
@@ -32,7 +34,7 @@ export interface TemplateChoice {
   readonly notes: readonly MigrationNote[];
 }
 
-/** What managing a template asks of the app; each resolves once it is done. */
+/** What managing a template asks of the app; each resolves once it is done, and rejects when it was not. */
 export interface TemplateActions {
   readonly use: (id: string) => void;
   /** The renamed template's id — a name is its id — or the words of why not. */
@@ -48,7 +50,7 @@ export interface TemplateActions {
   readonly exportTo: (id: string) => Promise<void>;
   readonly show: (id: string) => void;
   /** Removes it for good: only once the moment to undo it has passed. */
-  readonly remove: (id: string) => void;
+  readonly remove: (id: string) => Promise<void>;
   /**
    * A project chosen from disk, read and checked, as one of the maker's: its
    * id, the words of why it was refused, or null when the maker cancelled.
@@ -148,7 +150,7 @@ export function TemplateDialog({
   useEffect(() => {
     return () => {
       window.clearTimeout(timer.current);
-      if (pending.current !== null) actions.remove(pending.current);
+      if (pending.current !== null) actions.remove(pending.current).catch(() => undefined);
     };
     // Once, on open and close: the removal waiting then is the one to carry out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -234,6 +236,13 @@ export function TemplateDialog({
     if (row !== undefined) pick(row.entry.id);
   };
 
+  /** A change that was not made is said where a refused import is. */
+  const failed = (error: unknown): void => {
+    const reason = refusalOf(error);
+    setImportProblem(
+      reason === REFUSAL.notShown ? t('templates.notShown') : t('templates.unkept', { reason }),
+    );
+  };
   // An import is chosen once it is listed, in view whatever the list showed;
   // a refused one says why, here, until the next try (X29).
   const [importProblem, setImportProblem] = useState<string | null>(null);
@@ -257,11 +266,14 @@ export function TemplateDialog({
   };
   const detail = useRef<HTMLDivElement>(null);
   const duplicate = (row: Row): void => {
-    void actions.duplicate(row.entry.id, t('templates.copyName', { name: row.name })).then((id) => {
-      if (id === null) return;
-      arriving.current = id;
-      reveal(id);
-    });
+    actions
+      .duplicate(row.entry.id, t('templates.copyName', { name: row.name }))
+      .then((id) => {
+        if (id === null) return;
+        arriving.current = id;
+        reveal(id);
+      })
+      .catch(failed);
   };
   // The button pressed went with the details it was in: on to the copy's, once
   // they are drawn.
@@ -310,11 +322,11 @@ export function TemplateDialog({
   const remove = (row: Row): void => {
     // The one before, if any, goes now: one undo at a time.
     window.clearTimeout(timer.current);
-    if (pending.current !== null) actions.remove(pending.current);
+    if (pending.current !== null) actions.remove(pending.current).catch(failed);
     pending.current = row.entry.id;
     setRemoved({ id: row.entry.id, name: row.name });
     timer.current = window.setTimeout(() => {
-      if (pending.current !== null) actions.remove(pending.current);
+      if (pending.current !== null) actions.remove(pending.current).catch(failed);
       pending.current = null;
       setRemoved(null);
     }, UNDO_MS);
@@ -375,7 +387,7 @@ export function TemplateDialog({
           data-testid={`template-row-pin-${row.entry.id}`}
           onClick={(event) => {
             event.stopPropagation();
-            void actions.pin(row.entry.id, !row.entry.pinned);
+            actions.pin(row.entry.id, !row.entry.pinned).catch(failed);
           }}
           onDoubleClick={(event) => event.stopPropagation()}
         >
@@ -623,6 +635,7 @@ export function TemplateDialog({
                 draft(id, drafts.get(chosen.entry.id) ?? null);
               }}
               onDuplicate={duplicate}
+              onFailed={failed}
               words={drafts.get(chosen.entry.id) ?? null}
               onWords={(words) => draft(chosen.entry.id, words)}
               pieces={
@@ -665,6 +678,7 @@ function Detail({
   onRemove,
   onRenamed,
   onDuplicate,
+  onFailed,
   words,
   onWords,
   pieces,
@@ -675,6 +689,8 @@ function Detail({
   onRemove: (row: Row) => void;
   onRenamed: (id: string) => void;
   onDuplicate: (row: Row) => void;
+  /** A change was not made: said above the list. */
+  onFailed: (error: unknown) => void;
   /** The words being typed about it, its form open; null while it is shut. */
   words: Words | null;
   onWords: (words: Words | null) => void;
@@ -726,6 +742,7 @@ function Detail({
     void actions
       .describe(id, description, tagList(tags))
       .then(() => onWords(null))
+      .catch(onFailed)
       .finally(() => setSaving(false));
   };
   const discardWords = (): void => onWords(null);
@@ -773,13 +790,16 @@ function Detail({
               className="template-rename"
               onSubmit={(event) => {
                 event.preventDefault();
-                void actions.rename(id, name).then((outcome) => {
-                  if ('problem' in outcome) setProblem(outcome.problem);
-                  else {
-                    setRenaming(false);
-                    onRenamed(outcome.renamed);
-                  }
-                });
+                actions
+                  .rename(id, name)
+                  .then((outcome) => {
+                    if ('problem' in outcome) setProblem(outcome.problem);
+                    else {
+                      setRenaming(false);
+                      onRenamed(outcome.renamed);
+                    }
+                  })
+                  .catch(onFailed);
               }}
             >
               <input
@@ -846,7 +866,7 @@ function Detail({
             'template-pin',
             t(row.entry.pinned ? 'templates.unpin' : 'templates.pin'),
             'pin',
-            () => void actions.pin(id, !row.entry.pinned),
+            () => void actions.pin(id, !row.entry.pinned).catch(onFailed),
             {
               className: row.entry.pinned ? 'active' : undefined,
               pressed: row.entry.pinned,

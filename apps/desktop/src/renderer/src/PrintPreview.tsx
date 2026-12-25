@@ -133,21 +133,22 @@ export function PrintPreview({
   // Each printer's correction (7.5), asked for once it is chosen. Print waits
   // for the answer: a sheet sent uncorrected to a calibrated printer is the
   // very error calibration is for. A PDF saved instead has no printer, and so
-  // no correction (docs/printing.md §8.2).
-  const [corrections, setCorrections] = useState<ReadonlyMap<string, ScaleCorrection>>(
+  // no correction (docs/printing.md §8.2). Null is an answer too: whether the
+  // printer was calibrated is not known, so it prints uncorrected, and is said.
+  const [corrections, setCorrections] = useState<ReadonlyMap<string, ScaleCorrection | null>>(
     () => new Map(),
   );
   useEffect(() => {
     if (printerName === '' || corrections.has(printerName)) return;
-    const remember = (correction: ScaleCorrection) =>
+    const remember = (correction: ScaleCorrection | null) =>
       setCorrections((known) => new Map(known).set(printerName, correction));
     getPlatformHost()
       .getPrinterCorrection(printerName)
-      .then(remember, () => remember(NO_CORRECTION));
+      .then(remember, () => remember(null));
   }, [printerName, corrections]);
   const known = direct ? corrections.get(printerName) : NO_CORRECTION;
   const correction = known ?? NO_CORRECTION;
-  const corrected = known !== undefined && !isNoCorrection(known);
+  const corrected = known !== undefined && known !== null && !isNoCorrection(known);
   const [calibrating, setCalibrating] = useState(false);
   const calibrateRef = useRef<HTMLButtonElement>(null);
   const wasCalibrating = useRef(false);
@@ -471,6 +472,16 @@ export function PrintPreview({
                       x: describeFactor(known.x, i18n.locale),
                       y: describeFactor(known.y, i18n.locale),
                     })}
+                  </p>
+                )}
+                {known === null && (
+                  <p
+                    className="print-status warning"
+                    role="alert"
+                    data-testid="print-correction-unknown"
+                  >
+                    <SeverityGlyph severity="warning" />
+                    <span>{t('calibration.unknown')}</span>
                   </p>
                 )}
                 <button

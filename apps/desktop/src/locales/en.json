@@ -884,6 +884,7 @@
     "saveFailed": "The correction could not be saved: {{reason}}",
     "title": "Calibrate {{printer}}",
     "tooFar": "That much is almost always a print setting, not the printer. Set scaling to 100 % / Actual size and try again.",
+    "unknown": "The saved printer calibrations couldn’t be read, so this print isn’t corrected.",
     "vertical": "Vertical line, drawn {{length}} mm"
   },
   "exportDialog": {
@@ -2150,6 +2151,8 @@
     "delete": "Delete",
     "import": "Import template…",
     "importTooltip": "Add a project file from disk as one of your templates",
+    "notShown": "The template’s details couldn’t be read before. They are shown now: make your change again.",
+    "unkept": "The template couldn’t be changed: {{reason}}",
     "importRefused": "“{{name}}” wasn’t added to your templates. {{reason}}",
     "builtInLocked": "Built-in templates stay as they ship. Duplicate one to make it yours.",
     "description": "Description",

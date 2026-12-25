@@ -3,7 +3,9 @@ import { basename, join } from 'node:path';
 
 import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
+import { OwnFile } from './ownFile.js';
 import { projectFileName, renameProjectFile } from './renameFile.js';
+import { isMissing, isThere } from './setAside.js';
 
 /** A template the picker lists (8.14): one that ships with the app, or one the maker saved. */
 export interface TemplateEntry {
@@ -59,17 +61,31 @@ const MAX_TAG = 40;
  * tested on real files, with the clock given.
  */
 export class Templates {
+  private readonly index: OwnFile;
+  private changing: Promise<unknown> = Promise.resolve();
+  /** The list was last given without what is kept about each: it could not be read. */
+  private guessed = false;
+
   constructor(
     /** Each built-in template's id, and where its file is. */
     private readonly builtIn: Readonly<Record<string, string>>,
     /** The maker's templates' folder. */
     private readonly directory: string,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.index = new OwnFile(join(directory, INDEX));
+    this.index.read();
+  }
+
+  /** Why what is kept about the templates is not being used, for the log; null when it is, or there is none. */
+  get trouble(): string | null {
+    return this.index.trouble;
+  }
 
   /** Every template: the built-in ones in their order, then the maker's, by name. */
   async list(): Promise<TemplateEntry[]> {
-    const index = await this.readIndex();
+    const index = this.readIndex();
+    this.guessed = this.index.unread !== null;
     const entry = (
       id: string,
       kind: TemplateEntry['kind'],
@@ -128,7 +144,7 @@ export class Templates {
     if (file === null) return { kind: 'invalid' };
     const shown = file.slice(0, -'.lcp'.length);
     const path = join(this.directory, file);
-    if (!replace && (await stat(path).catch(() => null)) !== null) {
+    if (!replace && (await isThere(path))) {
       return { kind: 'exists', name: shown };
     }
     await mkdir(this.directory, { recursive: true });
@@ -140,13 +156,15 @@ export class Templates {
   async rename(id: string, name: string): Promise<TemplateSave> {
     const from = this.mineOf(id);
     if (from === null) return { kind: 'invalid' };
-    const outcome = await renameProjectFile(from, name);
-    if (outcome.kind === 'invalid') return { kind: 'invalid' };
-    if (outcome.kind === 'exists')
-      return { kind: 'exists', name: outcome.file.slice(0, -'.lcp'.length) };
-    const renamed = basename(outcome.path).slice(0, -'.lcp'.length);
-    await this.moveInfo(id, `mine:${renamed}`, false);
-    return { kind: 'saved', name: renamed };
+    return this.oneAtATime(async (index) => {
+      const outcome = await renameProjectFile(from, name);
+      if (outcome.kind === 'invalid') return { kind: 'invalid' };
+      if (outcome.kind === 'exists')
+        return { kind: 'exists', name: outcome.file.slice(0, -'.lcp'.length) };
+      const renamed = basename(outcome.path).slice(0, -'.lcp'.length);
+      await this.moveInfo(index, id, `mine:${renamed}`, false);
+      return { kind: 'saved', name: renamed };
+    });
   }
 
   /**
@@ -157,9 +175,11 @@ export class Templates {
   async duplicate(id: string, name: string): Promise<TemplateSave> {
     const data = await this.read(id);
     if (data === null) return { kind: 'invalid' };
-    const saved = await this.saveFree(name, data);
-    if (saved.kind === 'saved') await this.moveInfo(id, `mine:${saved.name}`, true);
-    return saved;
+    return this.oneAtATime(async (index) => {
+      const saved = await this.saveFree(name, data);
+      if (saved.kind === 'saved') await this.moveInfo(index, id, `mine:${saved.name}`, true);
+      return saved;
+    });
   }
 
   /**
@@ -189,17 +209,24 @@ export class Templates {
   async remove(id: string): Promise<void> {
     const path = this.mineOf(id);
     if (path === null) return;
-    await unlink(path).catch(() => undefined);
-    const index = await this.readIndex();
-    if (id in index) {
-      delete index[id];
-      await this.writeIndex(index);
-    }
+    await this.oneAtATime(async (index) => {
+      await unlink(path).catch((error: unknown) => {
+        if (!isMissing(error)) throw error;
+      });
+      if (id in index) {
+        delete index[id];
+        await this.index.write(index);
+      }
+    });
   }
 
   /** The maker's words about one of theirs: a description and tags, tidied. */
   async describe(id: string, description: string, tags: readonly string[]): Promise<void> {
     if (this.mineOf(id) === null) return;
+    // The words are whole, and were typed over ones that were not shown.
+    if (this.guessed) {
+      throw this.index.unread ?? new Error(REFUSAL.notShown);
+    }
     const cleanTags = [
       ...new Set(tags.map((tag) => tag.trim().slice(0, MAX_TAG)).filter((tag) => tag !== '')),
     ].slice(0, MAX_TAGS);
@@ -235,60 +262,70 @@ export class Templates {
   }
 
   private async change(id: string, edit: (info: TemplateInfo) => void): Promise<void> {
-    const index = await this.readIndex();
-    const info = { ...index[id] };
-    edit(info);
-    index[id] = info;
-    await this.writeIndex(index);
+    await this.oneAtATime(async (index) => {
+      const info = { ...index[id] };
+      edit(info);
+      index[id] = info;
+      await mkdir(this.directory, { recursive: true });
+      await this.index.write(index);
+    });
+  }
+
+  /**
+   * Makes a change given what is kept about every template, after the one
+   * before it: what the file holds must be known, or set aside, before a
+   * template is touched or the file written. Rejects when it cannot be, and
+   * then nothing has changed.
+   */
+  private oneAtATime<T>(change: (index: Record<string, TemplateInfo>) => Promise<T>): Promise<T> {
+    const done = this.changing
+      .catch(() => undefined)
+      .then(async () => {
+        const index = this.readIndex();
+        await this.index.makeRoom();
+        return change(index);
+      });
+    this.changing = done;
+    return done;
   }
 
   /** What is kept about a template, under its new id: moved by a rename, copied by a duplicate. */
-  private async moveInfo(from: string, to: string, copy: boolean): Promise<void> {
-    const index = await this.readIndex();
+  private async moveInfo(
+    index: Record<string, TemplateInfo>,
+    from: string,
+    to: string,
+    copy: boolean,
+  ): Promise<void> {
     const info = index[from];
-    if (info === undefined) return;
+    // Under the name it has already, there is nothing to move, and nothing to delete.
+    if (info === undefined || from === to) return;
     // A copy is new: not pinned, never used.
     index[to] = copy ? { description: info.description ?? '', tags: info.tags ?? [] } : info;
     if (!copy) delete index[from];
-    await this.writeIndex(index);
+    await this.index.write(index);
   }
 
-  private async readIndex(): Promise<Record<string, TemplateInfo>> {
-    try {
-      const raw: unknown = JSON.parse(await readFile(join(this.directory, INDEX), 'utf8'));
-      if (typeof raw !== 'object' || raw === null) return {};
-      const index: Record<string, TemplateInfo> = {};
-      for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
-        if (typeof value !== 'object' || value === null) continue;
-        const { description, tags, pinned, usedAt } = value as Record<string, unknown>;
-        index[id] = {
-          ...(typeof description === 'string'
-            ? { description: description.slice(0, MAX_DESCRIPTION) }
-            : {}),
-          ...(Array.isArray(tags)
-            ? {
-                tags: tags
-                  .filter((tag): tag is string => typeof tag === 'string')
-                  .slice(0, MAX_TAGS),
-              }
-            : {}),
-          ...(pinned === true ? { pinned: true } : {}),
-          ...(typeof usedAt === 'number' && Number.isFinite(usedAt) ? { usedAt } : {}),
-        };
-      }
-      return index;
-    } catch {
-      // None yet, or damaged: nothing is known beyond the files.
-      return {};
+  /** What is kept about each template; nothing beyond the files when there is none, or it cannot be used. */
+  private readIndex(): Record<string, TemplateInfo> {
+    const raw = JSON.parse(this.index.read() ?? '{}') as Record<string, unknown>;
+    const index: Record<string, TemplateInfo> = {};
+    for (const [id, value] of Object.entries(raw)) {
+      if (typeof value !== 'object' || value === null) continue;
+      const { description, tags, pinned, usedAt } = value as Record<string, unknown>;
+      index[id] = {
+        ...(typeof description === 'string'
+          ? { description: description.slice(0, MAX_DESCRIPTION) }
+          : {}),
+        ...(Array.isArray(tags)
+          ? {
+              tags: tags.filter((tag): tag is string => typeof tag === 'string').slice(0, MAX_TAGS),
+            }
+          : {}),
+        ...(pinned === true ? { pinned: true } : {}),
+        ...(typeof usedAt === 'number' && Number.isFinite(usedAt) ? { usedAt } : {}),
+      };
     }
-  }
-
-  private async writeIndex(index: Record<string, TemplateInfo>): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    await writeFileAtomic(
-      join(this.directory, INDEX),
-      new TextEncoder().encode(`${JSON.stringify(index, null, 2)}\n`),
-    );
+    return index;
   }
 
   private mineOf(id: string): string | null {

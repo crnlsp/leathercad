@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -349,4 +349,55 @@ test('the focused list is ringed whole, not cut by the box it scrolls in', async
     await expect(box).toHaveCSS('outline-style', 'solid');
     await expect(box).toHaveCSS('outline-offset', '1px');
   });
+});
+
+test('template details the disk will not give up are not written over, and are there at the next start', async () => {
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const folder = join(config, 'leathercad', 'templates');
+  mkdirSync(folder, { recursive: true });
+  copyFileSync(
+    join(import.meta.dirname, '..', 'fixtures', 'projects', 'card-holder.lcp'),
+    join(folder, 'Mine.lcp'),
+  );
+  const details = join(folder, 'templates.json');
+  const stored = JSON.stringify({ 'mine:Mine': { description: 'Two layers, 1.2 mm', tags: [] } });
+  writeFileSync(details, stored);
+  const env = { XDG_CONFIG_HOME: config };
+  const refusal = { file: 'templates.json', code: 'EBUSY', times: 1e6 } as const;
+  await withApp(
+    async (window) => {
+      await fromProjectMenu(window, 'new-template');
+      const dialog = window.getByTestId('template-dialog');
+      await dialog.getByTestId('template-row-pin-mine:Mine').click();
+      await expect(dialog.getByTestId('template-import-problem')).toContainText(
+        'The template couldn’t be changed: EBUSY',
+      );
+      await window.screenshot({ path: test.info().outputPath('template-unkept.png') });
+      await dialog.getByTestId('template-mine:Mine').click();
+      // A project is made from it all the same.
+      await dialog.getByTestId('template-use').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(window.getByTestId('project-name')).toHaveText('Card holder');
+    },
+    {
+      env,
+      refuse: [
+        { call: 'readFileSync', ...refusal },
+        { call: 'readFile', ...refusal },
+      ],
+    },
+  );
+  expect(readFileSync(details, 'utf8')).toBe(stored);
+  await withApp(
+    async (window) => {
+      await fromProjectMenu(window, 'new-template');
+      const dialog = window.getByTestId('template-dialog');
+      await dialog.getByTestId('template-row-pin-mine:Mine').click();
+      await dialog.getByTestId('template-mine:Mine').click();
+      await expect(dialog).toContainText('Two layers, 1.2 mm');
+      await expect.poll(() => readFileSync(details, 'utf8')).toContain('"pinned": true');
+    },
+    { env },
+  );
+  expect(readFileSync(details, 'utf8')).toContain('Two layers, 1.2 mm');
 });

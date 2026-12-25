@@ -244,6 +244,9 @@ export function registerPlatformHandlers(
   // directory beside the preferences. The renderer names a printer and a
   // correction; both are checked here.
   const corrections = new PrinterCorrections(join(app.getPath('userData'), 'printers.json'));
+  if (corrections.trouble !== null) {
+    log.warn(`printers.json could not be used: ${corrections.trouble}`);
+  }
   ipcMain.handle(IPC.getPrinterCorrection, (_event, printer: unknown) => corrections.of(printer));
   ipcMain.handle(
     IPC.setPrinterCorrection,

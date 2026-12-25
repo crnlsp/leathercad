@@ -641,11 +641,13 @@ project, so the next start tries again. With `session` itself lost — this file
 in `unsaved/` is opened again and none let go, and the file says nothing of a session until one is
 kept; if `unsaved/` cannot be looked in either, that is told, and none is kept until it can be. A
 closing window whose session cannot be written asks about the work instead. **Nothing is deleted or
-written over on the strength of a failed read:** this file, when it is there and cannot be read, is
-neither written nor moved, and is read again before each change. Until then a change to the settings
-lasts for the session at most, which the maker is told, and is not kept in place of what the file
-says once it can be read; the tabs open then are kept beside those the file lists, never instead of
-them. A damaged file is set aside as `preferences.json.corrupt` before the first write. `seen` beside a kept copy is
+written over on the strength of a failed read:** this file, `printers.json` and
+`templates/templates.json`, when there and not readable, are neither written nor moved, and are read
+again before each change. Until then a change to the settings lasts for the session at most, which
+the maker is told, and is not kept in place of what the file says once it can be read; one to a
+printer or a template is refused; and the tabs open then are kept beside those the file lists, never
+instead of them. A damaged file is set aside as `preferences.json.corrupt` (or
+`printers.json.corrupt`, …) before the first write. `seen` beside a kept copy is
 its project file's modification time as the app last knew it:
 if the file has moved on by the next start, the maker is told. `pinnedFiles` are the recent projects
 pinned to the top of the list, in the order pinned, kept by *Clear list*. The maker's project
@@ -653,8 +655,8 @@ templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, eac
 maker named it; the ones that ship are inside the app. `templates/templates.json` keeps what the
 app knows about each template beyond its file, by its id (`builtin:<id>` or `mine:<name>`): the
 maker's `description` and `tags` (pieces saved as a template, 9.7, are tagged `piece`), whether it is `pinned`, and `usedAt`, when a project was last made
-from it. A damaged one is read as empty. `templateSort` and `templateShow` here are how the picker
-was last ordered and filtered. The rail's collapse applies to a wide window
+from it. A damaged one is read as empty, and set aside before it is written. `templateSort` and
+`templateShow` here are how the picker was last ordered and filtered. The rail's collapse applies to a wide window
 only; below 1280 px it collapses by itself, and opening it there lasts the session. `partsFolded`
 and `propertiesFolded` are the panels the maker folded to their strips (U.5), where the window has
 room to dock them: a narrow window folds a panel by itself and never writes either, and focus mode
@@ -732,8 +734,10 @@ the same in every language. What the maker typed, names included, is theirs and 
 `x` is across the paper and `y` along it ([printing.md](printing.md) §8.2). Only the main process
 reads or writes it, atomically, and a correction counts as stored once it is on disk. A correction
 scales every sheet sent to its printer, so one that is not two numbers within ±2 % of 1 is dropped
-rather than guessed at, and a damaged file is no correction at all. It describes the maker's
-printer, never their pattern, so nothing of it reaches a `.lcp`.
+rather than guessed at. A file that is damaged or cannot be read is no correction, which the Print
+Preview says; while such a file is set aside beside this one, as `printers.json.corrupt`, a printer
+not listed may have had one, which is said too, and one measured since that needs none is listed as
+`{ "x": 1, "y": 1 }`. It describes the maker's printer, never their pattern, so nothing of it reaches a `.lcp`.
 
 What the app writes about *itself* is state, not configuration, and goes in
 `$XDG_STATE_HOME/leathercad/` (falling back to `~/.local/state/`), per

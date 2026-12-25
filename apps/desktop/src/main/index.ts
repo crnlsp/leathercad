@@ -117,6 +117,9 @@ const templates = new Templates(
   },
   join(app.getPath('userData'), 'templates'),
 );
+if (templates.trouble !== null) {
+  log.warn(`templates.json could not be used: ${templates.trouble}`);
+}
 
 // The unsaved work kept as the window closes (8.12), with Keep unsaved
 // projects on: beside the preferences, in a folder of its own.
