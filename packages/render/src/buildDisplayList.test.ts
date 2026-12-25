@@ -1491,3 +1491,181 @@ describe('captions of stacked pieces (U17)', () => {
     expect((right!.at.y - 30) * zoom).toBeCloseTo(23.5, 9);
   });
 });
+
+describe('a number in a caption is whole or not there (9.37)', () => {
+  const piece = (index: number, box: { x: number; y: number; w: number; h: number }): Part => ({
+    id: `part-${String(index)}`,
+    name: String(index),
+    quantity: 1,
+    features: [
+      {
+        ...outline,
+        id: `cut-${String(index)}`,
+        source: { kind: 'path', path: Shapes.rect(box, box.w, box.h) },
+      },
+    ],
+  });
+  /** A dimension over a piece's top, `offsetMm` out. */
+  const width = (index: number): Feature => ({
+    id: `width-${String(index)}`,
+    kind: 'measurement',
+    name: 'Width',
+    visible: true,
+    locked: false,
+    source: {
+      kind: 'measurement',
+      measure: 'horizontal',
+      a: { kind: 'extent', featureId: `cut-${String(index)}`, x: 'min', y: 'max' },
+      b: { kind: 'extent', featureId: `cut-${String(index)}`, x: 'max', y: 'max' },
+      offsetMm: 8,
+      precision: 1,
+    },
+  });
+  const project = (parts: Part[]): ResolvedProject =>
+    evaluate({ id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts });
+
+  /** A straight strap 30 mm wide, and another beside it, 5 mm off. */
+  const strap = piece(0, { x: 0, y: 0, w: 30, h: 150 });
+  const beside = piece(1, { x: 35, y: 0, w: 30, h: 150 });
+  const side = (part: ResolvedPart): Caption => ({
+    name: part.part.name === '0' ? 'Side' : 'Gusset',
+    size: '30 × 150 mm',
+    detail: '86 holes · pitch 3.85 mm',
+  });
+  const sizesAt = (parts: Part[], options: BuildOptions) =>
+    texts(buildDisplayList(project(parts), { caption: side, ...options })).map(({ text, then }) => [
+      text,
+      then?.text,
+    ]);
+
+  it('drops a size and a detail a neighbour’s name would be written over', () => {
+    // At 67 % "Side  30 × 150 mm" is wider than the 35 mm to the next strap:
+    // its last digits went under the next name, and it read 30 × 15.
+    expect(sizesAt([strap, beside], { pxPerMm: atPercent(67) })).toEqual([
+      ['Side', undefined],
+      ['Gusset', '30 × 150 mm'],
+      ['86 holes · pitch 3.85 mm', undefined],
+    ]);
+  });
+
+  it('says both over a narrow strap with nothing beside it', () => {
+    expect(sizesAt([strap], { pxPerMm: atPercent(67) })).toEqual([
+      ['Side', '30 × 150 mm'],
+      ['86 holes · pitch 3.85 mm', undefined],
+    ]);
+  });
+
+  it('drops what would run off the canvas', () => {
+    const zoom = atPercent(67);
+    // The canvas ends 60 px right of the strap's left edge.
+    const at = (px: number) => looking(zoom, { x: (px - 400) / zoom, y: 75 });
+    expect(sizesAt([strap], { view: at(60) })).toEqual([['Side', undefined]]);
+    expect(sizesAt([strap], { view: at(200) })).toHaveLength(2);
+  });
+
+  it('keeps a size off a warning’s marker', () => {
+    // On the strap's top right corner: its glyph is drawn over the words.
+    const marked = {
+      code: 'HOLE_OUTSIDE_PART',
+      severity: 'warning',
+      location: { kind: 'points', points: [{ x: 30, y: 150 }] },
+    } as unknown as Diagnostic;
+    const [[, size], detail] = sizesAt([strap], {
+      pxPerMm: atPercent(67),
+      diagnostics: [marked],
+    }) as [string[], string[] | undefined];
+    expect([size, detail]).toEqual(['30 × 150 mm', undefined]);
+  });
+
+  it('holds with any pieces, words and camera', () => {
+    const arbBox = fc.record({
+      x: fc.double({ min: -200, max: 200, noNaN: true }),
+      y: fc.double({ min: -100, max: 100, noNaN: true }),
+      w: fc.double({ min: 2, max: 300, noNaN: true }),
+      h: fc.double({ min: 2, max: 200, noNaN: true }),
+    });
+    const arbWords = fc.record({
+      // Names a maker gives, some in a script the board's typeface lacks.
+      name: fc.constantFrom(
+        'A',
+        'Side',
+        'Front card pocket ×2',
+        'Illicit fillet',
+        'ремешок',
+        '前袋',
+      ),
+      size: fc.constantFrom(null, '30 × 150 mm', '1100 × 38 mm', '11.81 × 5.91 in'),
+      detail: fc.constantFrom(
+        null,
+        '86 holes · pitch 3.85 mm',
+        '204 отверстия · номинальный шаг 3.38 mm',
+      ),
+      dimensioned: fc.boolean(),
+    });
+    /** Where a run of words is, a line box high; CJK an em wide, SemiBold up to a tenth over Regular. */
+    const box = (text: string, sizePx: number, x: number, y: number, zoom: number) => {
+      const { glyphs, widthMm } = layoutText(text, sizePx / zoom);
+      const fallback = glyphs.filter((glyph) => glyph.missing);
+      const missing = fallback.reduce((sum, glyph) => sum + sizePx / zoom - glyph.advanceMm, 0);
+      return { minX: x, maxX: x + widthMm + missing, minY: y - 3 / zoom, maxY: y + 12 / zoom };
+    };
+
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(arbBox, arbWords), { minLength: 1, maxLength: 6 }),
+        fc.double({ min: 0.4, max: 12, noNaN: true }),
+        fc.option(
+          fc.record({
+            x: fc.double({ min: -200, max: 200, noNaN: true }),
+            y: fc.double({ min: -100, max: 100, noNaN: true }),
+          }),
+        ),
+        (given, zoom, centre) => {
+          const parts = given.map(([at, { dimensioned: withWidth }], index) => {
+            const part = piece(index, at);
+            return withWidth ? { ...part, features: [...part.features, width(index)] } : part;
+          });
+          const view = centre === null ? undefined : looking(zoom, centre);
+          const drawn = texts(
+            buildDisplayList(project(parts), {
+              caption: (part) => given[Number(part.part.name)]![1],
+              ...(view === undefined ? { pxPerMm: zoom } : { view }),
+            }),
+          );
+          const halo = CANVAS.text.haloPx / zoom;
+          const names = new Set<string>(given.map(([, { name }]) => name));
+          const runs = drawn.flatMap((item, of) => {
+            const { text, at, sizePx, then, align } = item;
+            const words = box(text, sizePx, at.x, at.y, zoom);
+            const left = align === 'center' ? (words.maxX - words.minX) / 2 : 0;
+            const first = {
+              of,
+              // A dimension's own number is not a caption's to keep whole.
+              number: !names.has(text) && align !== 'center',
+              ...words,
+              minX: words.minX - left,
+              maxX: words.maxX - left,
+            };
+            if (then === undefined) return [first];
+            const x = words.maxX + then.gapPx / zoom;
+            return [first, { of, number: true, ...box(then.text, sizePx, x, at.y, zoom) }];
+          });
+          for (const run of runs.filter(({ number }) => number)) {
+            for (const other of runs) {
+              if (other.of === run.of) continue;
+              const over =
+                other.minX - halo < run.maxX &&
+                other.maxX + halo > run.minX &&
+                other.minY < run.maxY &&
+                other.maxY > run.minY;
+              expect(over, 'written over').toBe(false);
+            }
+            if (centre === null) continue;
+            expect(run.minX).toBeGreaterThan(centre.x + (-400 + 34) / zoom - halo);
+            expect(run.maxX).toBeLessThan(centre.x + 400 / zoom + halo);
+          }
+        },
+      ),
+    );
+  });
+});
