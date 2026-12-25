@@ -1,11 +1,11 @@
 import { ResourceLimitError } from '@leathercad/core';
 import type { Project } from '@leathercad/domain';
-import { loadProject, type MigrationNote } from '@leathercad/persist';
+import { UnsavableProjectError, loadProject, type MigrationNote } from '@leathercad/persist';
 import type { PlatformHost } from '@leathercad/platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { encodeProject } from './lcpEncoder.js';
-import type { ProjectTab, ProjectTabs } from './projectTabs.js';
+import { NotRecoverableError, type ProjectTab, type ProjectTabs } from './projectTabs.js';
 import { RecoveryCopies } from './recoveryCopies.js';
 
 /** A copy a crashed session left, loaded and ready to offer. */
@@ -28,7 +28,7 @@ const MAX_CORRUPT = 10;
  *   a drag, and not again until it changes. Every tab, not only the one in
  *   front: a crash takes them all. The copy is made off the window's thread
  *   (`RecoveryCopies`, PERF-009); the main process owns the files and writes
- *   them atomically.
+ *   them atomically. A project no copy can be made of says so in its tab.
  * - **Clearing.** When a tab is clean again — saved, reloaded — or closed, its
  *   copy goes: there is nothing of it to recover.
  * - **Offering.** At startup, the copies a crashed session left are offered
@@ -65,7 +65,29 @@ export function useRecovery({
   const [offer, setOffer] = useState<RecoveryOffer | null>(null);
   // Each tab's document last written to its copy, so an unchanged project is
   // not written again, and the copies that exist are known.
-  const [copies] = useState(() => new RecoveryCopies(host, encodeProject, () => new Date()));
+  const [copies] = useState(
+    () =>
+      new RecoveryCopies(
+        host,
+        encodeProject,
+        () => new Date(),
+        (tab, error) => {
+          // A save refused for the same reason has said more, and only this
+          // hook's own word is taken back.
+          const { error: shown } = tab.file;
+          if (
+            error === null
+              ? !(shown instanceof NotRecoverableError)
+              : shown instanceof UnsavableProjectError
+          )
+            return;
+          const said = error === null ? null : new NotRecoverableError(error);
+          tabs.update(tab.id, (each) => {
+            each.file = { ...each.file, error: said };
+          });
+        },
+      ),
+  );
 
   /** The next copy a crash left, loaded; one that does not load is set aside. */
   const findNext = useCallback(async () => {

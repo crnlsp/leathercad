@@ -1,4 +1,5 @@
-import { diagnose, problemKey, type Project } from '@leathercad/domain';
+import { RESOURCE_LIMITS } from '@leathercad/core';
+import { diagnose, problemKey, type AcceptedWarning, type Project } from '@leathercad/domain';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -128,6 +129,68 @@ describe('accepting a warning (9.16)', () => {
         expect(accepted(store)).toEqual([]);
       }),
     );
+  });
+
+  describe('what a project’s acceptances may hold', () => {
+    const second = 'HOLE_TOO_CLOSE_TO_EDGE:rivet';
+    /** The panel with a rivet near its edge too, this much accepted before; and its two warnings. */
+    const holding = (filler: (first: AcceptedWarning) => AcceptedWarning): DocumentStore => {
+      const store = tooClose();
+      store.dispatch(addHardwareHole('panel', 'rivet', { x: 102, y: 35 }, 2));
+      const first = acceptWarning(warningKey(store)).apply(store.getState().document);
+      const project = {
+        ...first.project,
+        acceptedWarnings: [filler(first.project.acceptedWarnings![0]!)],
+      };
+      return new DocumentStore({ project });
+    };
+    /** As much as fits, but for `short`. */
+    const full = 'x'.repeat(RESOURCE_LIMITS.acceptedSize - 1000);
+
+    it('is bounded: one more is not stored, and says why', () => {
+      // Its own entry, with more beside its cause: still accepted, and never let go.
+      const store = holding((first) => ({ ...first, note: full }) as AcceptedWarning);
+      expect(accepted(store)).toHaveLength(1);
+      const before = store.getState().document;
+      store.dispatch(acceptWarning(second));
+      expect(store.getState().document).toBe(before);
+      expect(store.getState().canUndo).toBe(false);
+      expect(store.getState().resourceLimit?.resource).toBe('acceptedSize');
+
+      // Room made, it is accepted.
+      store.dispatch(unacceptWarning(warningKey(store)));
+      store.dispatch(acceptWarning(second));
+      expect(store.getState().resourceLimit).toBeNull();
+      expect(accepted(store)).toHaveLength(1);
+    });
+
+    it('keeps every other as it is while there is room, one that marks nothing now too', () => {
+      const gone = { problemKey: 'GONE:hole', cause: { segments: [] } };
+      const store = holding(() => gone);
+      store.dispatch(acceptWarning(second));
+      const [first, added] = project(store).acceptedWarnings!;
+      expect(first).toBe(gone);
+      expect(added?.problemKey).toBe(second);
+    });
+
+    it('writes what an older version stored as now, rather than refuse one more', () => {
+      // A drawn outline as 1.8 stored it, past the limit on its own.
+      const segment = { kind: 'line', a: { x: 0, y: 0 }, b: { x: 1, y: 1 } };
+      const outline = Array.from({ length: 20_000 }, () => segment);
+      const old = { kind: 'path', path: { closed: true, segments: outline } };
+      const store = holding((first) => ({ ...first, note: old }) as unknown as AcceptedWarning);
+      store.dispatch(acceptWarning(second));
+      expect(store.getState().resourceLimit).toBeNull();
+      expect(accepted(store)).toHaveLength(2);
+    });
+
+    it('is never full of what marks nothing: that goes first', () => {
+      const store = holding(() => ({ problemKey: 'GONE:hole', cause: full }));
+      store.dispatch(acceptWarning(second));
+      expect(project(store).acceptedWarnings?.map((e) => e.problemKey)).toEqual([second]);
+      store.undo();
+      expect(project(store).acceptedWarnings?.map((e) => e.problemKey)).toEqual(['GONE:hole']);
+    });
   });
 
   it('changes nothing for an error, an accepted warning, or a key nothing has', () => {

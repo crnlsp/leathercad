@@ -10,7 +10,12 @@ import type { Translate } from '../../shared/i18n.js';
 import { REFUSAL } from '../../shared/refusals.js';
 import { PdfWriterError } from './pdfWriter.js';
 import { refusalOf } from './platformBridge.js';
-import { KeptWorkUnreadableError, OpenElsewhereError, projectNameOf } from './projectTabs.js';
+import {
+  KeptWorkUnreadableError,
+  NotRecoverableError,
+  OpenElsewhereError,
+  projectNameOf,
+} from './projectTabs.js';
 import { describeProblemWithSubject } from './problemText.js';
 
 /**
@@ -22,10 +27,9 @@ import { describeProblemWithSubject } from './problemText.js';
  */
 export function fileErrorText(error: unknown, t: Translate): string {
   if (error instanceof ResourceLimitError) {
-    return t('file.resourceLimit', {
-      resource: t(`file.resources.${error.resource}`),
-      limit: error.limit,
-    });
+    // An *Accept* refused, not a file too large: what to do is the maker's to be told.
+    if (error.resource === 'acceptedSize') return t('problems.acceptedFull');
+    return t('file.resourceLimit', tooMuch(error, t));
   }
   if (error instanceof NewerFormatError) {
     return t(error.savedBy === undefined ? 'file.newer' : 'file.newerNamed', {
@@ -37,10 +41,15 @@ export function fileErrorText(error: unknown, t: Translate): string {
   if (error instanceof InvalidProjectFileError) return refusalText(error, t);
   if (error instanceof UnsavableProjectError) {
     // A save, not a damaged file (QA2): where the schema broke, when it says.
-    const { refusal } = error.reason;
+    const { reason } = error;
+    if (reason instanceof ResourceLimitError) {
+      return t('file.unsavableTooMuch', tooMuch(reason, t));
+    }
+    const { refusal } = reason;
     const where = refusal.kind === 'schema' ? refusal.where[0] : undefined;
     return where === undefined ? t('file.unsavable') : t('file.unsavableAt', { where });
   }
+  if (error instanceof NotRecoverableError) return t('file.notRecoverable');
   if (error instanceof OpenElsewhereError) {
     return t('file.openElsewhere', { name: projectNameOf(error.path) });
   }
@@ -57,6 +66,11 @@ export function fileErrorText(error: unknown, t: Translate): string {
   const said = refusalOf(error);
   return systemText(said, t) ?? t('file.unexpected', { reason: said });
 }
+
+const tooMuch = ({ resource, limit }: ResourceLimitError, t: Translate) => ({
+  resource: t(`file.resources.${resource}`),
+  limit,
+});
 
 function refusalText(error: InvalidProjectFileError, t: Translate): string {
   const refusal = error.refusal;

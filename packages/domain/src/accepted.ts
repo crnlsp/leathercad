@@ -1,3 +1,5 @@
+import { RESOURCE_LIMITS, checkResourceLimit } from '@leathercad/core';
+
 import { asCause } from './cause.js';
 import {
   findFeature,
@@ -61,6 +63,52 @@ export function acceptance(project: Project, diagnostic: Diagnostic): AcceptedWa
     problemKey: problemKey(diagnostic.problem),
     cause: causeOf(read(project), diagnostic.problem),
   };
+}
+
+/**
+ * The project's acceptances with the one of `warning` added, in place of a
+ * stale one of the same problem. `diagnostics` are the project's.
+ *
+ * They are bounded, well under what its file may hold, because every one of a
+ * piece drawn as a path holds its outline again. Where one more would cross
+ * that, those that mark nothing now go, and what an older version wrote is
+ * written as now; past it still, a `ResourceLimitError`, and nothing is stored.
+ */
+export function withAccepted(
+  project: Project,
+  diagnostics: readonly Diagnostic[],
+  warning: Diagnostic,
+): readonly AcceptedWarning[] {
+  const added = acceptance(project, warning);
+  const others = (project.acceptedWarnings ?? []).filter((e) => e.problemKey !== added.problemKey);
+  const all = [...others, added];
+  if (sizeOf(all) <= RESOURCE_LIMITS.acceptedSize) return all;
+
+  const marking = new Set(
+    diagnostics.filter((d) => d.accepted === true).map((d) => problemKey(d.problem)),
+  );
+  const fewer = [...others.filter((entry) => marking.has(entry.problemKey)), added];
+  const written = condensed({ ...project, acceptedWarnings: fewer }).acceptedWarnings;
+  checkResourceLimit('acceptedSize', sizeOf(written));
+  return written;
+}
+
+/**
+ * A project, or the JSON of one, with its acceptances written as now: 1.7 and
+ * 1.8 stored each outline in them as objects, which can be more than a file is
+ * opened with. The same acceptances, and still matched.
+ */
+export function condensed<P extends { readonly acceptedWarnings?: unknown }>(project: P): P {
+  const { acceptedWarnings } = project;
+  if (acceptedWarnings === undefined) return project;
+  return { ...project, acceptedWarnings: asCause(acceptedWarnings) };
+}
+
+/** How much of a file these take, as `RESOURCE_LIMITS.acceptedSize` counts it. */
+function sizeOf(value: unknown): number {
+  if (typeof value === 'string') return 64 + value.length;
+  if (typeof value !== 'object' || value === null) return 64;
+  return Object.values(value).reduce((total: number, inner) => total + sizeOf(inner), 64);
 }
 
 /** `diagnostics`, each warning whose stored acceptance still matches marked `accepted`. */

@@ -1,3 +1,4 @@
+import { RESOURCE_LIMITS, ResourceLimitError, type Resource } from '@leathercad/core';
 import { DEFAULT_SETTINGS, evaluate, type Problem, type Project } from '@leathercad/domain';
 import { PathOps, Shapes, uniformRadii } from '@leathercad/geometry';
 import fc from 'fast-check';
@@ -187,10 +188,21 @@ function unsavable(project: Project): FileRefusal {
   try {
     saveProject(project, options);
   } catch (error) {
-    if (error instanceof UnsavableProjectError) return error.reason.refusal;
+    if (error instanceof UnsavableProjectError && error.reason instanceof InvalidProjectFileError) {
+      return error.reason.refusal;
+    }
     throw error;
   }
   throw new Error('the project was written');
+}
+
+function catching(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  return null;
 }
 
 describe('saving never writes a file its own loader refuses (QA2, F2)', () => {
@@ -208,6 +220,18 @@ describe('saving never writes a file its own loader refuses (QA2, F2)', () => {
       entry: 'document.json',
       where: ['parts[0].features[0].source.shape.rotation'],
     });
+  });
+
+  it.each<[string, Resource, unknown]>([
+    ['values', 'nodes', Array.from({ length: RESOURCE_LIMITS.nodes }, () => 0)],
+    ['bytes', 'expandedBytes', 'x'.repeat(RESOURCE_LIMITS.expandedBytes)],
+  ])('refuses more %s than a file is opened with', (_, resource, kept) => {
+    // What a later version may add, which this one carries through.
+    const project = { ...sampleProject(), kept };
+    expect(() => loadProject(writeUnchecked(project, options))).toThrow(ResourceLimitError);
+    const refused = catching(() => saveProject(project, options));
+    expect(refused).toBeInstanceOf(UnsavableProjectError);
+    expect((refused as UnsavableProjectError).reason).toMatchObject({ resource });
   });
 
   it('whatever width a piece has, its file is refused or opens again', () => {

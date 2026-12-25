@@ -1,3 +1,4 @@
+import { UnsavableProjectError } from '@leathercad/persist';
 import type { PlatformHost } from '@leathercad/platform';
 
 import type { LcpJob } from './lcpJob.js';
@@ -14,6 +15,10 @@ import { isDirty, type ProjectTab } from './projectTabs.js';
  * closed meanwhile has nothing to recover, and a copy written after its clear
  * would be offered after a crash as unsaved work that is in fact on disk. The
  * main process runs writes and clears in the order they are asked.
+ *
+ * **A project whose copy would not open again gets none, and the maker is
+ * told** through `refused`: a save of it is refused the same way, so a crash
+ * would lose work nobody knew was at risk. It is tried again once it changes.
  */
 export class RecoveryCopies {
   private readonly written = new Map<string, unknown>();
@@ -23,6 +28,8 @@ export class RecoveryCopies {
     private readonly host: () => PlatformHost,
     private readonly encode: (job: LcpJob) => Promise<Uint8Array>,
     private readonly now: () => Date,
+    /** A tab no copy can be made of, and why; null once one is, or none is needed. */
+    private readonly refused: (tab: ProjectTab, error: UnsavableProjectError | null) => void,
   ) {}
 
   /**
@@ -63,7 +70,9 @@ export class RecoveryCopies {
         at: this.now().toISOString(),
       });
     } catch (error) {
-      this.unwritten(tab, document);
+      // Made again from the same project, it would be refused again.
+      if (error instanceof UnsavableProjectError) this.refused(tab, error);
+      else this.unwritten(tab, document);
       await alongside?.();
       throw error;
     } finally {
@@ -79,6 +88,7 @@ export class RecoveryCopies {
       await Promise.all([this.host().writeRecovery(tab.id, bytes), alongside?.()]);
       // Newer work is on disk now, so the session may let the kept copy go.
       tab.kept = null;
+      this.refused(tab, null);
     } catch (error) {
       this.unwritten(tab, document);
       throw error;
@@ -91,6 +101,7 @@ export class RecoveryCopies {
       const tab = open.find((each) => each.id === id);
       if (tab !== undefined && isDirty(tab)) continue;
       this.written.delete(id);
+      if (tab !== undefined) this.refused(tab, null);
       void this.host()
         .clearRecovery(id)
         .catch(() => undefined);

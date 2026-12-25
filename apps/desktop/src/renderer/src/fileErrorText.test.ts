@@ -1,4 +1,4 @@
-import { ResourceLimitError } from '@leathercad/core';
+import { RESOURCE_LIMITS, ResourceLimitError } from '@leathercad/core';
 import { DEFAULT_SETTINGS, type Project } from '@leathercad/domain';
 import { loadProject, readFeatures, saveProject } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import en from '../../locales/en.json';
 import { CATALOGUES, createI18n, pseudoCatalogue, type Translate } from '../../shared/i18n.js';
 import { REFUSAL } from '../../shared/refusals.js';
 import { fileErrorText } from './fileErrorText.js';
+import { NotRecoverableError } from './projectTabs.js';
 
 const english = createI18n('en').t;
 /** A language every word of which differs from English: a word not from `t()` shows. */
@@ -114,6 +115,31 @@ describe('a project that cannot be saved', () => {
 
   it('is said in another language too', () => {
     expect(fileErrorText(refusal, expanded)).toMatch(/^\[.*\]$/);
+  });
+
+  it('names what it has too many of, as a save and not as a file that will not open', () => {
+    const cause = Array.from({ length: RESOURCE_LIMITS.nodes }, () => 0);
+    const tooMuch = catching(() =>
+      saveProject(
+        { ...offTheBoard, guides: [], acceptedWarnings: [{ problemKey: 'ANY:thing', cause }] },
+        { applicationVersion: '0.0.0', now: () => new Date(0) },
+      ),
+    );
+    expect(fileErrorText(tooMuch, english)).toBe(
+      english('file.unsavableTooMuch', {
+        resource: english('file.resources.nodes'),
+        limit: RESOURCE_LIMITS.nodes,
+      }),
+    );
+    expect(fileErrorText(new NotRecoverableError(refusal as Error), english)).toBe(
+      english('file.notRecoverable'),
+    );
+  });
+
+  it('says of one warning too many what to do, not how many characters a file has', () => {
+    expect(fileErrorText(new ResourceLimitError('acceptedSize', 1), english)).toBe(
+      english('problems.acceptedFull'),
+    );
   });
 });
 

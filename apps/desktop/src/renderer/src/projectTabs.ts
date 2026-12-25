@@ -42,6 +42,14 @@ export class KeptWorkUnreadableError extends Error {
   }
 }
 
+/** Unsaved work no recovery copy can be made of, as its file would not open again. */
+export class NotRecoverableError extends Error {
+  constructor(cause: Error) {
+    super('No recovery copy of this project would open again', { cause });
+    this.name = 'NotRecoverableError';
+  }
+}
+
 /**
  * One open project (8.12): its document and history, its file, and how it was
  * being looked at. Nothing here is persisted, the view and the cameras least
