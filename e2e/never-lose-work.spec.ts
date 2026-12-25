@@ -155,6 +155,36 @@ for (const [where, elsewhere] of [
   });
 }
 
+test('a Save as… that fails leaves the project its own name, so the file it has keeps its own', async () => {
+  const dir = folder();
+  const first = join(dir, 'Strap v1.lcp');
+  const { app, window } = await openApp();
+  try {
+    await drawAPanel(window, { parts: '1' });
+    await saveInto(app, first);
+    await window.keyboard.press('ControlOrMeta+S');
+    await expect(tabsOf(window)).toHaveText(['Strap v1']);
+    // The save's name taken back, and a file where the folder should be.
+    const blocked = join(folder(), 'patterns');
+    writeFileSync(blocked, '');
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(saveState(window)).toHaveText('Unsaved changes');
+    await saveInto(app, join(blocked, 'Strap v2.lcp'));
+    await window.keyboard.press('ControlOrMeta+Shift+S');
+    await expect(window.getByTestId('file-error')).toBeVisible();
+    await expect(tabsOf(window)).toHaveText(['Strap v1']);
+
+    // Saved where it is, it takes the name of the file it has.
+    await window.keyboard.press('ControlOrMeta+s');
+    await expect(tabsOf(window)).toHaveText(['Strap v1']);
+    await expect(saveState(window)).toHaveText('Saved');
+    expect(readdirSync(dir)).toEqual(['Strap v1.lcp']);
+    expect(piecesIn(first)).toBe(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('Rename never gives a project the file of another open one, though that file is gone', async () => {
   const dir = folder();
   const [old, newer] = [join(dir, 'Wallet.lcp'), join(dir, 'Wallet v2.lcp')];
@@ -299,7 +329,9 @@ test('the question about a changed file is never under the selection’s own bar
     await window.getByTestId('toggle-parts').click();
     await window.getByTestId('editor-canvas').focus();
     await expect(window.getByTestId('selection-bar')).toBeVisible();
-    copyFileSync(join(import.meta.dirname, '../fixtures/projects/belt.lcp'), path);
+    // Written, not copied: Windows copies a file's time too, and two fixtures checked
+    // out in one moment share it, so nothing would have changed.
+    writeFileSync(path, readFileSync(join(import.meta.dirname, '../fixtures/projects/belt.lcp')));
     const bar = window.getByTestId('outside-bar');
     await expect(bar).toBeVisible({ timeout: 15_000 });
     // It goes wherever the piece on the board puts it; here, to the same place.
