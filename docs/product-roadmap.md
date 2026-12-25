@@ -3,7 +3,7 @@
 **What this is:** where LeatherCAD is going, in what order, and what each step depends on — drawn.
 What LeatherCAD is and is not is [`product-spec.md`](product-spec.md); each item's scope, status and
 slices are [`roadmap.md`](roadmap.md). This page owns neither: it owns the direction.
-**Released:** v1.7.0 · **Next:** 1.8 — Depth and polish, [its items](roadmap.md#18--the-next-release) · **Last updated:** 2026-12-01
+**Released:** v1.8.0 · **Next:** 1.9 — Hardware that fits, [its items](roadmap.md#19--the-next-release) · **Last updated:** 2026-12-25
 
 ---
 
@@ -86,11 +86,11 @@ flowchart LR
 
 | Area | What it gives the maker | The next step |
 |---|---|---|
-| **Start** | A first stitched piece in the first session, without a wizard: ten templates to start from (8.14, 9.31), and the empty panels say what to do | Help that leads to the guide, inches and Letter (9.32–9.33, 1.8) |
-| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Polyline arcs that say how they work (Q52, 1.8); a curve editor |
-| **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original | Thickness, skiving and grain (9.1, 9.21, 9.22, 1.8) |
+| **Start** | A first stitched piece in the first session, without a wizard: ten templates to start from (8.14, 9.31), the empty panels say what to do, Help leads to the guide, and lengths read in inches when chosen (9.32–9.33) | Finding a template by its tag (9.25) |
+| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Drawing without a mouse (U.37, 1.9); a curve editor |
+| **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original; leather has thickness, a skive and a grain (9.1, 9.21, 9.22) | Hardware at its real size, placed from an edge (9.3, 9.24, 1.9) |
 | **Check** | One list of what is wrong, reachable from the board, Print and the export | A pocket check that says what passed, and why (9.27) |
-| **Produce** | A template that measures true, printed from the app — calibrated to its printer — or exported | Paper set in one place, and one export dialog (U.29, U.30, 1.8) |
+| **Produce** | A template that measures true, printed from the app — calibrated to its printer — or exported, with the paper set in one place (U.29, U.30) | Paper for a copy shop (9.36) |
 | **Reuse and bring in** | A file that opens the same on any machine | Tracing from a scan (9.2) |
 | **Underneath all of it** | 1:1 measured on paper (Linux; the other platforms are R8), files that always open, nothing sent anywhere unless asked, every word translatable | A measured print on Windows and macOS, from makers (R8) |
 
@@ -103,7 +103,7 @@ checks possible; help sits on top of all of them.
 flowchart BT
   l1["What each line is<br/>edge, stitch line, fold, hole · built"]:::built
   l2["How pieces go together<br/>seams, alignment marks · 9.6, 9.13 · built"]:::built
-  l3["What the leather does<br/>thickness, skiving, grain · 9.1, 9.21, 9.22"]:::candidate
+  l3["What the leather does<br/>thickness, skiving, grain · 9.1, 9.21, 9.22 · built"]:::built
   l4["What the maker wants<br/>a pocket that holds a card · 9.14 · built"]:::built
   help["Help, on every layer<br/>why it matters, a fix to preview · 9.15 to 9.17 · built"]:::built
   stack["Pieces placed as stacked<br/>exploring"]:::exploring
@@ -139,8 +139,8 @@ flowchart TB
   explain["Problems that explain themselves<br/>why it matters, a fix to preview · built"]:::built
   start["Start from something<br/>copy and paste, a library · built"]:::built
   bring["Bring patterns in<br/>SVG import built; tracing later"]:::built
-  thick["Leather has thickness<br/>folds, gussets, skiving, grain · 1.8"]:::progress
-  hw["Hardware that fits<br/>real sizes, clearance, placed from an edge"]:::candidate
+  thick["Leather has thickness<br/>folds, gussets, skiving, grain · built"]:::built
+  hw["Hardware that fits<br/>real sizes, clearance, placed from an edge · 1.9"]:::progress
   geo["Robust shapes<br/>offsetting, booleans · alongside"]:::candidate
   fit --> explain --> start --> bring --> thick --> hw
   geo -.-> bring
@@ -152,9 +152,10 @@ flowchart TB
 
 No dates: a candidate gets its version when it becomes the next release. 1.7 built the first four
 milestones, with the precision editing they needed, the interface work and the installer
-([its record](history/roadmap-1.7.md)). **1.8 takes *Leather has thickness***, with what a new maker
-meets on the first day and one set of frames for the window ([its items](roadmap.md#18--the-next-release),
-from [two audits of 1.7](superpowers/specs/2026-12-01-1.8-audits.md)). Each milestone's items, needs, *Done when* and *Not in it* are in
+([its record](history/roadmap-1.7.md)); 1.8 built *Leather has thickness*, with what a new maker
+meets on the first day and one set of frames for the window ([its record](history/roadmap-1.8.md)).
+**1.9 takes *Hardware that fits*** ([its items](roadmap.md#19--the-next-release), from
+[an audit of hardware](superpowers/specs/2026-12-25-1.9-hardware-audit.md)). Each milestone's items, needs, *Done when* and *Not in it* are in
 [`roadmap.md`](roadmap.md#later); the table says what each is for.
 
 | Milestone | For the maker | Main items | Needs first |
@@ -163,8 +164,8 @@ from [two audits of 1.7](superpowers/specs/2026-12-01-1.8-audits.md)). Each mile
 | [Problems that explain themselves](history/roadmap-1.7.md#17--design--construct) · built | Every problem says why it matters; a warning that is meant can be accepted; a safe fix is one click, previewed and undoable | 9.15, Q34, 9.16, 9.17 | Q4; seams for the fix most worth having |
 | [Start from something](roadmap.md#start-from-something) | A new project starts from a worked one; good parts travel between projects | 9.18, 8.8b, 9.7, 9.25 | Built mechanisms (8.3, 4.3b) |
 | [Bring patterns in](roadmap.md#bring-patterns-in) | An Inkscape or Illustrator pattern comes in at the right size; a scan sits under the board at true scale | 9.19, 9.20, 9.2 | 9.19; an ADR for the parser; images in the `.lcp` |
-| [Leather has thickness](roadmap.md#18--the-next-release) · 1.8 | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
-| [Hardware that fits](roadmap.md#hardware-that-fits) | Hardware placed at its real size, from an edge, and checked against everything near it | 9.23, 9.3, 9.24 | Q33 |
+| [Leather has thickness](history/roadmap-1.8.md#depth--leather-has-thickness) · built | A fold or a gusset gets the length its leather needs; skiving and grain print | 9.1, 9.21, 9.22 | Seams; where thickness lives |
+| [Hardware that fits](roadmap.md#19--the-next-release) · 1.9 | Hardware placed at its real size, from an edge, and checked against everything near it | 9.23, 9.3, 9.24 | Q33 |
 | [Robust shapes](roadmap.md#robust-shapes) · *alongside* | Any outline can be stitched, a thumb scoop included; shapes added and cut from each other | 9.11, 9.5 | Nothing — pure geometry |
 
 **Why this order.** *Pieces that fit* comes first because a hole-count mismatch is the most
