@@ -41,6 +41,13 @@ export function toothOfStyle(style: IronStyle, pitchMm: Mm): Tooth {
   };
 }
 
+/** How far a tooth's cut reaches from the hole's centre, whichever way it leans. */
+export function toothReachMm(tooth: Tooth): Mm {
+  return tooth.kind === 'round'
+    ? tooth.diameterMm / 2
+    : Math.max(tooth.lengthMm, tooth.widthMm) / 2;
+}
+
 /**
  * The hole one tooth cuts, centred on the hole: a lozenge for a slit, its long
  * axis at the slant to the hole's tangent, or a circle for a round prong.

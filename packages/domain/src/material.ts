@@ -1,7 +1,7 @@
 import { EPS_POINT, QUANTUM_MM, type Mm } from '@leathercad/core';
 import { PathOps, circle, type Path, type Rect, type Vec2 } from '@leathercad/geometry';
 
-import type { ResolvedPart } from './evaluate.js';
+import type { ResolvedFeature, ResolvedPart } from './evaluate.js';
 
 /**
  * The leather a part is actually made of.
@@ -44,17 +44,19 @@ export interface PunchedHole {
 
 /** Every hardware hole and row hole of a part. Not stitch holes: an awl or an iron makes those. */
 export function punchedHoles(part: ResolvedPart): readonly PunchedHole[] {
-  return part.features.flatMap((entry) => {
-    if (!entry.ok) return [];
-    if (entry.holes?.radiusMm !== undefined) {
-      const { holes, radiusMm } = entry.holes;
-      return holes.map((hole) => ({ centre: hole.point, radiusMm }));
-    }
-    const [only] = entry.path.segments;
-    return entry.feature.kind === 'hardware-hole' && only?.kind === 'arc'
-      ? [{ centre: only.centre, radiusMm: only.radius }]
-      : [];
-  });
+  return part.features.flatMap((entry) => (entry.ok ? punchedBy(entry) : []));
+}
+
+/** The holes one feature punches, all of one size; none for a feature that punches nothing. */
+export function punchedBy(entry: Extract<ResolvedFeature, { ok: true }>): readonly PunchedHole[] {
+  if (entry.holes?.radiusMm !== undefined) {
+    const { holes, radiusMm } = entry.holes;
+    return holes.map((hole) => ({ centre: hole.point, radiusMm }));
+  }
+  const [only] = entry.path.segments;
+  return entry.feature.kind === 'hardware-hole' && only?.kind === 'arc'
+    ? [{ centre: only.centre, radiusMm: only.radius }]
+    : [];
 }
 
 /** Where a part has no leather inside its outline: its cut-outs and its punched holes. */

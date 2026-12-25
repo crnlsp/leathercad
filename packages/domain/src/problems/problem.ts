@@ -526,6 +526,21 @@ export interface ProblemFacts {
     /** How much longer the outline is than it was drawn, below zero when shorter. */
     readonly changeMm: Mm;
   };
+  /** DR10: a punched hole cuts stitch holes away, or the thread between two of them (9.23a). */
+  readonly HARDWARE_OVER_STITCHING: About & {
+    /** The hole set whose holes it cuts away; else the stitch line. */
+    readonly stitchingId: FeatureId;
+    readonly stitchingName: string;
+    /** How many stitch holes it cuts away; 0 where it is on the line and misses them all. */
+    readonly holes: number;
+  };
+  /** DR10: a punched hole is on a fold (9.23a). */
+  readonly HARDWARE_ON_FOLD: About & { readonly foldId: FeatureId; readonly foldName: string };
+  /** DR3: two punched holes cut as one (9.23a). Said on the later in the parts list. */
+  readonly HARDWARE_HOLES_MEET: About & {
+    readonly otherId: FeatureId;
+    readonly otherName: string;
+  };
 }
 
 export type ProblemCode = keyof ProblemFacts;
@@ -611,6 +626,12 @@ function qualifierOf(p: Problem): string | number | undefined {
       return p.facts.anchor;
     case 'POCKET_NOT_MEASURABLE':
       return p.facts.reading;
+    case 'HARDWARE_OVER_STITCHING':
+      return p.facts.stitchingId;
+    case 'HARDWARE_ON_FOLD':
+      return p.facts.foldId;
+    case 'HARDWARE_HOLES_MEET':
+      return p.facts.otherId;
     default:
       return undefined;
   }

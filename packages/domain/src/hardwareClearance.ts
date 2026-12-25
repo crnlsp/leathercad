@@ -1,0 +1,275 @@
+import { EPS_LENGTH, approxLte, type Mm } from '@leathercad/core';
+import {
+  PathOps,
+  RectOps,
+  SegmentOps,
+  Vec2Ops,
+  subPath,
+  type Path,
+  type Rect,
+  type Vec2,
+} from '@leathercad/geometry';
+
+import type { ResolvedFeature, ResolvedPart } from './evaluate.js';
+import type { FeatureId, Tooth } from './feature.js';
+import { punchedBy, type PunchedHole } from './material.js';
+import type { StitchHole } from './stitch.js';
+import { toothOutline, toothReachMm } from './tooth.js';
+
+/**
+ * What a punched hole cuts into besides the leather's edge (9.23a): the
+ * stitching, a fold, or another punched hole. The edge is `edgeClearance`'s.
+ *
+ * Measured from the rim, on the geometry as it resolves: a mirrored hole where
+ * its mirror puts it, a fold with an allowance at its crease in the middle of
+ * the strip (9.1b). **Touching is not hitting**: a rim within `EPS_LENGTH` of a
+ * thing leaves it whole.
+ */
+export interface HardwareHit {
+  /**
+   * - `stitch-holes`: it cuts stitch holes away.
+   * - `stitch-line`: it cuts the thread between two of them, or a line that has
+   *   no holes yet. Never said beside `stitch-holes` of the same line.
+   * - `fold`: the leather is folded through it.
+   * - `hole`: the two cut as one slot.
+   */
+  readonly with: 'stitch-holes' | 'stitch-line' | 'fold' | 'hole';
+  /** The hole set, line, fold or punched hole it cuts into. */
+  readonly other: FeatureId;
+  /** The stitch holes cut away; otherwise the centres of this feature's holes at fault. */
+  readonly points: readonly Vec2[];
+}
+
+type Resolved = Extract<ResolvedFeature, { ok: true }>;
+
+/**
+ * What each punched hole of a part cuts into, in the parts list's order. A
+ * feature that hits nothing has no entry. Two holes that meet are said once,
+ * on the later; a row's own neighbours are `HOLES_OVERLAP`'s.
+ *
+ * Hidden features are read like any other, as every rule reads them.
+ */
+export function hardwareHits(part: ResolvedPart): ReadonlyMap<FeatureId, readonly HardwareHit[]> {
+  const resolved = part.features.filter((entry): entry is Resolved => entry.ok);
+  const punched = resolved.flatMap((entry) => {
+    const holes = punchedBy(entry);
+    return holes.length === 0
+      ? []
+      : [{ id: entry.feature.id, path: entry.path, holes: clustersOf(holes, (h) => h.centre) }];
+  });
+  const [first] = punched;
+  if (first === undefined) return NO_HITS;
+
+  // Kept while every shape it was found from is the same object, as the other
+  // findings are (PERF-005).
+  const from = resolved.flatMap((entry) => [entry.feature.id, entry.path, entry.holes]);
+  const known = kept.get(first.path);
+  if (known?.from.length === from.length && known.from.every((each, i) => each === from[i])) {
+    return known.hits;
+  }
+
+  const sewn = stitchingIn(resolved);
+  const folds = resolved.filter((entry) => entry.feature.kind === 'fold-line');
+  const hits = new Map<FeatureId, readonly HardwareHit[]>();
+  punched.forEach(({ id, holes }, i) => {
+    const found: HardwareHit[] = sewn.flatMap((stitching) => stitchingHit(holes, stitching));
+    for (const fold of folds) {
+      const points = centresOver(holes, fold.path);
+      if (points.length > 0) found.push({ with: 'fold', other: fold.feature.id, points });
+    }
+    for (const earlier of punched.slice(0, i)) {
+      const points = struck(holes, earlier.holes, radiusOf(holes), holesMeet);
+      if (points.length > 0) {
+        found.push({ with: 'hole', other: earlier.id, points: points.map((hole) => hole.centre) });
+      }
+    }
+    if (found.length > 0) hits.set(id, found);
+  });
+  kept.set(first.path, { from, hits });
+  return hits;
+}
+
+const NO_HITS: ReadonlyMap<FeatureId, readonly HardwareHit[]> = new Map();
+
+/** By the path of the part's first punched feature, which is new when that feature is. */
+const kept = new WeakMap<
+  Path,
+  { readonly from: readonly unknown[]; readonly hits: ReturnType<typeof hardwareHits> }
+>();
+
+/** A stitch line and the hole sets along it: one row of sewing. */
+interface Stitching {
+  /** What a cut thread is said of: the line, or the set where the part has no line for it. */
+  readonly id: FeatureId;
+  /** What is sewn: from the first hole to the last of each set, or a line with no holes, whole. */
+  readonly threads: readonly Path[];
+  readonly sets: readonly {
+    readonly id: FeatureId;
+    readonly tooth: Tooth | undefined;
+    readonly holes: readonly Cluster<StitchHole>[];
+  }[];
+}
+
+function stitchingIn(resolved: readonly Resolved[]): readonly Stitching[] {
+  const lines = resolved.filter((entry) => entry.feature.kind === 'stitch-line');
+  const byId = new Map<FeatureId, Stitching>();
+  for (const { feature, path, holes } of resolved) {
+    // A row of round holes is punched, not sewn.
+    if (holes === undefined || holes.radiusMm !== undefined) continue;
+    const id = lines.find((line) => sameLine(line.path, path))?.feature.id ?? feature.id;
+    const before = byId.get(id);
+    const set = {
+      id: feature.id,
+      tooth: holes.tooth,
+      holes: clustersOf(holes.holes, (hole) => hole.point),
+    };
+    byId.set(id, {
+      id,
+      threads: [...(before?.threads ?? []), threadOf(path, holes.holes)],
+      sets: [...(before?.sets ?? []), set],
+    });
+  }
+  for (const { feature, path } of lines) {
+    if (!byId.has(feature.id)) byId.set(feature.id, { id: feature.id, threads: [path], sets: [] });
+  }
+  return [...byId.values()];
+}
+
+/**
+ * The stretch of an open line its holes sew: an end left clear by an offset is
+ * not stitched (Q47), and is where a maker makes room for a rivet.
+ */
+function threadOf(path: Path, holes: readonly StitchHole[]): Path {
+  const [first, last] = [holes[0], holes.at(-1)];
+  return path.closed || first === undefined || last === undefined || first === last
+    ? path
+    : subPath(path, first.alongMm, last.alongMm);
+}
+
+/**
+ * Whether two paths are one line, drawn the same way. A hole set's path *is*
+ * its line's, but a mirrored set follows the set it mirrors, so nothing but
+ * where it lies says which mirrored line it is on.
+ */
+function sameLine(a: Path, b: Path): boolean {
+  if (a === b) return true;
+  if (a.closed !== b.closed || a.segments.length !== b.segments.length) return false;
+  return a.segments.every((segment, i) =>
+    [0, 1 / 3, 1].every((t) =>
+      Vec2Ops.equals(SegmentOps.pointAt(segment, t), SegmentOps.pointAt(b.segments[i]!, t)),
+    ),
+  );
+}
+
+function stitchingHit(
+  holes: readonly Cluster<PunchedHole>[],
+  { id, threads, sets }: Stitching,
+): readonly HardwareHit[] {
+  const cutAway = sets.flatMap(({ id: other, tooth, holes: stitches }): HardwareHit[] => {
+    const reachMm = tooth === undefined ? 0 : toothReachMm(tooth);
+    const cut = struck(stitches, holes, reachMm, (stitch, hole) =>
+      cutsStitchHole(hole, stitch, tooth),
+    );
+    if (cut.length === 0) return [];
+    return [{ with: 'stitch-holes', other, points: cut.map((stitch) => stitch.point) }];
+  });
+  if (cutAway.length > 0) return cutAway;
+
+  for (const thread of threads) {
+    const points = centresOver(holes, thread);
+    if (points.length > 0) return [{ with: 'stitch-line', other: id, points }];
+  }
+  return [];
+}
+
+/** A stitch hole is its point, or its tooth's outline where the iron is said. */
+function cutsStitchHole(
+  { centre, radiusMm }: PunchedHole,
+  stitch: StitchHole,
+  tooth: Tooth | undefined,
+): boolean {
+  const apartMm = Vec2Ops.dist(centre, stitch.point);
+  if (inside(apartMm, radiusMm)) return true;
+  if (tooth === undefined || !inside(apartMm, radiusMm + toothReachMm(tooth))) return false;
+  if (tooth.kind === 'round') return true;
+  const cut = toothOutline(stitch, tooth);
+  return (
+    inside(PathOps.distanceToPath(cut, centre), radiusMm) || PathOps.containsPoint(cut, centre)
+  );
+}
+
+const holesMeet = (a: PunchedHole, b: PunchedHole): boolean =>
+  inside(Vec2Ops.dist(a.centre, b.centre), a.radiusMm + b.radiusMm);
+
+/** The centres of the holes whose rim a line passes inside. */
+function centresOver(holes: readonly Cluster<PunchedHole>[], path: Path): readonly Vec2[] {
+  const box = PathOps.bbox(path);
+  if (box === null) return [];
+  return holes
+    .filter((cluster) => near(cluster.box, box, radiusOf(holes)))
+    .flatMap((cluster) => cluster.members)
+    .filter(({ centre, radiusMm }) => inside(PathOps.distanceToPath(path, centre), radiusMm))
+    .map(({ centre }) => centre);
+}
+
+/** Nearer than `limitMm`, and not level with it. */
+function inside(distanceMm: Mm, limitMm: Mm): boolean {
+  return !approxLte(limitMm, distanceMm, EPS_LENGTH);
+}
+
+/**
+ * Neighbours along a line, and the box round them. Boxes are compared first
+ * and only what is in two near ones is measured, so two hundred rivets on
+ * three thousand stitch holes are not six hundred thousand distances.
+ */
+interface Cluster<T> {
+  readonly box: Rect;
+  readonly members: readonly T[];
+}
+
+const CLUSTER_SIZE = 32;
+
+function clustersOf<T>(all: readonly T[], at: (member: T) => Vec2): readonly Cluster<T>[] {
+  const clusters: Cluster<T>[] = [];
+  for (let i = 0; i < all.length; i += CLUSTER_SIZE) {
+    const members = all.slice(i, i + CLUSTER_SIZE);
+    clusters.push({ box: RectOps.fromPoints(members.map(at))!, members });
+  }
+  return clusters;
+}
+
+/**
+ * Whether two boxes come within `withinMm` of each other. Compared as they
+ * are: a hit is inside its limit by `EPS_LENGTH`, far more than the rounding
+ * here, so none is missed. It is asked for every pair, so it makes no box.
+ */
+function near(a: Rect, b: Rect, withinMm: Mm): boolean {
+  return (
+    a.minX - withinMm <= b.maxX &&
+    b.minX - withinMm <= a.maxX &&
+    a.minY - withinMm <= b.maxY &&
+    b.minY - withinMm <= a.maxY
+  );
+}
+
+/** The targets a hole hits, each once and in their own order. `reachMm` is how far a target extends. */
+function struck<T>(
+  targets: readonly Cluster<T>[],
+  holes: readonly Cluster<PunchedHole>[],
+  reachMm: Mm,
+  hits: (target: T, hole: PunchedHole) => boolean,
+): readonly T[] {
+  const withinMm = reachMm + radiusOf(holes);
+  return targets.flatMap((cluster) => {
+    const nearby = holes.filter((each) => near(cluster.box, each.box, withinMm));
+    if (nearby.length === 0) return [];
+    return cluster.members.filter((target) =>
+      nearby.some((each) => each.members.some((hole) => hits(target, hole))),
+    );
+  });
+}
+
+/** How big a feature's holes are: all of them are one size. */
+function radiusOf(holes: readonly Cluster<PunchedHole>[]): Mm {
+  return holes[0]?.members[0]?.radiusMm ?? 0;
+}

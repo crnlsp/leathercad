@@ -243,6 +243,17 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       minimum: reading(f.minimumMm),
     }),
 
+  HARDWARE_OVER_STITCHING: (f, t) =>
+    f.holes < 1
+      ? t('problems.HARDWARE_OVER_STITCHING.line', f)
+      : t('problems.HARDWARE_OVER_STITCHING.description', {
+          featureName: f.featureName,
+          stitchingName: f.stitchingName,
+          count: f.holes,
+        }),
+  HARDWARE_ON_FOLD: (f, t) => t('problems.HARDWARE_ON_FOLD.description', f),
+  HARDWARE_HOLES_MEET: (f, t) => t('problems.HARDWARE_HOLES_MEET.description', f),
+
   EMPTY_PART: (f, t) => t('problems.EMPTY_PART.description', f),
   POCKET_TOO_NARROW: (f, t) =>
     t(`problems.POCKET_TOO_NARROW.${f.content}`, {
@@ -294,6 +305,9 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   CONTOUR_SELF_INTERSECTS: 'problems.CONTOUR_SELF_INTERSECTS.fix',
   CONTOUR_HAS_NO_AREA: 'problems.CONTOUR_HAS_NO_AREA.fix',
   HOLES_OVERLAP: 'problems.HOLES_OVERLAP.fix',
+  HARDWARE_OVER_STITCHING: 'problems.HARDWARE_OVER_STITCHING.fix',
+  HARDWARE_ON_FOLD: 'problems.HARDWARE_ON_FOLD.fix',
+  HARDWARE_HOLES_MEET: 'problems.HARDWARE_HOLES_MEET.fix',
   HOLE_SPACING_DEVIATION: 'problems.HOLE_SPACING_DEVIATION.fix',
   HOLE_SPACING_UNEVEN: 'problems.HOLE_SPACING_UNEVEN.fix',
   HOLE_COUNT_TOO_LOW: 'problems.HOLE_COUNT_TOO_LOW.fix',

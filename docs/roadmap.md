@@ -78,7 +78,7 @@ pull request, ticked by the pull request that finishes it.
 
 ### Hardware
 
-- ☐ **9.23a What a punched hole hits** — a warning for a hole through stitching, on a fold, or into another
+- ✅ **9.23a What a punched hole hits** — a warning for a hole through stitching, on a fold, or into another
   hole, from the geometry already there.
 - ☐ **9.3a A hole knows its hardware** — a name and the diameter of its widest part, drawn at that size on
   screen and kept with the hole, so a file opens the same on any machine

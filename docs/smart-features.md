@@ -25,13 +25,13 @@ Verified against the code, not the documents. Where they differ, it says so.
 
 | Layer | What | Where | Needs from the maker |
 |---|---|---|---|
-| **Universal rules** | DR1–DR6: an outline per piece, everything on the leather, holes clear of the edge (1.5 mm), cut paths that do not cross, spacing close to the iron, legible text, empty pieces | `packages/domain/src/validate.ts` | Nothing. They run on every evaluation, on every piece |
+| **Universal rules** | DR1–DR6 and DR10: an outline per piece, everything on the leather, holes clear of the edge (1.5 mm), punched holes clear of the stitching, the folds and each other (9.23a), cut paths that do not cross, spacing close to the iron, legible text, empty pieces | `packages/domain/src/validate.ts`, `hardwareClearance.ts` | Nothing. They run on every evaluation, on every piece |
 | **Declared seams** | DR7: paired holes, by count (error) and by drift along the stitching (warning above 0.5 mm, D4); outcomes for a missing side or a stretch past its line | `packages/domain/src/seams.ts` | *Sew together…* between two hole sets. Never inferred from geometry |
 | **Declared pocket requirement** | DR8: the width between stitch lines against the content plus the maker's ease; with *Holds it fully*, the depth below the opening; *not checked* when there is no reading | `validate.ts` (`pocketFit`), `pocket.ts` | *Holds* on an open stitch line in Properties |
 | **Readings, not judged** | Width between stitch lines and stitch depth of any open U (9.14a); how far the content stands above the opening; a seam's pairing; spacing stretched or squeezed; the production summary (9.12) | `pocket.ts`, `seams.ts`, `productionSummary.ts`, the renderer | Nothing |
 | **Fixes** | A drifting seam's drawn stitching shortened or lengthened; a derived stitch line's inset raised to clear the edge. Previewed, one undo step, refused when stale | `packages/document/src/fixes.ts` | Pointing at, then choosing, the fix in Properties |
-| **Surfaces** | One list (`diagnose`, X7) read by the Problems drawer, Properties' problem section, the parts tree's badges, the board's markers, the Print button's count and F8 navigation. While a hole is moved, its clearance beside the pointer is `validate.ts`'s own `edgeClearance`, so it warns exactly when the drop is listed (3.17) | `diagnose.ts`, `validate.ts` (`edgeClearance`), the renderer | — |
-| **Accepting a warning** | Built (9.16): an acceptance stores the problem's key and what it was found from — DR8's requirement and ease, DR7's irons and stretches, otherwise the stored sources it was found from (never a measured fact) — and the warning is listed as accepted, not counted, while both match (SF-H9–H12) | `packages/domain/src/accepted.ts`, `packages/document/src/accepted.ts` | *Accept* / *Un-accept* on a warning in Properties |
+| **Surfaces** | One list (`diagnose`, X7) read by the Problems drawer, Properties' problem section, the parts tree's badges, the board's markers, the Print button's count and F8 navigation. While a hole is moved, its clearance beside the pointer is `validate.ts`'s own `edgeClearance`, so it warns of an edge exactly when the drop is listed (3.17); what else a hole hits is said once it is dropped (9.23a) | `diagnose.ts`, `validate.ts` (`edgeClearance`), the renderer | — |
+| **Accepting a warning** | Built (9.16): an acceptance stores the problem's key and what it was found from — DR8's requirement and ease, DR7's irons and stretches, where a punched hole and what it hits are, otherwise the stored sources it was found from (never a measured fact) — and the warning is listed as accepted, not counted, while both match (SF-H9–H12) | `packages/domain/src/accepted.ts`, `packages/document/src/accepted.ts` | *Accept* / *Un-accept* on a warning in Properties |
 | **Templates** | Ten ship. The card holder and the passport cover declare three seams each, the long wallet six, the bag seven, the watch strap and the knife sheath four and the belt one, all pairing. **None states what a pocket holds** (SF-I2), so DR8 is off on all of them | `fixtures/projects/*.lcp` | — |
 
 **Where the documents and the code disagree:**
@@ -168,6 +168,9 @@ fails if a design rule or a seam or pocket outcome is added to the registry with
 | `CONTOUR_SELF_INTERSECTS` | DR3 · error | An outline or cut-out | It crosses itself | — | — |
 | `CONTOUR_HAS_NO_AREA` | DR3 · error | An outline or cut-out | It encloses nothing: scaled to nothing, or flattened onto a line | A repeated vertex, which is a side of no length, not a crossing (QA4) | Flattened going out and back over itself, it crosses itself, and is `CONTOUR_SELF_INTERSECTS` |
 | `HOLES_OVERLAP` | DR3 · warning | A row of round holes | Neighbours no more than a diameter apart | — | Holes meeting across a tight bend, not neighbours |
+| `HARDWARE_OVER_STITCHING` | DR10 · warning | A hardware or row hole, and stitching on the same piece | The rim passes a stitch hole — its point, or its tooth's outline where the iron is said — or, missing them all, the thread between two, or a stitch line with no holes yet | Touching; the end of an open line its offsets leave unsewn (Q47), where makers stop short for a rivet | Whether it is meant: a rivet over the stitching at a stress point is good work, so it can be accepted |
+| `HARDWARE_ON_FOLD` | DR10 · warning | A hardware or row hole, and a fold on the same piece | The rim passes the fold, at its crease where an allowance moved it (9.1b) | Touching | Whether the hole is meant to be folded through |
+| `HARDWARE_HOLES_MEET` | DR3 · warning | Two hardware holes, rows or one of each on the same piece | They are nearer than their two radii; once, on the later in Parts | Touching; a row's own neighbours, which are `HOLES_OVERLAP` | — |
 | `HOLE_SPACING_DEVIATION` | DR4 · warning | A hole set | Achieved spacing more than 25 % from the iron | — | — |
 | `HOLE_SPACING_UNEVEN` | DR4 · info | A hole set with runs | Runs' spacings differ by more than 5 % of the pitch | — | — |
 | `HOLE_COUNT_TOO_LOW` | DR4 · warning | A hole set | Fewer than two holes | — | — |
@@ -336,7 +339,7 @@ minimum that proves the workflows, about 10 s more:
 
 ### CI and cost
 
-The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 12 files, 141 tests
+The suite is a Vitest project, so `pnpm check` and CI run it with no new job: 14 files, 179 tests
 and 2 todos, about 3 s with CI's 300 property runs; the
 properties take about 8 s at 1000 runs and found no counterexample. The E2E spec adds two tests,
 about 5 s, to the existing shards; it passed three repeated runs in a row.
