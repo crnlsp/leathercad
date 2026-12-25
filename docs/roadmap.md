@@ -333,6 +333,10 @@ None is in a release until it is moved into one.
     keys (F4).
   - *Speed on large boards*: moving one piece rebuilds every piece's print geometry (Q6-3, before 1.8
     too), then skive bands (Q6-2), then fitted gussets and fold allowances (Q6-1, Q6-6).
+  - *A curve's length, to its own tolerance*: `cubic.ts`'s `length` can read up to 1.7 nm short on a 2 m curve
+    that turns sharply within its last micrometres, because whole and halves agree before either sees the
+    turn. Found by the deep property run (seed 962364597, `reverse preserves length`: −103,0 · 2.57e-322,0 ·
+    0,0 · 0,0.000213756); 1.7.2 has it too. Pin the case, and refine towards the slow end; not a looser test.
   - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
