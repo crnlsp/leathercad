@@ -1472,15 +1472,15 @@
       "fix": "Widen the pitch or use a smaller punch."
     },
     "HARDWARE_OVER_STITCHING": {
-      "title": "Hole through the stitching",
-      "description_one": "{{featureName}} cuts away {{count}} hole of {{stitchingName}}, so the seam is broken there.",
-      "description_other": "{{featureName}} cuts away {{count}} holes of {{stitchingName}}, so the seam is broken there.",
-      "line": "{{featureName}} is on {{stitchingName}}, so it cuts through the stitching there.",
+      "title": "Hole on the stitching",
+      "description_one": "{{featureName}} cuts into {{stitchingName}} at {{count}} hole, so the thread has less leather to hold there.",
+      "description_other": "{{featureName}} cuts into {{stitchingName}} at {{count}} holes, so the thread has less leather to hold there.",
+      "line": "{{featureName}} is on {{stitchingName}}, in the way of the thread.",
       "fix": "Move it off the stitching or use a smaller hole, or accept this if you mean it."
     },
     "HARDWARE_ON_FOLD": {
       "title": "Hole on a fold",
-      "description": "{{featureName}} is on {{foldName}}, where the leather is weakest and hardware cannot sit flat.",
+      "description": "{{featureName}} is on {{foldName}}, so there is less leather where it bends.",
       "fix": "Move it off the fold, or accept this if you mean it."
     },
     "HARDWARE_HOLES_MEET": {
