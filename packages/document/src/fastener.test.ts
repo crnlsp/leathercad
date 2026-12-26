@@ -1,9 +1,17 @@
 import { COORDINATE_LIMIT_MM } from '@leathercad/core';
-import { findFeature, hardwareOriginals, isPunched, type Fastener } from '@leathercad/domain';
+import {
+  diagnose,
+  findFeature,
+  hardwareOriginals,
+  isPunched,
+  problemKey,
+  type Fastener,
+} from '@leathercad/domain';
 import { PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { acceptWarning } from './accepted.js';
 import {
   addFoldLine,
   addHardwareHole,
@@ -197,6 +205,18 @@ describe('a hole a file says is wider than its hardware', () => {
       RangeError,
     );
   });
+});
+
+it('an accepted warning stays accepted when its hole says its hardware', () => {
+  store.dispatch(addHardwareHole('flap', 'edge', { x: 20, y: 2.5 }, 2));
+  const near = () =>
+    diagnose(store.getState().document.project).find(
+      (d) => d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE',
+    )!;
+  store.dispatch(acceptWarning(problemKey(near().problem)));
+  expect(near().accepted).toBe(true);
+  store.dispatch(setFastener('edge', LINE_24));
+  expect(near()).toMatchObject({ accepted: true, problem: { facts: { featureId: 'edge' } } });
 });
 
 describe('a hole’s name (H9)', () => {
