@@ -13,6 +13,7 @@ import {
   recoveryEntries,
 } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { namedByApp } from './packagedApp.js';
 
 /**
  * Slice 5.3b: crash recovery.
@@ -142,7 +143,7 @@ test('a damaged copy is set aside and said, with where it is, and startup carrie
     await expect.poll(() => recoveryEntries(state)).toEqual(['999999-1.lcp.corrupt']);
     await expect(window.getByTestId('recovery-dialog')).toHaveCount(0);
     const told = window.getByTestId('left-out');
-    await expect(told).toContainText(join(recoveryDir(state), '999999-1.lcp.corrupt'));
+    await expect(told).toContainText(namedByApp(state, 'recovery', '999999-1.lcp.corrupt'));
     await expect(told).toContainText('can’t be read');
     await expectNoViolations(window, 'what was left out');
     await window.screenshot({ path: test.info().outputPath('damaged-copy.png') });

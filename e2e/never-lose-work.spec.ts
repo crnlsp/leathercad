@@ -27,6 +27,7 @@ import {
   type Refusal,
 } from './launchApp.js';
 import { openSettings } from './openSettings.js';
+import { namedByApp } from './packagedApp.js';
 import { renameProject } from './projectMenu.js';
 
 /**
@@ -325,6 +326,10 @@ const keptIn = (config: string): string[] =>
     .filter((name) => /unsaved.*[0-9A-Z]{26}\.lcp/.test(name))
     .map((name) => join(config, name));
 
+/** A kept copy as the app says where it is. */
+const shown = (config: string, copy: string): string =>
+  namedByApp(config, 'unsaved', basename(copy));
+
 /** The tabs the next start will open, as preferences.json has them, beside the folder of `copy`. */
 const listed = (copy: string): unknown[] => {
   const file = join(dirname(dirname(copy)), 'preferences.json');
@@ -344,7 +349,7 @@ test('a kept copy that is damaged is said once, set aside and never deleted, and
     await expectPieces(second.window, '3');
     const told = second.window.getByTestId('left-out');
     await expect(told).toContainText('The unsaved work kept for “Belt” can’t be read');
-    await expect(told).toContainText(`${copy}.corrupt`);
+    await expect(told).toContainText(`${shown(config, copy)}.corrupt`);
     await second.window.screenshot({ path: test.info().outputPath('kept-damaged.png') });
     await second.window.keyboard.press('Escape');
     await expect(told).toHaveCount(0);
@@ -442,7 +447,7 @@ test('a damaged kept copy that cannot be set aside is said at every start, and n
       refuse: [{ call: 'rename', file: basename(copy), code: 'EPERM' }],
     });
     try {
-      await expect(window.getByTestId('left-out')).toContainText(copy);
+      await expect(window.getByTestId('left-out')).toContainText(shown(config, copy));
       // The open tabs kept again: none, but for the copy, still named.
       await expect.poll(() => listed(copy)).toEqual([expect.objectContaining(alone)]);
     } finally {
@@ -460,7 +465,7 @@ test('a copy set aside by a start that did not live to say so is said, and opens
   const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
   try {
     const told = window.getByTestId('left-out');
-    await expect(told).toContainText(`${copy}.corrupt`);
+    await expect(told).toContainText(`${shown(config, copy)}.corrupt`);
     await expect(told).toContainText('a name that ends in .lcp');
     await expect(told).not.toContainText('isn’t there');
     await window.keyboard.press('Escape');
