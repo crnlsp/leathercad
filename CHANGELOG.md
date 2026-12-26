@@ -7,6 +7,28 @@ yet is listed in the open
 [release pull request](https://github.com/crnlsp/leathercad/pulls?q=is%3Apr+is%3Aopen+label%3A%22autorelease%3A+pending%22).
 Downloads are on the [releases page](https://github.com/crnlsp/leathercad/releases).
 
+## [1.8.1](https://github.com/crnlsp/leathercad/compare/leathercad-v1.8.0...leathercad-v1.8.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* 1.8.1, unsaved work kept safe, sizes that say the right number, and a release that waits for every platform ([92983f4](https://github.com/crnlsp/leathercad/commit/92983f4e77e85eeb6bb93ff217d5038115a9655f))
+* **ci:** a kept copy's test names its project as Windows spells it in full ([06c7bb0](https://github.com/crnlsp/leathercad/commit/06c7bb02a95dfcd348006756de906d32dff2541b))
+* **ci:** a release waits for a platform GitHub had no machine to build ([f2d38ba](https://github.com/crnlsp/leathercad/commit/f2d38ba1ed0b1c9c2379173ea515651d6b50c69a))
+* **ci:** the release checks name the folder an installed app really uses ([51b4593](https://github.com/crnlsp/leathercad/commit/51b4593e8f2380bf9638e5e38280fd9ceb87db5f))
+* **ci:** the Windows upgrade check starts from settings 1.6.0 could have left ([53e1d3f](https://github.com/crnlsp/leathercad/commit/53e1d3fc98883b2bd6271362921827a918040e2b))
+* **core:** a field, a caption and a printed dimension read one length alike ([0f69dcc](https://github.com/crnlsp/leathercad/commit/0f69dcc811919f09236cfc17f9a3b3ec3f71e962))
+* **desktop:** a save never writes over a file it could not look at ([2775d40](https://github.com/crnlsp/leathercad/commit/2775d4016d1105211a1dd643b33e795535af4e30))
+* **desktop:** printer calibrations and template details survive a file that can't be read ([8c55039](https://github.com/crnlsp/leathercad/commit/8c55039aa435eeac87069c96e597185f285711a0))
+* **desktop:** unsaved work kept for the next start is never deleted without a word ([2a5a613](https://github.com/crnlsp/leathercad/commit/2a5a61359ffde71752bf27d8d64e685c2765ae18))
+* **desktop:** what 1.8.1 newly says is translated into every language offered ([1c21237](https://github.com/crnlsp/leathercad/commit/1c212373d0e6a2757712cb4b4636ba3d2ca93178))
+* **domain:** a mirrored piece reads the size of the piece it mirrors ([0dad9a2](https://github.com/crnlsp/leathercad/commit/0dad9a2a9b66b393d46b4717b435f784cb22be6e))
+* **domain:** a turned piece that is now a drawn path still reads its own size ([f93ff64](https://github.com/crnlsp/leathercad/commit/f93ff64e34a9cbe86262ac559fe7eda60012d602))
+* **domain:** an accepted warning comes back when what it was about changes ([e84fdce](https://github.com/crnlsp/leathercad/commit/e84fdce22c5a23a9e2365abe1b8fbea42956e9fa))
+* **export:** a tape join's words keep clear of a piece's name and size ([f716efb](https://github.com/crnlsp/leathercad/commit/f716efb9289941967c2d97179efade7568aeaf4d))
+* **persist:** a project that saves can be opened again ([b0f62d9](https://github.com/crnlsp/leathercad/commit/b0f62d9e9fce33d9d02bfd46fcd78315a92acbdf))
+* **render:** a size on the board is shown whole or not at all ([5008150](https://github.com/crnlsp/leathercad/commit/50081506d623e6de0423b7268ac80320000c8199))
+
 ## [1.8.0](https://github.com/crnlsp/leathercad/compare/leathercad-v1.7.2...leathercad-v1.8.0) (2026-12-25)
 
 
