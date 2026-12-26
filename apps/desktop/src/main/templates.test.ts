@@ -1,9 +1,20 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('node:fs', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['readFileSync']);
+});
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['access', 'unlink']);
+});
+
+import { REFUSAL } from '../shared/refusals.js';
+import { refusals } from './refusals.js';
 import { Templates } from './templates.js';
 
 /** Project templates (8.12): the built-in ones and the maker's own, on real files. */
@@ -16,6 +27,7 @@ const text = (data: Uint8Array | null): string | null =>
   data === null ? null : new TextDecoder().decode(data);
 
 beforeEach(() => {
+  refusals.length = 0;
   root = mkdtempSync(join(tmpdir(), 'leathercad-templates-'));
   mine = join(root, 'templates');
   wallet = join(root, 'bifold-wallet.lcp');
@@ -154,5 +166,87 @@ describe('managing templates (8.14)', () => {
       'builtin:bifold-wallet',
       'mine:Belt',
     ]);
+  });
+});
+
+/** What the maker wrote about each template is in one file, read whole before it is written. */
+describe('details that cannot be read', () => {
+  const details = () => join(mine, 'templates.json');
+  const refuse = (code: string, times: number) => {
+    for (let i = 0; i < times; i++) refusals.push({ call: 'readFileSync', code });
+  };
+  let templates: Templates;
+  const of = async (id: string) => (await templates.list()).find((entry) => entry.id === id);
+  beforeEach(async () => {
+    templates = new Templates({ 'bifold-wallet': wallet }, mine);
+    await templates.save('Belt', bytes('belt'), false);
+    await templates.describe('mine:Belt', 'Two layers', ['belt']);
+  });
+
+  it.each(['EBUSY', 'EMFILE'])('once, with %s, are read again before a change', async (code) => {
+    refuse(code, 1);
+    templates = new Templates({}, mine);
+    await templates.pin('mine:Belt', true);
+    expect(await of('mine:Belt')).toMatchObject({ description: 'Two layers', pinned: true });
+  });
+
+  it.each([
+    ['pin', () => templates.pin('builtin:bifold-wallet', true)],
+    ['rename', () => templates.rename('mine:Belt', 'Strap')],
+    ['duplicate', () => templates.duplicate('mine:Belt', 'Strap')],
+    ['remove', () => templates.remove('mine:Belt')],
+  ])('stop a %s, and nothing changes, while they cannot be read', async (_what, change) => {
+    const before = readFileSync(details(), 'utf8');
+    refuse('EACCES', 9);
+    await expect(change()).rejects.toThrow('EACCES');
+    refusals.length = 0;
+    expect(readFileSync(details(), 'utf8')).toBe(before);
+    expect(readdirSync(mine).sort()).toEqual(['Belt.lcp', 'templates.json']);
+  });
+
+  it('are not described anew by a maker who was not shown them', async () => {
+    refuse('EBUSY', 1);
+    expect(await of('mine:Belt')).toMatchObject({ description: '' });
+    await expect(templates.describe('mine:Belt', 'One layer', [])).rejects.toThrow('EBUSY');
+    // Read since, for a change of another kind, but still not shown.
+    await templates.pin('mine:Belt', true);
+    await expect(templates.describe('mine:Belt', 'One layer', [])).rejects.toThrow(
+      REFUSAL.notShown,
+    );
+    expect(await of('mine:Belt')).toMatchObject({ description: 'Two layers' });
+    await templates.describe('mine:Belt', 'One layer', []);
+    expect(await of('mine:Belt')).toMatchObject({ description: 'One layer' });
+  });
+
+  it('are kept with a template the disk would not remove', async () => {
+    refusals.push({ call: 'unlink', code: 'EBUSY' });
+    await expect(templates.remove('mine:Belt')).rejects.toThrow('EBUSY');
+    expect(await of('mine:Belt')).toMatchObject({ description: 'Two layers', tags: ['belt'] });
+    await templates.remove('mine:Belt');
+    expect(await of('mine:Belt')).toBeUndefined();
+  });
+
+  it('are kept when a template is given the name it has', async () => {
+    await templates.rename('mine:Belt', 'Belt');
+    expect(await of('mine:Belt')).toMatchObject({ description: 'Two layers', tags: ['belt'] });
+  });
+
+  it('are set aside when damaged, whichever of two changes comes first', async () => {
+    writeFileSync(details(), 'damaged');
+    await Promise.all([templates.pin('mine:Belt', true), templates.used('mine:Belt')]);
+    expect(readFileSync(`${details()}.corrupt`, 'utf8')).toBe('damaged');
+    expect(readdirSync(mine).sort()).toEqual([
+      'Belt.lcp',
+      'templates.json',
+      'templates.json.corrupt',
+    ]);
+    const { pinned, usedAt } = (await of('mine:Belt'))!;
+    expect([pinned, usedAt]).toEqual([true, expect.any(Number)]);
+  });
+
+  it('do not let a template be saved over because it could not be looked for', async () => {
+    refusals.push({ call: 'access', code: 'EBUSY' });
+    await expect(templates.save('Belt', bytes('another'), false)).rejects.toThrow('EBUSY');
+    expect(readFileSync(join(mine, 'Belt.lcp'), 'utf8')).toBe('belt');
   });
 });

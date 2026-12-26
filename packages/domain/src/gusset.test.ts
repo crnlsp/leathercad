@@ -891,6 +891,85 @@ describe('what is drawn on a fitted gusset (9.1c, DR9)', () => {
     );
     expect(isAccepted({ ...accepted, parts: thicker })).toBe(false);
   });
+
+  /** Whether `code` on `on`, accepted in `before`, still is in `after`, where it is still said. */
+  const accepting = (code: string, on: string, before: Project, after: Project): boolean => {
+    const said = (project: Project) => {
+      const found = diagnose(project).find((d) => d.problem.code === code && d.featureId === on);
+      expect(found).toBeDefined();
+      return found!;
+    };
+    const acceptedWarnings = [acceptance(before, said(before))];
+    return said({ ...after, acceptedWarnings }).accepted === true;
+  };
+
+  it('stays accepted when the gusset is moved whole, away from its panel', () => {
+    const moved = (by: Vec2): Project => {
+      const m = MatOps.fromTranslation(by);
+      const [front, strip] = fitting(bag({ stripMoved: m })).parts;
+      const ends = [at(340, -190), at(340, -170)].map((p) => MatOps.apply(m, p));
+      const features = [...strip!.features, drawnLine('mark', ends)];
+      return { ...fitting(bag()), parts: [front!, { ...strip!, features }] };
+    };
+    for (const by of [at(10, 0), at(0, -10), at(7, 3)]) {
+      expect(accepting('DRAWN_BEYOND_FIT', 'mark', moved(at(0, 0)), moved(by))).toBe(true);
+    }
+  });
+
+  it('a hole accepted near a fitted outline’s edge is said again when the fit is another', () => {
+    const { maxX } = PathOps.bbox(pathOf(fitting(bag()), 'strip-cut'))!;
+    // Its rim is 1 mm from the end that moves.
+    const rivet = (endMm: number): Feature => ({
+      ...base('rivet', 'Rivet'),
+      kind: 'hardware-hole',
+      hardwareType: 'rivet',
+      source: { kind: 'shape', shape: { type: 'circle', centre: at(endMm - 3, -180), radius: 2 } },
+    });
+    const punched = (more: Bag = {}, endMm = maxX): Project => {
+      const project = fitting(bag(more));
+      const [front, strip] = project.parts;
+      return {
+        ...project,
+        parts: [front!, { ...strip!, features: [...strip!.features, rivet(endMm)] }],
+      };
+    };
+    const stays = (more: Bag) =>
+      accepting('HOLE_TOO_CLOSE_TO_EDGE', 'rivet', punched(), punched(more));
+    expect(stays({})).toBe(true);
+    expect(stays({ panelMoved: MatOps.fromTranslation(at(-40, 9)) })).toBe(true);
+    // The panel 0.2 mm shorter takes 0.4 mm off the gusset.
+    expect(stays({ height: 119.8 })).toBe(false);
+    expect(stays({ gussetMm: 1.5 })).toBe(false);
+
+    // The panel's stitching drawn, and its edge made outside it: only the edge
+    // says how far in the stitching is, and nothing the seam names reads it.
+    const outside = (marginMm: number, by = at(0, 0)): Bag => {
+      const line = Shapes.roundedRect(by, 154, 114, uniformRadii(17));
+      const op = { type: 'offset', distanceMm: marginMm, side: 'outward', run: { kind: 'whole' } };
+      return {
+        stripMm: 600,
+        panelStretch: { kind: 'whole' },
+        panel: [
+          {
+            ...base('front-line', 'Stitch line'),
+            kind: 'stitch-line',
+            source: { kind: 'path', path: line },
+          },
+          stitched('x', 'front-line', { kind: 'whole' }, 3)[1]!,
+          {
+            ...outline('front-cut', line),
+            source: { kind: 'derived', sourceId: 'front-line', op },
+          } as Feature,
+        ],
+      };
+    };
+    const end = PathOps.bbox(pathOf(fitting(bag(outside(3))), 'strip-cut'))!.maxX;
+    const kept = (more: Bag) =>
+      accepting('HOLE_TOO_CLOSE_TO_EDGE', 'rivet', punched(outside(3), end), punched(more, end));
+    expect(kept(outside(3))).toBe(true);
+    expect(kept(outside(3, at(-40, 9)))).toBe(true);
+    expect(kept(outside(2.9))).toBe(false);
+  });
 });
 
 describe('the holes of a gusset set outside its panel (9.1c, DR7)', () => {

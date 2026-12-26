@@ -54,11 +54,12 @@ const platformBridge = {
 
   clearRecovery: (tab: string): Promise<void> => ipcRenderer.invoke(IPC.clearRecovery, tab),
 
-  findRecovery: (): Promise<{ id: string; savedAt: string; data: Uint8Array } | null> =>
-    ipcRenderer.invoke(IPC.findRecovery),
+  findRecovery: (): Promise<unknown> => ipcRenderer.invoke(IPC.findRecovery),
 
-  resolveRecovery: (id: string, how: 'adopt' | 'corrupt'): Promise<void> =>
+  resolveRecovery: (id: string, how: 'adopt' | 'keep'): Promise<void> =>
     ipcRenderer.invoke(IPC.resolveRecovery, id, how),
+
+  setRecoveryAside: (id: string): Promise<string> => ipcRenderer.invoke(IPC.setRecoveryAside, id),
 
   getRecoveryIntervalMs: (): Promise<number> => ipcRenderer.invoke(IPC.getRecoveryIntervalMs),
 
@@ -108,6 +109,10 @@ const platformBridge = {
 
   keepUnsaved: (tab: string, data: Uint8Array): Promise<void> =>
     ipcRenderer.invoke(IPC.keepUnsaved, tab, data),
+
+  setKeptAside: (kept: string): Promise<string> => ipcRenderer.invoke(IPC.setKeptAside, kept),
+
+  leaveKept: (kept: string): Promise<void> => ipcRenderer.invoke(IPC.leaveKept, kept),
 
   renameProjectFile: (
     path: string,

@@ -60,8 +60,9 @@ function tilesByPart(plan: SheetPlan): Map<string, { bounds: Rect; tiles: Tile[]
  *
  * Screen furniture, not pattern: the magenta that nothing printed can be, one
  * pixel wide, in the join's own printed dash rhythm, and a label saying what
- * it is, in the interface's word for it: `named`. It is derived from the sheet plan and moves when the paper or the
- * piece changes; nothing about it is stored, and nothing can select it.
+ * it is, in the interface's word for it: `named`, under the piece or beside
+ * it. It is derived from the sheet plan and moves when the paper or the piece
+ * changes; nothing about it is stored, and nothing can select it.
  *
  * Its sizes are CSS pixels, like every screen-constant size: the screen
  * backends apply the display's ratio (U.1).
@@ -84,7 +85,8 @@ export function tapeJoins(plan: SheetPlan, named: string): DisplayList {
           { x, y: high },
         ]),
       );
-      items.push(label(named, { x, y: high }, 'center'));
+      // Below: a piece's caption, its name and size, is above it.
+      items.push(label(named, { x, y: low }, 'center'));
     }
     for (const y of ys) {
       items.push(
@@ -121,7 +123,7 @@ function label(text: string, at: { x: Mm; y: Mm }, align: 'center' | 'left'): Di
     sizePx: SHEET.joinLabelPx,
     colour: SHEET.furniture,
     align,
-    baseline: align === 'center' ? 'bottom' : 'middle',
+    baseline: align === 'center' ? 'top' : 'middle',
   };
 }
 

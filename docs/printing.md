@@ -175,7 +175,10 @@ edge is burnished, and are not the registration crosses of §7, which join sheet
 
 **A piece's caption says its size** (9.37): "Card pocket — cut 2 · 95 × 60 mm", the width and height it is cut
 at, in millimetres whatever the maker reads on screen, to a tenth. They are the outline's, allowance and
-all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A piece narrower than those words
+all (`pieceSize`), and a rectangle's are along its own sides however it is turned. A drawn outline whose
+straight sides are all square to each other is read along them too, the way nearest to how it lies, so a
+turned rectangle converted to a path keeps its numbers; any other is read as it lies. A mirrored piece reads
+the size of the piece it mirrors, however either is turned. A piece narrower than those words
 keeps its name alone: a caption past a piece's edge takes room on the sheet (Q12), and a size must never
 cost one. A laser cut has no captions, and so no sizes.
 
@@ -600,8 +603,12 @@ Guard rails, because this feature can also *cause* the problem it solves:
   1:1, because in its own units it is not: its gauge is 100.5 mm in a viewer, and measures 100 mm
   only from the printer it was corrected for. The gauge's own words stay — on that printer's
   paper, the box is 100 × 5 mm.
-- A damaged `printers.json` is no correction, never a crash; the store writes atomically, and a
-  correction counts as stored only once it is on disk.
+- A `printers.json` that is damaged, or that the disk will not give up, is no correction and never a
+  crash, but it is said: the Print Preview tells the maker, for a printer whose correction is not
+  known, that the print is not corrected. It is read again each time a printer is chosen, never
+  written over on the strength of a failed read ([file-format.md](file-format.md) §6), and once set
+  aside, a printer's correction stays not known until it is calibrated again. The store writes
+  atomically, and a correction counts as stored only once it is on disk.
 
 **Not measured on paper yet.** The tests prove the PDF carries exactly the correction and the
 calibration page exactly its lengths; no printer has been calibrated with it and measured
@@ -964,7 +971,7 @@ Full strategy in [testing.md](testing.md) §6; the obligations specific to this 
 | Calibration correction | A 1.005 correction produces geometry 0.5 % larger through poppler, and a 1.03 correction is rejected, by `correctionFrom` and by the writer. Properties: the correction is exactly drawn ÷ measured; the ±2 % guard holds at its edge; on paper every length is the drawn one times its paper axis's factor, a landscape sheet's width taking `y`; a printer's ratio times its correction gives the drawn length back; `{1, 1}` writes the same bytes on every paper and orientation, in both forms (`core/calibration.test.ts`, `writer.test.ts`) |
 | The calibration page | On every paper, one horizontal and one vertical line in whole centimetres up to 200 mm, the longest the margins allow, ticked every 10 mm, all its ink inside the margins; printed on one upright page with no `cm`, its lines measure their lengths through poppler (`calibrationPage.test.ts`, `writer.test.ts`) |
 | The strip of a corrected sheet | Says `corrected for its printer: x …, y …` in place of `1:1`, fits beside the gauge on every paper, and is the uncorrected strip for `{1, 1}` (`sheetInk.test.ts`) |
-| Calibrating through the app | The page goes to the fake `lp` alone, uncorrected, with the job's options; a reading 3 % short is refused with §8.2's sentence; a correction is stored in `printers.json` and the next print's gauge measures 100 mm times it; removing it empties the file (`e2e/calibration.spec.ts`). `printers.json` read damaged is no correction, and a failed write keeps the one before (`printerCorrections.test.ts`) |
+| Calibrating through the app | The page goes to the fake `lp` alone, uncorrected, with the job's options; a reading 3 % short is refused with §8.2's sentence; a correction is stored in `printers.json` and the next print's gauge measures 100 mm times it; removing it empties the file (`e2e/calibration.spec.ts`). `printers.json` refused once by the disk is read again; damaged or unreadable, the preview says the print is not corrected, and nothing is written over it (`e2e/calibration.spec.ts`, `printerCorrections.test.ts`); a failed write keeps the one before |
 | Export round trip | Random lines, arcs and cubics exported to SVG and DXF and read back by hand are the model's curves, moved (and flipped, for SVG), within 0.5 µm — within 0.0055 mm for a flattened cubic; everything is inside the declared page (`svg/writer.test.ts`, `dxf/writer.test.ts`). The print test exported through the app measures 100.0 mm, 25 holes 3.875 mm apart and 275.0 mm in both files (`e2e/vector-export.spec.ts`) |
 | DXF dialect and units | R12 with `$INSUNITS = 4` and `$MEASUREMENT = 1`; a counter-clockwise arc keeps its angles and a clockwise one is written from its far end; every layer is a role's name; a dash is its true millimetre rhythm; `\r\n` and ASCII only (`dxf/writer.test.ts`) |
 | Layer presets | A laser-cut export contains cut and hardware items and no stitch-line or annotation items, in the scene, the SVG and the DXF (`presets.test.ts`, `e2e/export-dialog.spec.ts`) |

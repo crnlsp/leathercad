@@ -3,7 +3,7 @@
 **What this is:** where LeatherCAD is going, in what order, and what each step depends on — drawn.
 What LeatherCAD is and is not is [`product-spec.md`](product-spec.md); each item's scope, status and
 slices are [`roadmap.md`](roadmap.md). This page owns neither: it owns the direction.
-**Released:** v1.8.0 · **Next:** 1.9 — Hardware that fits, [its items](roadmap.md#19--the-next-release) · **Last updated:** 2026-12-25
+**Released:** v1.8.1 · **Next:** 1.9 — Hardware that fits, [its items](roadmap.md#19--the-next-release) · **Last updated:** 2026-12-26
 
 ---
 

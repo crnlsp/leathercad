@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, sep } from 'node:path';
 
 import { COORDINATE_LIMIT_MM, quantise } from '@leathercad/core';
@@ -13,7 +12,7 @@ import {
 
 import { readBindings } from '../renderer/src/rebind.js';
 import { isLanguagePreference } from '../shared/i18n.js';
-import { writeFileAtomic } from './atomicWrite.js';
+import { OwnFile } from './ownFile.js';
 
 /** Quit is macOS's own ⌘Q there, and not a key the maker changes (U.12). */
 const IS_MAC = process.platform === 'darwin';
@@ -114,6 +113,16 @@ export function parsePreferences(text: string | null): StoredPreferences {
   }
   if (typeof raw !== 'object' || raw === null) return EMPTY;
   return fromRecord(raw as Record<string, unknown>);
+}
+
+/** Whether `preferences.json` holds a list of open tabs, empty or not. */
+function saysSession(text: string | null): boolean {
+  try {
+    const raw = JSON.parse(text ?? '') as { session?: { tabs?: unknown; projects?: unknown } };
+    return Array.isArray(raw.session?.tabs) || Array.isArray(raw.session?.projects);
+  } catch {
+    return false;
+  }
 }
 
 function fromRecord(record: Record<string, unknown>): StoredPreferences {
@@ -273,6 +282,11 @@ export function readSession(value: unknown): Session {
   return { tabs, active };
 }
 
+/** A tab for a kept copy and nothing else known of it. */
+export function tabOfCopy(kept: string): SessionTab {
+  return { path: null, kept, view: 'design', camera: null };
+}
+
 function readCamera(value: unknown): SessionTab['camera'] {
   if (typeof value !== 'object' || value === null) return null;
   const { x, y, percent } = value as Record<string, unknown>;
@@ -421,21 +435,61 @@ export function withRecent(list: readonly string[], path: string): string[] {
 export class PreferencesStore {
   private stored: StoredPreferences;
   private writing: Promise<void> = Promise.resolve();
-  /** No file was there to read. One that is there and cannot be read is not a first run. */
-  private missing = false;
+  /** Changes to the recent projects while the file could not be read, for what it says once it can be. */
+  private since: ((from: StoredPreferences) => StoredPreferences)[] = [];
+  /** The last write failed: what is on disk is older than `stored`. */
+  private unwritten = false;
+  /**
+   * The file said nothing of the open tabs — damaged, or not there — which is
+   * not the same as none: unsaved work may have been kept for them. Until
+   * a session is kept again, and the file goes on saying nothing until then.
+   */
+  private lost = true;
 
-  constructor(private readonly file: string) {
-    let text: string | null = null;
-    try {
-      text = readFileSync(file, 'utf8');
-    } catch (error) {
-      // No file yet: a first launch.
-      this.missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
+  /** The open tabs were asked for while the file could not be read: the window never had its own. */
+  private asked = false;
+  /** The projects of those tabs, once read: kept beside the window's, for the next start to open. */
+  private unopened: readonly SessionTab[] = [];
+  /** What the window shows is not what the file says: it was given before that could be read. */
+  private guessed = false;
+
+  private readonly file: OwnFile;
+  /** No file was there when it was read, and no first run has been written since. */
+  private firstRun = false;
+
+  constructor(file: string) {
+    this.file = new OwnFile(file);
+    this.stored = EMPTY;
+    this.read();
+  }
+
+  /**
+   * Reads the file into `stored`, with the changes made since the app started
+   * on top of it. One the disk will not give up is read again each time it
+   * matters, for its lock may be gone by then.
+   */
+  private read(): void {
+    const text = this.file.read();
+    this.firstRun = this.file.missing;
+    if (this.file.unread !== null) return;
+    this.stored = this.since.reduce((from, change) => change(from), parsePreferences(text));
+    this.since = [];
+    if (saysSession(text)) this.lost = false;
+    // Work kept unsaved was handed over all the same, with no list to name it.
+    if (this.asked) {
+      this.unopened = this.stored.session.tabs.flatMap(({ path, view, camera }) =>
+        path === null ? [] : [{ path, kept: null, view, camera }],
+      );
     }
-    this.stored = parsePreferences(text);
+  }
+
+  /** Why the file is not being used, for the log; null when it is, or there is none. */
+  get trouble(): string | null {
+    return this.file.trouble;
   }
 
   get preferences(): Preferences {
+    if (this.file.unread !== null) this.read();
     const {
       version: _version,
       recentFiles: _recent,
@@ -446,15 +500,41 @@ export class PreferencesStore {
     return preferences;
   }
 
+  /** The preferences for the window to show: what it changes from here on is a change to these. */
+  shown(): Preferences {
+    const shown = this.preferences;
+    this.guessed = this.file.unread !== null;
+    return shown;
+  }
+
   get session(): Session {
     return this.stored.session;
   }
 
-  /** Keeps the open tabs, for the next start (8.12). Unchanged, nothing is written. */
+  /** Whether the tabs open when the app last closed are not known, rather than none. */
+  get sessionLost(): boolean {
+    if (this.file.unread !== null) this.read();
+    this.asked = this.file.unread !== null;
+    return this.lost;
+  }
+
+  /**
+   * Keeps the open tabs, for the next start (8.12). On disk already, or on
+   * their way there, nothing more is written; settled once they are. While the
+   * file cannot be read, they are not kept, nor later: they would let go of
+   * the tabs it lists.
+   */
   keepSession(session: Session): Promise<void> {
-    const next = readSession(session);
-    if (JSON.stringify(next) === JSON.stringify(this.stored.session)) return Promise.resolve();
-    return this.replace({ ...this.stored, session: next });
+    if (this.file.unread !== null) this.read();
+    const next = readSession({ ...session, tabs: [...session.tabs, ...this.unopened] });
+    if (this.file.unread !== null) {
+      this.stored = { ...this.stored, session: next };
+      return Promise.reject(this.file.unread);
+    }
+    const same = JSON.stringify(next) === JSON.stringify(this.stored.session);
+    if (same && !this.lost && !this.unwritten) return this.writing;
+    this.lost = false;
+    return this.change((from) => ({ ...from, session: next }));
   }
 
   get recentFiles(): readonly string[] {
@@ -476,21 +556,21 @@ export class PreferencesStore {
    */
   pin(path: string, pinned: boolean): Promise<void> {
     if (!this.lists(path)) return Promise.resolve();
-    const { recentFiles, pinnedFiles } = this.stored;
+    const { pinnedFiles } = this.stored;
     if (pinned) {
       if (pinnedFiles.includes(path) || pinnedFiles.length >= PIN_LIMIT) return Promise.resolve();
-      return this.replace({
-        ...this.stored,
-        pinnedFiles: [...pinnedFiles, path],
-        recentFiles: recentFiles.filter((entry) => entry !== path),
-      });
+      return this.change((from) => ({
+        ...from,
+        pinnedFiles: [...from.pinnedFiles, path],
+        recentFiles: from.recentFiles.filter((entry) => entry !== path),
+      }));
     }
     if (!pinnedFiles.includes(path)) return Promise.resolve();
-    return this.replace({
-      ...this.stored,
-      pinnedFiles: pinnedFiles.filter((entry) => entry !== path),
-      recentFiles: withRecent(recentFiles, path),
-    });
+    return this.change((from) => ({
+      ...from,
+      pinnedFiles: from.pinnedFiles.filter((entry) => entry !== path),
+      recentFiles: withRecent(from.recentFiles, path),
+    }));
   }
 
   /**
@@ -500,36 +580,49 @@ export class PreferencesStore {
    * here before without leaving one.
    */
   seedFirstRun(systemLanguages: readonly string[]): Promise<void> {
-    if (!this.missing) return Promise.resolve();
-    this.missing = false;
+    if (!this.firstRun) return Promise.resolve();
+    this.firstRun = false;
     return this.update(firstRunPreferences(systemLanguages));
   }
 
+  /**
+   * Changes what the maker likes. A change is whole — every iron, every key —
+   * so one made to what is not in the file would write over what is: it holds
+   * for this session, or until the file can be read, and is refused.
+   */
   update(changes: unknown): Promise<void> {
+    if (this.file.unread !== null) this.read();
     // Read back as the file would be, so the default stays on an iron the
     // maker still has whichever fields the change carried.
-    return this.replace(fromRecord({ ...this.stored, ...validChanges(changes) }));
+    const valid = validChanges(changes);
+    const change = (from: StoredPreferences) => fromRecord({ ...from, ...valid });
+    if (this.file.unread !== null) {
+      this.stored = change(this.stored);
+      return Promise.reject(this.file.unread);
+    }
+    if (this.guessed) return Promise.reject(new Error('the preferences shown are not those kept'));
+    return this.change(change);
   }
 
   noteRecent(path: string): Promise<void> {
     // A pinned project stays where it was pinned.
     if (!isProjectPath(path) || this.stored.pinnedFiles.includes(path)) return Promise.resolve();
-    return this.replace({ ...this.stored, recentFiles: withRecent(this.stored.recentFiles, path) });
+    return this.change((from) => ({ ...from, recentFiles: withRecent(from.recentFiles, path) }));
   }
 
   /** Takes a project off the list, pinned or not: gone, or removed by the maker (8.12). */
   forgetRecent(path: string): Promise<void> {
     if (!this.lists(path)) return Promise.resolve();
-    return this.replace({
-      ...this.stored,
-      recentFiles: this.stored.recentFiles.filter((entry) => entry !== path),
-      pinnedFiles: this.stored.pinnedFiles.filter((entry) => entry !== path),
-    });
+    return this.change((from) => ({
+      ...from,
+      recentFiles: from.recentFiles.filter((entry) => entry !== path),
+      pinnedFiles: from.pinnedFiles.filter((entry) => entry !== path),
+    }));
   }
 
   /** *Clear list*: the recent projects go; the pinned ones stay, as pinned. */
   clearRecent(): Promise<void> {
-    return this.replace({ ...this.stored, recentFiles: [] });
+    return this.change((from) => ({ ...from, recentFiles: [] }));
   }
 
   /**
@@ -538,16 +631,27 @@ export class PreferencesStore {
    * change made as the window closes is awaited by no one and would be cut
    * off mid-write.
    */
-  settled(): Promise<void> {
-    return this.writing;
+  async settled(): Promise<void> {
+    await this.writing;
+    // Changes were refused, not written, if there were any.
+    if (this.file.unread !== null) throw this.file.unread;
   }
 
-  private replace(next: StoredPreferences): Promise<void> {
-    this.stored = next;
-    const bytes = new TextEncoder().encode(`${JSON.stringify(next, null, 2)}\n`);
+  /** Makes a change, here and then in the file: never over one that was there and is not known. */
+  private change(change: (from: StoredPreferences) => StoredPreferences): Promise<void> {
+    if (this.file.unread !== null) this.read();
+    this.stored = change(this.stored);
+    if (this.file.unread !== null) this.since.push(change);
     this.writing = this.writing
       .catch(() => undefined)
-      .then(() => writeFileAtomic(this.file, bytes));
+      .then(async () => {
+        this.unwritten = true;
+        await this.file.makeRoom();
+        // What is known by now: the file may have been read since this was asked.
+        const said = this.lost ? { ...this.stored, session: undefined } : this.stored;
+        await this.file.write(said);
+        this.unwritten = false;
+      });
     return this.writing;
   }
 }

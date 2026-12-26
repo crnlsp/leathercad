@@ -1,11 +1,17 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { NO_CORRECTION } from '@leathercad/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('node:fs', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['readFileSync']);
+});
 
 import { PrinterCorrections, parsePrinters } from './printerCorrections.js';
+import { refusals } from './refusals.js';
 
 /**
  * `printers.json` (7.5): each printer's scale correction, in the app's
@@ -17,6 +23,7 @@ let dir: string;
 let file: string;
 
 beforeEach(() => {
+  refusals.length = 0;
   dir = mkdtempSync(join(tmpdir(), 'leathercad-printers-'));
   file = join(dir, 'printers.json');
 });
@@ -103,5 +110,70 @@ describe('storing a correction', () => {
       version: 1,
       corrections: { Laser: { x: 1.004, y: 0.997 } },
     });
+  });
+});
+
+/** A print without its correction is not 1:1, and nothing on the sheet says so. */
+describe('corrections that cannot be read', () => {
+  const laser = { x: 1.004, y: 0.997 };
+  const refuse = (code: string, times: number) => {
+    for (let i = 0; i < times; i++) refusals.push({ call: 'readFileSync', code });
+  };
+  beforeEach(() => {
+    writeFileSync(file, JSON.stringify({ version: 1, corrections: { Laser: laser } }));
+  });
+
+  it.each(['EBUSY', 'EMFILE'])('once, with %s, are read again when one is asked for', (code) => {
+    refuse(code, 1);
+    const store = new PrinterCorrections(file);
+    expect(store.of('Laser')).toEqual(laser);
+    expect(store.of('Inkjet')).toEqual(NO_CORRECTION);
+  });
+
+  it('are not known, which is not the same as none', () => {
+    refuse('EBUSY', 2);
+    expect(new PrinterCorrections(file).of('Laser')).toBeNull();
+    writeFileSync(file, '{ "version": 1, "corr');
+    expect(new PrinterCorrections(file).of('Laser')).toBeNull();
+    expect(new PrinterCorrections(join(dir, 'none.json')).of('Laser')).toEqual(NO_CORRECTION);
+  });
+
+  it('are all still there after another printer is calibrated', async () => {
+    refuse('EMFILE', 1);
+    const store = new PrinterCorrections(file);
+    await store.set('Inkjet', { x: 1.01, y: 1 });
+    const next = new PrinterCorrections(file);
+    expect([next.of('Laser'), next.of('Inkjet')]).toEqual([laser, { x: 1.01, y: 1 }]);
+    expect(readdirSync(dir)).toEqual(['printers.json']);
+  });
+
+  it.each(['EBUSY', 'EACCES'])('are not written over, nor moved, for %s', async (code) => {
+    const before = readFileSync(file, 'utf8');
+    refuse(code, 9);
+    const store = new PrinterCorrections(file);
+    await expect(store.set('Inkjet', { x: 1.01, y: 1 })).rejects.toThrow(code);
+    refusals.length = 0;
+    expect(readFileSync(file, 'utf8')).toBe(before);
+    expect(readdirSync(dir)).toEqual(['printers.json']);
+    expect(store.of('Laser')).toEqual(laser);
+  });
+
+  it('are set aside when damaged, and not known until each printer is calibrated again', async () => {
+    writeFileSync(file, 'damaged');
+    const store = new PrinterCorrections(file);
+    await store.set('Laser', laser);
+    expect(readFileSync(`${file}.corrupt`, 'utf8')).toBe('damaged');
+    expect(store.of('Laser')).toEqual(laser);
+    expect(store.of('Inkjet')).toBeNull();
+    // Measured, and found to need none: that is known.
+    await store.set('Inkjet', null);
+    expect(store.of('Inkjet')).toEqual(NO_CORRECTION);
+    // And so at the next start, when the damaged file is no longer there to say it.
+    const next = new PrinterCorrections(file);
+    expect([next.of('Laser'), next.of('Inkjet'), next.of('Other')]).toEqual([
+      laser,
+      NO_CORRECTION,
+      null,
+    ]);
   });
 });

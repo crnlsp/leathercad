@@ -441,6 +441,7 @@
     "previousProblem": "Ir para o problema anterior"
   },
   "settings": {
+    "unkept": "Não foi possível salvar suas configurações, então esta alteração pode não ser mantida.",
     "sections": "Seções",
     "title": "Configurações",
     "section": {
@@ -587,7 +588,20 @@
     "version": "Versão {{version}}",
     "noticesInDevelopment": "Os avisos de terceiros são gerados por uma compilação de produção (pnpm build)."
   },
+  "leftOut": {
+    "title": "Trabalho não salvo não foi aberto",
+    "crash": "Não é possível ler o trabalho não salvo de uma vez em que o LeatherCAD não foi fechado corretamente, então ele não foi recuperado.",
+    "keptUnlisted": "O LeatherCAD não conseguiu procurar o trabalho não salvo mantido da última vez.",
+    "crashUnlisted": "O LeatherCAD não conseguiu procurar trabalho não salvo de uma vez em que não foi fechado corretamente.",
+    "nextStart": "Nada foi excluído. O LeatherCAD tentará de novo na próxima vez que for iniciado.",
+    "setAside": "A cópia não foi excluída. Talvez outra versão do LeatherCAD consiga abri-la: faça uma cópia deste arquivo com um nome terminado em .lcp e abra essa cópia."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "O disco está cheio, então o LeatherCAD não consegue guardar cópias do trabalho não salvo. Salve seu trabalho e libere espaço.",
+      "denied": "O LeatherCAD não consegue gravar na própria pasta, então não consegue guardar cópias do trabalho não salvo. Salve seu trabalho.",
+      "other": "O LeatherCAD não consegue guardar cópias do trabalho não salvo ({{reason}}). Salve seu trabalho."
+    },
     "decline": "Agora não",
     "detail": "O trabalho não salvo em “{{name}}” foi guardado automaticamente em {{when}}. “Recuperar” abre esse trabalho como um novo projeto não salvo e não mexe no arquivo original. Se você escolher “Agora não”, a cópia guardada será excluída quando você sair do LeatherCAD.",
     "recover": "Recuperar",
@@ -598,6 +612,7 @@
     "title": "Salvar as alterações em “{{name}}”?",
     "consequence": {
       "close": "Se você fechar sem salvar, suas alterações serão perdidas.",
+      "unkept": "“Manter projetos não salvos ao fechar” está ativado, mas não foi possível manter este trabalho. Se você fechar sem salvar, suas alterações serão perdidas.",
       "reload": "Recarregar abre o arquivo como foi salvo pela última vez, e suas alterações serão perdidas."
     }
   },
@@ -669,6 +684,8 @@
     "keptUnreadable": "Não é possível ler o trabalho não salvo que foi guardado da última vez, então ele não foi aberto.",
     "keptUnreadableOf": "Não é possível ler o trabalho não salvo que foi guardado de “{{name}}”, então o projeto foi aberto como foi salvo pela última vez.",
     "unsavable": "Este projeto não foi salvo porque não poderia ser aberto de novo. Nada foi gravado.",
+    "unsavableTooMuch": "Este projeto não foi salvo porque não poderia ser aberto de novo: limite excedido de {{resource}} (máximo: {{limit}}). Nada foi gravado.",
+    "notRecoverable": "Não é possível fazer uma cópia de recuperação deste projeto como ele está agora. Se o LeatherCAD fechar inesperadamente, suas últimas alterações serão perdidas.",
     "unsavableAt": "Este projeto não foi salvo porque não poderia ser aberto de novo: um arquivo de projeto não comporta o valor em {{where}}. Nada foi gravado.",
     "system": {
       "notFound": "O arquivo não está lá: ele foi movido, renomeado ou excluído, ou o disco dele não está conectado.",
@@ -694,6 +711,7 @@
       "entries": "itens do arquivo compactado",
       "nodes": "valores em um documento de projeto",
       "features": "peças, elementos e guias",
+      "acceptedSize": "caracteres em avisos aceitos",
       "segments": "segmentos de caminho",
       "characters": "caracteres de texto",
       "holes": "furos",
@@ -852,6 +870,7 @@
     "saveFailed": "Não foi possível salvar a correção: {{reason}}",
     "title": "Calibrar {{printer}}",
     "tooFar": "Uma diferença dessas é quase sempre uma configuração de impressão, não a impressora. Defina a escala como 100 % / Tamanho real e tente de novo.",
+    "unknown": "Não foi possível ler as calibrações de impressora salvas, então esta impressão não é corrigida.",
     "vertical": "Linha vertical, desenhada com {{length}} mm"
   },
   "exportDialog": {
@@ -1532,6 +1551,7 @@
     },
     "accepted": "Aceito",
     "accept": "Aceitar",
+    "acceptedFull": "Não aceito: os avisos aceitos deste projeto já ocupam todo o espaço que o arquivo tem para eles. Primeiro escolha “Deixar de aceitar” em um de que você não precisa mais.",
     "acceptHint": "Deixa de contar este aviso até que mude o que o causou.",
     "unaccept": "Deixar de aceitar",
     "unacceptHint": "Volta a contar este aviso.",
@@ -2166,6 +2186,8 @@
     "delete": "Excluir",
     "import": "Importar modelo…",
     "importTooltip": "Adicionar um arquivo de projeto do disco como um dos seus modelos",
+    "notShown": "Antes não foi possível ler as informações do modelo. Agora elas são exibidas: faça a alteração de novo.",
+    "unkept": "Não foi possível alterar o modelo: {{reason}}",
     "importRefused": "“{{name}}” não foi adicionado aos seus modelos. {{reason}}",
     "builtInLocked": "Os modelos incluídos ficam como vieram. Duplique um para torná-lo seu.",
     "description": "Descrição",
