@@ -37,7 +37,10 @@ for (const size of [
       await reading.getByRole('button', { name: 'About this' }).hover();
       await expect(window.getByRole('tooltip')).toContainText('the opening may be higher');
       await window.getByTestId('editor-canvas').focus();
+      const fitted = await window.getByTestId('zoom-level').innerText();
       await window.keyboard.press('Shift+Digit2');
+      // Shown a frame later: read before that, a small fit ends the loop below unzoomed.
+      await expect(window.getByTestId('zoom-level')).not.toHaveText(fitted);
       for (let i = 0; i < 15; i++) {
         const previous = await window.getByTestId('zoom-level').innerText();
         if (Number.parseInt(previous, 10) <= 30) break;
