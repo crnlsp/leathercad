@@ -389,7 +389,7 @@ test('a kept copy the disk refuses once is left as it is, and opens at the next 
     await second.window.keyboard.press('Escape');
     // The tabs kept again, by a change to them: still one, still naming the copy.
     await second.window.getByTestId('view-sheets').click();
-    const entry = { path: realpathSync(file), kept: basename(copy, '.lcp'), view: 'sheets' };
+    const entry = { path: realpathSync.native(file), kept: basename(copy, '.lcp'), view: 'sheets' };
     await expect.poll(() => listed(copy)).toEqual([expect.objectContaining(entry)]);
     expect(readFileSync(copy).equals(whole)).toBe(true);
   } finally {
