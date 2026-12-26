@@ -464,7 +464,9 @@ the file opens the same on a machine that has never heard of that snap. `hardwar
 A fastener with no name, or with no width above zero, is refused. A width narrower than its hole opens:
 the command refuses to make one, and the file is not where to argue about it. A field it does not know
 inside `fastener` is kept (§4.3). A counterpart's own `fastener` and `hardwareType` are not read — they
-are its original's ([domain-model.md](domain-model.md) §3.6).
+are its original's ([domain-model.md](domain-model.md) §3.6). So an older file whose mirrored pair had two
+types, which 1.8 let a maker set, now reads the original's for both: nothing in it is rewritten, but its
+production summary can count them differently.
 
 The v20→v21 migration changes nothing: no older hole says what it is for, and no name is changed on open.
 The version increases because of `"stud"`, which a format-20 build cannot read, and because that build

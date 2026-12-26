@@ -1,4 +1,12 @@
-import { EPS_LENGTH, approxEq, cleanName, quantise, type Mm, type Ulid } from '@leathercad/core';
+import {
+  COORDINATE_LIMIT_MM,
+  EPS_LENGTH,
+  approxEq,
+  cleanName,
+  quantise,
+  type Mm,
+  type Ulid,
+} from '@leathercad/core';
 import type {
   Derivation,
   EndOffsets,
@@ -249,7 +257,7 @@ export function setShape(id: FeatureId, shape: ParametricShape): Command {
       // shape fields for one; this is the guarantee underneath that.
       if (feature.source.kind === 'derived') return feature;
       // A hole its hardware would fall through (9.3a); the field says so first.
-      if (shape.type === 'circle' && !coveredAt(feature, shape.radius)) return feature;
+      if (shape.type === 'circle' && outgrows(feature, shape.radius)) return feature;
       // Changed, not rebuilt: a shape source keeps whatever else it carries —
       // a newer build's unknown fields among them (file-format.md §4.3).
       return {
@@ -1441,7 +1449,7 @@ export function setDerivation(id: FeatureId, op: Derivation): Command {
       return document;
     const candidate: Feature = { ...feature, source: { ...feature.source, op } };
     if (derivationRefusal(document.project, candidate) !== null) return document;
-    if (op.type === 'hole-row' && !coveredAt(candidate, op.radiusMm)) return document;
+    if (op.type === 'hole-row' && outgrows(feature, op.radiusMm)) return document;
     const project = mapFeature(document.project, id, () => candidate);
     const opened =
       feature.source.op.type === 'offset' &&
@@ -2201,7 +2209,9 @@ export function setHardwareType(
 ): Command {
   return command({ action: 'change-hardware-type' }, (document) =>
     withHardware(document, id, (hole) =>
-      hole.kind === 'hardware-hole' ? { ...hole, hardwareType } : hole,
+      hole.kind === 'hardware-hole' && hole.hardwareType !== hardwareType
+        ? { ...hole, hardwareType }
+        : hole,
     ),
   );
 }
@@ -2212,8 +2222,8 @@ export function setHardwareType(
  * cleaned and the width quantised. A counterpart's is its original's
  * (ADR 0012), so is not set on it.
  *
- * A blank name, or a width narrower than the hole, is a `RangeError`: the
- * fields that ask for them say why first.
+ * A blank name, a width no file can hold, or a **new** width narrower than the
+ * hole, is a `RangeError`: the fields that ask for them say why first.
  */
 export function setFastener(id: FeatureId, fastener: Fastener | undefined): Command {
   const label = { action: 'change-fastener' } as const;
@@ -2229,17 +2239,24 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
 
   const name = cleanName(fastener.name);
   if (name.trim() === '') throw new RangeError('hardware needs a name, received a blank one');
-  if (!(Number.isFinite(fastener.widthMm) && fastener.widthMm > 0)) {
-    throw new RangeError(`hardware must be wider than nothing, received ${fastener.widthMm}`);
+  // The file's own limits, so what is said here can be saved.
+  const widthMm = quantise(fastener.widthMm);
+  if (!(widthMm > 0 && widthMm <= COORDINATE_LIMIT_MM)) {
+    throw new RangeError(
+      `hardware must be wider than nothing and at most ${COORDINATE_LIMIT_MM} mm, received ${fastener.widthMm}`,
+    );
   }
-  const said = { ...fastener, name, widthMm: quantise(fastener.widthMm) };
+  const said: Fastener = { ...fastener, name, widthMm };
   return command(label, (document) =>
     withHardware(document, id, (hole) => {
+      if (hole.fastener !== undefined && sameFastener(hole.fastener, said)) return hole;
       const next = { ...hole, fastener: said };
+      // A new width is held to the hole; a new name over the width it has is not.
+      if (hole.fastener !== undefined && approxEq(hole.fastener.widthMm, widthMm)) return next;
       const radiusMm = punchRadius(hole);
-      if (radiusMm !== null && !coveredAt(next, radiusMm)) {
+      if (radiusMm !== null && !fastenerCovers(widthMm, radiusMm)) {
         throw new RangeError(
-          `hardware must be at least as wide as its ${radiusMm * 2} mm hole, received ${said.widthMm}`,
+          `hardware must be at least as wide as its ${radiusMm * 2} mm hole, received ${widthMm}`,
         );
       }
       return next;
@@ -2247,13 +2264,22 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
   );
 }
 
-/** Whether a feature punched at this radius is covered by the hardware it says, if any. */
-function coveredAt(feature: Feature, radiusMm: Mm): boolean {
-  return (
-    !isPunched(feature) ||
-    feature.fastener === undefined ||
-    fastenerCovers(feature.fastener.widthMm, radiusMm)
-  );
+/**
+ * Whether a hole given this radius would be **newly** wider than the hardware it
+ * says. One that is already, as a file may say, is still moved and spaced.
+ */
+function outgrows(feature: Feature, radiusMm: Mm): boolean {
+  if (!isPunched(feature) || feature.fastener === undefined) return false;
+  const now = punchRadius(feature);
+  if (now !== null && approxEq(now, radiusMm)) return false;
+  return !fastenerCovers(feature.fastener.widthMm, radiusMm);
+}
+
+/** The same said again, a field only a newer build knows included. */
+function sameFastener(a: Fastener, b: Fastener): boolean {
+  const fields = Object.entries(a);
+  const other = new Map(Object.entries(b));
+  return fields.length === other.size && fields.every(([key, value]) => other.get(key) === value);
 }
 
 /** Changes what an original hole or row is for, and the names that say it (H9). */

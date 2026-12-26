@@ -254,9 +254,10 @@ separately.
   circle in the hardware colour, at true size at every zoom. It is not a thing to cut or print, so the PDF,
   the SVG and the DXF are the same bytes with it and without it (`fastenerExport.test.ts`). It is not
   counted in a piece's size either.
-- **At least as wide as its hole.** `setFastener` throws for a narrower width, and typing a hole wider than
-  its hardware is refused; Properties says why first. Scaling a piece keeps both. Scaling the hole **by
-  itself** is not refused, and can leave it wider than its hardware.
+- **At least as wide as its hole.** `setFastener` throws for a new width narrower than the hole, and a new
+  size wider than the hardware is refused; Properties says why first. Scaling a piece keeps both. Scaling
+  the hole **by itself** is not refused, and can leave it wider than its hardware, as a file may say.
+  Such a hole is still moved, spaced and renamed: only a new width or a new size is held to the rule.
 - **A counterpart's is its original's** (ADR 0012), and so is its `hardwareType`: `hardwareOriginals` is
   how everything reads them, so a pair across a fold cannot disagree. Both are changed at the original;
   a counterpart that becomes a hole of its own takes them with it (`withOwnHardware`).
@@ -874,7 +875,7 @@ role drives three tables.
 | `stitch-holes` | `StitchHoleSet` | dots on screen; true-size marks on paper | `stitch-holes` | optional |
 | `fold` | `FoldLine` | dash-dot, green | `fold` | no |
 | `mark` | `MarkingLine` | solid, light grey | `mark` | no |
-| `hardware` | `HardwareHole`, `HoleRow` | circle at true size, orange | `hardware` | yes |
+| `hardware` | `HardwareHole`, `HoleRow` | circle at true size, purple | `hardware` | yes |
 | `annotation` | `Measurement`, `TextLabel` | grey, thin | `annotation` | no |
 
 Export presets are role sets (built, 6.4; [printing §10](printing.md)): **template print** (everything), **laser or CNC cut** (`cut` and

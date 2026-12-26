@@ -9,30 +9,23 @@ describe('what is said of a hole’s hardware so far (9.3a)', () => {
   const stored = { name: 'Line 24 snap', widthMm: 14.3, line: 24 };
 
   it('is what the hole keeps, whatever was once waiting', () => {
-    expect(saidOf(stored, { name: 'Old' }, 2)).toEqual({
-      said: stored,
-      whole: stored,
-      lacks: null,
-    });
+    expect(saidOf(stored, { name: 'Old' }, 2)).toEqual({ said: stored, lacks: null });
   });
 
   it('waits for the half that is missing', () => {
-    expect(saidOf(undefined, {}, 2)).toMatchObject({ whole: null, lacks: null });
-    expect(saidOf(undefined, { name: 'Snap' }, 2)).toMatchObject({ whole: null, lacks: 'width' });
-    expect(saidOf(undefined, { widthMm: 9 }, 2)).toMatchObject({ whole: null, lacks: 'name' });
-    const both = { name: 'Snap', widthMm: 9 };
-    expect(saidOf(undefined, both, 2)).toEqual({ said: both, whole: both, lacks: null });
+    expect(saidOf(undefined, {}, 2)).toEqual({ said: {}, lacks: null });
+    expect(saidOf(undefined, { name: 'Snap' }, 2)).toMatchObject({ lacks: 'width' });
+    expect(saidOf(undefined, { widthMm: 9 }, 2)).toMatchObject({ lacks: 'name' });
   });
 
-  it('is not whole while the hole is wider than it, so nothing refuses a name', () => {
+  it('is still what the hole keeps when the hole is wider, and says so', () => {
     // A file may hold it, and a hole scaled by itself comes to it.
-    expect(saidOf(stored, {}, 10)).toEqual({ said: stored, whole: null, lacks: 'wider' });
-    const renamed = { ...stored, name: 'Concho' };
-    expect(saidOf(stored, { name: 'Concho' }, 10)).toMatchObject({ said: renamed, whole: null });
-    expect(saidOf(stored, { name: 'Concho', widthMm: 30 }, 10).whole).toEqual({
-      ...renamed,
-      widthMm: 30,
-    });
+    expect(saidOf(stored, {}, 10)).toEqual({ said: stored, lacks: 'wider' });
+  });
+
+  it('forgets a waiting width its hole has outgrown, and not the name', () => {
+    expect(saidOf(undefined, { widthMm: 9 }, 10)).toEqual({ said: {}, lacks: null });
+    expect(saidOf(undefined, { name: 'Snap' }, 10).said).toEqual({ name: 'Snap' });
   });
 });
 

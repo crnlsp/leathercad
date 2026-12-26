@@ -37,9 +37,11 @@ export function FastenerFields({
   const { said, lacks } = saidOf(fastener, waiting, radiusMm);
 
   const say = (change: Partial<Fastener>): void => {
-    const { whole } = saidOf(undefined, { ...said, ...change }, radiusMm);
-    setWaiting(whole === null ? { ...waiting, ...change } : {});
-    if (whole !== null) onChange(whole);
+    const next = { ...said, ...change };
+    const { name, widthMm } = next;
+    const whole = name !== undefined && widthMm !== undefined;
+    setWaiting(whole ? {} : next);
+    if (whole) onChange({ ...next, name, widthMm });
   };
 
   return (

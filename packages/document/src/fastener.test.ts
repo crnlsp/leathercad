@@ -1,3 +1,4 @@
+import { COORDINATE_LIMIT_MM } from '@leathercad/core';
 import { findFeature, hardwareOriginals, isPunched, type Fastener } from '@leathercad/domain';
 import { PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
@@ -97,6 +98,32 @@ describe('setFastener (9.3a)', () => {
     expect(feature('hole')).toMatchObject({ fastener: { widthMm: 4 } });
   });
 
+  it('throws for a width no file can hold', () => {
+    const at = (widthMm: number) => setFastener('hole', { name: 'Snap', widthMm });
+    expect(() => at(COORDINATE_LIMIT_MM)).not.toThrow();
+    expect(() => at(COORDINATE_LIMIT_MM + 1)).toThrow(RangeError);
+    // Nothing, once stored to the quantum.
+    expect(() => at(0.000_01)).toThrow(RangeError);
+  });
+
+  it('keeps a field it does not know', () => {
+    const newer = { ...LINE_24, zPostMm: 6 };
+    store.dispatch(setFastener('hole', newer));
+    expect(feature('hole')).toHaveProperty('fastener', newer);
+  });
+
+  it('is no edit when it says what is said already', () => {
+    store.dispatch(setFastener('hole', LINE_24));
+    const before = store.getState().document;
+    store.dispatch(setFastener('hole', { ...LINE_24 }));
+    store.dispatch(setHardwareType('hole', 'rivet'));
+    store.dispatch(setFastener('row', undefined));
+    expect(store.getState().document).toBe(before);
+    // A field only a newer build knows is something said.
+    store.dispatch(setFastener('hole', { ...LINE_24, zPostMm: 6 } as Fastener));
+    expect(store.getState().document).not.toBe(before);
+  });
+
   it('changes nothing on a locked hole, or on what is no hole', () => {
     store.dispatch(setFeatureLocked(['hole'], true));
     const before = store.getState().document;
@@ -132,6 +159,46 @@ describe('setFastener (9.3a)', () => {
   });
 });
 
+describe('a hole a file says is wider than its hardware', () => {
+  // `file-format.md` §4.1m: such a file opens. What it says is still the maker's
+  // to edit; only a new width or a new size is held to the rule.
+  const narrow = { name: 'Rivet', widthMm: 1 };
+  beforeEach(() => {
+    const { project } = store.getState().document;
+    store.reset({
+      project: {
+        ...project,
+        parts: project.parts.map((part) => ({
+          ...part,
+          features: part.features.map((f) => (isPunched(f) ? { ...f, fastener: narrow } : f)),
+        })),
+      },
+    });
+  });
+
+  it('takes a new pitch, and not a new size the hardware falls through', () => {
+    store.dispatch(setDerivation('row', { type: 'hole-row', pitchMm: 20, radiusMm: 2 }));
+    expect(feature('row')).toMatchObject({ source: { op: { pitchMm: 20, radiusMm: 2 } } });
+    store.dispatch(setDerivation('row', { type: 'hole-row', pitchMm: 20, radiusMm: 3 }));
+    expect(feature('row')).toMatchObject({ source: { op: { radiusMm: 2 } } });
+  });
+
+  it('takes a new place, and not a new size the hardware falls through', () => {
+    store.dispatch(setShape('hole', circleShape({ x: 25, y: 30 }, 2)));
+    expect(feature('hole')).toMatchObject({ source: { shape: { centre: { x: 25 }, radius: 2 } } });
+    store.dispatch(setShape('hole', circleShape({ x: 25, y: 30 }, 3)));
+    expect(feature('hole')).toMatchObject({ source: { shape: { radius: 2 } } });
+  });
+
+  it('takes a new name for the hardware, and not another width that is too narrow', () => {
+    store.dispatch(setFastener('hole', { ...narrow, name: 'Concho' }));
+    expect(feature('hole')).toMatchObject({ fastener: { name: 'Concho', widthMm: 1 } });
+    expect(() => store.dispatch(setFastener('hole', { ...narrow, widthMm: 2 }))).toThrow(
+      RangeError,
+    );
+  });
+});
+
 describe('a hole’s name (H9)', () => {
   it('changing the type renames "Rivet 4 mm", and not "Strap rivet"', () => {
     store.dispatch(setHardwareType('hole', 'stud'));
@@ -144,6 +211,13 @@ describe('a hole’s name (H9)', () => {
     store.dispatch(setFastener('hole', LINE_24));
     store.dispatch(setShape('hole', circleShape({ x: 20, y: 30 }, 1.5)));
     expect(nameOf('hole')).toBe('Strap rivet');
+  });
+
+  it('stays when it only begins as the given one does', () => {
+    store.dispatch(renameFeature('hole', 'Rivet 4 mm by the strap'));
+    store.dispatch(setHardwareType('hole', 'stud'));
+    store.dispatch(setFastener('hole', LINE_24));
+    expect(nameOf('hole')).toBe('Rivet 4 mm by the strap');
   });
 
   it('follows the size, and stays when only the place changes', () => {

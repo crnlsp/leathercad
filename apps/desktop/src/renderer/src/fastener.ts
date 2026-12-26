@@ -8,24 +8,24 @@ import type { Refusal, RefusalWords } from './outlineSizes.js';
 type Lacks = 'name' | 'width' | 'wider';
 
 /**
- * What is said of a hole's hardware: what the hole keeps, or what was typed so
- * far while that is not whole. `whole` is what the document can take, or null.
+ * What is said of a hole's hardware, and what it still lacks: what the hole
+ * keeps or, until it keeps any, the half typed so far. A waiting width its hole
+ * has since outgrown is no answer any more.
  */
 export function saidOf(
   stored: Fastener | undefined,
   waiting: Partial<Fastener>,
   radiusMm: number | null,
-): { said: Partial<Fastener>; whole: Fastener | null; lacks: Lacks | null } {
+): { readonly said: Partial<Fastener>; readonly lacks: Lacks | null } {
   const covers = (widthMm: number): boolean =>
     radiusMm === null || fastenerCovers(widthMm, radiusMm);
-  const said: Partial<Fastener> =
-    stored !== undefined && covers(stored.widthMm) ? stored : { ...stored, ...waiting };
-  const { name, widthMm } = said;
-  if (name === undefined && widthMm === undefined) return { said, whole: null, lacks: null };
-  if (name === undefined) return { said, whole: null, lacks: 'name' };
-  if (widthMm === undefined) return { said, whole: null, lacks: 'width' };
-  if (!covers(widthMm)) return { said, whole: null, lacks: 'wider' };
-  return { said, whole: { ...said, name, widthMm }, lacks: null };
+  if (stored !== undefined) return { said: stored, lacks: covers(stored.widthMm) ? null : 'wider' };
+
+  const { widthMm, ...named } = waiting;
+  if (widthMm !== undefined && covers(widthMm)) {
+    return { said: waiting, lacks: named.name === undefined ? 'name' : null };
+  }
+  return { said: named, lacks: named.name === undefined ? null : 'width' };
 }
 
 /** Hardware narrower than its hole, which would fall through it: refused, offering the hole's width. */
