@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { RESOURCE_LIMITS } from '@leathercad/core';
 import type { OpenSession, RecentOutcome } from '@leathercad/platform';
@@ -244,6 +244,9 @@ export function registerPlatformHandlers(
   // directory beside the preferences. The renderer names a printer and a
   // correction; both are checked here.
   const corrections = new PrinterCorrections(join(app.getPath('userData'), 'printers.json'));
+  if (corrections.trouble !== null) {
+    log.warn(`printers.json could not be used: ${corrections.trouble}`);
+  }
   ipcMain.handle(IPC.getPrinterCorrection, (_event, printer: unknown) => corrections.of(printer));
   ipcMain.handle(
     IPC.setPrinterCorrection,
@@ -283,13 +286,13 @@ export function registerPlatformHandlers(
     await recovery.clear(String(tab));
   });
   ipcMain.handle(IPC.findRecovery, () => recovery.findAbandoned());
-  ipcMain.handle(IPC.resolveRecovery, async (_event, id: string, how: 'adopt' | 'corrupt') => {
-    if (how === 'corrupt') {
-      log.warn(`recovery copy ${id} did not load; set aside as ${id}.lcp.corrupt`);
-      await recovery.markCorrupt(id);
-    } else {
-      await recovery.adopt(id);
-    }
+  ipcMain.handle(IPC.resolveRecovery, (_event, id: string, how: 'adopt' | 'keep') =>
+    how === 'adopt' ? recovery.adopt(id) : recovery.keep(id),
+  );
+  ipcMain.handle(IPC.setRecoveryAside, async (_event, id: string) => {
+    const at = await recovery.setAside(id);
+    log.warn(`recovery copy ${id} is damaged; it is kept as ${basename(at)}`);
+    return at;
   });
   ipcMain.handle(IPC.getRecoveryIntervalMs, () => recoveryIntervalMs());
   // Nothing to narrow: the verb carries no argument. It only ever keeps files.
@@ -308,6 +311,8 @@ export function registerPlatformHandlers(
   // A project renamed renames its file (8.12): only one the renderer may
   // write, in its own folder, never over another file. The new name is the
   // maker's as much as the old, so it is granted, and the recent list follows.
+  // What was done to the file is done, whether or not the list could be kept.
+  const recentUnkept = (error: unknown) => log.warn('the recent projects were not kept:', error);
   ipcMain.handle(IPC.renameProjectFile, async (_event, path: unknown, name: unknown) => {
     const from = guard(grants, path, 'write');
     if (typeof name !== 'string') return { kind: 'invalid' };
@@ -322,9 +327,9 @@ export function registerPlatformHandlers(
       projectWatch.moved(from, outcome.path);
       if (preferences.lists(from)) {
         const pinned = preferences.pinnedFiles.includes(from);
-        await preferences.forgetRecent(from);
-        await preferences.noteRecent(outcome.path);
-        if (pinned) await preferences.pin(outcome.path, true);
+        await preferences.forgetRecent(from).catch(recentUnkept);
+        await preferences.noteRecent(outcome.path).catch(recentUnkept);
+        if (pinned) await preferences.pin(outcome.path, true).catch(recentUnkept);
         onRecentChanged(outcome.path);
       }
       log.info(`renamed a project file to ${JSON.stringify(outcome.path)}`);
@@ -342,7 +347,7 @@ export function registerPlatformHandlers(
     const target = guard(grants, path, 'write');
     if (!isProjectPath(target)) throw new Error(REFUSAL.notAProject);
     await shell.trashItem(target);
-    await preferences.forgetRecent(target);
+    await preferences.forgetRecent(target).catch(recentUnkept);
     log.info(`moved a project file to the Trash: ${JSON.stringify(target)}`);
   });
   ipcMain.handle(IPC.keepSession, async (_event, session: unknown) => {
@@ -367,17 +372,34 @@ export function registerPlatformHandlers(
       })
       .filter(({ tab }) => tab.path !== null || tab.kept !== null);
     const active = tabs.findIndex(({ index }) => index === read.active);
-    await preferences.keepSession({
-      tabs: tabs.map(({ tab }) => tab),
-      active: active === -1 ? null : active,
-    });
+    // With the copies this start could not open, for the next to try again.
+    await preferences.keepSession(
+      await kept.naming({
+        tabs: tabs.map(({ tab }) => tab),
+        active: active === -1 ? null : active,
+      }),
+    );
   });
   ipcMain.handle(IPC.keepUnsaved, async (_event, tab: unknown, data: Uint8Array) => {
     await kept.write(String(tab), data);
   });
+  ipcMain.handle(IPC.setKeptAside, async (_event, copy: unknown) => {
+    const at = await kept.setAside(String(copy));
+    log.warn(`a kept copy is damaged; it is kept as ${basename(at)}`);
+    return at;
+  });
+  ipcMain.handle(IPC.leaveKept, (_event, copy: unknown) => {
+    log.warn(`the kept copy ${String(copy)} is left for the next start`);
+    kept.hold(String(copy));
+  });
 
   // Preferences (8.2). The renderer names a change, never the file.
-  ipcMain.handle(IPC.getPreferences, () => preferences.preferences);
+  ipcMain.handle(IPC.getPreferences, () => {
+    const shown = preferences.shown();
+    // The file may have been read only now: the menu and its keys follow too.
+    onPreferencesChanged();
+    return shown;
+  });
   ipcMain.handle(IPC.setPreferences, async (_event, changes: unknown) => {
     const written = preferences.update(changes);
     onPreferencesChanged();

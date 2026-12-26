@@ -18,6 +18,7 @@ geometry tolerances, new schema fields or a format-version change.
 | Archive entries | 1,024 | The current format uses three; leaves room for future assets without accepting an unbounded entry walk. Both directory and streamed local entries are counted. Unused entries are not inflated. |
 | JSON values | 500,000 | Counts containers and values, including unknown metadata, before migrations and schema validation. Traversal is iterative and bounds its pending stack before adding children. |
 | Parts, features and guides | 10,000 total | Bounds project indexing and graph preparation, including empty parts and hidden features. The audit's bag has forty parts and about 120 features. |
+| Accepted warnings | 8 MiB of characters, each value counted as 64 | A quarter of what a file holds of either, so *Accept* never fills one (9.16): each warning accepted on a piece drawn as a path holds its outline again, about 20 KB for 500 traced points. Checked as a warning is accepted, never as a file opens: one an older version filled past it still opens. |
 | Path segments | 250,000 total | Checked on stored paths before indexing or measuring; also counts resolved paths across an evaluation, including derived/cached paths. The 40 × 500-point workload has 20,000 stored segments and more resolved segments because stitching and its holes also carry paths; it must remain accepted. |
 | Text characters | 20,000 total | Bounds typography preparation from project/part/feature names and labels, including hidden features. Counted as UTF-16 code units, conservatively for surrogate pairs. |
 | Holes | 250,000 per evaluation | About eighty times the 5.8 m strap's count. Every run's exact count is planned before placing the first point of a set; shared corner candidates count as work too. Previously resolved sets, mirrors and cache hits count against the remaining project allowance. A rejected evaluation returns no partial pattern. |
@@ -36,6 +37,23 @@ There is no new dependency and no approximation or sampling of pattern geometry.
   compressed chunks; DEFLATE's expansion per chunk is bounded (about 1032×), and actual output is
   checked before retaining it. The joined entry is allocated only once the output fits. Unknown
   entries are skipped. `readManifest` uses the same reader, inflating only the manifest.
+- **Saving:** `saveProject` applies every limit `loadProject` does before it gives back a byte, and
+  refuses with `UnsavableProjectError`, the loader's refusal as its `reason`. So the file on disk is
+  never replaced by one that would not open, and the open project stays as it was, unsaved. Where
+  the project is too much for a file, accepted warnings in the form 1.7 and 1.8 stored them are
+  first written as now, a fraction of the size.
+- **Files 1.7 and 1.8 saved past the JSON ceiling** by their accepted warnings, without a word, open
+  (`openable` in `lcp.ts`): with those warnings written as now, or, still too many or nested past
+  any real one, without them, and the warnings are said again. Everything else in the file meets the
+  same ceiling, so a design too large in itself is refused as before; and the archive's byte ceilings
+  are met first, so what is rewritten is never more than 32 MiB of JSON. Such a file past those is
+  still refused. Recovery copies and templates open through the same function.
+- **Recovery copies** go through the same function. A project no copy can be made of keeps the last
+  one that could be, and says so in its tab, rather than leave its work at risk without a word; it is
+  tried again once it changes. Closing with *Keep unsaved projects* on asks about such a project.
+- **Accepting a warning** (9.16) past its limit first lets go of the acceptances that mark nothing
+  now, and writes those of an older version as now (`withAccepted`). Past it still, the warning is
+  not accepted, and the maker is told to un-accept another.
 - **Projects:** JSON size is checked before migration/schema work, and stored project counts
   before graph checks. Evaluation and distribution enforce their own work limits, including when
   used headlessly. A resource refusal escapes evaluation rather than becoming a failed feature
@@ -52,7 +70,8 @@ There is no new dependency and no approximation or sampling of pattern geometry.
   boundary. If admitting recovered work fails, its dialog shows the reason and keeps both its
   offer and the recovery file; it does not acknowledge or clear the only copy. A load-stage
   resource refusal is not marked corrupt either. Dismissing either resource refusal keeps its
-  recovery file through a clean exit, for a later attempt.
+  recovery file through a clean exit, for a later attempt, and goes on to the next copy. Work kept as
+  the window closed that is refused so is told, and left for the next start the same way.
 
 ## Compatibility
 

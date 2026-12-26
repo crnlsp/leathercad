@@ -4,6 +4,7 @@ import type { ProjectSave } from '@leathercad/platform';
 
 import { writeFileAtomic } from './atomicWrite.js';
 import type { ProjectWatch } from './projectWatch.js';
+import { isMissing } from './setAside.js';
 
 /**
  * Saves a project over its file, unless another program has written that file
@@ -12,7 +13,9 @@ import type { ProjectWatch } from './projectWatch.js';
  * their answer, or a file they have just chosen in a dialog that asked.
  *
  * Asked of the file itself, not of what the watch has heard: a watch hears
- * late, and nothing at all from some network drives.
+ * late, and nothing at all from some network drives. When the disk will not
+ * tell, nothing is written either: the save fails with its reason, and the
+ * project stays unsaved.
  */
 export async function saveProjectFile(
   watch: ProjectWatch,
@@ -36,7 +39,10 @@ export async function saveProjectFile(
 async function refuseReadOnly(path: string): Promise<void> {
   const mode = await stat(path).then(
     (found) => found.mode,
-    () => null,
+    (error: unknown) => {
+      if (isMissing(error)) return null;
+      throw error;
+    },
   );
   if (mode !== null && (mode & 0o222) === 0) {
     throw Object.assign(new Error('EACCES: the file is read-only'), { code: 'EACCES' });

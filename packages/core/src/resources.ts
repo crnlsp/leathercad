@@ -8,6 +8,11 @@ export const RESOURCE_LIMITS = {
   entries: 1024,
   nodes: 500_000,
   features: 10_000,
+  /**
+   * A project's accepted warnings, in characters, every value counted as 64: a
+   * quarter of what a file holds of either, so *Accept* never fills one (9.16).
+   */
+  acceptedSize: 8 * 1024 * 1024,
   segments: 250_000,
   characters: 20_000,
   holes: 250_000,

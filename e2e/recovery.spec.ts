@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
 import { closeApp, crashApp } from './closeApp.js';
 import {
+  expectNoViolations,
   freshStateHome,
   openApp,
   recoveryCopies,
@@ -129,7 +130,7 @@ test('a copy is kept only while there is unsaved work', async () => {
   }
 });
 
-test('a damaged copy is set aside, and startup carries on', async () => {
+test('a damaged copy is set aside and said, with where it is, and startup carries on', async () => {
   mkdirSync(recoveryDir(state), { recursive: true });
   // A dead session's copy that is not a project, and the scrap of a write the
   // crash interrupted.
@@ -140,8 +141,153 @@ test('a damaged copy is set aside, and startup carries on', async () => {
   try {
     await expect.poll(() => recoveryEntries(state)).toEqual(['999999-1.lcp.corrupt']);
     await expect(window.getByTestId('recovery-dialog')).toHaveCount(0);
+    const told = window.getByTestId('left-out');
+    await expect(told).toContainText(join(recoveryDir(state), '999999-1.lcp.corrupt'));
+    await expect(told).toContainText('can’t be read');
+    await expectNoViolations(window, 'what was left out');
+    await window.screenshot({ path: test.info().outputPath('damaged-copy.png') });
+    await window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
     await drawAPanel(window, 150);
     await expectPieces(window, '1');
+  } finally {
+    await closeApp(app);
+  }
+
+  // Said once: the next start has nothing to say, and the copy is still there.
+  const next = await launch(state);
+  try {
+    await expect(next.window.getByTestId('editor-canvas')).toBeVisible();
+    await drawAPanel(next.window, 150);
+    await expect(next.window.getByTestId('left-out')).toHaveCount(0);
+    expect(recoveryEntries(state)).toContain('999999-1.lcp.corrupt');
+  } finally {
+    await closeApp(next.app);
+  }
+});
+
+test('a copy the disk refuses once is said and offered at the next start, and does not hide the one behind it', async () => {
+  // Two crashes, the first one's copy older; what it is offered goes unanswered.
+  for (let crash = 0; crash < 2; crash++) {
+    const crashed = await launch(state);
+    if (crash > 0) await crashed.window.getByTestId('recovery-decline').click();
+    for (let piece = 0; piece <= crash; piece++) {
+      await drawAPanel(crashed.window, 150 + piece * 150);
+      await expectPieces(crashed.window, String(piece + 1));
+    }
+    await expect.poll(() => recoveryCopies(state).length).toBe(crash + 1);
+    await crashed.window.waitForTimeout(1_000);
+    await crashApp(crashed.app);
+  }
+  const newest = recoveryCopies(state)
+    .map((name) => ({ name, at: statSync(join(recoveryDir(state), name)).mtimeMs }))
+    .sort((a, b) => b.at - a.at)[0]!.name;
+  const bytes = readFileSync(join(recoveryDir(state), newest));
+
+  const { app, window } = await openApp({
+    state,
+    env: { LEATHERCAD_RECOVERY_INTERVAL_MS: '250' },
+    refuse: [{ call: 'readFile', file: newest, code: 'EBUSY' }],
+  });
+  try {
+    // The question first; what was left out waits until it is answered.
+    await expect(window.getByTestId('recovery-dialog')).toBeVisible();
+    await expect(window.getByTestId('left-out')).toHaveCount(0);
+    await window.getByTestId('recovery-recover').click();
+    await expectPieces(window, '1');
+    const told = window.getByTestId('left-out');
+    await expect(told).toContainText('EBUSY');
+    await expect(told).toContainText('will try again the next time it starts');
+    await window.screenshot({ path: test.info().outputPath('refused-copy.png') });
+    expect(readFileSync(join(recoveryDir(state), newest)).equals(bytes)).toBe(true);
+  } finally {
+    await closeApp(app);
+  }
+  // Whole, and its own work, after a clean exit too.
+  const next = await launch(state);
+  try {
+    await next.window.getByTestId('recovery-recover').click();
+    await expectPieces(next.window, '2');
+  } finally {
+    await closeApp(next.app);
+  }
+});
+
+test('copies that cannot be written are said once, for as long as they cannot be', async () => {
+  const { app, window } = await launch(state);
+  try {
+    // A full disk, as the main process would report it. Injected: filling a
+    // real one, or a folder's permissions, would not stop every runner.
+    await app.evaluate(({ ipcMain }) => {
+      const counted = globalThis as unknown as { refusedCopies: number };
+      counted.refusedCopies = 0;
+      ipcMain.removeHandler('platform:writeRecovery');
+      ipcMain.handle('platform:writeRecovery', () => {
+        counted.refusedCopies += 1;
+        throw new Error('ENOSPC: no space left on device, write');
+      });
+    });
+    const refused = () =>
+      app.evaluate(() => (globalThis as unknown as { refusedCopies: number }).refusedCopies);
+    // Every time it is put on screen, and so spoken, from here on.
+    await window.evaluate(() => {
+      const seen = window as unknown as { said: number };
+      seen.said = 0;
+      new MutationObserver((changes) => {
+        for (const change of changes)
+          for (const node of change.addedNodes)
+            if (node instanceof Element && node.matches('[data-testid="recovery-unwritten"]'))
+              seen.said += 1;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const said = window.getByTestId('recovery-unwritten');
+
+    await drawAPanel(window, 150);
+    await expect(said).toContainText('The disk is full');
+    await window.screenshot({ path: test.info().outputPath('unwritten.png') });
+    await expectNoViolations(window, 'copies that cannot be written');
+
+    // Saved, and worked on again, with the disk as full as before.
+    const project = join(state, 'panel.lcp');
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+    }, project);
+    for (const at of [300, 450]) {
+      await window.keyboard.press('ControlOrMeta+S');
+      await expect(window.getByTestId('announce-save')).not.toHaveText('Unsaved changes');
+      const before = await refused();
+      await drawAPanel(window, at);
+      await expect.poll(refused).toBeGreaterThan(before + 1);
+    }
+    await expect(said).toBeVisible();
+    expect(await window.evaluate(() => (window as unknown as { said: number }).said)).toBe(1);
+    await expect(window.getByRole('dialog')).toHaveCount(0);
+    // The work is untouched, and saves.
+    await expectPieces(window, '3');
+
+    // Room again: the next copy lands, and there is nothing left to say.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('platform:writeRecovery');
+      ipcMain.handle('platform:writeRecovery', () => undefined);
+    });
+    await expect(said).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a recovery folder that cannot be made is said, and the work goes on', async () => {
+  // A file where the folder should be: no copy can be written, and none read.
+  mkdirSync(join(state, 'leathercad'), { recursive: true });
+  writeFileSync(recoveryDir(state), 'in the way');
+  const { app, window } = await launch(state);
+  try {
+    await expect(window.getByTestId('left-out')).toContainText('couldn’t look for unsaved work');
+    await window.keyboard.press('Escape');
+    await drawAPanel(window, 150);
+    await expect(window.getByTestId('recovery-unwritten')).toBeVisible();
+    await expectPieces(window, '1');
+    expect(readFileSync(recoveryDir(state), 'utf8')).toBe('in the way');
   } finally {
     await closeApp(app);
   }

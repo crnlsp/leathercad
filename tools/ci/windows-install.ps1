@@ -136,8 +136,10 @@ switch ($Step) {
   'Seed' {
     # The maker's data, as 1.6.0 left it: a changed setting, a template of
     # their own, unsaved work kept at close (8.12) and a printer correction.
+    # It always said which tabs were open, here none: the copy was let go. A file
+    # that says nothing of them has lost them, and the copy would be opened.
     New-Item -ItemType Directory -Force (Join-Path $Data 'templates'), (Join-Path $Data 'unsaved'), $State | Out-Null
-    Set-Content (Join-Path $Data 'preferences.json') '{ "version": 2, "stitchMarginMm": 4.5 }' -NoNewline
+    Set-Content (Join-Path $Data 'preferences.json') '{ "version": 2, "stitchMarginMm": 4.5, "session": { "tabs": [], "active": null } }' -NoNewline
     Set-Content (Join-Path $Data 'printers.json') '{ "version": 1, "corrections": { "Office printer": { "x": 1.005, "y": 0.999 } } }' -NoNewline
     Copy-Item (Join-Path $Fixtures 'card-holder.lcp') (Join-Path $Data 'templates\My card holder.lcp')
     Copy-Item (Join-Path $Fixtures 'key-fob.lcp') (Join-Path $Data 'unsaved\01JC0000000000000000000000.lcp')

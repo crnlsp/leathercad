@@ -10,10 +10,16 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectWatch } from './projectWatch.js';
+import { refusals } from './refusals.js';
 import { saveProjectFile } from './saveProject.js';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['stat']);
+});
 
 /** A project saved over its own file (QA3): never over another program's version without being told to. */
 
@@ -30,6 +36,7 @@ function elsewhere(text: string, at = 5_000_000): void {
 }
 
 beforeEach(async () => {
+  refusals.length = 0;
   dir = mkdtempSync(join(tmpdir(), 'leathercad-save-'));
   path = join(dir, 'Belt.lcp');
   writeFileSync(path, 'as opened');
@@ -90,5 +97,34 @@ describe('saving a project over its file', () => {
     expect(onDisk()).toBe('as opened');
     expect(statSync(path).mode & 0o222).toBe(0);
     chmodSync(path, 0o644);
+  });
+
+  // A file the disk would not tell of was taken for none, and written over.
+  it('writes nothing over a file it could not look at', async () => {
+    elsewhere('from the other computer');
+    refusals.push({ call: 'stat', code: 'EBUSY' });
+    await expect(saveProjectFile(watch, path, bytes('mine'), false)).rejects.toThrow(/^EBUSY/);
+    expect(onDisk()).toBe('from the other computer');
+    expect(await saveProjectFile(watch, path, bytes('mine'), false)).toBe('changed');
+  });
+
+  it('nor when it could not tell whether the file is read-only', async () => {
+    chmodSync(path, 0o444);
+    refusals.push({ call: 'stat', code: 'EIO' });
+    await expect(saveProjectFile(watch, path, bytes('mine'), true)).rejects.toThrow(/^EIO/);
+    expect(onDisk()).toBe('as opened');
+    chmodSync(path, 0o644);
+  });
+
+  it('still asks about another version when its own last write could not be looked at', async () => {
+    // Asked of a change, then of the read-only mark; refused as it looks at what it wrote.
+    const looks = vi.spyOn(watch, 'saw').mockImplementationOnce((written) => {
+      refusals.push({ call: 'stat', code: 'EBUSY' });
+      return watch.saw(written);
+    });
+    expect(await saveProjectFile(watch, path, bytes('mine'), false)).toBe('saved');
+    looks.mockRestore();
+    elsewhere('from the other computer');
+    expect(await saveProjectFile(watch, path, bytes('mine too'), false)).toBe('changed');
   });
 });

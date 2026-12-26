@@ -127,8 +127,9 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    the second* — and Parts and the summary read *1 + 1 mirrored*. Ticking it on an odd count
    rounds the count up.
 
-Each piece's size, as it is cut, is beside its name on the board. It prints there too, in millimetres,
-unless the piece is narrower than the words.
+Each piece's size, as it is cut, is beside its name on the board, where there is room for all of it:
+zoom in to read one that is not there. It prints there too, in millimetres, unless the piece is
+narrower than the words.
 
 For a thumb scoop, draw the outline with **Polyline** (**P**) instead: click the corners, press
 **A** before a segment to make it an arc, then **L** to go straight again. Click the first point to

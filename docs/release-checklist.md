@@ -116,7 +116,8 @@ ones (`gh issue list --label known-issue`).
 2. The window has three rows. The first is the tab strip: **☰** (with *Settings…* last),
    *Undo*, *Redo* and the project's tab. The second holds the *Design | Sheets* tabs, then the paper
    field, *Export PDF* and *Print* — green only while nothing needs fixing, its second half a
-   check. The third is the tool row: the active tool and *Draw as*. Help is the **?** at the
+   check. The third is the tool row: the active tool's options, *Draw as* first with a
+   drawing tool. Help is the **?** at the
    status bar's right, and the panel chips *Parts*, *Focus*, *Properties* lead its left.
 3. The paper field reads **Paper 1 × A4 portrait**, and the Sheets tab **1**.
 4. **F1** opens the getting started guide in the system browser, and *Report a problem…* in Help

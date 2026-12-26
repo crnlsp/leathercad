@@ -460,6 +460,7 @@
     "previousProblem": "Zum vorherigen Problem"
   },
   "settings": {
+    "unkept": "Ihre Einstellungen konnten nicht gespeichert werden. Diese Änderung bleibt daher möglicherweise nicht erhalten.",
     "sections": "Abschnitte",
     "title": "Einstellungen",
     "section": {
@@ -605,7 +606,20 @@
     "version": "Version {{version}}",
     "noticesInDevelopment": "Hinweise zu Drittanbietern werden beim Produktionsbuild erstellt (pnpm build)."
   },
+  "leftOut": {
+    "title": "Ungespeicherte Arbeit wurde nicht geöffnet",
+    "crash": "LeatherCAD wurde nicht ordnungsgemäß beendet. Die ungespeicherte Arbeit von damals lässt sich nicht lesen und wurde daher nicht wiederhergestellt.",
+    "keptUnlisted": "LeatherCAD konnte nicht nach der ungespeicherten Arbeit suchen, die beim letzten Mal behalten wurde.",
+    "crashUnlisted": "LeatherCAD wurde nicht ordnungsgemäß beendet und konnte nicht nach ungespeicherter Arbeit von damals suchen.",
+    "nextStart": "Es wurde nichts gelöscht. LeatherCAD versucht es beim nächsten Start erneut.",
+    "setAside": "Die Sicherung wurde nicht gelöscht. Eine andere Version von LeatherCAD kann sie möglicherweise öffnen: Erstellen Sie eine Kopie dieser Datei, deren Name auf .lcp endet, und öffnen Sie diese Kopie."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "Der Datenträger ist voll, daher kann LeatherCAD ungespeicherte Arbeit nicht sichern. Speichern Sie Ihre Arbeit und geben Sie Speicherplatz frei.",
+      "denied": "LeatherCAD kann nicht in den eigenen Ordner schreiben und daher ungespeicherte Arbeit nicht sichern. Speichern Sie Ihre Arbeit.",
+      "other": "LeatherCAD kann ungespeicherte Arbeit nicht sichern ({{reason}}). Speichern Sie Ihre Arbeit."
+    },
     "decline": "Nicht jetzt",
     "detail": "Ungespeicherte Arbeit an „{{name}}“ wurde am {{when}} automatisch gesichert. „Wiederherstellen“ öffnet sie als neues, ungespeichertes Projekt und lässt die ursprüngliche Datei unverändert. Wenn Sie „Nicht jetzt“ wählen, wird die Sicherung gelöscht, sobald Sie LeatherCAD beenden.",
     "recover": "Wiederherstellen",
@@ -616,6 +630,7 @@
     "title": "Änderungen an „{{name}}“ speichern?",
     "consequence": {
       "close": "Beim Schließen ohne Speichern gehen Ihre Änderungen verloren.",
+      "unkept": "„Ungespeicherte Projekte beim Schließen behalten“ ist eingeschaltet, aber diese Arbeit konnte nicht behalten werden. Beim Schließen ohne Speichern gehen Ihre Änderungen verloren.",
       "reload": "Neu laden öffnet die Datei, wie sie zuletzt gespeichert wurde. Ihre Änderungen gehen verloren."
     }
   },
@@ -684,6 +699,8 @@
     "keptUnreadable": "Nicht gespeicherte Arbeit, die beim letzten Mal automatisch gesichert wurde, ist nicht lesbar und wurde daher nicht geöffnet.",
     "keptUnreadableOf": "Die für „{{name}}“ automatisch gesicherte, nicht gespeicherte Arbeit ist nicht lesbar. Das Projekt ist daher so geöffnet, wie es zuletzt gespeichert wurde.",
     "unsavable": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe. Es wurde nichts geschrieben.",
+    "unsavableTooMuch": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe: Die Grenze für „{{resource}}“ ist überschritten ({{limit}}). Es wurde nichts geschrieben.",
+    "notRecoverable": "Von diesem Projekt lässt sich in seinem jetzigen Zustand keine Sicherung anlegen. Wird LeatherCAD unerwartet beendet, gehen Ihre letzten Änderungen verloren.",
     "unsavableAt": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe: Den Wert bei {{where}} kann eine Projektdatei nicht enthalten. Es wurde nichts geschrieben.",
     "system": {
       "notFound": "Die Datei ist nicht da: Sie wurde verschoben, umbenannt oder gelöscht, oder ihr Datenträger ist nicht verbunden.",
@@ -712,6 +729,7 @@
       "entries": "Archiveinträge",
       "nodes": "Werte im Projektdokument",
       "features": "Teile, Elemente und Hilfslinien",
+      "acceptedSize": "Zeichen in akzeptierten Warnungen",
       "segments": "Pfadsegmente",
       "characters": "Textzeichen",
       "holes": "Löcher",
@@ -864,6 +882,7 @@
     "saveFailed": "Die Korrektur konnte nicht gespeichert werden: {{reason}}",
     "title": "{{printer}} kalibrieren",
     "tooFar": "So viel liegt fast immer an einer Druckeinstellung, nicht am Drucker. Stellen Sie die Skalierung auf 100 % / Tatsächliche Größe und versuchen Sie es erneut.",
+    "unknown": "Die gespeicherten Druckerkalibrierungen konnten nicht gelesen werden. Dieser Druck wird daher nicht korrigiert.",
     "vertical": "Senkrechte Linie, gezeichnete Länge {{length}} mm"
   },
   "exportDialog": {
@@ -1518,6 +1537,7 @@
     },
     "accepted": "Akzeptiert",
     "accept": "Akzeptieren",
+    "acceptedFull": "Nicht akzeptiert: Die akzeptierten Warnungen dieses Projekts belegen bereits den gesamten Platz, den seine Datei dafür hat. Wählen Sie zuerst bei einer Warnung, die Sie nicht mehr brauchen, „Nicht mehr akzeptieren“.",
     "acceptHint": "Diese Warnung wird nicht mehr gezählt, bis sich ihre Ursache ändert.",
     "unaccept": "Nicht mehr akzeptieren",
     "unacceptHint": "Zählt diese Warnung wieder mit.",
@@ -2121,6 +2141,8 @@
     "delete": "Löschen",
     "import": "Vorlage importieren…",
     "importTooltip": "Eine Projektdatei vom Datenträger als eigene Vorlage hinzufügen",
+    "notShown": "Die Angaben zur Vorlage konnten zuvor nicht gelesen werden. Jetzt werden sie angezeigt: Nehmen Sie Ihre Änderung noch einmal vor.",
+    "unkept": "Die Vorlage konnte nicht geändert werden: {{reason}}",
     "importRefused": "„{{name}}“ wurde nicht zu Ihren Vorlagen hinzugefügt. {{reason}}",
     "builtInLocked": "Mitgelieferte Vorlagen bleiben unverändert. Duplizieren Sie eine, um eine eigene daraus zu machen.",
     "description": "Beschreibung",

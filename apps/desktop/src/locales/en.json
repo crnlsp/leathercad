@@ -460,6 +460,7 @@
     "previousProblem": "Go to the previous problem"
   },
   "settings": {
+    "unkept": "Your settings couldn’t be saved, so this change may not last.",
     "sections": "Sections",
     "title": "Settings",
     "section": {
@@ -605,7 +606,20 @@
     "version": "Version {{version}}",
     "noticesInDevelopment": "Third-party notices are written by a production build (pnpm build)."
   },
+  "leftOut": {
+    "title": "Unsaved work wasn’t opened",
+    "crash": "Unsaved work from when LeatherCAD did not close properly can’t be read, so it wasn’t recovered.",
+    "keptUnlisted": "LeatherCAD couldn’t look for the unsaved work kept from last time.",
+    "crashUnlisted": "LeatherCAD couldn’t look for unsaved work from a time it did not close properly.",
+    "nextStart": "Nothing was deleted. LeatherCAD will try again the next time it starts.",
+    "setAside": "The copy was not deleted. Another version of LeatherCAD may be able to open it: make a copy of this file with a name that ends in .lcp, and open that."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "The disk is full, so LeatherCAD can’t back up unsaved work. Save your work, and free some space.",
+      "denied": "LeatherCAD can’t write to its own folder, so it can’t back up unsaved work. Save your work.",
+      "other": "LeatherCAD can’t back up unsaved work ({{reason}}). Save your work."
+    },
     "decline": "Not now",
     "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. “Recover” opens it as a new, unsaved project, and leaves the original file alone. If you choose “Not now”, the saved copy is deleted when you quit LeatherCAD.",
     "recover": "Recover",
@@ -616,6 +630,7 @@
     "title": "Save changes to “{{name}}”?",
     "consequence": {
       "close": "If you close without saving, your changes are lost.",
+      "unkept": "“Keep unsaved projects when closing” is on, but this work couldn’t be kept. If you close without saving, your changes are lost.",
       "reload": "Reloading opens the file as last saved, and your changes are lost."
     }
   },
@@ -686,6 +701,8 @@
     "keptUnreadable": "Unsaved work kept from last time can’t be read, so it wasn’t opened.",
     "keptUnreadableOf": "The unsaved work kept for “{{name}}” can’t be read, so the project is open as it was last saved.",
     "unsavable": "This project wasn’t saved, because it wouldn’t open again. Nothing was written.",
+    "unsavableTooMuch": "This project wasn’t saved, because it wouldn’t open again: it has too many {{resource}} (limit {{limit}}). Nothing was written.",
+    "notRecoverable": "No recovery copy can be made of this project as it is now. If LeatherCAD closes unexpectedly, your latest changes are lost.",
     "unsavableAt": "This project wasn’t saved, because it wouldn’t open again: the value at {{where}} is one a project file can’t hold. Nothing was written.",
     "system": {
       "notFound": "The file isn’t there: it was moved, renamed or deleted, or its disk isn’t connected.",
@@ -714,6 +731,7 @@
       "entries": "archive entries",
       "nodes": "values in a project document",
       "features": "parts, features and guides",
+      "acceptedSize": "characters in accepted warnings",
       "segments": "path segments",
       "characters": "text characters",
       "holes": "holes",
@@ -866,6 +884,7 @@
     "saveFailed": "The correction could not be saved: {{reason}}",
     "title": "Calibrate {{printer}}",
     "tooFar": "That much is almost always a print setting, not the printer. Set scaling to 100 % / Actual size and try again.",
+    "unknown": "The saved printer calibrations couldn’t be read, so this print isn’t corrected.",
     "vertical": "Vertical line, drawn {{length}} mm"
   },
   "exportDialog": {
@@ -1527,6 +1546,7 @@
     },
     "accepted": "Accepted",
     "accept": "Accept",
+    "acceptedFull": "Not accepted: this project’s accepted warnings already take all the room its file has for them. Un-accept one you no longer need first.",
     "acceptHint": "Stops counting this warning until what caused it changes.",
     "unaccept": "Un-accept",
     "unacceptHint": "Counts this warning again.",
@@ -2131,6 +2151,8 @@
     "delete": "Delete",
     "import": "Import template…",
     "importTooltip": "Add a project file from disk as one of your templates",
+    "notShown": "The template’s details couldn’t be read before. They are shown now: make your change again.",
+    "unkept": "The template couldn’t be changed: {{reason}}",
     "importRefused": "“{{name}}” wasn’t added to your templates. {{reason}}",
     "builtInLocked": "Built-in templates stay as they ship. Duplicate one to make it yours.",
     "description": "Description",

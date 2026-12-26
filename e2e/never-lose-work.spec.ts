@@ -1,21 +1,32 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
 import { loadProject } from '../packages/persist/src/index.js';
 import { closeApp, crashApp } from './closeApp.js';
 import { expectPieces } from './counts.js';
-import { drawAPanel, expectNoViolations, freshStateHome, openApp } from './launchApp.js';
+import {
+  drawAPanel,
+  expectNoViolations,
+  freshStateHome,
+  openApp,
+  type Refusal,
+} from './launchApp.js';
+import { openSettings } from './openSettings.js';
 import { renameProject } from './projectMenu.js';
 
 /**
@@ -288,33 +299,377 @@ test('a size typed but not entered is asked about as the window closes', async (
   }
 });
 
-test('a damaged kept copy is said, and its project opens as last saved', async () => {
+/** Work on `file`, or on a new project, kept as the window closed: where its copy is. */
+async function keepWork(config: string, state: string, file?: string): Promise<string> {
+  const { app, window } = await openApp({
+    state,
+    args: file === undefined ? [] : [file],
+    env: { XDG_CONFIG_HOME: config },
+  });
+  await window.keyboard.press('ControlOrMeta+Comma');
+  await window.getByTestId('setting-keep-unsaved').check();
+  await window.keyboard.press('Escape');
+  await drawAPanel(window, { parts: file === undefined ? '1' : '4' });
+  await closeWindow(app);
+  await expect.poll(() => app.windows().length).toBe(0);
+  await closeApp(app);
+  const [copy] = keptIn(config);
+  expect(copy).toBeDefined();
+  return copy!;
+}
+
+/** The kept copies in a configuration folder, whole or set aside. */
+const keptIn = (config: string): string[] =>
+  readdirSync(config, { recursive: true })
+    .map(String)
+    .filter((name) => /unsaved.*[0-9A-Z]{26}\.lcp/.test(name))
+    .map((name) => join(config, name));
+
+/** The tabs the next start will open, as preferences.json has them, beside the folder of `copy`. */
+const listed = (copy: string): unknown[] => {
+  const file = join(dirname(dirname(copy)), 'preferences.json');
+  return (JSON.parse(readFileSync(file, 'utf8')) as { session: { tabs: unknown[] } }).session.tabs;
+};
+
+test('a kept copy that is damaged is said once, set aside and never deleted, and its project opens as last saved', async () => {
   const [config, state] = [folder(), freshStateHome()];
   const file = join(folder(), 'Belt.lcp');
   copyFileSync(sample, file);
-  const start = (args: string[] = []) => openApp({ state, args, env: { XDG_CONFIG_HOME: config } });
-  const first = await start([file]);
-  await first.window.keyboard.press('ControlOrMeta+Comma');
-  await first.window.getByTestId('setting-keep-unsaved').check();
-  await first.window.keyboard.press('Escape');
-  await drawAPanel(first.window, { parts: '4' });
-  await closeWindow(first.app);
-  await expect.poll(() => first.app.windows().length).toBe(0);
-  await closeApp(first.app);
-  const copy = readdirSync(config, { recursive: true })
-    .map(String)
-    .find((n) => /unsaved.*lcp$/.test(n))!;
-  expect(existsSync(join(config, copy))).toBe(true);
-  writeFileSync(join(config, copy), readFileSync(join(config, copy)).subarray(0, 300));
+  const copy = await keepWork(config, state, file);
+  writeFileSync(copy, readFileSync(copy).subarray(0, 300));
 
+  const start = () => openApp({ state, env: { XDG_CONFIG_HOME: config } });
   const second = await start();
   try {
     await expectPieces(second.window, '3');
-    await expect(
-      second.window.getByText('The unsaved work kept for “Belt” can’t be read'),
-    ).toBeVisible();
+    const told = second.window.getByTestId('left-out');
+    await expect(told).toContainText('The unsaved work kept for “Belt” can’t be read');
+    await expect(told).toContainText(`${copy}.corrupt`);
+    await second.window.screenshot({ path: test.info().outputPath('kept-damaged.png') });
+    await second.window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
+    // The open tabs kept again, which no longer name the copy.
+    await expect.poll(() => listed(copy)).toEqual([expect.objectContaining({ kept: null })]);
   } finally {
     await closeApp(second.app);
+  }
+  // The start that deleted it.
+  const third = await start();
+  try {
+    await expectPieces(third.window, '3');
+    await expect(third.window.getByTestId('left-out')).toHaveCount(0);
+    expect(keptIn(config)).toEqual([`${copy}.corrupt`]);
+  } finally {
+    await closeApp(third.app);
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('a kept copy the disk refuses once is left as it is, and opens at the next start as its project’s work', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const file = join(folder(), 'Belt.lcp');
+  copyFileSync(sample, file);
+  const copy = await keepWork(config, state, file);
+  const whole = readFileSync(copy);
+
+  const start = (refuse?: readonly Refusal[]) =>
+    openApp({
+      state,
+      env: { XDG_CONFIG_HOME: config },
+      ...(refuse === undefined ? {} : { refuse }),
+    });
+  const second = await start([{ call: 'readFile', file: basename(copy), code: 'EBUSY' }]);
+  try {
+    await expectPieces(second.window, '3');
+    const told = second.window.getByTestId('left-out');
+    await expect(told).toContainText('EBUSY');
+    await expect(told).toContainText('will try again the next time it starts');
+    await expectNoViolations(second.window, 'unsaved work that will be tried again');
+    await second.window.screenshot({ path: test.info().outputPath('kept-refused.png') });
+    await second.window.keyboard.press('Escape');
+    // The tabs kept again, by a change to them: still one, still naming the copy.
+    await second.window.getByTestId('view-sheets').click();
+    const entry = { path: realpathSync.native(file), kept: basename(copy, '.lcp'), view: 'sheets' };
+    await expect.poll(() => listed(copy)).toEqual([expect.objectContaining(entry)]);
+    expect(readFileSync(copy).equals(whole)).toBe(true);
+  } finally {
+    await closeApp(second.app);
+  }
+  const third = await start();
+  try {
+    await expect(tabsOf(third.window)).toHaveCount(1);
+    await expect(third.window.getByTestId('left-out')).toHaveCount(0);
+    await expect(saveState(third.window)).toHaveText('Unsaved changes');
+    await third.window.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => piecesIn(file)).toBe(4);
+  } finally {
+    await closeApp(third.app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('a kept copy a newer version wrote is kept for it, by its own name, and said', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const copy = await keepWork(config, state);
+  const entries = unzipSync(readFileSync(copy));
+  const manifest = JSON.parse(strFromU8(entries['manifest.json']!)) as object;
+  entries['manifest.json'] = strToU8(JSON.stringify({ ...manifest, formatVersion: 999 }));
+  writeFileSync(copy, zipSync(entries));
+  for (let start = 0; start < 2; start++) {
+    const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+    try {
+      const told = window.getByTestId('left-out');
+      await expect(told).toContainText('Update LeatherCAD');
+      await expect(told).toContainText('Nothing was deleted');
+      await window.screenshot({ path: test.info().outputPath('kept-newer.png') });
+    } finally {
+      await closeApp(app);
+    }
+    expect(keptIn(config)).toEqual([copy]);
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('a damaged kept copy that cannot be set aside is said at every start, and never deleted', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const copy = await keepWork(config, state);
+  writeFileSync(copy, 'not a zip archive');
+  const alone = { path: null, kept: basename(copy, '.lcp') };
+  for (let start = 0; start < 2; start++) {
+    const { app, window } = await openApp({
+      state,
+      env: { XDG_CONFIG_HOME: config },
+      refuse: [{ call: 'rename', file: basename(copy), code: 'EPERM' }],
+    });
+    try {
+      await expect(window.getByTestId('left-out')).toContainText(copy);
+      // The open tabs kept again: none, but for the copy, still named.
+      await expect.poll(() => listed(copy)).toEqual([expect.objectContaining(alone)]);
+    } finally {
+      await closeApp(app);
+    }
+    expect(readFileSync(copy, 'utf8')).toBe('not a zip archive');
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('a copy set aside by a start that did not live to say so is said, and opens as the dialog says', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const copy = await keepWork(config, state);
+  renameSync(copy, `${copy}.corrupt`);
+  const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+  try {
+    const told = window.getByTestId('left-out');
+    await expect(told).toContainText(`${copy}.corrupt`);
+    await expect(told).toContainText('a name that ends in .lcp');
+    await expect(told).not.toContainText('isn’t there');
+    await window.keyboard.press('Escape');
+    const again = join(folder(), 'Again.lcp');
+    copyFileSync(`${copy}.corrupt`, again);
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+    }, again);
+    await window.keyboard.press('ControlOrMeta+o');
+    await expectPieces(window, '1');
+  } finally {
+    await closeApp(app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('a kept copy that is not there any more is said', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  rmSync(await keepWork(config, state));
+  const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+  try {
+    await expect(window.getByTestId('left-out')).toContainText('Unsaved work kept from last time');
+    await expect(window.getByTestId('left-out')).toContainText('isn’t there');
+  } finally {
+    await closeApp(app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('kept work comes back though the list of open tabs was damaged', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const copy = await keepWork(config, state);
+  writeFileSync(join(dirname(dirname(copy)), 'preferences.json'), '{ "version": 2, "sess');
+  for (let start = 0; start < 2; start++) {
+    const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+    try {
+      await expectPieces(window, '1');
+      await expect(saveState(window)).toHaveText('Unsaved changes');
+      expect(existsSync(copy)).toBe(true);
+    } finally {
+      await crashApp(app);
+    }
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('preferences the disk refuses for a whole session are as they were after it, and so is the work', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const file = join(folder(), 'Belt.lcp');
+  copyFileSync(sample, file);
+  const copy = await keepWork(config, state, file);
+  const list = join(dirname(dirname(copy)), 'preferences.json');
+  const before = readFileSync(list, 'utf8');
+  expect(before).toContain('"recentFiles"');
+  const env = { XDG_CONFIG_HOME: config };
+  // Once, and it is as if nothing had happened.
+  const refusal = { call: 'readFileSync', file: 'preferences.json', code: 'EMFILE' } as const;
+  const once = await openApp({ state, env, refuse: [refusal] });
+  try {
+    await expectPieces(once.window, '4');
+    await expect(once.window.getByTestId('left-out')).toHaveCount(0);
+  } finally {
+    await crashApp(once.app);
+  }
+  expect(readdirSync(dirname(list))).not.toContain('preferences.json.corrupt');
+  writeFileSync(list, before);
+
+  // Throughout: the work comes back all the same, and nothing is written over.
+  const refused = await openApp({ state, env, refuse: [{ ...refusal, times: 1e6 }] });
+  try {
+    await expectPieces(refused.window, '4');
+    await refused.window.waitForTimeout(3_000);
+  } finally {
+    await crashApp(refused.app);
+  }
+  expect(readFileSync(list, 'utf8')).toBe(before);
+  expect(keptIn(config)).toEqual([copy]);
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('settings locked as the app opens are not replaced: a change is said not to be kept, and they are shown once read', async () => {
+  const [config, state, box] = [folder(), freshStateHome(), folder()];
+  const file = join(box, 'Belt.lcp');
+  copyFileSync(sample, file);
+  const list = join(config, 'leathercad', 'preferences.json');
+  const iron = { id: 'mine', name: 'Mine', pitchMm: 3 };
+  const before = JSON.stringify({
+    version: 2,
+    toolRailCollapsed: true,
+    irons: [iron],
+    recentFiles: [file],
+    session: { tabs: [{ path: file, kept: null, view: 'design', camera: null }], active: 0 },
+  });
+  mkdirSync(dirname(list));
+  writeFileSync(list, before);
+  const env = { XDG_CONFIG_HOME: config };
+  const opened = join(box, 'opened');
+  const locked: Refusal = {
+    call: 'readFileSync',
+    file: 'preferences.json',
+    code: 'EPERM',
+    until: opened,
+  };
+  const first = await openApp({ state, env, refuse: [locked] });
+  try {
+    const { window } = first;
+    const rail = window.getByTestId('tool-rail');
+    await expect(rail).not.toHaveClass(/collapsed/);
+    await openSettings(window);
+    await window.getByTestId('settings-tab-appearance').click();
+    await window.getByTestId('setting-legend-open').uncheck();
+    await window.getByTestId('settings-dialog-x').click();
+    const said = window.getByTestId('settings-unkept');
+    await expect(said).toHaveText('Your settings couldn’t be saved, so this change may not last.');
+    await expectNoViolations(window, 'the status bar over settings that are not kept');
+    await window.screenshot({ path: test.info().outputPath('settings-unkept.png') });
+    expect(readFileSync(list, 'utf8')).toBe(before);
+    expect(readdirSync(dirname(list))).not.toContain('preferences.json.corrupt');
+
+    writeFileSync(opened, '');
+    await expect(rail).toHaveClass(/collapsed/);
+    // A list changed whole is the maker's own, and one more.
+    await openSettings(window);
+    await window.getByTestId('settings-tab-tools').click();
+    await window.getByTestId('add-iron').click();
+    await expect(said).toHaveCount(0);
+    const now = () =>
+      JSON.parse(readFileSync(list, 'utf8')) as {
+        irons: { name: string }[];
+        session: { tabs: { path: string }[] };
+      };
+    await expect.poll(() => now().irons.length).toBe(2);
+    expect(now().irons[0]!.name).toBe('Mine');
+    // The tabs it had, which this window was never given.
+    expect(now().session.tabs.map((tab) => tab.path)).toEqual([file]);
+  } finally {
+    await closeApp(first.app);
+  }
+  const next = await openApp({ state, env });
+  try {
+    await expectPieces(next.window, '3');
+  } finally {
+    await closeApp(next.app);
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('kept copies that cannot be looked for are said, and none is deleted', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const copy = await keepWork(config, state);
+  writeFileSync(join(dirname(dirname(copy)), 'preferences.json'), '{ "version": 2, "sess');
+  const first = await openApp({
+    state,
+    env: { XDG_CONFIG_HOME: config },
+    refuse: [{ call: 'readdir', file: 'unsaved', code: 'EMFILE' }],
+  });
+  try {
+    const told = first.window.getByTestId('left-out');
+    await expect(told).toContainText('couldn’t look for the unsaved work kept from last time');
+    await first.window.screenshot({ path: test.info().outputPath('kept-unlisted.png') });
+    await first.window.keyboard.press('Escape');
+    // The tabs are kept once it can look, and name the copy it had not opened.
+    await expect.poll(() => listed(copy)).toHaveLength(1);
+  } finally {
+    await closeApp(first.app);
+  }
+  expect(keptIn(config)).toEqual([copy]);
+  const next = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+  try {
+    await expectPieces(next.window, '1');
+  } finally {
+    await closeApp(next.app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('closing asks about kept work when the list naming it cannot be written', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const { app, window } = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+  try {
+    await window.keyboard.press('ControlOrMeta+Comma');
+    await window.getByTestId('setting-keep-unsaved').check();
+    await window.keyboard.press('Escape');
+    await drawAPanel(window, { parts: '1' });
+    // Something in the way of the file: the copy is written, the list is not.
+    const list = join(config, 'leathercad', 'preferences.json');
+    rmSync(list);
+    mkdirSync(join(list, 'in the way'), { recursive: true });
+    // Asked, and asked again: *Cancel* leaves the work, and the window, as they were.
+    for (let time = 0; time < 2; time++) {
+      await closeWindow(app);
+      await expect(window.getByTestId('unsaved-dialog')).toContainText('couldn’t be kept');
+      await window.screenshot({ path: test.info().outputPath('unkept.png') });
+      await window.getByTestId('unsaved-cancel').click();
+      await expect(window.getByTestId('unsaved-dialog')).toHaveCount(0);
+      await expectPieces(window, '1');
+    }
+    // Room for it again: kept without a question, as set.
+    rmSync(list, { recursive: true });
+    await closeWindow(app);
+    await expect.poll(() => app.windows().length).toBe(0);
+  } finally {
+    await closeApp(app);
+  }
+  const next = await openApp({ state, env: { XDG_CONFIG_HOME: config } });
+  try {
+    await expectPieces(next.window, '1');
+  } finally {
+    await closeApp(next.app);
     rmSync(state, { recursive: true, force: true });
   }
 });

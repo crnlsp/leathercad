@@ -1,8 +1,12 @@
 import { Dialog } from './Dialog.js';
 import { useI18n } from './i18n.js';
 
-/** What the maker was doing when they were asked; its consequence is `unsaved.consequence.<action>`. */
-export type DiscardingAction = 'close' | 'reload';
+/**
+ * What the maker was doing when they were asked; its consequence is
+ * `unsaved.consequence.<action>`. `unkept` closes too, with *Keep unsaved
+ * projects* on and the work not kept, and says that this is why it asks.
+ */
+export type DiscardingAction = 'close' | 'unkept' | 'reload';
 
 /**
  * Asks before unsaved work is thrown away (slice 5.3a).

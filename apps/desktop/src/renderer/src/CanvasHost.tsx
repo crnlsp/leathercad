@@ -7,7 +7,7 @@ import {
   type DocumentStore,
 } from '@leathercad/document';
 import { evaluate, sameProblem, type Seam, type Problem } from '@leathercad/domain';
-import { layoutSheets, pieceAt, sheetsLayers, tapeJoins } from '@leathercad/export';
+import { layoutSheets, pieceAt, sheetsLayers } from '@leathercad/export';
 import { RectOps, type Rect, type Vec2 } from '@leathercad/geometry';
 import { FONT_FAMILY } from '@leathercad/typography';
 import {
@@ -843,13 +843,6 @@ export function CanvasHost({
       room,
       chips?.taken ?? [],
       store.inTransaction || (managerRef.current?.underway() ?? false),
-    );
-    // Where a taped piece's sheets will join (7.4b): screen furniture read from
-    // the sheet plan the PDF writes, over the pattern and under the tool.
-    renderDisplayList(
-      context,
-      tapeJoins(sheetPlanFor(document.project), i18nRef.current.t('sheetsView.tapeJoin')),
-      view,
     );
     // The tool overlay is ephemeral feedback and never touches the document.
     renderDisplayList(context, seamOverlayRef.current, view);

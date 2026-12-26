@@ -210,12 +210,22 @@ edit and save with its unknown fields (`pockets.test.ts`).
 `acceptedWarnings?: { problemKey, cause }[]` is project-level. `problemKey` is the domain's identity
 of a problem (domain model §8); `cause` is plain JSON of what the warning was found from — a
 pocket's requirement, a seam's two sides' pitch and stretch, or else the stored sources of the
-problem's subject, of what it follows, and of its piece's cut outlines. Every value in it is one the
-project itself stores: never a measured value (§3.3, invariant 4), never a name. Points are
-compared up to one translation, so a moved piece keeps its acceptance. Nothing is drawn,
-cut or printed from it, so the format version is kept (§4.5 rule 3), and the released 1.6 schema
-carries it through open, edit and save (`accepted.test.ts`). An entry whose cause no longer matches
-is kept, not pruned, and simply marks nothing.
+problem's subject and of its piece's cut outlines, and of all that these are read from. A feature on
+another piece names it (`piece`); an outline opened at a fold holds what its `allowance` is read
+from, and one fitted to a seam what its `fit` is. Every value in it is one the project itself stores:
+never a measured value (§3.3, invariant 4), never a name. A path's `segments` are held as one text,
+each kind and its numbers in order (`line 0,0 100,0 line ~ 100,50`, `~` standing for where the last
+one ended), written exactly: a large outline is held again by every warning accepted on its piece,
+and as objects a hundred of them were more values than a file may hold. 1.7 and 1.8 wrote the
+objects, which are still read, in a file they saved past what one opens with too
+([resource limits](resource-limits.md)); they open a file holding the text, and say its warning once
+more. Each piece's points are compared up to a translation of its own, so a moved piece keeps its
+acceptance. 1.7 and 1.8 held only what was on the subject's own piece, with no allowance or fit:
+such an entry still matches where there is nothing else to hold, and otherwise its warning is said
+once more. Nothing is drawn, cut or printed from it, so the format version is kept (§4.5 rule 3),
+and the released 1.6 schema carries it through open, edit and save (`accepted.test.ts`). An entry
+whose cause no longer matches is kept, not pruned, and simply marks nothing — until accepting one more would take them past their
+[limit](resource-limits.md), when those that mark nothing go first.
 
 ### 3.3 What is never stored
 
@@ -624,15 +634,29 @@ nothing else holds their work. A kept copy is unsaved work written as the window
 closed with *Keep unsaved projects* on: an ordinary `.lcp` named for its tab in `unsaved/` beside
 this file, let go at the next start once nothing names it. A start that opens one goes on naming it
 until newer work of that tab is on disk, a recovery copy or a save, so a crash soon after loses
-nothing (QA3). `seen` beside it is its project file's modification time as the app last knew it:
+nothing (QA3). One that is damaged is told, with where it is, and renamed `.corrupt`, which nothing
+deletes. One that could not be read, or that this build cannot open — a newer version's, or one past
+its [limits](resource-limits.md) — is told, left as it is, and named in `session` still, with its
+project, so the next start tries again. With `session` itself lost — this file damaged — every copy
+in `unsaved/` is opened again and none let go, and the file says nothing of a session until one is
+kept; if `unsaved/` cannot be looked in either, that is told, and none is kept until it can be. A
+closing window whose session cannot be written asks about the work instead. **Nothing is deleted or
+written over on the strength of a failed read:** this file, `printers.json` and
+`templates/templates.json`, when there and not readable, are neither written nor moved, and are read
+again before each change. Until then a change to the settings lasts for the session at most, which
+the maker is told, and is not kept in place of what the file says once it can be read; one to a
+printer or a template is refused; and the tabs open then are kept beside those the file lists, never
+instead of them. A damaged file is set aside as `preferences.json.corrupt` (or
+`printers.json.corrupt`, …) before the first write. `seen` beside a kept copy is
+its project file's modification time as the app last knew it:
 if the file has moved on by the next start, the maker is told. `pinnedFiles` are the recent projects
 pinned to the top of the list, in the order pinned, kept by *Clear list*. The maker's project
 templates (8.14) are ordinary `.lcp` files in `templates/` beside this file, each named as the
 maker named it; the ones that ship are inside the app. `templates/templates.json` keeps what the
 app knows about each template beyond its file, by its id (`builtin:<id>` or `mine:<name>`): the
 maker's `description` and `tags` (pieces saved as a template, 9.7, are tagged `piece`), whether it is `pinned`, and `usedAt`, when a project was last made
-from it. A damaged one is read as empty. `templateSort` and `templateShow` here are how the picker
-was last ordered and filtered. The rail's collapse applies to a wide window
+from it. A damaged one is read as empty, and set aside before it is written. `templateSort` and
+`templateShow` here are how the picker was last ordered and filtered. The rail's collapse applies to a wide window
 only; below 1280 px it collapses by itself, and opening it there lasts the session. `partsFolded`
 and `propertiesFolded` are the panels the maker folded to their strips (U.5), where the window has
 room to dock them: a narrow window folds a panel by itself and never writes either, and focus mode
@@ -710,8 +734,10 @@ the same in every language. What the maker typed, names included, is theirs and 
 `x` is across the paper and `y` along it ([printing.md](printing.md) §8.2). Only the main process
 reads or writes it, atomically, and a correction counts as stored once it is on disk. A correction
 scales every sheet sent to its printer, so one that is not two numbers within ±2 % of 1 is dropped
-rather than guessed at, and a damaged file is no correction at all. It describes the maker's
-printer, never their pattern, so nothing of it reaches a `.lcp`.
+rather than guessed at. A file that is damaged or cannot be read is no correction, which the Print
+Preview says; while such a file is set aside beside this one, as `printers.json.corrupt`, a printer
+not listed may have had one, which is said too, and one measured since that needs none is listed as
+`{ "x": 1, "y": 1 }`. It describes the maker's printer, never their pattern, so nothing of it reaches a `.lcp`.
 
 What the app writes about *itself* is state, not configuration, and goes in
 `$XDG_STATE_HOME/leathercad/` (falling back to `~/.local/state/`), per
@@ -771,7 +797,15 @@ size — belongs in preferences.
   - *Recover* opens it **untitled and unsaved**, so it can never be saved over the file it came
     from.
   - *Not now* keeps it until the next clean exit.
-  - A copy that does not load is renamed `.corrupt` and never offered again.
+  - A copy that is damaged is renamed `.corrupt`: never offered again and never deleted. The maker is
+    told once, with where it is, after the offers. One that cannot be renamed is told again at the
+    next start.
+  - A copy that could not be read, or that a newer version wrote, is told and left as it is, for the
+    next start to try again. One this build has no room for ([resource-limits.md](resource-limits.md))
+    is left too. The copies behind any of them are still offered.
+- **When it cannot be written** — a full disk, a folder it may not write to — the status bar says so
+  once and until a copy lands again, not at each minute or after each save. The last whole copy stays
+  as it was.
 - **Cleanup.** A tab's copy is deleted when its project is clean again (saved or reloaded), when
   the tab is closed, and at a clean exit. A renderer crash keeps it through the quit that follows,
   and so does a window whose whole interface failed to draw (QA2): its renderer lives on, blank but
