@@ -604,6 +604,56 @@ describe('what was drawn past the fold (DR9)', () => {
     expect(accepted({ ...project, name: 'Renamed' })).toEqual([true]);
     expect(accepted(withSlot(150, 'right', 1.4))).toEqual([undefined]);
   });
+
+  it('a hole mirrored about another piece’s crease is said again when that piece’s allowance is another one', () => {
+    // Nothing on the hole's own piece says an outline is opened: only the crease leads to it.
+    const shell = [opened(rectOutline('cut', 200, 95)), upright(100)];
+    // The crease moves half of it, so the counterpart starts a millimetre from the edge.
+    const allowanceMm = readingOf(wallet({ shell }));
+    const about = (liningMm: number): Project => {
+      const op = (axis: MirrorAxis) => ({ type: 'mirror', axis, glideMm: 0 }) as const;
+      const rivet = (id: string, source: Feature['source']) =>
+        ({ ...base(id, 'Rivet'), kind: 'hardware-hole', hardwareType: 'rivet', source }) as Feature;
+      const features: Feature[] = [
+        rectOutline('flap-cut', 200, 95),
+        rivet('rivet', { kind: 'path', path: circle(at(3 + allowanceMm, 40), 2) }),
+        rivet('rivet-2', {
+          kind: 'derived',
+          sourceId: 'rivet',
+          op: op({ kind: 'fold', foldId: 'fold' }),
+        }),
+      ];
+      return wallet({
+        shell,
+        liningMm,
+        more: [{ id: 'flap', name: 'flap', quantity: 1, features }],
+      });
+    };
+    const said = (p: Project) => diagnose(p).find((d) => d.featureId === 'rivet-2')!;
+    const acceptedWarnings = [acceptance(about(0.8), said(about(0.8)))];
+    expect(said({ ...about(0.8), acceptedWarnings }).accepted).toBe(true);
+    const thicker = said({ ...about(0.9), acceptedWarnings });
+    expect([thicker.severity, thicker.accepted]).toEqual(['warning', undefined]);
+  });
+
+  it('a hole accepted near the opened edge is said again when the allowance is another one', () => {
+    const near = (liningMm: number) =>
+      wallet({
+        shell: [
+          opened(rectOutline('cut', 200, 95)),
+          upright(100),
+          { ...slotAt(198.3), kind: 'hardware-hole', hardwareType: 'rivet' } as unknown as Feature,
+        ],
+        liningMm,
+      });
+    const said = (p: Project) =>
+      diagnose(p).find((d) => d.problem.code === 'HOLE_TOO_CLOSE_TO_EDGE');
+    const project = near(0.8);
+    const acceptedWarnings = [acceptance(project, said(project)!)];
+    expect(said({ ...project, acceptedWarnings })?.accepted).toBe(true);
+    expect(said({ ...near(0.6), acceptedWarnings })).toMatchObject({ severity: 'warning' });
+    expect(said({ ...near(0.6), acceptedWarnings })?.accepted).toBeUndefined();
+  });
 });
 
 describe('the reference graph with an opened outline', () => {

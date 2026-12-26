@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { EMPTY_SELECTION, partSelectionOf, selectionOf } from '@leathercad/document';
-import type { Vec2 } from '@leathercad/geometry';
+import type { Feature } from '@leathercad/domain';
+import { Shapes, type Vec2 } from '@leathercad/geometry';
 import { loadProject } from '@leathercad/persist';
-import { scaleAtZoomPercent, type ViewportView } from '@leathercad/render';
+import { SHEET, scaleAtZoomPercent, type ViewportView } from '@leathercad/render';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
@@ -71,5 +72,70 @@ describe("the Design board's pattern (PERF-008)", () => {
     for (const next of changes) {
       expect(content(next)).toEqual(designContent()(next));
     }
+  });
+});
+
+describe('tape joins on the board (7.4b)', () => {
+  // Straps 600 mm long, which no A4 sheet holds whole.
+  const project = bag();
+  const long: typeof project = {
+    ...project,
+    parts: project.parts.slice(0, 1).map((part) => ({
+      ...part,
+      features: part.features.map((feature) =>
+        feature.kind === 'cut-contour' && feature.source.kind === 'shape'
+          ? ({
+              ...feature,
+              source: { ...feature.source, shape: { ...feature.source.shape, width: 600 } },
+            } as typeof feature)
+          : feature,
+      ),
+    })),
+  };
+  const drawn = designContent()({
+    project: long,
+    selection: EMPTY_SELECTION,
+    hovered: null,
+    view: camera(60, { x: 300, y: 20 }),
+    i18n: english,
+  }).items;
+  const isWords = (item: (typeof drawn)[number]): boolean =>
+    item.kind === 'overlay-text' && item.text === 'Tape join';
+  const isLine = (item: (typeof drawn)[number]): boolean =>
+    item.kind === 'path' && item.stroke.colour === SHEET.furniture;
+
+  it('are part of the pattern, their lines over the pieces', () => {
+    expect(drawn.filter(isWords).length).toBeGreaterThan(0);
+    expect(drawn.filter(isLine)).toHaveLength(drawn.filter(isWords).length);
+    const lastPiece = drawn.findLastIndex((item) => item.kind === 'fill');
+    expect(drawn.findIndex(isLine)).toBeGreaterThan(lastPiece);
+  });
+
+  it('give up their words, never their lines, where a piece’s name and size are', () => {
+    // A strap close under the first, whose caption is where the words hang:
+    // over a taped belt, "Tape join" was read through its size.
+    const [first] = long.parts;
+    const below = {
+      ...first!,
+      id: 'below',
+      features: first!.features
+        .filter((feature) => feature.kind === 'cut-contour')
+        .map((feature) => ({
+          ...feature,
+          id: 'cut-below',
+          source: { kind: 'path', path: Shapes.rect({ x: 280, y: -60 }, 100, 50) },
+        })) as Feature[],
+    };
+    const items = designContent()({
+      project: { ...long, parts: [first!, below] },
+      selection: EMPTY_SELECTION,
+      hovered: null,
+      view: camera(60, { x: 300, y: 20 }),
+      i18n: english,
+    }).items;
+    expect(items.filter(isLine)).toHaveLength(drawn.filter(isLine).length);
+    const words = items.filter(isWords);
+    expect(words.length).toBeLessThan(drawn.filter(isWords).length);
+    expect(words.length).toBeGreaterThan(0);
   });
 });

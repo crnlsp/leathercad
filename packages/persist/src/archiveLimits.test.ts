@@ -5,7 +5,13 @@ import { DEFAULT_SETTINGS } from '@leathercad/domain';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { InvalidProjectFileError, loadProject, readManifest, saveProject } from './lcp.js';
+import {
+  InvalidProjectFileError,
+  loadProject,
+  readManifest,
+  saveProject,
+  writeUnchecked,
+} from './lcp.js';
 
 const saved = () =>
   saveProject(
@@ -103,7 +109,7 @@ it('bounds aggregate document values, including unknown metadata, before schema 
     parts: [],
     extra: Array.from({ length: RESOURCE_LIMITS.nodes }, () => 0),
   };
-  const bytes = saveProject(project, {
+  const bytes = writeUnchecked(project, {
     applicationVersion: 'test',
     now: () => new Date('2026-01-01T00:00:00Z'),
   });

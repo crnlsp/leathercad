@@ -1,5 +1,6 @@
 import {
   existsSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   readdirSync,
@@ -36,6 +37,15 @@ function packagedDataDir(): string | undefined {
     return join(homedir(), 'Library', 'Application Support', 'leathercad');
   }
   return undefined;
+}
+
+/**
+ * A file of the app's in a configuration or state home, as the app itself
+ * names it to the maker: there, or off Linux in a packaged app's one folder,
+ * which is a link to it.
+ */
+export function namedByApp(home: string, ...path: string[]): string {
+  return join(packagedDataDir() ?? join(home, 'leathercad'), ...path);
 }
 
 /** What the app keeps in its state home on Linux, and in its one folder elsewhere. */
@@ -77,6 +87,13 @@ export function adoptProfile(config: string, state: string): void {
   mkdirSync(own, { recursive: true });
   for (const kept of STATE) {
     const there = join(state, 'leathercad', kept);
+    if (lstatSync(there, { throwIfNoEntry: false })?.isFile() === true) {
+      // A test's own, in the folder's way, so in the way here too. Only a
+      // directory can be a junction's target.
+      rmSync(join(own, kept), { recursive: true, force: true });
+      linkSync(there, join(own, kept));
+      continue;
+    }
     mkdirSync(there, { recursive: true });
     linkDir(there, join(own, kept));
   }

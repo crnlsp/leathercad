@@ -90,7 +90,7 @@ import { ExportDialog } from './ExportDialog.js';
 import { ExportNotice } from './ExportNotice.js';
 import { PrintPreview } from './PrintPreview.js';
 import { AreaBoundary } from './Failure.js';
-import { fileErrorText } from './fileErrorText.js';
+import { fileErrorText, unwrittenText } from './fileErrorText.js';
 import {
   fileName,
   useProjectFile,
@@ -102,6 +102,8 @@ import { ProjectBar, windowTitle } from './ProjectBar.js';
 import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
 import { GoneDialog, type GoneProjects } from './GoneDialog.js';
+import { LeftOutDialog } from './LeftOutDialog.js';
+import { putBy, type LeftOut } from './leftOut.js';
 import { MessageDialog } from './MessageDialog.js';
 import { openedText } from './openedText.js';
 import { NewTabMenu, ProjectMenu } from './ProjectMenu.js';
@@ -114,7 +116,6 @@ import {
 import { StartScreen } from './StartScreen.js';
 import { importedName } from './templates.js';
 import {
-  KeptWorkUnreadableError,
   OpenElsewhereError,
   ProjectTabs,
   changedOutside,
@@ -215,19 +216,45 @@ export function App({
   // localStorage, which a second window blocks on for seconds because both
   // share one profile. Read before the first render (main.tsx).
   const [preferences, setPreferences] = useState<Preferences>(initialPreferences);
-  const changePreferences = useCallback((asked: Partial<Preferences>) => {
-    // The maker's keys are heard, and every cap shows them, from this press on
-    // (U.12) — read as the main process reads them, so both hear the same keys.
-    const keyBindings =
-      asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
-    const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
-    if (keyBindings !== undefined) applyBindings(keyBindings);
-    setPreferences((previous) => ({ ...previous, ...changes }));
-    // A preference that could not be kept still applies to this session.
+  const [settingsUnkept, setSettingsUnkept] = useState(false);
+  const preferenceChanges = useRef(0);
+  // The file may not have been to be read as the window opened, and be now.
+  const rereadPreferences = useCallback(() => {
+    const at = preferenceChanges.current;
     void getPlatformHost()
-      .setPreferences(changes)
+      .getPreferences()
+      .then((kept) => {
+        // One changed meanwhile was accepted, or asks again itself.
+        if (preferenceChanges.current !== at) return;
+        applyBindings(readBindings(kept.keyBindings, IS_MAC));
+        setPreferences((shown) => (JSON.stringify(shown) === JSON.stringify(kept) ? shown : kept));
+      })
       .catch(() => undefined);
   }, []);
+  const changePreferences = useCallback(
+    (asked: Partial<Preferences>) => {
+      // The maker's keys are heard, and every cap shows them, from this press on
+      // (U.12) — read as the main process reads them, so both hear the same keys.
+      const keyBindings =
+        asked.keyBindings === undefined ? undefined : readBindings(asked.keyBindings, IS_MAC);
+      const changes = keyBindings === undefined ? asked : { ...asked, keyBindings };
+      if (keyBindings !== undefined) applyBindings(keyBindings);
+      setPreferences((previous) => ({ ...previous, ...changes }));
+      preferenceChanges.current += 1;
+      // A preference that could not be kept still applies to this session,
+      // unless what was shown was not what the file says; the maker is told.
+      void getPlatformHost()
+        .setPreferences(changes)
+        .then(
+          () => setSettingsUnkept(false),
+          () => {
+            setSettingsUnkept(true);
+            rereadPreferences();
+          },
+        );
+    },
+    [rereadPreferences],
+  );
 
   // The open projects (8.12): one tab each, and the one the window shows.
   // Every document, its history and its file are a tab's; the window holds
@@ -558,10 +585,7 @@ export function App({
   // Read: on to the project's board, as when there is nothing to tell (QA2-6).
   const closeOpened = useCallback(() => {
     setOpened([]);
-    requestAnimationFrame(() => {
-      if (document.querySelector('[aria-modal="true"]') !== null) return;
-      document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
-    });
+    focusBoardSoon();
   }, []);
   const file = useProjectFile(
     tabs,
@@ -575,6 +599,16 @@ export function App({
     noteOpened,
     askOver,
   );
+  // Unsaved work that was not opened, told in one dialog, whatever it was kept for.
+  const [leftOut, setLeftOut] = useState<readonly LeftOut[]>([]);
+  const tellLeftOut = useCallback(
+    (left: readonly LeftOut[]) => setLeftOut((said) => [...said, ...left]),
+    [],
+  );
+  const closeLeftOut = useCallback(() => {
+    setLeftOut([]);
+    focusBoardSoon();
+  }, []);
   // Read from the tab, which the store's mirror re-renders for.
   const dirty = isDirty(tab);
   const anyDirty = openTabs.some(isDirty);
@@ -604,6 +638,7 @@ export function App({
     host: getPlatformHost,
     appVersion: version ?? '0.0.0',
     adoptRecovered: file.adoptRecovered,
+    onLeftOut: tellLeftOut,
   });
 
   // Never lose work silently (5.3a): closing a project's tab, or the window,
@@ -963,8 +998,8 @@ export function App({
         return saved.kind === 'saved' ? `mine:${saved.name}` : null;
       },
       describe: async (id, description, tags) => {
-        await host.describeTemplate(id, description, tags);
-        await refresh();
+        // Refused when the words shown were not known to be those kept: shown again.
+        await host.describeTemplate(id, description, tags).finally(refresh);
       },
       pin: async (id, pinned) => {
         await host.pinTemplate(id, pinned);
@@ -988,11 +1023,9 @@ export function App({
       show: (id) => {
         void host.showTemplate(id).catch(() => undefined);
       },
-      remove: (id) => {
-        void host
-          .removeTemplate(id)
-          .then(refresh)
-          .catch(() => undefined);
+      remove: async (id) => {
+        await host.removeTemplate(id);
+        await refresh();
       },
       // Read and loaded here, as opening a project is, before anything is
       // written (X29): what is listed always opens.
@@ -1113,7 +1146,20 @@ export function App({
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
-        let unread: unknown = null;
+        const unread = session.unread.map(({ project, fate, refusal }): LeftOut => ({
+          of: 'kept',
+          project,
+          fate,
+          error: new Error(refusal),
+        }));
+        if (session.unlisted !== null) {
+          unread.push({
+            of: 'kept',
+            project: null,
+            fate: null,
+            error: new Error(session.unlisted),
+          });
+        }
         for (const entry of session.tabs) {
           const restore = { view: entry.view, camera: entry.camera };
           if (entry.data !== null && entry.kept !== null) {
@@ -1121,9 +1167,14 @@ export function App({
             try {
               opened.push(file.restoreKept(copy, entry.path, restore).id);
               continue;
-            } catch {
-              // Its file as last saved, then, if it has one; and it is said.
-              unread = new KeptWorkUnreadableError(entry.path);
+            } catch (error) {
+              // Its file as last saved, then, if it has one; and it is said,
+              // with what became of the copy, which nothing deletes.
+              const fate = await putBy(error, {
+                aside: () => host.setKeptAside(copy.id),
+                leave: () => host.leaveKept(copy.id),
+              });
+              unread.push({ of: 'kept', project: entry.path, fate, error });
             }
           }
           if (entry.path === null) opened.push(undefined);
@@ -1134,7 +1185,7 @@ export function App({
         }
         const front = session.active === null ? undefined : opened[session.active];
         if (front !== undefined) tabs.activate(front);
-        if (unread !== null) file.failed(unread);
+        if (unread.length > 0) tellLeftOut(unread);
       } catch {
         // A start without its tabs is better than a start that fails over them.
       }
@@ -1145,7 +1196,7 @@ export function App({
       }
     })();
     void starting.current.then(() => setStarted(true));
-  }, [file, openPath, tabs]);
+  }, [file, openPath, tabs, tellLeftOut]);
 
   /**
    * The open tabs, as the next start should find them (8.12): each with a
@@ -1196,11 +1247,20 @@ export function App({
       }
     }
     const left = unsaved.filter((each) => !kept.has(each.id));
-    for (const each of left) if (!(await confirmDiscard('close', each))) return;
+    for (const each of left) if (!(await confirmDiscard('unkept', each))) return;
     closing.current = true;
-    await host
-      .keepSession(sessionOf((each) => (kept.has(each.id) ? each.id : null)))
-      .catch(() => undefined);
+    try {
+      await host.keepSession(sessionOf((each) => (kept.has(each.id) ? each.id : null)));
+    } catch {
+      // Copies no session names are let go at the next start: so this work is
+      // asked about too, as if it could not be kept.
+      closing.current = false;
+      for (const each of unsaved) {
+        if (kept.has(each.id) && !(await confirmDiscard('unkept', each))) return;
+      }
+      closing.current = true;
+      await host.keepSession(sessionOf(() => null)).catch(() => undefined);
+    }
     window.close();
   }, [confirmDiscard, sessionOf, tabs, version]);
 
@@ -1208,6 +1268,9 @@ export function App({
   // move without telling the window. Not before the start has opened the last
   // session's tabs, or the empty window would be kept over them.
   const lastKept = useRef('');
+  // Refused, they are asked for again until they are kept: the preferences may
+  // be there to read by then, for the first time.
+  const sessionRefused = useRef(true);
   const keepSessionNow = useCallback(() => {
     // Closing with kept work: that session is the one to keep.
     if (closing.current) return;
@@ -1217,8 +1280,17 @@ export function App({
     lastKept.current = text;
     void getPlatformHost()
       .keepSession(session)
-      .catch(() => undefined);
-  }, [sessionOf]);
+      .then(
+        () => {
+          if (sessionRefused.current) rereadPreferences();
+          sessionRefused.current = false;
+        },
+        () => {
+          sessionRefused.current = true;
+          lastKept.current = '';
+        },
+      );
+  }, [rereadPreferences, sessionOf]);
   useEffect(() => {
     if (!started) return;
     keepSessionNow();
@@ -1921,7 +1993,11 @@ export function App({
         ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
         : fileError !== null
           ? { of: 'file-error', said: fileErrorText(fileError, t) }
-          : null;
+          : recovery.unwritten !== null
+            ? { of: 'recovery-unwritten', said: unwrittenText(recovery.unwritten, t) }
+            : settingsUnkept
+              ? { of: 'settings-unkept', said: t('settings.unkept') }
+              : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   return (
@@ -2842,6 +2918,13 @@ export function App({
           </AreaBoundary>
         )}
 
+        {/* After what a crash left is answered for: a question comes first. */}
+        {leftOut.length > 0 && recovery.offer === null && (
+          <AreaBoundary area="dialog" testArea="left-out" retryOn={[]} onClose={closeLeftOut}>
+            <LeftOutDialog left={leftOut} onClose={closeLeftOut} />
+          </AreaBoundary>
+        )}
+
         {gone !== null && (
           <AreaBoundary
             area="dialog"
@@ -2940,6 +3023,14 @@ export function App({
       {report.dialog}
     </AppContexts>
   );
+}
+
+/** The keys to the board of the project in front, once a dialog that told something has gone. */
+function focusBoardSoon(): void {
+  requestAnimationFrame(() => {
+    if (document.querySelector('[aria-modal="true"]') !== null) return;
+    document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
+  });
 }
 
 /**

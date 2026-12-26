@@ -476,6 +476,7 @@
     "previousProblem": "Przejdź do poprzedniego problemu"
   },
   "settings": {
+    "unkept": "Nie udało się zapisać ustawień, więc ta zmiana może się nie zachować.",
     "sections": "Sekcje",
     "title": "Ustawienia",
     "section": {
@@ -625,7 +626,20 @@
     "version": "Wersja {{version}}",
     "noticesInDevelopment": "Informacje o składnikach zewnętrznych powstają podczas budowania wersji produkcyjnej (pnpm build)."
   },
+  "leftOut": {
+    "title": "Nie otwarto niezapisanej pracy",
+    "crash": "LeatherCAD nie został poprawnie zamknięty, a niezapisanej wtedy pracy nie da się odczytać, więc jej nie odzyskano.",
+    "keptUnlisted": "LeatherCAD nie mógł poszukać niezapisanej pracy zachowanej ostatnim razem.",
+    "crashUnlisted": "LeatherCAD nie został poprawnie zamknięty i nie mógł poszukać niezapisanej wtedy pracy.",
+    "nextStart": "Niczego nie usunięto. LeatherCAD spróbuje ponownie przy następnym uruchomieniu.",
+    "setAside": "Kopii nie usunięto. Być może otworzy ją inna wersja LeatherCAD: zrób kopię tego pliku o nazwie kończącej się na .lcp i ją otwórz."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "Dysk jest pełny, więc LeatherCAD nie może tworzyć kopii niezapisanej pracy. Zapisz swoją pracę i zwolnij trochę miejsca.",
+      "denied": "LeatherCAD nie może zapisywać we własnym folderze, więc nie może tworzyć kopii niezapisanej pracy. Zapisz swoją pracę.",
+      "other": "LeatherCAD nie może tworzyć kopii niezapisanej pracy ({{reason}}). Zapisz swoją pracę."
+    },
     "decline": "Nie teraz",
     "detail": "Niezapisana praca nad „{{name}}” została zachowana automatycznie: {{when}}. „Odzyskaj” otworzy ją jako nowy, niezapisany projekt i nie zmieni oryginalnego pliku. Jeśli wybierzesz „Nie teraz”, zachowana kopia zostanie usunięta, gdy zamkniesz LeatherCAD.",
     "recover": "Odzyskaj",
@@ -636,6 +650,7 @@
     "title": "Zapisać zmiany w „{{name}}”?",
     "consequence": {
       "close": "Jeśli zamkniesz bez zapisywania, zmiany zostaną utracone.",
+      "unkept": "Opcja „Zachowuj niezapisane projekty przy zamykaniu” jest włączona, ale tej pracy nie udało się zachować. Jeśli zamkniesz bez zapisywania, zmiany zostaną utracone.",
       "reload": "Ponowne wczytanie otworzy ostatnio zapisaną wersję pliku, a Twoje zmiany zostaną utracone."
     }
   },
@@ -710,6 +725,8 @@
     "keptUnreadable": "Nie można odczytać niezapisanej pracy zachowanej z ostatniego razu, więc jej nie otwarto.",
     "keptUnreadableOf": "Nie można odczytać niezapisanej pracy zachowanej dla projektu „{{name}}”, więc projekt otwarto w ostatnio zapisanej wersji.",
     "unsavable": "Projekt nie został zapisany, ponieważ nie dałoby się go ponownie otworzyć. Niczego nie zapisano.",
+    "unsavableTooMuch": "Projekt nie został zapisany, ponieważ nie dałoby się go ponownie otworzyć: przekroczono limit zasobu „{{resource}}” ({{limit}}). Niczego nie zapisano.",
+    "notRecoverable": "Nie można utworzyć kopii odzyskiwania tego projektu w obecnej postaci. Jeśli LeatherCAD nieoczekiwanie się zamknie, ostatnie zmiany zostaną utracone.",
     "unsavableAt": "Projekt nie został zapisany, ponieważ nie dałoby się go ponownie otworzyć: plik projektu nie może zawierać wartości w miejscu {{where}}. Niczego nie zapisano.",
     "system": {
       "notFound": "Pliku tam nie ma: przeniesiono go, usunięto lub zmieniono jego nazwę albo jego dysk nie jest podłączony.",
@@ -738,6 +755,7 @@
       "entries": "wpisy w archiwum",
       "nodes": "wartości w dokumencie projektu",
       "features": "części, elementy i prowadnice",
+      "acceptedSize": "znaki w zaakceptowanych ostrzeżeniach",
       "segments": "odcinki ścieżek",
       "characters": "znaki tekstu",
       "holes": "otwory",
@@ -914,6 +932,7 @@
     "saveFailed": "Nie udało się zapisać korekty: {{reason}}",
     "title": "Kalibruj {{printer}}",
     "tooFar": "Tak duża różnica to prawie zawsze kwestia ustawień drukowania, a nie drukarki. Ustaw skalę 100 % / Rozmiar rzeczywisty i spróbuj ponownie.",
+    "unknown": "Nie udało się odczytać zapisanych kalibracji drukarek, więc ten wydruk nie jest korygowany.",
     "vertical": "Linia pionowa, narysowana długość {{length}} mm"
   },
   "exportDialog": {
@@ -1626,6 +1645,7 @@
     },
     "accepted": "Zaakceptowane",
     "accept": "Zaakceptuj",
+    "acceptedFull": "Nie zaakceptowano: zaakceptowane ostrzeżenia tego projektu zajmują już całe miejsce, jakie ma na nie plik. Najpierw wybierz „Cofnij akceptację” przy ostrzeżeniu, którego już nie potrzebujesz.",
     "acceptHint": "To ostrzeżenie nie będzie liczone, dopóki nie zmieni się jego przyczyna.",
     "unaccept": "Cofnij akceptację",
     "unacceptHint": "To ostrzeżenie będzie znów liczone.",
@@ -2295,6 +2315,8 @@
     "delete": "Usuń",
     "import": "Importuj szablon…",
     "importTooltip": "Dodaj plik projektu z dysku jako własny szablon",
+    "notShown": "Wcześniej nie udało się odczytać informacji o szablonie. Teraz są widoczne: wprowadź zmianę jeszcze raz.",
+    "unkept": "Nie udało się zmienić szablonu: {{reason}}",
     "importRefused": "Nie dodano „{{name}}” do Twoich szablonów. {{reason}}",
     "builtInLocked": "Wbudowane szablony pozostają niezmienione. Powiel szablon, aby utworzyć własny.",
     "description": "Opis",

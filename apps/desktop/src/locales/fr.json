@@ -468,6 +468,7 @@
     "previousProblem": "Aller au problème précédent"
   },
   "settings": {
+    "unkept": "Vos paramètres n’ont pas pu être enregistrés ; cette modification risque de ne pas être conservée.",
     "sections": "Sections",
     "title": "Paramètres",
     "section": {
@@ -615,7 +616,20 @@
     "version": "Version {{version}}",
     "noticesInDevelopment": "Les mentions des composants tiers sont générées par une compilation de production (pnpm build)."
   },
+  "leftOut": {
+    "title": "Du travail non enregistré n’a pas été ouvert",
+    "crash": "LeatherCAD ne s’est pas fermé correctement, et le travail non enregistré à ce moment-là est illisible. Il n’a donc pas été récupéré.",
+    "keptUnlisted": "LeatherCAD n’a pas pu rechercher le travail non enregistré conservé la dernière fois.",
+    "crashUnlisted": "LeatherCAD ne s’est pas fermé correctement et n’a pas pu rechercher le travail non enregistré à ce moment-là.",
+    "nextStart": "Rien n’a été supprimé. LeatherCAD réessaiera à son prochain démarrage.",
+    "setAside": "La copie n’a pas été supprimée. Une autre version de LeatherCAD pourra peut-être l’ouvrir : faites une copie de ce fichier avec un nom se terminant par .lcp, puis ouvrez-la."
+  },
   "recovery": {
+    "unwritten": {
+      "full": "Le disque est plein : LeatherCAD ne peut pas sauvegarder le travail non enregistré. Enregistrez votre travail et libérez de l’espace.",
+      "denied": "LeatherCAD ne peut pas écrire dans son propre dossier, ni donc sauvegarder le travail non enregistré. Enregistrez votre travail.",
+      "other": "LeatherCAD ne peut pas sauvegarder le travail non enregistré ({{reason}}). Enregistrez votre travail."
+    },
     "decline": "Pas maintenant",
     "detail": "Le travail non enregistré sur « {{name}} » a été sauvegardé automatiquement le {{when}}. « Récupérer » l’ouvre dans un nouveau projet non enregistré et ne touche pas au fichier d’origine. Si vous choisissez « Pas maintenant », la copie sera supprimée quand vous quitterez LeatherCAD.",
     "recover": "Récupérer",
@@ -626,6 +640,7 @@
     "title": "Enregistrer les modifications de « {{name}} » ?",
     "consequence": {
       "close": "Si vous fermez sans enregistrer, vos modifications seront perdues.",
+      "unkept": "« Conserver les projets non enregistrés à la fermeture » est activé, mais ce travail n’a pas pu être conservé. Si vous fermez sans enregistrer, vos modifications seront perdues.",
       "reload": "Recharger ouvre le fichier tel qu’il a été enregistré pour la dernière fois ; vos modifications sont perdues."
     }
   },
@@ -697,6 +712,8 @@
     "keptUnreadable": "Le travail non enregistré conservé lors de la dernière utilisation est illisible : il n’a donc pas été ouvert.",
     "keptUnreadableOf": "Le travail non enregistré conservé pour « {{name}} » est illisible : le projet est donc ouvert dans son dernier état enregistré.",
     "unsavable": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert. Rien n’a été écrit.",
+    "unsavableTooMuch": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert : limite dépassée pour « {{resource}} » ({{limit}}). Rien n’a été écrit.",
+    "notRecoverable": "Aucune copie de récupération ne peut être faite de ce projet dans son état actuel. Si LeatherCAD se ferme de façon inattendue, vos dernières modifications seront perdues.",
     "unsavableAt": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert : un fichier de projet ne peut pas contenir la valeur à l’emplacement {{where}}. Rien n’a été écrit.",
     "system": {
       "notFound": "Le fichier est introuvable : il a été déplacé, renommé ou supprimé, ou son disque n’est pas connecté.",
@@ -725,6 +742,7 @@
       "entries": "entrées de l’archive",
       "nodes": "valeurs dans un document de projet",
       "features": "pièces, éléments et guides",
+      "acceptedSize": "caractères dans les avertissements acceptés",
       "segments": "segments de tracé",
       "characters": "caractères de texte",
       "holes": "trous",
@@ -889,6 +907,7 @@
     "saveFailed": "Impossible d’enregistrer la correction : {{reason}}",
     "title": "Étalonner {{printer}}",
     "tooFar": "Un tel écart vient presque toujours d’un réglage d’impression, pas de l’imprimante. Réglez l’échelle sur 100 % / Taille réelle et réessayez.",
+    "unknown": "Les étalonnages d’imprimante enregistrés n’ont pas pu être lus ; cette impression n’est donc pas corrigée.",
     "vertical": "Ligne verticale, longueur dessinée {{length}} mm"
   },
   "exportDialog": {
@@ -1572,6 +1591,7 @@
     },
     "accepted": "Accepté",
     "accept": "Accepter",
+    "acceptedFull": "Non accepté : les avertissements acceptés de ce projet occupent déjà toute la place que son fichier leur réserve. Choisissez d’abord « Ne plus accepter » pour un avertissement dont vous n’avez plus besoin.",
     "acceptHint": "Ne compte plus cet avertissement jusqu’à ce que sa cause change.",
     "unaccept": "Ne plus accepter",
     "unacceptHint": "Compte de nouveau cet avertissement.",
@@ -2208,6 +2228,8 @@
     "delete": "Supprimer",
     "import": "Importer un modèle…",
     "importTooltip": "Ajouter un fichier de projet du disque à vos modèles",
+    "notShown": "Les informations du modèle n’avaient pas pu être lues. Elles sont maintenant affichées : refaites votre modification.",
+    "unkept": "Impossible de modifier le modèle : {{reason}}",
     "importRefused": "« {{name}} » n’a pas été ajouté à vos modèles. {{reason}}",
     "builtInLocked": "Les modèles intégrés restent inchangés. Dupliquez-en un pour créer le vôtre.",
     "description": "Description",

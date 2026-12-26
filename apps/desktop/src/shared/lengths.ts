@@ -3,6 +3,7 @@ import {
   formatLength,
   lengthIn,
   lengthPrecision,
+  roundAsWritten,
   type LengthUnit,
 } from '@leathercad/core';
 import type { LeatherAreaUnit } from '@leathercad/platform';
@@ -125,7 +126,7 @@ export function writeLength(length: Length, unit: LengthUnit): string {
         useGrouping: false,
         minimumFractionDigits: length.least === 0 ? 0 : lengthPrecision(shown, length.least ?? 0),
         maximumFractionDigits: lengthPrecision(shown, places),
-      }).format(lengthIn(mm, shown))} ${shown}`;
+      }).format(roundAsWritten(lengthIn(mm, shown), lengthPrecision(shown, places)))} ${shown}`;
       break;
   }
   return length.bare === true ? text.slice(0, -shown.length - 1) : text;

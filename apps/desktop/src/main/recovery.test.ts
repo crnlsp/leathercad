@@ -11,9 +11,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const { refusing } = await import('./refusals.js');
+  return refusing(await importOriginal(), ['readFile', 'stat', 'rename']);
+});
 
 import { RecoveryStore } from './recovery.js';
+import { refusals } from './refusals.js';
 
 /**
  * Crash recovery's file handling (slice 5.3b), against a real directory.
@@ -35,6 +41,7 @@ function session(pid: number, startedAt = 1000): RecoveryStore {
 }
 
 beforeEach(() => {
+  refusals.length = 0;
   dir = mkdtempSync(join(tmpdir(), 'leathercad-recovery-'));
 });
 
@@ -107,6 +114,15 @@ describe('saving while a copy is being written', () => {
     store.releaseOnQuit();
     await writing;
     expect(files()).toEqual([]);
+  });
+
+  it('leaves the last whole copy as it was when the next cannot be written', async () => {
+    const store = session(101);
+    await store.write(TAB, bytes('a minute ago'));
+    // Bytes no file can take, in place of a disk with no room for them.
+    await expect(store.write(TAB, { length: 1 } as Uint8Array)).rejects.toThrow();
+    expect(files()).toEqual([`101-1000-${TAB}.lcp`]);
+    expect(readFileSync(join(dir, `101-1000-${TAB}.lcp`), 'utf8')).toBe('a minute ago');
   });
 
   it('carries on after a failed write, so the clear still happens', async () => {
@@ -186,6 +202,41 @@ describe('finding what a crash left behind', () => {
     expect(files()).toContain(`501-1000-${TAB}.lcp.def456.tmp`);
   });
 
+  it.each(['EBUSY', 'EMFILE'])(
+    'finds a copy whose read fails once with %s, says why, and leaves it for the next start',
+    async (code) => {
+      await session(801).write(TAB, bytes('the work'));
+      await session(802).write(TAB, bytes('behind it'));
+      utimesSync(join(dir, `802-1000-${TAB}.lcp`), new Date(1000), new Date(1000));
+      const me = session(101);
+      refusals.push({ call: 'readFile', code });
+      const found = await me.findAbandoned();
+      expect(found).toMatchObject({ id: `801-1000-${TAB}`, data: null });
+      expect(found?.refusal).toMatch(new RegExp(`^${code}`));
+      await me.keep(found!.id);
+      expect((await me.findAbandoned())?.data).toEqual(bytes('behind it'));
+      me.releaseOnQuit();
+      expect((await session(102).findAbandoned())?.data).toEqual(bytes('the work'));
+    },
+  );
+
+  it('finds a copy the disk will not date, after the others', async () => {
+    await session(801).write(TAB, bytes('the work'));
+    refusals.push({ call: 'stat', code: 'EMFILE' });
+    expect((await session(101).findAbandoned())?.data).toEqual(bytes('the work'));
+  });
+
+  it('fails, rather than finds nothing, when it cannot look', async () => {
+    const inTheWay = join(dir, 'recovery');
+    writeFileSync(inTheWay, 'a file where the folder should be');
+    const store = new RecoveryStore(inTheWay, { pid: 7, startedAt: 1 });
+    await expect(store.findAbandoned()).rejects.toThrow(/ENOTDIR|ENOENT/);
+    // But no folder at all is only a first start.
+    await expect(
+      new RecoveryStore(join(dir, 'none'), { pid: 7, startedAt: 1 }).findAbandoned(),
+    ).resolves.toBeNull();
+  });
+
   it('ignores files that are not recovery copies', async () => {
     writeFileSync(join(dir, 'notes.txt'), 'hello');
     writeFileSync(join(dir, 'project.lcp'), 'a project somebody put here');
@@ -216,16 +267,48 @@ describe('answering the offer', () => {
 
     const me = session(101);
     const found = await me.findAbandoned();
-    await me.markCorrupt(found!.id);
+    const at = await me.setAside(found!.id);
 
+    // Where it is now, to be told.
+    expect(at).toBe(join(dir, `701-1000-${TAB}.lcp.corrupt`));
     expect(files()).toEqual([`701-1000-${TAB}.lcp.corrupt`]);
     expect(await me.findAbandoned()).toBeNull();
+    me.releaseOnQuit();
+    expect(files()).toEqual([`701-1000-${TAB}.lcp.corrupt`]);
+  });
+
+  it('leaves a corrupt copy that cannot be moved where it is, and still goes on to the next', async () => {
+    await session(701).write(TAB, bytes('not a zip at all'));
+    await session(702).write(TAB, bytes('good'));
+    utimesSync(join(dir, `702-1000-${TAB}.lcp`), new Date(1000), new Date(1000));
+    refusals.push({ call: 'rename', code: 'EBUSY' });
+
+    const me = session(101);
+    expect(await me.setAside((await me.findAbandoned())!.id)).toBe(
+      join(dir, `701-1000-${TAB}.lcp`),
+    );
+    expect((await me.findAbandoned())?.id).toBe(`702-1000-${TAB}`);
+    me.releaseOnQuit();
+    expect(readFileSync(join(dir, `701-1000-${TAB}.lcp`), 'utf8')).toBe('not a zip at all');
+  });
+
+  it('keeps a copy this build cannot open through a clean exit, and does not hide the one behind it', async () => {
+    await session(701).write(TAB, bytes('beyond this build'));
+    await session(702).write(TAB, bytes('good'));
+    utimesSync(join(dir, `702-1000-${TAB}.lcp`), new Date(1000), new Date(1000));
+
+    const me = session(101);
+    await me.keep((await me.findAbandoned())!.id);
+    expect((await me.findAbandoned())?.id).toBe(`702-1000-${TAB}`);
+    me.releaseOnQuit();
+    expect((await session(102).findAbandoned())?.id).toBe(`701-1000-${TAB}`);
   });
 
   it('refuses to act on anything but a recovery copy’s id', async () => {
     const me = session(101);
     await expect(me.adopt('../project')).rejects.toThrow();
-    await expect(me.markCorrupt('/etc/passwd')).rejects.toThrow();
+    await expect(me.setAside('/etc/passwd')).rejects.toThrow();
+    await expect(me.keep('../project')).rejects.toThrow();
   });
 });
 

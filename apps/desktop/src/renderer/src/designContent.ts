@@ -1,5 +1,6 @@
 import { selectedFeatureIds, type Selection } from '@leathercad/document';
 import { diagnose, evaluate, type FeatureId, type Project } from '@leathercad/domain';
+import { tapeJoins } from '@leathercad/export';
 import {
   buildDisplayList,
   itemsReachingView,
@@ -9,6 +10,7 @@ import {
 
 import type { I18n } from '../../shared/i18n.js';
 import { captionOf } from './captionWords.js';
+import { sheetPlanFor } from './sheets.js';
 
 /** Everything the Design board's pattern is drawn from, as a frame reads it. */
 export interface DesignInputs {
@@ -22,9 +24,9 @@ export interface DesignInputs {
 }
 
 /**
- * The Design board's pattern: the pieces, their lines, words and markers that
- * can reach the canvas, as a display list for the frame. One a board, made
- * with it.
+ * The Design board's pattern: the pieces, their lines, words and markers, and
+ * the joins of those printed on several sheets, that can reach the canvas, as a
+ * display list for the frame. One a board, made with it.
  *
  * Kept while the frames read the same inputs (PERF-008): a pointer moving
  * over the board repaints it for the readout's tick and the hover, and only a
@@ -81,5 +83,8 @@ function build({ project, selection, hovered, view, i18n }: DesignInputs): Displ
     // Each piece's caption, in the interface's words (ADR 0018).
     caption: (part) => captionOf(i18n, part),
     lengthUnit: i18n.units.length,
+    // Where a taped piece's sheets will join (7.4b), read from the sheet plan
+    // the PDF writes.
+    furniture: tapeJoins(sheetPlanFor(project), i18n.t('sheetsView.tapeJoin')).items,
   });
 }

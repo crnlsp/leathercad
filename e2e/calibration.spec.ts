@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
-import { expectNoViolations, launchApp } from './launchApp.js';
+import { expectNoViolations, launchApp, type Refusal } from './launchApp.js';
 import { inkOn, measurePrintTest, openPrintTest } from './printTest.js';
 
 /**
@@ -178,5 +178,74 @@ test('a printer calibrated in the preview prints corrected, and says so, until t
     await closeApp(app);
     rmSync(cups.bin, { recursive: true, force: true });
     if (existsSync(config)) rmSync(config, { recursive: true, force: true });
+  }
+});
+
+/** A print without its correction is not 1:1, so one that is not known is said where it is printed. */
+test('a correction the disk refuses once is not missed, and one that cannot be read is said', async () => {
+  const cups = fakeCups(ONE_PRINTER);
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const printers = join(config, 'leathercad', 'printers.json');
+  const stored = JSON.stringify({
+    version: 1,
+    corrections: { LeatherCAD_Test: { x: 1.005, y: 1 }, Other: { x: 1.001, y: 1 } },
+  });
+  mkdirSync(join(config, 'leathercad'));
+  writeFileSync(printers, stored);
+  const refusal = { call: 'readFileSync', file: 'printers.json', code: 'EMFILE' } as const;
+  const inThePreview = async (
+    refuse: Refusal[],
+    look: (preview: Locator, window: Page) => Promise<void>,
+  ) => {
+    const app = await launchApp({
+      env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}`, XDG_CONFIG_HOME: config },
+      refuse,
+    });
+    try {
+      const window = await app.firstWindow();
+      await window.waitForLoadState('domcontentloaded');
+      await openPrintTest(app, window, join(cups.bin, 'unused.pdf'));
+      await window.getByTestId('print').click();
+      await look(window.getByTestId('print-preview'), window);
+    } finally {
+      await closeApp(app);
+    }
+  };
+  try {
+    await inThePreview([refusal], async (preview) => {
+      await expect(preview.getByTestId('print-corrected')).toContainText('+0.50%');
+      await expect(preview.getByTestId('print-correction-unknown')).toHaveCount(0);
+    });
+
+    await inThePreview([{ ...refusal, times: 1e6 }], async (preview, window) => {
+      const said = preview.getByTestId('print-correction-unknown');
+      await expect(said).toHaveText(
+        'The saved printer calibrations couldn’t be read, so this print isn’t corrected.',
+      );
+      await expect(said).toBeInViewport({ ratio: 1 });
+      await expect(preview.getByTestId('print-submit')).toBeEnabled();
+      await expectNoViolations(window, 'the print preview without its calibrations');
+      await window.screenshot({ path: test.info().outputPath('calibrations-unread.png') });
+    });
+    expect(readFileSync(printers, 'utf8')).toBe(stored);
+
+    // Damaged: calibrated again, the printer is corrected, and the old file is kept.
+    writeFileSync(printers, stored.slice(0, -9));
+    await inThePreview([], async (preview) => {
+      await expect(preview.getByTestId('print-correction-unknown')).toBeVisible();
+      await preview.getByTestId('print-calibrate').click();
+      const step = preview.getByTestId('calibration');
+      await step.getByLabel('Horizontal line, drawn 190 mm').fill('189.05');
+      await step.getByLabel('Horizontal line, drawn 190 mm').press('Enter');
+      await step.getByLabel('Vertical line, drawn 200 mm').fill('200');
+      await step.getByLabel('Vertical line, drawn 200 mm').press('Enter');
+      await step.getByTestId('calibration-save').click();
+      await expect(preview.getByTestId('print-corrected')).toContainText('+0.50%');
+      await expect(preview.getByTestId('print-correction-unknown')).toHaveCount(0);
+    });
+    expect(readFileSync(`${printers}.corrupt`, 'utf8')).toBe(stored.slice(0, -9));
+  } finally {
+    rmSync(cups.bin, { recursive: true, force: true });
+    rmSync(config, { recursive: true, force: true });
   }
 });

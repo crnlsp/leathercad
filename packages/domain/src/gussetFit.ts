@@ -125,7 +125,7 @@ export function fitObstacle(
 }
 
 /** Everything a feature follows, itself first. Ends at a loop, which is refused elsewhere. */
-function followedBy(project: Project, id: FeatureId): readonly FeatureId[] {
+export function followedBy(project: Project, id: FeatureId): readonly FeatureId[] {
   const seen: FeatureId[] = [];
   let next: FeatureId | undefined = id;
   while (next !== undefined && !seen.includes(next)) {

@@ -1,6 +1,6 @@
 # Roadmap
 
-**Released:** v1.8.0 (2026-12-25) · **Next:** 1.9 — Hardware that fits · **Last updated:** 2026-12-25
+**Released:** v1.8.1 (2026-12-26) · **Next:** 1.9 — Hardware that fits · **Last updated:** 2026-12-26
 
 What comes next, and everything known that is not done yet. What already shipped is in
 [`CHANGELOG.md`](../CHANGELOG.md). The full record of how 1.0 was built — every slice from 0.1 to

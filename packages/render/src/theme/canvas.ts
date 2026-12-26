@@ -54,6 +54,11 @@ export const CANVAS = {
     name: { weight: 600, sizePx: 12, lineHeightPx: 16 },
     meta: { weight: 400, sizePx: 12, lineHeightPx: 16 },
     value: { weight: 500, sizePx: 12, lineHeightPx: 16 },
+    /**
+     * The most SemiBold's letters and figures are wider than Regular's, whose
+     * advances are the ones to hand: 'i' by a tenth, a word by 3 to 6 %.
+     */
+    semiBoldWiderBy: 1.11,
     minPx: 12,
     haloPx: 4,
     halo: GROUND.ground,
@@ -63,8 +68,8 @@ export const CANVAS = {
    * A caption: above its piece by `gapPx`, or — once it would run under the
    * ruler — pinned `insetPx` in from the canvas's top-left. Below
    * `detailFromPercent` of true size it says the piece's name, and its size where
-   * the piece is as wide as the two (R-01). The size follows
-   * `sizeGapPx` on.
+   * the piece is as wide as the two (R-01). The size follows `sizeGapPx` on.
+   * At any zoom a size or a detail that could not be read whole is left out.
    */
   caption: { gapPx: 4, insetPx: 12, detailFromPercent: 40, sizeGapPx: 8 },
 

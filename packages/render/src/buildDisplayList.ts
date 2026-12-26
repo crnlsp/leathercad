@@ -23,7 +23,7 @@ import {
   type Rect,
   type Vec2,
 } from '@leathercad/geometry';
-import { FONT, layoutText, textWidthMm } from '@leathercad/typography';
+import { FONT, layoutText } from '@leathercad/typography';
 
 import {
   ROLE_STROKES,
@@ -45,6 +45,7 @@ import { grainArrow } from './grainArrow.js';
 import { skiveTicks } from './skiveTicks.js';
 import { captionStacks } from './captions.js';
 import { dimensionNumber } from './dimensionNumber.js';
+import { takenRoom, widthPx } from './textBox.js';
 import {
   foldTicksAlong,
   linkTickOn,
@@ -104,6 +105,13 @@ export interface BuildOptions {
    * the number evaluation laid out, as it prints.
    */
   readonly lengthUnit?: LengthUnit;
+  /**
+   * What the app lays over the pattern that is not of it: where a taped
+   * piece's sheets will join (7.4b). Over the pieces and their lines, and under
+   * every word, which are drawn after the lines; its own words are left out
+   * where a caption, a number or a marker is.
+   */
+  readonly furniture?: readonly DisplayItem[];
 }
 
 /** How a problem marks the drawing: the severity's value on the ground. */
@@ -135,6 +143,8 @@ export function buildDisplayList(
   const hidden = new Set<FeatureId>();
   /** Each piece's caption and box, placed once every piece is known (U17). */
   const captioned: { readonly caption: Caption; readonly bounds: Rect }[] = [];
+  /** The room each dimension's number takes, halo and all. */
+  const values: Rect[] = [];
 
   // What every feature resolved to, so a seam allowance can find the stitching
   // it grew from.
@@ -249,6 +259,7 @@ export function buildDisplayList(
         items.push(number.item);
         // It counts towards the part's extent, as it does on paper: the
         // caption goes above it, and above an arrowhead turned outside.
+        values.push(number.box);
         drawn.push(number.box, ...drafted.arrowheads.flatMap((head) => PathOps.bbox(head) ?? []));
         continue;
       }
@@ -359,20 +370,9 @@ export function buildDisplayList(
     }
   }
 
-  // Stacked pieces share one stack of captions above them all (U17), so no
-  // caption is written over another, or over the holes of the piece beneath.
-  for (const { members, topMm } of captionStacks(captioned.map(({ bounds }) => bounds))) {
-    let liftPx = 0;
-    for (const member of members) {
-      const { caption, bounds } = captioned[member]!;
-      const placed = words.caption(caption, { ...bounds, maxY: topMm }, liftPx);
-      items.push(...placed.items);
-      liftPx += placed.heightPx;
-    }
-  }
-
-  // Markers last, so a problem is never drawn under the geometry it is about.
+  // Drawn last, so a problem is never under the geometry it is about.
   // The evidence keeps its own look; the failure is the marker (§8.5).
+  const markers: DisplayItem[] = [];
   for (const diagnostic of options.diagnostics ?? []) {
     if (diagnostic.location === undefined) continue;
     // A warning the maker accepted is quiet on the board too (9.16).
@@ -384,7 +384,7 @@ export function buildDisplayList(
     const { location } = diagnostic;
     if (location.kind === 'path') {
       const measure = PathOps.measure(location.path);
-      items.push(
+      markers.push(
         markerItem(
           measure.pointAtDistance(measure.totalLength() / 2),
           diagnostic.severity,
@@ -395,12 +395,33 @@ export function buildDisplayList(
     } else if (location.points.length > 0) {
       // The points are the problem itself — the holes off the material, the
       // crossing — so they are shown, and the marker points at the first.
-      items.push(dotsItem('construction', location.points, 3, colour));
-      items.push(markerItem(location.points[0]!, diagnostic.severity, colour, isSelected));
+      markers.push(dotsItem('construction', location.points, 3, colour));
+      markers.push(markerItem(location.points[0]!, diagnostic.severity, colour, isSelected));
     }
   }
 
-  return { items: [...pieces, ...items, ...padlock] };
+  // Stacked pieces share one stack of captions above them all (U17), so no
+  // caption is written over another, or over the holes of the piece beneath.
+  const captions: PlacedCaption[] = [];
+  for (const { members, topMm } of captionStacks(captioned.map(({ bounds }) => bounds))) {
+    let liftPx = 0;
+    for (const member of members) {
+      const { caption, bounds } = captioned[member]!;
+      const placed = words.caption(caption, { ...bounds, maxY: topMm }, liftPx);
+      captions.push(placed);
+      liftPx += placed.heightPx;
+    }
+  }
+  const markerBoxes = markers.flatMap((item) =>
+    item.kind === 'marker' ? [words.markerBox(item.at, item.selected)] : [],
+  );
+  const { drawn: said, furniture } = words.clear(
+    captions,
+    [...values, ...markerBoxes],
+    options.furniture ?? [],
+  );
+
+  return { items: [...pieces, ...items, ...said, ...markers, ...padlock, ...furniture] };
 }
 
 /**
@@ -453,6 +474,27 @@ export function valueReachPx(): { readonly above: number; readonly below: number
   };
 }
 
+type OverlayText = Extract<DisplayItem, { kind: 'overlay-text' }>;
+
+/** A caption's words where they go, before what is in their way is known. */
+interface PlacedCaption {
+  /** The name's line; always drawn, or a piece has no name. */
+  readonly name: DisplayItem;
+  /** Null with none of the caption on the canvas, where nothing can meet it. */
+  readonly nameBox: Rect | null;
+  /** The same line with the size after it; null with no size to say here. */
+  readonly sized: Line | null;
+  readonly detail: Line | null;
+  /** What the caption takes of its stack, gap and all. */
+  readonly heightPx: number;
+}
+
+/** Words with a number in them, and the box they fill. */
+interface Line {
+  readonly item: DisplayItem;
+  readonly box: Rect;
+}
+
 /**
  * The board's own words (R-01), placed at this zoom: each is a constant size on
  * screen, so where it sits in millimetres, and the room it takes, depends on
@@ -483,10 +525,29 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
   const valueRoomMm = (words: string): number =>
     layoutText(words, mm(text.value.sizePx)).widthMm + 2 * mm(text.haloPx);
 
-  // By the regular weight's advances, the ones to hand; the name is a little
-  // wider in its semibold, which moves where the size goes by a pixel or two.
-  const firstLinePx = (name: string, size: string): number =>
-    textWidthMm(name, text.name.sizePx) + spacing.sizeGapPx + textWidthMm(size, text.meta.sizePx);
+  /** A line's box: `leftPx` to `rightPx` along from `at`, its baseline's start. */
+  const lineBox = (at: Vec2, leftPx: number, rightPx: number): Rect => ({
+    minX: at.x + mm(leftPx),
+    maxX: at.x + mm(rightPx),
+    minY: at.y - mm(below(text.name)),
+    maxY: at.y + mm(text.name.lineHeightPx - below(text.name)),
+  });
+
+  // One label said at every join, and measured once.
+  const furnitureWidths = new Map<string, number>();
+  const furnitureWidthPx = (words: string, sizePx: number): number => {
+    const known = furnitureWidths.get(words) ?? widthPx(words, { weight: 500, sizePx }).most;
+    furnitureWidths.set(words, known);
+    return known;
+  };
+  /** A furniture label's box, hung from its place, or level with it to its right. */
+  const furnitureBox = ({ at, text: words, sizePx, align }: OverlayText): Rect => {
+    const wide = mm(furnitureWidthPx(words, sizePx));
+    const high = mm(text.name.lineHeightPx);
+    const minX = align === 'center' ? at.x - wide / 2 : at.x;
+    const maxY = align === 'center' ? at.y : at.y + high / 2;
+    return { minX, maxX: minX + wide, minY: maxY - high, maxY };
+  };
 
   return {
     /**
@@ -520,56 +581,121 @@ function boardWords(zoom: number, view: ViewportView | undefined) {
      * A piece's caption: its name and size over its detail, left-aligned above
      * the piece. Below 40 % the detail goes, and the size stays only where the
      * line is no longer than the piece, so an overview has the sizes of the
-     * pieces with room for them and is no more crowded than by the names. Once it would run under the ruler —
+     * pieces with room for them and is no more crowded than by the names.
+     * `clear` has the last word on both. Once it would run under the ruler —
      * the piece's top off the canvas, or so near it that the name would hide —
      * while the piece is still on the canvas, pinned to the canvas's top-left,
      * under any caption pinned there already. `liftPx` higher, above the
      * captions stacked under it (U17); with the room it takes, gap and all.
      */
-    caption(
-      caption: Caption,
-      bounds: Rect,
-      liftPx: number,
-    ): { readonly items: DisplayItem[]; readonly heightPx: number } {
-      const lines: [string, typeof text.name | typeof text.meta, string][] = [
-        [caption.name, text.name, GROUND.ink],
-      ];
-      if (caption.detail !== null && detailed) {
-        lines.push([caption.detail, text.meta, GROUND.label]);
-      }
-      const { size } = caption;
-      const then =
-        size !== null &&
-        (detailed || firstLinePx(caption.name, size) <= RectOps.width(bounds) * zoom)
-          ? { text: size, weight: text.meta.weight, colour: GROUND.label, gapPx: spacing.sizeGapPx }
-          : undefined;
+    caption(caption: Caption, bounds: Rect, liftPx: number): PlacedCaption {
       const line = text.name.lineHeightPx;
+      const lines = caption.detail !== null && detailed ? 2 : 1;
 
       // The first line's baseline, and the left edge of both.
       let x = bounds.minX;
-      let first =
-        bounds.maxY + mm(liftPx + spacing.gapPx + below(text.name) + (lines.length - 1) * line);
+      let first = bounds.maxY + mm(liftPx + spacing.gapPx + below(text.name) + (lines - 1) * line);
       // Pinned once the caption would run under the ruler — the piece's top
       // off the canvas, or so near its top that the name would be hidden —
       // while the piece is still on the canvas.
-      const top = bounds.maxY + mm(liftPx + spacing.gapPx + lines.length * line);
+      const top = bounds.maxY + mm(liftPx + spacing.gapPx + lines * line);
       if (area !== null && top > area.maxY && RectOps.intersects(bounds, area)) {
         x = area.minX + mm(spacing.insetPx);
         first = area.maxY - mm(pinnedPx + spacing.insetPx + line - below(text.name));
-        pinnedPx += lines.length * line + spacing.gapPx;
+        pinnedPx += lines * line + spacing.gapPx;
       }
-      return {
-        items: lines.map(([words, voice, colour], index) =>
-          boardTextItem(
-            { x, y: first - mm(index * line) },
-            words,
-            voice,
-            colour,
-            index === 0 && then !== undefined ? { then } : {},
-          ),
-        ),
-        heightPx: lines.length * line + spacing.gapPx,
+
+      const at = { x, y: first };
+      const under = { x, y: first - mm(line) };
+      const { name, size, detail } = caption;
+      const heightPx = lines * line + spacing.gapPx;
+      const named = boardTextItem(at, name, text.name, GROUND.ink);
+      // Off the canvas, and nothing on it: not measured.
+      if (
+        area !== null &&
+        (x > area.maxX || first - mm(line * 2) > area.maxY || first + mm(line) < area.minY)
+      ) {
+        return { name: named, nameBox: null, sized: null, detail: null, heightPx };
+      }
+
+      const nameWidth = widthPx(name, text.name);
+      const sizeEndPx = nameWidth.most + spacing.sizeGapPx + widthPx(size ?? '', text.meta).most;
+      const then = {
+        text: size ?? '',
+        weight: text.meta.weight,
+        colour: GROUND.label,
+        gapPx: spacing.sizeGapPx,
       };
+      return {
+        name: named,
+        nameBox: lineBox(at, 0, nameWidth.most),
+        sized:
+          size !== null && (detailed || sizeEndPx <= RectOps.width(bounds) * zoom)
+            ? {
+                item: boardTextItem(at, name, text.name, GROUND.ink, { then }),
+                // From where the name can end soonest.
+                box: lineBox(at, nameWidth.least + then.gapPx, sizeEndPx),
+              }
+            : null,
+        detail:
+          detail !== null && detailed
+            ? {
+                item: boardTextItem(under, detail, text.meta, GROUND.label),
+                box: lineBox(under, 0, widthPx(detail, text.meta).most),
+              }
+            : null,
+        heightPx,
+      };
+    },
+
+    /**
+     * The captions as they are drawn: every name, and a size or a detail only
+     * where all of it can be read. A halo laid over the end of one, or the
+     * canvas ending in it, leaves a shorter number that looks whole — a
+     * 30 × 150 mm strap read 30 × 15. So each is drawn clear of `blocked`, of
+     * the other captions and of the canvas's edge, or not at all, and its line
+     * is left empty. Names first, then sizes, then details; of two that want
+     * the same place, the first piece's. The furniture's words last of all.
+     */
+    clear(
+      captions: readonly PlacedCaption[],
+      blocked: readonly Rect[],
+      furniture: readonly DisplayItem[],
+    ): { readonly drawn: DisplayItem[]; readonly furniture: DisplayItem[] } {
+      const taken = takenRoom(mm(text.name.lineHeightPx));
+      for (const box of blocked) taken.take(box);
+      for (const by of captions) if (by.nameBox !== null) taken.take(by.nameBox, by);
+      const halo = mm(text.haloPx);
+      const drawnBy = (part: 'sized' | 'detail') =>
+        captions.map((by) => {
+          const line = by[part];
+          if (line === null) return null;
+          const { box } = line;
+          if (area !== null && (box.minX < area.minX || box.maxX > area.maxX)) return null;
+          const room = { ...box, minX: box.minX - halo, maxX: box.maxX + halo };
+          if (!taken.isFree(room, by)) return null;
+          taken.take(box, by);
+          return line.item;
+        });
+      const sized = drawnBy('sized');
+      const details = drawnBy('detail');
+      return {
+        drawn: captions.flatMap(({ name }, index) => {
+          const detail = details[index] ?? null;
+          return [sized[index] ?? name, ...(detail === null ? [] : [detail])];
+        }),
+        furniture: furniture.filter(
+          (item) =>
+            item.kind !== 'overlay-text' || taken.isFree(RectOps.expand(furnitureBox(item), halo)),
+        ),
+      };
+    },
+
+    /** The box of what is drawn over the words: a severity glyph, up and right of its evidence (`markerShape`). */
+    markerBox(at: Vec2, isSelected: boolean): Rect {
+      const { leaderPx, sizePx } = CANVAS.marker;
+      const reach = mm(leaderPx + (isSelected ? sizePx : sizePx / 2));
+      return { minX: at.x, minY: at.y, maxX: at.x + reach, maxY: at.y + reach };
     },
   };
 }

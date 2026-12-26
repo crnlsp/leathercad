@@ -18,10 +18,11 @@ export const MINUS = '−';
 /**
  * `value` to `precision` decimals, with a true minus, and without a minus on
  * anything that rounds to zero — "−0.00" reads as a real, if small, negative.
- * Decimals are fixed rather than trimmed, so figures stay in columns.
+ * Decimals are fixed rather than trimmed, so figures stay in columns. Rounded
+ * by `roundAsWritten`, as every number a person reads is.
  */
 export function formatNumber(value: number, precision: number): string {
-  return signed(value, Math.abs(value).toFixed(precision));
+  return signed(value, roundAsWritten(Math.abs(value), precision).toFixed(precision));
 }
 
 /**
@@ -29,30 +30,31 @@ export function formatNumber(value: number, precision: number): string {
  * "105" and not "105.00" — a field shows the number that was typed, not a
  * column of them. A whole number keeps its own zeros: 10 is not "1", and 0 is
  * not blank.
- *
- * **Rounded as written, half away from zero** — the decimal the number is, not
- * its binary approximation: 1/8 in is 3.175 mm, stored as 3.17499999…, which
- * `toFixed(2)` turns into 3.17, a field 0.005 mm short of what was typed
- * (U.15). `formatNumber` keeps `toFixed`: it writes the ruler and the printed
- * dimensions, and they do not move for a field's sake.
  */
 export function formatEditable(value: number, precision: number): string {
-  const fixed = signed(value, roundedAsWritten(Math.abs(value), precision));
+  const fixed = formatNumber(value, precision);
   return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
 }
 
 /**
- * `magnitude` to `precision` decimals, rounding the shortest decimal that is
- * this number — what `String` writes — half up. Shifting by an exponent in the
- * text (`"3.175e2"` is exactly 317.5) keeps the tie a tie. Exponent notation,
- * below 1e-6 or from 1e21, is left to `toFixed`: there is no tie at a field's
- * precision there.
+ * `value` to `precision` decimals, **rounded as written, half away from zero**:
+ * the one rule for every number a person reads, so a field, a caption, a
+ * dimension and the paper never disagree about one length.
+ *
+ * As written — the decimal the number is, not its binary approximation: 1/8 in
+ * is 3.175 mm, stored as 3.17499999…, which `toFixed(2)` turns into 3.17,
+ * 0.005 mm short of what was typed (U.15). Read to nine decimals, which clears
+ * what turning, moving and dividing leave in the last bits: 40.75 mm measured
+ * between two corners is 40.74999999999999. Shifting by an exponent in the text
+ * (`"3.175e2"` is exactly 317.5) keeps the tie a tie. Exponent notation is
+ * left to `toFixed`: there is no tie at a reading's precision there.
  */
-function roundedAsWritten(magnitude: number, precision: number): string {
-  const written = String(magnitude);
-  if (written.includes('e')) return magnitude.toFixed(precision);
-  const shifted = Math.round(Number(`${written}e${String(precision)}`));
-  return (shifted / 10 ** precision).toFixed(precision);
+export function roundAsWritten(value: number, precision: number): number {
+  const written = String(Number(Math.abs(value).toFixed(9)));
+  const rounded = written.includes('e')
+    ? Number(Math.abs(value).toFixed(precision))
+    : Math.round(Number(`${written}e${String(precision)}`)) / 10 ** precision;
+  return value < 0 ? -rounded : rounded;
 }
 
 /** A true minus, and none on anything that rounds to zero. */

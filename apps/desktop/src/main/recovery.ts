@@ -1,26 +1,16 @@
 import { readdirSync, unlinkSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, stat, unlink } from 'node:fs/promises';
+import { readFile, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { writeFileAtomic } from './atomicWrite.js';
+import type { RecoveredCopy } from '@leathercad/platform';
 
-/** A copy a crashed session left behind, as found at startup. */
-export interface AbandonedCopy {
-  /**
-   * Its file name, without `.lcp`: the session it came from, `<pid>-<start
-   * time>`, and since 8.12 the tab, `-<tab id>`. A copy from 1.5 or earlier,
-   * one per session, has no tab.
-   */
-  readonly id: string;
-  /** When it was last written, ISO 8601 — what the offer tells the maker. */
-  readonly savedAt: string;
-  readonly data: Uint8Array;
-}
+import { writeFileAtomic } from './atomicWrite.js';
+import { isMissing, setAside } from './setAside.js';
 
 /**
  * `<pid>-<start>-<tab>.lcp`: a recovery copy, and the only file this store
  * reads. The tab is a ULID (8.12); 1.5 wrote one copy per session, without
- * one, and such a copy is still found.
+ * one, and such a copy is still found. Its name without `.lcp` is its id.
  */
 const COPY = /^(\d+)-(\d+)(?:-[0-9A-Z]{26})?\.lcp$/;
 /** A write that has not been renamed into place yet: the copy's name, `.<hex>.tmp`. */
@@ -54,6 +44,8 @@ export class RecoveryStore {
   /** The tabs this session has written a copy for, since its renderer last died. */
   private readonly tabs = new Set<string>();
   private readonly adopted = new Set<string>();
+  /** Copies answered for but not taken over: not found again, and never deleted. */
+  private readonly left = new Set<string>();
   /** How many of this session's renderers have died: each next one is named past them. */
   private deaths = 0;
   /** Set by a clean exit: from here on, a copy that lands is removed. */
@@ -112,11 +104,16 @@ export class RecoveryStore {
    * Sweeps a dead session's half-written temporary files on the way — they are
    * never read — and leaves this process's alone: a window that died may have
    * asked for a write still under way.
-   * A copy this session has already answered for is not offered again.
+   * A copy this session has already answered for is not offered again. One that
+   * is there but cannot be read is found too, with the reason, so it can be
+   * said. Throws when the folder is there but cannot be looked in.
    */
-  async findAbandoned(): Promise<AbandonedCopy | null> {
-    await mkdir(this.directory, { recursive: true });
-    const names = await readdir(this.directory);
+  async findAbandoned(): Promise<RecoveredCopy | null> {
+    const names = await readdir(this.directory).catch((error: unknown): string[] => {
+      // No folder yet: no copy was ever written.
+      if (isMissing(error)) return [];
+      throw error;
+    });
 
     for (const name of names) {
       const scrap = SCRAP.exec(name);
@@ -129,20 +126,32 @@ export class RecoveryStore {
     for (const name of names) {
       if (!COPY.test(name)) continue;
       const id = name.slice(0, -'.lcp'.length);
-      if (this.isOwn(id) || this.adopted.has(id)) continue;
-      const info = await stat(join(this.directory, name)).catch(() => null);
-      if (info !== null) candidates.push({ id, modified: info.mtime });
+      if (this.isOwn(id) || this.adopted.has(id) || this.left.has(id)) continue;
+      const modified = await stat(join(this.directory, name)).then(
+        (info) => info.mtime,
+        // There, but the disk will not say when: the oldest, and found last.
+        (error: unknown) => (isMissing(error) ? null : new Date(0)),
+      );
+      if (modified !== null) candidates.push({ id, modified });
     }
-    if (candidates.length === 0) return null;
+    const [newest] = candidates.sort((a, b) => b.modified.getTime() - a.modified.getTime());
+    if (newest === undefined) return null;
 
-    candidates.sort((a, b) => b.modified.getTime() - a.modified.getTime());
-    const newest = candidates[0]!;
-    const data = await readFile(this.pathOf(newest.id));
-    return {
-      id: newest.id,
-      savedAt: newest.modified.toISOString(),
-      data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
-    };
+    const found = { id: newest.id, savedAt: newest.modified.toISOString() };
+    try {
+      const data = await readFile(this.pathOf(newest.id));
+      const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return { ...found, data: bytes, refusal: null };
+    } catch (error) {
+      return { ...found, data: null, refusal: (error as Error).message };
+    }
+  }
+
+  /** Leaves a found copy as it is, for the next start: the disk may give it up then, or another build open it. */
+  async keep(id: string): Promise<void> {
+    this.checkId(id);
+    this.left.add(id);
+    return Promise.resolve();
   }
 
   /**
@@ -169,12 +178,16 @@ export class RecoveryStore {
   }
 
   /**
-   * Sets aside a copy that did not load: renamed to `.corrupt`, so it is never
-   * offered again but is kept for anyone who wants to look at it.
+   * Sets aside a copy that was read and is damaged: renamed to `.corrupt`, so it is never
+   * offered again but is kept for anyone who wants to look at it. Gives back
+   * where it is now. One that cannot be renamed is left, and not found again
+   * this session, so it does not hide the copies behind it.
    */
-  async markCorrupt(id: string): Promise<void> {
+  async setAside(id: string): Promise<string> {
     this.checkId(id);
-    await rename(this.pathOf(id), `${this.pathOf(id)}.corrupt`).catch(() => undefined);
+    const at = await setAside(this.pathOf(id));
+    this.left.add(id);
+    return at;
   }
 
   /**
@@ -188,6 +201,7 @@ export class RecoveryStore {
   rendererGone(): void {
     this.tabs.clear();
     this.adopted.clear();
+    this.left.clear();
     // A start time no other process of this pid can have: this one is running.
     const next = this.session.startedAt + ++this.deaths;
     this.id = `${String(this.session.pid)}-${String(next)}`;
