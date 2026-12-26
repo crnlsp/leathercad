@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { MatOps, PathOps, type Path } from '@leathercad/geometry';
+import { describe, expect, it, vi } from 'vitest';
 
+import { acceptance, markAccepted } from './accepted.js';
 import { diagnose } from './diagnose.js';
 import { evaluate, resolvedFeatures } from './evaluate.js';
 import { validate } from './validate.js';
-import type { Project } from './feature.js';
+import type { AcceptedWarning, Feature, Project } from './feature.js';
 import { bag, seamedBag, seamedBifold, strap, svgPattern, tracedOutline } from './workloads.js';
 import { resolveSeam, seamVerdict } from './seams.js';
 import { alignmentMarks } from './alignmentMarks.js';
@@ -133,5 +135,76 @@ describe('1.7’s workloads are what PERF-018 records', () => {
   });
   it('the board of 200 pieces is the bag at 200', () => {
     expect(bag(200).parts).toHaveLength(200);
+  });
+});
+
+describe('what accepted warnings cost every edit (9.16)', () => {
+  /** The traced outline moved by `x`, and its mirror with 200 holes near its edge. */
+  function mirrored(x: number, count: (path: Path) => Path = (path) => path): Project {
+    const { parts, ...rest } = tracedOutline(500);
+    const cut = parts[0]!.features[0]!;
+    if (cut.source.kind !== 'path') throw new Error('the outline is drawn');
+    const path = PathOps.transform(cut.source.path, MatOps.fromTranslation({ x, y: 0 }));
+    const op = {
+      type: 'mirror',
+      axis: { kind: 'line', origin: { x: -50, y: 0 }, angleRad: Math.PI / 2 },
+      glideMm: 0,
+    } as const;
+    const outline = { ...cut, source: { kind: 'path', path: count(path) } } as Feature;
+    const counterpart = {
+      ...cut,
+      id: 'cut-2',
+      source: { kind: 'derived', sourceId: cut.id, op },
+    } as Feature;
+    const rivets = Array.from({ length: 200 }, (_, i): Feature => {
+      const angle = (i / 200) * Math.PI * 2;
+      const centre = { x: -400 - x + 287 * Math.cos(angle), y: 300 + 287 * Math.sin(angle) };
+      return {
+        ...{ id: `rivet-${i}`, name: 'Rivet', visible: true, locked: false },
+        ...{ kind: 'hardware-hole', hardwareType: 'rivet' },
+        source: { kind: 'shape', shape: { type: 'circle', centre, radius: 2 } },
+      };
+    });
+    const piece = { quantity: 1, name: 'Piece' };
+    return {
+      ...rest,
+      parts: [
+        { ...piece, id: 'left', features: [outline] },
+        { ...piece, id: 'right', features: [counterpart, ...rivets] },
+      ],
+    };
+  }
+
+  it('reads an outline once, however many hold it and however many edits follow', () => {
+    const before = mirrored(0);
+    const warnings = diagnose(before).filter((d) => d.severity === 'warning');
+    expect(warnings).toHaveLength(200);
+    // As a file gives them: each with an outline of its own.
+    const acceptedWarnings = JSON.parse(
+      JSON.stringify(warnings.map((warning) => acceptance(before, warning))),
+    ) as AcceptedWarning[];
+
+    let reads = 0;
+    const counted = ({ segments, closed }: Path): Path => ({
+      closed,
+      get segments() {
+        reads++;
+        return segments;
+      },
+    });
+    for (const x of [0, 12.5]) {
+      const project = { ...mirrored(x, counted), acceptedWarnings };
+      const found = diagnose({ ...project, acceptedWarnings: [] });
+      const split = vi.spyOn(String.prototype, 'split');
+      reads = 0;
+      const marked = [0, 1].map(() => markAccepted({ ...project }, found));
+      // Taken apart only where it moved: it and the one it was accepted with, once an edit.
+      expect(split.mock.calls.length, `at ${x}`).toBeLessThanOrEqual(4);
+      split.mockRestore();
+      expect(reads, `at ${x}`).toBeLessThanOrEqual(1);
+      for (const all of marked) {
+        expect(all.filter((d) => d.accepted === true)).toHaveLength(200);
+      }
+    }
   });
 });

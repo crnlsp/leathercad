@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { EPS_POINT } from './epsilon.js';
 import {
   COORDINATE_LIMIT_MM,
+  FILE_DECIMALS,
+  FILE_STEP,
   QUANTUM_MM,
   quantise,
   quantiseAtLeast,
@@ -11,6 +13,19 @@ import {
 } from './quantise.js';
 
 const inRange = fc.double({ min: -COORDINATE_LIMIT_MM, max: COORDINATE_LIMIT_MM, noNaN: true });
+
+describe('what a file’s decimals keep', () => {
+  it('is any number to half their step, and a stored coordinate whole', () => {
+    fc.assert(
+      fc.property(inRange, (value) => {
+        const written = Number(value.toFixed(FILE_DECIMALS));
+        // Give or take what a double holds of a hundred metres.
+        expect(Math.abs(written - value)).toBeLessThanOrEqual(FILE_STEP / 2 + EPS_POINT / 1000);
+        expect(Number(quantise(value).toFixed(FILE_DECIMALS))).toBe(quantise(value));
+      }),
+    );
+  });
+});
 
 describe('quantise', () => {
   it('snaps to a 0.1 µm grid', () => {

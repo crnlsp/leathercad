@@ -259,7 +259,8 @@ whose version has already shipped, since every item in it is done by then: the r
    `installers.yml`, as the nightly run does — attests the provenance of each that built,
    attaches them with an SBOM, and publishes the release. Releases are immutable: once published,
    one takes no file, so publishing comes last. A platform that fails does not hold the others
-   back, except Linux (*If a release goes wrong*).
+   back, except Linux; one GitHub had no machine for leaves the release a draft until it is built
+   (*If a release goes wrong*).
 4. Bring the release commit back: a pull request from `main` into `develop`, squash-merged like
    every other, titled for the changelog it will never reach — *chore(release): bring 1.3.0 back
    into develop*.
@@ -281,9 +282,14 @@ without one.
     **Missing in this release** line for the platform.
   - *Linux:* nothing is attached, before anything is attested, the release stays an unpublished
     draft, and the notes say so.
+  - *Windows or macOS, when GitHub had no machine to build it* (the job is cancelled before its
+    first step): what built is attached, and the release stays an unpublished draft. Nothing is
+    known to be wrong, so it waits, which 1.8.0 did not: it went out without its dmg.
 
-  For Linux, if the runner was at fault (a download, a timeout), use *Re-run failed jobs* on the
-  release run: it builds again, attaches, and publishes the draft. A published release takes no
+  For a draft, if the runner was at fault (none to be had, a download, a timeout), use *Re-run
+  failed jobs* on the release run, within the seven days the other platforms' files are kept: it
+  builds again, attaches, and publishes the draft. To release
+  without the missing platform instead, publish the draft on GitHub. A published release takes no
   file, so Windows or macOS missing from one stays missing there. Whatever was at fault, release the
   fix as a patch; the failed release keeps its line.
 - **A released installer is broken.** Edit the previous release on GitHub and tick *Set as the

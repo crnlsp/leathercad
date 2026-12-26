@@ -63,6 +63,27 @@ describe('tape joins on the design board (7.4b)', () => {
     }
   });
 
+  it('writes its words under a piece or beside it, never over it, where its caption is', () => {
+    const size = fc.double({ min: 1, max: 3000, noNaN: true });
+    fc.assert(
+      fc.property(size, size, (widthMm, heightMm) => {
+        const plan = planSheets(scene([part('panel', widthMm, heightMm)]), DEFAULT_PAGE_SETUP);
+        for (const item of tapeJoins(plan, 'Tape join').items) {
+          if (item.kind !== 'overlay-text') continue;
+          if (item.align === 'center') {
+            // Hung from below the piece, not standing on its top.
+            expect(item.at.y).toBeLessThan(0);
+            expect(item.baseline).toBe('top');
+          } else {
+            expect(item.at.x).toBeGreaterThan(widthMm);
+            expect(item.at.y).toBeLessThan(heightMm);
+          }
+        }
+      }),
+      { numRuns: 50 },
+    );
+  });
+
   it('draws nothing when every piece prints whole', () => {
     const plan = planSheets(scene([part('strap', 275, 20)]), pageSetupOf('A4', 'landscape'));
     expect(tapeJoins(plan, 'Tape join').items).toEqual([]);

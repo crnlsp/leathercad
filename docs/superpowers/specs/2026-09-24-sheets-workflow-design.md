@@ -338,7 +338,8 @@ out on sheets here."* That matches the PDF, which is one scale-check sheet.
   feature by its own mark. U.9 gives the Sheets view its own Parts.
 - **Oversized pieces show their joins.** A piece too large for the chosen sheet shows its join
   lines in Design, at the plan's model coordinates, in the same dash rhythm as the printed join,
-  in the furniture magenta and labelled *Tape join*. The maker sees before printing where the tape
+  in the furniture magenta and labelled *Tape join*, under the piece or beside it, and not
+  where another caption is. The maker sees before printing where the tape
   will go, and whether a join crosses a stitch line or a curve.
 
 ## 8. The product pass

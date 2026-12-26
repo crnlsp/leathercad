@@ -219,7 +219,7 @@ jobs:
           $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
           ./tools/ci/windows-install.ps1 -Step Seed
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Set-Content (Join-Path $env:APPDATA 'leathercad\preferences.json') '{ "version": 2, "keyBindings": { "tool.rectangle": [{ "code": "KeyQ" }] } }' -NoNewline
+          Set-Content (Join-Path $env:APPDATA 'leathercad\preferences.json') '{ "version": 2, "keyBindings": { "tool.rectangle": [{ "code": "KeyQ" }] }, "session": { "tabs": [], "active": null } }' -NoNewline
           ./tools/ci/windows-install.ps1 -Step Uninstall
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./tools/ci/windows-install.ps1 -Step Install -Installer $installer

@@ -114,10 +114,10 @@ export interface PlatformHost {
   /**
    * The scale correction a printer was calibrated with (7.5), stored in the
    * app's configuration directory, never in a project. `NO_CORRECTION` for a
-   * printer never calibrated, and when the file is missing or damaged. See
-   * docs/printing.md §8.2.
+   * printer never calibrated; null when that is not known, because the file
+   * could not be read or was damaged. See docs/printing.md §8.2.
    */
-  getPrinterCorrection(printer: string): Promise<ScaleCorrection>;
+  getPrinterCorrection(printer: string): Promise<ScaleCorrection | null>;
 
   /**
    * Stores a printer's correction, or forgets it with `null`. Rejects a
@@ -163,11 +163,17 @@ export interface PlatformHost {
   findRecovery(): Promise<RecoveredCopy | null>;
 
   /**
-   * Answers for a found copy. `adopt` keeps it on disk until this session
-   * exits cleanly — *Not now*, or recovered and re-copied. `corrupt` sets it
-   * aside because it did not load.
+   * Answers for a found copy, which is not found again this session. `adopt`
+   * keeps it on disk until this session exits cleanly — *Not now*, or
+   * recovered and re-copied. `keep` leaves it for the next start.
    */
-  resolveRecovery(id: string, how: 'adopt' | 'corrupt'): Promise<void>;
+  resolveRecovery(id: string, how: 'adopt' | 'keep'): Promise<void>;
+
+  /**
+   * Sets aside a found copy that was read and is damaged: never found again,
+   * and never deleted. Resolves with where it is now, for the maker to be told.
+   */
+  setRecoveryAside(id: string): Promise<string>;
 
   /** How often to write a recovery copy while there is unsaved work, in ms. */
   getRecoveryIntervalMs(): Promise<number>;
@@ -329,6 +335,19 @@ export interface PlatformHost {
   keepUnsaved(tab: string, data: Uint8Array): Promise<void>;
 
   /**
+   * Sets aside a kept copy that was read and is damaged: never handed over
+   * again, and never deleted. Resolves with where it is now, for the maker to
+   * be told. One that could not be moved is handed over at the next start too.
+   */
+  setKeptAside(kept: string): Promise<string>;
+
+  /**
+   * Leaves a kept copy that this build cannot open — a newer version's, or one
+   * it has no room for — to be handed over again at the next start.
+   */
+  leaveKept(kept: string): Promise<void>;
+
+  /**
    * Renames a project's file to its new name, in the same folder (8.12) —
    * never over another file, which comes back as `exists` with nothing
    * touched. Only a file the app may write; the new path may be too.
@@ -477,12 +496,31 @@ export interface OpenSessionTab {
   readonly camera: TabCamera | null;
 }
 
+/**
+ * What became of a copy of unsaved work that was not opened: left as it is for
+ * the next start to try again, not there at all, or damaged and set aside.
+ */
+export type CopyFate = 'next-start' | 'gone' | { readonly at: string };
+
+/** Unsaved work kept for this start that the disk would not give back. */
+export interface UnreadCopy {
+  /** The project it was work on, which is open as last saved; null when it was on none. */
+  readonly project: string | null;
+  readonly fate: CopyFate;
+  /** The system's reason, starting with its code (`EIO: …`). */
+  readonly refusal: string;
+}
+
 /** The tabs a start opens again (8.12), and the index of the one in front. */
 export interface OpenSession {
   readonly tabs: readonly OpenSessionTab[];
   readonly active: number | null;
   /** The projects whose files are gone and had no work kept: told, not opened. */
   readonly gone: readonly string[];
+  /** The kept copies that could not be read: told. */
+  readonly unread: readonly UnreadCopy[];
+  /** Why the kept copies could not be looked for, with the list of tabs lost too; null otherwise. */
+  readonly unlisted: string | null;
 }
 
 /** The tabs kept for the next start (8.12), as the renderer names them. */
@@ -777,6 +815,8 @@ export interface RecoveredCopy {
   readonly id: string;
   /** When it was last written, ISO 8601. */
   readonly savedAt: string;
-  /** An ordinary `.lcp`, validated by `loadProject` like any other. */
-  readonly data: Uint8Array;
+  /** An ordinary `.lcp`, validated by `loadProject` like any other; null when it could not be read. */
+  readonly data: Uint8Array | null;
+  /** Why not, starting with the system's code (`EIO: …`); null when it was read. */
+  readonly refusal: string | null;
 }

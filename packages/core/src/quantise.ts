@@ -13,6 +13,20 @@ export const QUANTUM_MM = 1e-4;
 const PER_MM = 1 / QUANTUM_MM;
 
 /**
+ * The decimals a project file writes a parameter to (`stableJson`): two finer
+ * than the grid, for what is not on it, an angle above all. A stored path and
+ * a guide are written exactly.
+ */
+export const FILE_DECIMALS = 6;
+
+/**
+ * The step of those decimals, so a number read back is at most half of it off.
+ * For an angle that is radians, and grows with distance: a mirror image 2 m
+ * from its line lands up to 2e-3 mm away, twenty times the grid.
+ */
+export const FILE_STEP = 10 ** -FILE_DECIMALS;
+
+/**
  * The most a stored coordinate or size may be, either way: ±100 m, far past
  * any hide (file-format.md §5). The file format refuses anything beyond it, so
  * a field refuses it too — one bound, read by both.

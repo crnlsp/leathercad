@@ -99,7 +99,7 @@ export {
   validate,
 } from './validate.js';
 export { diagnose } from './diagnose.js';
-export { acceptance } from './accepted.js';
+export { acceptance, condensed, withAccepted } from './accepted.js';
 export type { AlignmentMark } from './alignmentMarks.js';
 export { alignmentMarks } from './alignmentMarks.js';
 export {

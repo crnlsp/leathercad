@@ -19,6 +19,8 @@ export type {
   TemplateSave,
   KeptSession,
   OpenSessionTab,
+  CopyFate,
+  UnreadCopy,
   TabCamera,
   OutsideChange,
   ProjectSave,

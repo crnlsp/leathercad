@@ -1,10 +1,29 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { emptyDocument, rectShape, rectanglePart } from '../packages/document/src/index.js';
+import { RESOURCE_LIMITS } from '../packages/core/src/index.js';
+import {
+  DocumentStore,
+  acceptWarning,
+  addHardwareHole,
+  addPart,
+  addStitchHoles,
+  addStitchLine,
+  emptyDocument,
+  rectShape,
+  rectanglePart,
+} from '../packages/document/src/index.js';
 import { saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
 import { drawAPanel, freshStateHome, recoveryDir, openApp } from './launchApp.js';
@@ -147,5 +166,92 @@ test('a resource-limited recovery file stays available after dismissing it (PERF
   } finally {
     await closeApp(app);
     rmSync(state, { recursive: true, force: true });
+  }
+});
+
+const saving = { applicationVersion: '1.8.0', now: () => new Date('2026-01-01T00:00:00Z') };
+
+test('a project its file cannot hold is not saved over the one that opens, and the maker is told (9.16)', async () => {
+  const state = freshStateHome();
+  const file = join(state, 'Full.lcp');
+  // As full as a file may be, of what an older version let warnings store.
+  const values = (value: unknown): number =>
+    typeof value === 'object' && value !== null
+      ? Object.values(value).reduce((total: number, inner) => total + values(inner), 1)
+      : 1;
+  const filled = (zeros: number) => ({
+    ...emptyDocument('full').project,
+    name: 'Full',
+    acceptedWarnings: [
+      { problemKey: 'GONE:hole', cause: Array.from({ length: zeros }, (): number => 0) },
+    ],
+  });
+  const project = filled(RESOURCE_LIMITS.nodes - values(filled(0)));
+  writeFileSync(file, saveProject(project, saving));
+  const before = readFileSync(file);
+  const { app, window } = await openApp({
+    args: [file],
+    state,
+    env: { LEATHERCAD_RECOVERY_INTERVAL_MS: '250' },
+  });
+  try {
+    await drawAPanel(window, { parts: '1' });
+    const said = window.getByTestId('file-error');
+    await expect(said).toContainText('No recovery copy can be made');
+    await window.screenshot({ path: test.info().outputPath('no-recovery-copy.png') });
+    await window.keyboard.press('ControlOrMeta+s');
+    await expect(said).toContainText('This project wasn’t saved');
+    await expect(said).toContainText('values in a project document');
+    await window.screenshot({ path: test.info().outputPath('not-saved.png') });
+    await expect(window.getByTestId('announce-save')).toHaveText('Unsaved changes');
+    expect(readFileSync(file).equals(before)).toBe(true);
+    await expectPieces(window, '1');
+
+    // The panel undone, the project is as its file has it, and is worked on.
+    await window.getByTestId('undo').click();
+    await expectPieces(window, '0');
+    const copies = recoveryDir(state);
+    expect(existsSync(copies) ? readdirSync(copies) : []).toEqual([]);
+  } finally {
+    await closeApp(app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('one accepted warning too many is not accepted, and the maker is told what to do (9.16)', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'lc-accepted-'));
+  const file = join(directory, 'Accepted.lcp');
+  const store = new DocumentStore(emptyDocument('accepted', 'Accepted'));
+  store.dispatch(
+    addPart(rectanglePart('panel', 'outline', 'Panel', rectShape({ x: 0, y: 0 }, 105, 70))),
+  );
+  store.dispatch(addStitchLine('panel', 'stitch', 'outline', 1));
+  store.dispatch(addStitchHoles('panel', 'holes', 'stitch', { pitchMm: 3.85 }));
+  store.dispatch(addHardwareHole('panel', 'rivet', { x: 102, y: 35 }, 2));
+  store.dispatch(acceptWarning('HOLE_TOO_CLOSE_TO_EDGE:holes'));
+  const { project } = store.getState().document;
+  const note = 'x'.repeat(RESOURCE_LIMITS.acceptedSize - 1000);
+  const acceptedWarnings = project.acceptedWarnings!.map((entry) => ({ ...entry, note }));
+  writeFileSync(file, saveProject({ ...project, acceptedWarnings }, saving));
+  const { app, window } = await openApp({ args: [file], size: [1440, 1000] });
+  try {
+    await window.getByTestId('feature-row-rivet').click();
+    const problems = window.getByTestId('feature-problems');
+    await problems.getByTestId('problem-accept').click();
+    await expect(window.getByTestId('file-error')).toContainText('Not accepted');
+    await expect(problems.getByTestId('problem-accept')).toBeVisible();
+    await expect(window.getByTestId('undo')).toBeDisabled();
+    await window.screenshot({ path: test.info().outputPath('not-accepted.png') });
+
+    // Room made, as the words say, it is.
+    await window.getByTestId('feature-row-holes').click();
+    await problems.getByTestId('problem-unaccept').click();
+    await expect(window.getByTestId('file-error')).toHaveCount(0);
+    await window.getByTestId('feature-row-rivet').click();
+    await problems.getByTestId('problem-accept').click();
+    await expect(problems.getByTestId('problem-unaccept')).toBeVisible();
+  } finally {
+    await closeApp(app);
+    rmSync(directory, { recursive: true, force: true });
   }
 });

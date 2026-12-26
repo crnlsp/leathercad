@@ -2,11 +2,16 @@ import { watch, type FSWatcher } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 
+import { isGone, isMissing } from './setAside.js';
+
 /** What happened to an open project's file outside the app (8.12). */
 export type OutsideChange = 'changed' | 'gone';
 
 /** How long a burst of events for one file is let settle: an editor's save is several. */
 const SETTLE_MS = 300;
+
+/** How long before a file the disk would not tell of is looked at again. */
+const AGAIN_MS = 2000;
 
 /**
  * Watches the files of the open projects for changes made outside the app
@@ -42,7 +47,7 @@ export class ProjectWatch {
     for (const path of wanted) {
       if (this.known.has(path)) continue;
       const ours = this.ours.get(path);
-      this.known.set(path, ours ?? (await modified(path)));
+      this.known.set(path, ours ?? (await modified(path).catch(() => null)));
       // Changed since the app read it, before it was watched — or while the
       // app was closed, for work kept of it (QA3).
       if (ours !== undefined) void this.look(path);
@@ -57,9 +62,14 @@ export class ProjectWatch {
     for (const folder of folders) this.watchFolder(folder);
   }
 
-  /** The app has just written this file, or read it: what it holds now is not news. */
+  /**
+   * The app has just written this file, or read it: what it holds now is not
+   * news. When the disk will not say what time it bears, the time before
+   * stands, and the next save asks: once too often rather than not at all.
+   */
   async saw(path: string): Promise<void> {
-    this.took(path, await modified(path));
+    const now = await modified(path).catch(() => undefined);
+    if (now !== undefined) this.took(path, now);
     // Written back into a folder that had gone, whose watch went with it.
     if (this.known.has(path)) this.watchFolder(dirname(path));
   }
@@ -96,6 +106,7 @@ export class ProjectWatch {
   /**
    * Whether another program has written the file since the app last read or
    * wrote it. Not for one deleted, or never read: there is nothing to lose.
+   * Rejects when that cannot be told: it is not a no.
    */
   async changedSince(path: string): Promise<boolean> {
     const ours = this.ours.get(path);
@@ -134,16 +145,18 @@ export class ProjectWatch {
         dirname(path) === folder &&
         (name === null || [basename(path), basename(folder)].includes(String(name))),
     );
-    for (const path of paths) {
-      clearTimeout(this.settling.get(path));
-      this.settling.set(
-        path,
-        setTimeout(() => {
-          this.settling.delete(path);
-          void this.look(path);
-        }, SETTLE_MS),
-      );
-    }
+    for (const path of paths) this.lookIn(path, SETTLE_MS);
+  }
+
+  private lookIn(path: string, ms: number): void {
+    clearTimeout(this.settling.get(path));
+    this.settling.set(
+      path,
+      setTimeout(() => {
+        this.settling.delete(path);
+        void this.look(path);
+      }, ms),
+    );
   }
 
   private forgetFolder(folder: string): void {
@@ -160,21 +173,29 @@ export class ProjectWatch {
   async look(path: string): Promise<void> {
     if (!this.known.has(path)) return;
     const before = this.known.get(path) ?? null;
-    const now = await modified(path);
-    if (now === before || !this.known.has(path)) return;
+    const now = await modified(path).catch(() => undefined);
+    if (!this.known.has(path)) return;
+    if (now === undefined) {
+      // Out of reach for now says nothing of the file: no news, until it can be told.
+      this.lookIn(path, AGAIN_MS);
+      return;
+    }
+    if (now === before) return;
     this.known.set(path, now);
     if (now === null) {
       // A folder moved away takes its watch along, to where the file is not.
-      if ((await modified(dirname(path))) === null) this.dropFolder(dirname(path));
+      if (await isGone(dirname(path))) this.dropFolder(dirname(path));
       this.onChange(path, 'gone');
     } else this.onChange(path, 'changed');
   }
 }
 
+/** A file's modification time, or null when there is none. Rejects when the disk will not say. */
 async function modified(path: string): Promise<number | null> {
   try {
     return (await stat(path)).mtimeMs;
-  } catch {
-    return null;
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
   }
 }
