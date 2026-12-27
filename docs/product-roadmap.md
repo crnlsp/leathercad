@@ -290,10 +290,12 @@ Each has a recommended answer, which the work takes unless the maintainer decide
 This direction rests on the repository — the 1.0 audit, the roadmap's findings, the domain model,
 the code — and on how leather goods are made. Evidence from makers outside the project is thin: the
 issue tracker holds no request from one yet, and the one outside contribution is a translation. The
-app sends nothing home, by design ([`SECURITY.md`](../SECURITY.md)), so what makers need arrives only
-when they say it. The order of the candidates is therefore a judgement to revisit: each milestone's
-first slice should be one a maker can try and report on. The audit behind this page, with the state
-of every idea and each discrepancy found, is
+app sends nothing home, by design ([`SECURITY.md`](../SECURITY.md)), so what makers need arrives
+only when they say it. The order of the candidates is therefore a judgement to revisit: each
+milestone's first slice should be one a maker can try and report on. What makers say against other
+apps is a second source, in
+[the 2026-12-27 record](superpowers/specs/2026-12-27-competitor-complaints.md). The audit behind this
+page, with the state of every idea and each discrepancy found, is
 [the 2026-10-17 record](superpowers/specs/2026-10-17-product-direction-audit.md).
 
 ## 9. Where to read more
