@@ -36,6 +36,7 @@ export type {
   Iron,
   LeatherAreaUnit,
   MenuAction,
+  FirstPiece,
   Preferences,
   PrintJob,
   Printer,
@@ -47,5 +48,5 @@ export type {
   UpdateStatus,
   Updater,
 } from './host.js';
-export { DEFAULT_PREFERENCES, STARTER_IRONS } from './host.js';
+export { DEFAULT_PREFERENCES, FIRST_PIECE_STEPS, STARTER_IRONS } from './host.js';
 export { systemIdSource } from './systemIdSource.js';
