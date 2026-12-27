@@ -237,6 +237,23 @@ None is in a release until it is moved into one.
   `fixtures/perf/bag-200.lcp`, read through Playwright, not measured. Measured first, as any
   `PERF-` task is ([performance backlog](performance-backlog.md)); real projects hold 3–10 pieces.
 
+### Found in other apps' bad reviews (2026-12-27)
+
+What makers complain about in rival and general drawing apps, compared with ours
+([the record](superpowers/specs/2026-12-27-competitor-complaints.md), whose §4 has each one's build and
+tests). None is in a release until it is moved into one. It also adds evidence to Q55, 9.2 and 9.36, and
+suggests their order.
+
+- **9.42 A gusset takes its holes from its panel** — a gusset that *Fit gusset* made the right length still did
+  not pair on 96 of 108 bags tried with holes at the corners, the default, and no pitch puts it right. *Match
+  the panel's holes* would, as a derivation: a format change.
+- **9.43 A round bag** — a strip whose ends meet spaces its holes across the join, and a seam can name part
+  of a circle. After 9.42.
+- **U.38 Say what it does not ask for** — no account, no subscription, works offline: on the README's first
+  screen and in the Store listing. Words only.
+- **R22 The first-day test** — five makers new to LeatherCAD go from the download to a measured print, with
+  no help; what stops them is recorded. Collected from makers, and it decides *Parameterised templates*.
+
 ### Also later, each already decided in principle
 
 - **CI/CD and shipping.** CI regrouped into rings by the question each answers, support levels per
