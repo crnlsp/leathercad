@@ -231,6 +231,27 @@ describe('fitting a gusset (9.1c)', () => {
     expect(boxOf(upright, CUT).maxY).toBeCloseTo(boxOf(turned, CUT).maxY + differenceMm, 6);
   });
 
+  it('is flipped as one step, even when the end that moves is all that changes', () => {
+    // A wider piece about the drawn strip's own middle, flipped with it: both
+    // outlines land on themselves, and only the seam says it was done.
+    const about = addPart(
+      rectanglePart('wide', 'wide-cut', 'Wide', rectShape({ x: -40, y: 300 }, 440, 40)),
+    );
+    const store = new DocumentStore(run(bag(), about, fitGusset(SEAM)));
+    const before = store.getState().document;
+    const { differenceMm } = readingOf(bag());
+    store.dispatch(flipFeatures([CUT, 'wide-cut' as FeatureId], 'horizontal'));
+    const after = store.getState().document;
+    expect(after.project.parts).toEqual(before.project.parts);
+    expect(seamOf(after)?.gusset?.fit).toBe('start');
+    expect(boxOf(after, CUT)).toMatchObject({
+      minX: expect.closeTo(-differenceMm, 9),
+      maxX: expect.closeTo(360, 9),
+    });
+    store.undo();
+    expect(store.getState().document).toBe(before);
+  });
+
   it('moves the end with nothing drawn on it, and refuses by name with something on both', () => {
     const right = run(bag(), slot('slot', 300), fitGusset(SEAM));
     expect(boxOf(right, CUT).maxX).toBeCloseTo(360, 9);

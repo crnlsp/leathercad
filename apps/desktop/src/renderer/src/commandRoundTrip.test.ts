@@ -234,6 +234,26 @@ describe('every document the commands make', () => {
     );
   });
 
+  it('is the document it was, when a command changed nothing: Undo has a step for each edit', () => {
+    fc.assert(
+      fc.property(fc.array(stepArb, { minLength: 1, maxLength: 14 }), (steps) => {
+        let n = 0;
+        const fresh = () => `id-${String(n++).padStart(4, '0')}`;
+        const store = new D.DocumentStore(D.emptyDocument('fuzz' as string, 'Fuzz'));
+        // Each twice over: the second time, a setting is what it already is.
+        for (const step of steps.flatMap((each) => [each, each])) {
+          const before = store.getState().document;
+          const command = commandFor(step, before.project, fresh);
+          if (command === null || command === undefined) continue;
+          store.dispatch(command);
+          const after = store.getState().document;
+          if (after !== before) expect(after.project).not.toEqual(before.project);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
   it('includes the two gestures that once did not (Q8, Q9)', () => {
     // Pinned as examples as well, so a change to the arbitrary above cannot
     // quietly stop reaching them.

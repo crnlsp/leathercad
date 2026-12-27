@@ -8,6 +8,7 @@ import {
   emptyDocument,
   rectShape,
   setDerivation,
+  setSource,
   shapePart,
 } from './commands.js';
 import { DocumentStore } from './store.js';
@@ -102,14 +103,17 @@ describe('cycles', () => {
     store.dispatch(
       setDerivation('stitch-1', {
         type: 'offset',
-        distanceMm: 3.5,
+        distanceMm: 4,
         side: 'inward',
         run: { kind: 'whole' },
       }),
     );
 
     // That one is legal; pointing it at itself is not.
-    expect(store.getState().document).not.toBe(before);
+    const edited = store.getState().document;
+    expect(edited).not.toBe(before);
+    store.dispatch(setSource('stitch-1', 'stitch-1'));
+    expect(store.getState().document).toBe(edited);
   });
 });
 

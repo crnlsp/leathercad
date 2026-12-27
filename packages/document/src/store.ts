@@ -297,7 +297,10 @@ export class DocumentStore {
   /** Validate before committing or notifying subscribers; a refusal earns no history. */
   private checkedApply(command: Command, base: Document): Document | null {
     try {
-      const next = command.apply(base);
+      const applied = command.apply(base);
+      // The same project in a new wrapper is a command that changed nothing:
+      // answered here, so no command has to remember it.
+      const next = applied.project === base.project ? base : applied;
       if (next !== base) this.checkDocument(next);
       const wasLimited = this.resourceLimit !== null;
       this.resourceLimit = null;

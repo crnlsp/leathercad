@@ -474,15 +474,12 @@ function transformEach(document: Document, moves: Moves): Document {
 
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
-  return movedAnything(document.project, next.project)
-    ? {
-        project: withFitsTurnedOver(
-          document.project,
-          cornersKept(document.project, next.project, moves),
-          moves,
-        ),
-      }
-    : document;
+  const project = withFitsTurnedOver(
+    document.project,
+    cornersKept(document.project, next.project, moves),
+    moves,
+  );
+  return movedAnything(document.project, project) ? { project } : document;
 }
 
 /**
@@ -787,19 +784,22 @@ function readablePlaces(
   return places;
 }
 
-/** Whether any feature actually changed — by identity, so it is exact. */
+/**
+ * Whether a move changed anything a piece is, its grain and its seams included:
+ * a rectangle flipped about its own middle lands on itself, and is no edit.
+ */
 function movedAnything(before: Project, after: Project): boolean {
+  if (before.seams !== after.seams) return true;
   const was = new Map<FeatureId, Feature>();
   for (const part of before.parts) {
     for (const feature of part.features) was.set(feature.id, feature);
   }
 
-  for (const part of after.parts) {
-    for (const feature of part.features) {
-      if (was.get(feature.id) !== feature) return true;
-    }
-  }
-  return false;
+  return after.parts.some(
+    (part, i) =>
+      !sameValue(before.parts[i]?.grainDeg, part.grainDeg) ||
+      part.features.some((feature) => !sameValue(was.get(feature.id), feature)),
+  );
 }
 
 /** A reflection about a line through `centre`, along one of the axes. */
@@ -1504,9 +1504,9 @@ function addDerived(partId: PartId, _sourceId: FeatureId, feature: Feature): Com
 
 export function setProjectName(typed: string): Command {
   const name = cleanName(typed);
-  return command({ action: 'rename-project' }, (document) => ({
-    project: { ...document.project, name },
-  }));
+  return command({ action: 'rename-project' }, (document) =>
+    document.project.name === name ? document : { project: { ...document.project, name } },
+  );
 }
 
 /**
@@ -1602,10 +1602,31 @@ export function setPartThickness(id: PartId, thicknessMm: Mm | null): Command {
 }
 
 function mapPart(project: Project, id: PartId, update: (part: Part) => Part): Project {
-  return {
-    ...project,
-    parts: project.parts.map((part) => (part.id === id ? update(part) : part)),
-  };
+  const found = project.parts.find((part) => part.id === id);
+  if (found === undefined) return project;
+  const updated = update(found);
+  if (sameValue(found, updated)) return project;
+  return { ...project, parts: project.parts.map((part) => (part === found ? updated : part)) };
+}
+
+/**
+ * Whether an edited piece or feature says just what it said before, so that
+ * setting what is already set is no edit and earns no undo step.
+ *
+ * Asked only of what a command rebuilt, never of the project: what it left alone
+ * is the very object it was, answered at once, and a real change is met within
+ * the first field or so. Only a path rebuilt exactly as it was is read through.
+ */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const [before, after] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const keys = Object.keys(before);
+  return (
+    keys.length === Object.keys(after).length &&
+    keys.every((key) => Object.hasOwn(after, key) && sameValue(before[key], after[key]))
+  );
 }
 
 /**
@@ -1635,11 +1656,11 @@ function mapFeature(
   const found = project.parts.flatMap((part) => part.features).find((feature) => feature.id === id);
   if (found === undefined) return project;
 
-  // An update that hands back the same feature is not an edit either. Several
-  // commands refuse by returning their input — `setShape` on a derived feature,
-  // for one — and without this the project would be rebuilt anyway and the
-  // store, which decides by identity, would push an undo entry for nothing.
-  if (update(found) === found) return project;
+  // An update that says what the feature already says is not an edit either:
+  // a command that refuses by returning its input — `setShape` on a derived
+  // feature, for one — or that sets the name or type it already has.
+  const updated = update(found);
+  if (sameValue(found, updated)) return project;
 
   return {
     ...project,
@@ -1647,9 +1668,7 @@ function mapFeature(
       part.features.some((feature) => feature.id === id)
         ? {
             ...part,
-            features: part.features.map((feature) =>
-              feature.id === id ? update(feature) : feature,
-            ),
+            features: part.features.map((feature) => (feature.id === id ? updated : feature)),
           }
         : part,
     ),
@@ -2434,12 +2453,11 @@ export function isPartVisible(part: Part): boolean {
  * Locked features included: the lock protects the piece, not the view.
  */
 export function setPartVisible(partId: PartId, visible: boolean): Command {
-  return command({ action: visible ? 'show-part' : 'hide-part' }, (document) => ({
-    project: mapPart(document.project, partId, (part) => ({
-      ...part,
-      features: part.features.map((feature) => ({ ...feature, visible })),
-    })),
-  }));
+  return command({ action: visible ? 'show-part' : 'hide-part' }, (document) => {
+    const part = document.project.parts.find((each) => each.id === partId);
+    const ids = part?.features.map((feature) => feature.id) ?? [];
+    return withFlag(document, ids, 'visible', visible);
+  });
 }
 
 /**
