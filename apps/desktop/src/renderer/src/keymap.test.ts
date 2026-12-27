@@ -26,6 +26,7 @@ import {
 } from './keymap.js';
 import { CZECH, FRENCH, GERMAN, LETTERS, RUSSIAN, US } from './layouts.fixture.js';
 import { shortcutGroups } from './shortcuts.js';
+import { ALL_TOOLS } from './tools.js';
 
 /**
  * The keymap (U.3, §2 *Shortcuts*): every key the window answers to, matched
@@ -438,6 +439,25 @@ describe('matching a key, by where it is (U.3)', () => {
       // Cheap, and the space of codes × keys × modifiers is wide.
       { numRuns: 5000 },
     );
+  });
+
+  it('gives each tool the key makers know it by', () => {
+    // Written out: read from the list itself, a letter changed by mistake would agree with it.
+    expect(ALL_TOOLS.map((tool) => `${tool.id} ${tool.key}`)).toEqual([
+      'select V',
+      'rectangle R',
+      'circle C',
+      'arc A',
+      'line L',
+      'polyline P',
+      'hardware H',
+      'text X',
+      'measure M',
+      'guide G',
+      'points N',
+      'rotate T',
+      'scale S',
+    ]);
   });
 
   it('binds no two commands alike in one scope', () => {

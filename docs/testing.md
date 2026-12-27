@@ -27,7 +27,7 @@ invisible and expensive.
 | Rendering (SVG snapshot) | Vitest | ~30 | < 3 s | What is drawn |
 | Rendering (pixel diff) | Playwright `toHaveScreenshot`, in the pinned container | ~22 | ~60 s | Anti-aliasing, hairlines, grid |
 | Smart Features scenarios | Vitest + fast-check, in `tests/smart-features` | ~110 | < 3 s | That a real design is told exactly what applies to it — nothing missing, nothing invented ([`smart-features.md`](smart-features.md) §6) |
-| E2E | Playwright + Electron, with axe scans | 715, in 118 specs | 26 min of tests; three at once, and on four runners in CI (§9) | The app actually runs, workflow by workflow |
+| E2E | Playwright + Electron, with axe scans | 691, in 129 specs | 26 min of tests; three at once, and on four runners in CI (§9) | The app actually runs, workflow by workflow |
 | Packaged smoke | Playwright + the packaged binary | 11 | ~60 s | app origin and denied paths, CSP, asar, fuses, resources |
 | Loader fuzzing | Vitest + fast-check | 6 | < 1 s | A damaged `.lcp` refuses with a reason |
 | Benchmarks | Vitest 5 `bench` fixture | 22 | ~100 s | Accidental O(n²) |
@@ -343,6 +343,23 @@ That skip must never happen silently in CI, where a broken install step would de
 print checks in the suite and still report green. CI sets **`LEATHERCAD_REQUIRE_POPPLER=1`**, which
 turns a missing `pdftoppm` into a hard failure. Set it locally to prove the rasterised tests are
 really running.
+
+### 6.1 Where an E2E test goes
+
+An E2E test costs a launch of the app, about two seconds with what it does there; a unit test, a few
+milliseconds. It is for what only the
+running app can show: a key, a click or a file going all the way through, focus, layout at a window
+size. What a tool, a command or a rule computes is tested beside it, and the E2E test shows once
+that it is wired up.
+
+- **One spec per feature**, named for it (`e2e/labels.spec.ts`, `e2e/deleting.spec.ts`), never one
+  for whatever does not fit elsewhere: a test in a catch-all is written again by the next person,
+  who did not find it. A new test goes beside its feature's others.
+- **Before deleting one, break what it covers.** If another test fails, say which in the pull
+  request; if none does, the test stays, or a cheaper one replaces it first.
+- **Saying something is absent needs an id that exists.** `getByTestId('x')` with `toHaveCount(0)`
+  passes for ever once nothing is called `x`. `tools/ci/test-ids.test.mjs` fails on one the app
+  cannot render; to say that no button of a name is there, ask by role.
 
 ## 7. What is deliberately *not* tested heavily
 

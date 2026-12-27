@@ -468,8 +468,8 @@ test('the status bar says what is happening now', async () => {
     const bar = window.getByTestId('status-bar');
     await expect(bar.getByTestId('tool-how-to')).toBeVisible();
     await expect(bar.getByTestId('cursor-readout')).toBeVisible();
-    await expect(bar.getByTestId('part-count')).toHaveCount(0);
-    await expect(bar.getByTestId('status-counts')).toHaveCount(0);
+    // The counts are the Parts panel's to show.
+    await expect(bar).not.toContainText(/\d+ (pieces|features)/);
   });
 });
 

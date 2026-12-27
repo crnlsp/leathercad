@@ -21,3 +21,8 @@ export async function readoutAt(window: Page, x: number, y: number): Promise<str
   await expect(readout).not.toHaveText(BLANK);
   return (await readout.textContent()) ?? '';
 }
+
+/** A number as the app writes it: with a true minus, and perhaps a unit after it. */
+export function readNumber(text: string | null): number {
+  return Number.parseFloat((text ?? '').trim().replace('\u2212', '-'));
+}

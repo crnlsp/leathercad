@@ -83,6 +83,18 @@ describe('circle tool', () => {
     expect(store.getState().document.project.parts).toHaveLength(0);
   });
 
+  it('creates nothing from two clicks on one spot, which is a circle of no size', () => {
+    const { ctx, store } = harness();
+    const tool = createCircleTool(() => 'id');
+
+    for (let click = 0; click < 2; click++) {
+      tool.onPointerDown?.(ctx, pointer({ x: 5, y: 5 }));
+      tool.onPointerUp?.(ctx, pointer({ x: 5, y: 5 }));
+    }
+
+    expect(store.getState().document.project.parts).toHaveLength(0);
+  });
+
   it('abandons on Escape, leaving the document alone', () => {
     const { ctx, store } = harness();
     const tool = createCircleTool(() => 'id');
