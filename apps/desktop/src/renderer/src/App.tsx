@@ -30,6 +30,7 @@ import {
 } from '@leathercad/domain';
 import {
   systemIdSource,
+  type FirstPiece,
   type Preferences,
   type RecentFile,
   type KeptSession,
@@ -146,6 +147,9 @@ import { ToolPalette } from './ToolPalette.js';
 import { OverwriteDialog } from './OverwriteDialog.js';
 import { UnsavedChangesDialog, type DiscardingAction } from './UnsavedChangesDialog.js';
 import { WrittenNote } from './WrittenNote.js';
+import { FirstPieceCard, FirstPieceChip, FirstPieceLine } from './FirstPieceCard.js';
+import { broughtBack, kept, measured, localDay, picked, postponed, sampled } from './firstPiece.js';
+import { useFirstPiece } from './useFirstPiece.js';
 import { HelpButton } from './HelpButton.js';
 import { useProblemReport } from './useProblemReport.js';
 import { useI18n } from './i18n.js';
@@ -923,6 +927,33 @@ export function App({
                 : tabName(tab, t),
           },
     );
+
+  // The first piece's checklist (9.42): in the status bar over a project, and
+  // first on the start screen.
+  const keepFirstPiece = useCallback(
+    (next: FirstPiece) => changePreferences({ firstPiece: next }),
+    [changePreferences],
+  );
+  const firstPiece = useFirstPiece({
+    at: preferences.firstPiece,
+    keep: keepFirstPiece,
+    active,
+    openTabs,
+    // Drawn on, too: saving an empty *Untitled* names it, which can be undone.
+    worked:
+      hasProject && !dirty && storeState.canUndo && storeState.document.project.parts.length > 0,
+    recent,
+  });
+  const { step: stepFirstPiece } = firstPiece;
+  const [firstPieceOpen, setFirstPieceOpen] = useState(false);
+  const startFromTemplate = useCallback(
+    async (id: string) => {
+      const before = tabs.active;
+      await file.newFromTemplate(id);
+      if (tabs.active !== before) stepFirstPiece(picked);
+    },
+    [file, stepFirstPiece, tabs],
+  );
   // The picker chooses pieces to insert (9.7) rather than a project to start.
   const [insertingPieces, setInsertingPieces] = useState(false);
   // Each template read and loaded, so the picker can draw it. One that does
@@ -977,7 +1008,7 @@ export function App({
     return {
       use: (id) => {
         setTemplateList(null);
-        void file.newFromTemplate(id);
+        void startFromTemplate(id);
       },
       rename: async (id, name) => {
         const outcome = await host.renameTemplate(id, name);
@@ -1059,7 +1090,7 @@ export function App({
         }
       },
     };
-  }, [file, listTemplates, t, templateList]);
+  }, [file, listTemplates, startFromTemplate, t, templateList]);
 
   // A tab's own menu (8.12), open at a point, and the tab whose file is being
   // asked about before it goes to the Trash.
@@ -2000,6 +2031,42 @@ export function App({
               : null;
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
+  const pieceSampled = (fits: boolean): void => {
+    stepFirstPiece(sampled);
+    if (fits) saveTabAsTemplate(active);
+    else setFirstPieceOpen(true);
+  };
+  const closeFirstPiece = (): void => stepFirstPiece((at) => ({ ...at, shown: false }));
+  const showFirstPiece = (): void => {
+    refreshRecent();
+    stepFirstPiece(broughtBack);
+    setFirstPieceOpen(hasProject);
+  };
+  const firstPieceView = {
+    at: preferences.firstPiece,
+    where: firstPiece.where,
+    actions: {
+      start: (id: string) => void startFromTemplate(id),
+      print: () => setPrinting(true),
+      measured: () =>
+        stepFirstPiece((at) => measured(at, localDay(new Date()), active?.file.path ?? null)),
+      guide: () =>
+        void getPlatformHost()
+          .openGettingStarted()
+          .catch(() => undefined),
+      sampled: pieceSampled,
+      keepPattern: () => saveTabAsTemplate(active),
+      openPiece: () => {
+        const { path } = preferences.firstPiece;
+        if (path === null) return;
+        const there = tabs.byPath(path);
+        if (there === undefined) openRecent(path);
+        else tabs.activate(there.id);
+      },
+      close: closeFirstPiece,
+    },
+  };
+
   return (
     <AppContexts i18n={i18n} report={report.open}>
       {/* Out of reach under the report, a dialog in it too: one dialog at a time
@@ -2111,7 +2178,8 @@ export function App({
                 onRefresh={refreshStart}
                 error={startError === null ? null : fileErrorText(startError, t)}
                 onNew={newProject}
-                onUseTemplate={(id) => void file.newFromTemplate(id)}
+                onUseTemplate={(id) => void startFromTemplate(id)}
+                lead={preferences.firstPiece.shown && <FirstPieceCard {...firstPieceView} wide />}
                 onNewFromTemplate={showTemplates}
                 onOpen={() => void openProject()}
                 onOpenRecent={openRecent}
@@ -2136,6 +2204,7 @@ export function App({
                   </span>
                 </span>
                 <HelpButton
+                  onFirstPiece={showFirstPiece}
                   onShortcuts={showShortcuts}
                   onAbout={() => setAboutOpen(true)}
                   onReport={report.open}
@@ -2362,6 +2431,15 @@ export function App({
                         onKeep={() => tabs.update(tab.id, outsideAnswered)}
                       />
                     )}
+                    {firstPiece.line !== null && tab.file.outside === undefined && (
+                      <FirstPieceLine
+                        line={firstPiece.line}
+                        name={shownName}
+                        onSampled={pieceSampled}
+                        onLater={() => stepFirstPiece((at) => postponed(at, localDay(new Date())))}
+                        onClose={closeFirstPiece}
+                      />
+                    )}
                   </CanvasHost>
                 </AreaBoundary>
                 <AreaBoundary area="panel" testArea="problems" retryOn={retryOn}>
@@ -2519,7 +2597,15 @@ export function App({
                   <CursorReadout cursor={cursor} />
                 )}
               </span>
+              {preferences.firstPiece.shown && (
+                <FirstPieceChip
+                  {...firstPieceView}
+                  open={firstPieceOpen}
+                  onOpen={setFirstPieceOpen}
+                />
+              )}
               <HelpButton
+                onFirstPiece={showFirstPiece}
                 onShortcuts={showShortcuts}
                 onAbout={() => setAboutOpen(true)}
                 onReport={report.open}
@@ -2658,6 +2744,19 @@ export function App({
                         ...(was?.tags ?? []),
                         PIECE_TAG,
                       ]);
+                    }
+                    return saved;
+                  })
+                  .then(async (saved) => {
+                    // The first piece is kept (9.42): pinned, so the next project starts from it.
+                    if (saved.kind === 'saved' && copied === undefined) {
+                      const at = preferences.firstPiece;
+                      const last = kept(at) !== at;
+                      stepFirstPiece(kept);
+                      if (last)
+                        await getPlatformHost()
+                          .pinTemplate(`mine:${saved.name}`, true)
+                          .catch(() => undefined);
                     }
                     return saved;
                   })

@@ -177,6 +177,7 @@
     "newVersion": "A new version is available",
     "keyboardShortcuts": "Keyboard shortcuts",
     "gettingStarted": "Getting started",
+    "firstPiece": "First piece checklist",
     "reportProblem": "Report a problem…"
   },
   "macMenu": {
@@ -1997,6 +1998,44 @@
       "unbuilt": "Not checked until the stitch line builds.",
       "note": "Checks the stitching only, not the leather’s thickness or the thread’s pull: leave ease across the pocket for those. With Holds it fully, the contents must fit below the opening; without it, depth is only shown."
     }
+  },
+  "firstPiece": {
+    "title": "Make your first piece",
+    "progress": "{{done}} of {{total}}",
+    "done": "(done)",
+    "chip": "First piece",
+    "close": "Close the checklist",
+    "closeTooltip": "Close it for good. Help brings it back",
+    "days": {
+      "first": "First day",
+      "next": "Next day"
+    },
+    "steps": {
+      "pick": "Pick something small",
+      "change": "Make it yours",
+      "measure": "Print it and measure",
+      "sample": "Cut a sample and try it",
+      "keep": "Fix the pattern and keep it"
+    },
+    "notes": {
+      "pick": "A template opens ready to change and print.",
+      "change": "Change a size, watch the rest of the pattern follow, then save.",
+      "measure": "The box at the foot of a sheet should measure 100 × 5 mm.",
+      "sample": "Leather or paper. Note what you would change, then say how it turned out.",
+      "keep": "Change what was off, then save it as your own template."
+    },
+    "print": "Print…",
+    "didMeasure": "Did the box measure 100 mm?",
+    "yes": "Yes",
+    "no": "No",
+    "scaled": "Something between LeatherCAD and the paper scaled it. Print at Actual size (100 %), never Fit or Shrink, then measure again.",
+    "guide": "How to check a print",
+    "fits": "It fits",
+    "off": "Something’s off",
+    "later": "Not yet",
+    "open": "Open {{name}}",
+    "ask": "How did “{{name}}” turn out?",
+    "finished": "Your first piece is done. Its template is pinned on the start screen."
   },
   "fold": {
     "with": "Folds with",

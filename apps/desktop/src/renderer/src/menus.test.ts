@@ -146,6 +146,7 @@ describe('the Project and Help menus (8.7)', () => {
     const entries = helpMenu(
       {
         gettingStarted: say('guide'),
+        firstPiece: say('first piece'),
         shortcuts: say('shortcuts'),
         reportProblem: say('report'),
         about: say('about'),
@@ -154,6 +155,7 @@ describe('the Project and Help menus (8.7)', () => {
     );
     expect(entries.map((entry) => (entry.kind === 'item' ? entry.id : entry.kind))).toEqual([
       'help-getting-started',
+      'help-first-piece',
       'help-shortcuts',
       'separator',
       'help-report',
@@ -162,12 +164,13 @@ describe('the Project and Help menus (8.7)', () => {
     const items = entries.flatMap((entry) => (entry.kind === 'item' ? [entry] : []));
     expect(items.map((item) => [item.label, item.keys])).toEqual([
       ['Getting started', 'help'],
+      ['First piece checklist', undefined],
       ['Keyboard shortcuts', 'keyboardShortcuts'],
       ['Report a problem…', undefined],
       ['About LeatherCAD', undefined],
     ]);
     for (const item of items) item.onChoose();
-    expect(chosen).toEqual(['guide', 'shortcuts', 'report', 'about']);
+    expect(chosen).toEqual(['guide', 'first piece', 'shortcuts', 'report', 'about']);
   });
 });
 

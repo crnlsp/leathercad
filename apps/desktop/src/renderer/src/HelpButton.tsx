@@ -12,10 +12,13 @@ import { Tooltip } from './Tooltip.js';
  * (9.33), and its *Report a problem…* is the button's own dialog.
  */
 export function HelpButton({
+  onFirstPiece,
   onShortcuts,
   onAbout,
   onReport,
 }: {
+  /** Brings the first piece's checklist back (9.42). */
+  onFirstPiece: () => void;
   onShortcuts: () => void;
   onAbout: () => void;
   onReport: () => void;
@@ -47,6 +50,7 @@ export function HelpButton({
               void getPlatformHost()
                 .openGettingStarted()
                 .catch(() => undefined),
+            firstPiece: onFirstPiece,
             shortcuts: onShortcuts,
             reportProblem: onReport,
             about: onAbout,

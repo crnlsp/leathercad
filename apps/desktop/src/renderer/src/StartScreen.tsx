@@ -1,5 +1,5 @@
 import type { RecentFile } from '@leathercad/platform';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
@@ -38,6 +38,7 @@ export function StartScreen({
   onOpenRecent,
   onPin,
   onRemove,
+  lead,
 }: {
   /** The recent projects (8.7), most recent first; null until the list is here. */
   recent: readonly RecentFile[] | null;
@@ -60,6 +61,8 @@ export function StartScreen({
   onPin: (path: string, pinned: boolean) => void;
   /** Takes one project off the list: the file itself is left alone. */
   onRemove: (path: string) => void;
+  /** Said before everything else: a new maker's first piece (9.42). */
+  lead?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   useEffect(onRefresh, [onRefresh]);
@@ -237,6 +240,7 @@ export function StartScreen({
       <h1 className="visually-hidden">LeatherCAD</h1>
       {recent !== null && history && (
         <div className="start-column">
+          {lead}
           {leading('start-recent-title', t('menu.recent'))}
           {recentCards(recent)}
           <section className="start-section" aria-labelledby="start-title">
@@ -249,6 +253,7 @@ export function StartScreen({
       )}
       {recent !== null && !history && (
         <div className="start-column">
+          {lead}
           {leading('start-title', t('start.title'))}
           {newCards}
           <section className="start-section" aria-labelledby="start-recent-title">

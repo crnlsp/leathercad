@@ -13,12 +13,12 @@ them to that sample on the first day, and is waiting for its result on the next.
 
 ```
 Make your first piece                         2 of 5   ✕
-TODAY
+FIRST DAY
  ✓ Pick something small     card holder, key fob or coaster
- ✓ Make it yours            change a size, watch the holes follow, save
+ ✓ Make it yours            change a size, watch the rest follow, save
  ○ Print it and measure     the box at the foot should be 100 mm
-TOMORROW
- ○ Cut and sew a sample     leather or paper: note what you'd change
+NEXT DAY
+ ○ Cut a sample and try it  leather or paper: note what you'd change
  ○ Fix the pattern          then save it as your own template
 ```
 
@@ -32,7 +32,7 @@ TOMORROW
 
 - **The next day's question.** From the day after step 3, one line over that project's board asks how
   it turned out. *It fits* goes straight to saving the template. *Something's off* opens the
-  checklist at step 5. The app reopens yesterday's projects, so the start screen alone would miss it.
+  checklist at step 5. *Not yet* asks again the day after. The app reopens yesterday's projects, so the start screen alone would miss it.
 - **Where it is.** On the start screen; and with a project open, a chip in the status bar that opens
   it. A step about the piece acts on that piece: with another project in front, it offers to open it.
 - **When it is there.** From a true first run. ✕ removes it for good; Help brings it back, from the
@@ -72,3 +72,7 @@ TOMORROW
 - A piece whose file is gone from the recent projects is replaced by the saved project in front, so a
   moved file never strands the list.
 - *The next day* is the computer's own calendar day.
+- *First day* and *Next day* rather than *Today* and *Tomorrow*, which would be wrong on the second.
+- "Cut a sample and try it" rather than "cut and sew": the key fob is closed with a rivet.
+- The template that finishes the checklist is pinned, since the start screen shows eight and lists
+  the maker's own after the ones that ship.

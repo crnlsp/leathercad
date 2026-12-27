@@ -33,7 +33,7 @@
 **Files:** modify `packages/platform/src/host.ts`, `packages/platform/src/index.ts`,
 `apps/desktop/src/main/preferences.ts`, `docs/file-format.md` §6; test `apps/desktop/src/main/preferences.test.ts`
 
-**Produces:** `interface FirstPiece { shown: boolean; done: number; path: string | null; measuredOn: string | null }`
+**Produces:** `interface FirstPiece { shown: boolean; done: number; path: string | null; askAfter: string | null }`
 (all `readonly`), `FIRST_PIECE_STEPS = 5`, `Preferences.firstPiece: FirstPiece`. The default is hidden, with nothing done.
 
 - [ ] Failing tests: absent or malformed reads as the default; a whole value round-trips; `done` outside 0–5 or not an integer, a path that is not an absolute `.lcp`, and a day that is not `YYYY-MM-DD` are refused; `seedFirstRun` leaves `shown: true` for any language; a file already there is not seeded.
@@ -47,13 +47,13 @@
 
 **Produces:**
 - `localDay(date: Date): string`
-- `picked(at)`, `changed(at, path)`, `measured(at, today)`, `sampled(at)`, `kept(at)`: `FirstPiece → FirstPiece`, each returning `at` itself when the step does not apply
+- `picked(at)`, `changed(at, path)`, `measured(at, today, path)`, `postponed(at, today)`, `sampled(at)`, `kept(at)`: `FirstPiece → FirstPiece`, each returning `at` itself when the step does not apply
 - `moved(at, from, to)`: follows the file
 - `broughtBack(at)`: shown; from the start when finished
 - `isFinished(at)`, `pieceAt(at, { active, known }): 'here' | 'elsewhere' | 'none'`
 - `lineFor(at, active, today): 'ask' | 'finished' | null`
 
-- [ ] Failing tests for each rule, and a property test: over any sequence of events, `done` never falls and never passes 5, and `ask` is only ever given on a later day than `measuredOn`.
+- [ ] Failing tests for each rule, and a property test: over any sequence of events, `done` never falls and never passes 5, and `ask` is only ever given on a later day than `askAfter`.
 - [ ] Implement, run, commit.
 
 ### Task 3: The window
@@ -69,6 +69,6 @@
 
 **Files:** create `e2e/first-piece.spec.ts`; modify `docs/getting-started.md`, `docs/roadmap.md`
 
-- [ ] E2E: a first run shows the list; template, change and save tick 1 and 2; *Yes* ticks 3; restarted with `measuredOn` a day back, the line asks; *It fits* and a saved template finish it. A used profile shows nothing. ✕ survives a restart, and Help brings it back. Axe finds nothing.
+- [ ] E2E: a first run shows the list; template, change and save tick 1 and 2; *Yes* ticks 3; restarted with `askAfter` a day back, the line asks; *It fits* and a saved template finish it. A used profile shows nothing. ✕ survives a restart, and Help brings it back. Axe finds nothing.
 - [ ] Look at screenshots of each state.
 - [ ] `pnpm check` and `pnpm test:e2e`. Commit, push, draft pull request into `develop`.
