@@ -147,6 +147,7 @@ test('a printer calibrated in the preview prints corrected, and says so, until t
     await expect(preview.getByTestId('print-corrected')).toHaveText(
       'Corrected for this printer: scaled +0.50% across the paper and -0.12% along it.',
     );
+    await expect(preview.getByTestId('print-calibrate')).toBeFocused();
     // Not "No scaling" over a print that is scaled.
     await expect(preview.getByTestId('print-no-scaling')).toContainText('100 %, then corrected');
 
