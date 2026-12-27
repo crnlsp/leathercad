@@ -124,9 +124,8 @@ is next.
 
 Approved and moved: each slice's whole task — why, today, build, *Find out first*, *Done when*,
 tests and pull request title — is in the
-[1.7 plan's §5, Stage 3](2026-11-03-release-1.7.md#from-the-smart-features-audit-q45-q44-q46-q47-q48-q49),
-where the `release-1-7` agent reads it. Order: Q45 → Q44 → Q46 → Q47 in lane D, Q48 and Q49 beside
-them in Properties, both before U.24d.
+[1.7 plan's §5, Stage 3](2026-11-03-release-1.7.md#from-the-smart-features-audit-q45-q44-q46-q47-q48-q49).
+Order: Q45 → Q44 → Q46 → Q47 in lane D, Q48 and Q49 beside them in Properties, both before U.24d.
 
 **If 1.7 has to shrink**, Q49 moves out first, then Q48. The floor is Q44–Q47: three wrong verdicts,
 and the control that clears the first error a pocket meets. Q46 stays because 9.26 ships in 1.7,

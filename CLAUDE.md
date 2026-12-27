@@ -174,6 +174,14 @@ tests green, and something demonstrable. Do not build across layers without a wo
 For geometry and domain work, **write the tests first** — the test is the specification, and
 plausible-but-wrong geometry is this project's characteristic failure mode.
 
+**Where a plugin's skill asks for a different process, this one holds**, superpowers included:
+
+- State the plan and build. The pull request is where the maintainer approves; stop for approval
+  first only when a decision is still open, or the work is structural and has no design yet.
+- Tests come first in `core`, `geometry` and `domain`, for a command, and for a bug anywhere.
+  Elsewhere, code written before its test gets the test; it is not deleted and written again.
+- A `pnpm check` result stands until the next edit. Quote it; do not run it again to repeat a claim.
+
 Before starting a slice, read `docs/roadmap.md` and whichever of these applies:
 
 | Working on | Read |

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -112,7 +112,9 @@ test('from a template to a print that measures true, and asked about the next da
     },
     { firstRun: true },
   );
-  expect(kept(config).firstPiece).toMatchObject({ shown: true, done: 3, path: file });
+  // Kept by its real path (R17): Windows' temp directory has a short name, and macOS's is a link.
+  const real = realpathSync.native(file);
+  expect(kept(config).firstPiece).toMatchObject({ shown: true, done: 3, path: real });
 
   // The next day opens on the project itself, and asks there.
   sleepOnIt(config);
