@@ -1417,7 +1417,11 @@ describe('a mirrored hardware hole is checked like its original (Q45)', () => {
             ),
           );
           const original = verdictOn(found, 'rivet-a');
-          const mirrored = verdictOn(found, 'rivet-b');
+          // Two holes that meet are said once, on the later (9.23a), so near the
+          // middle the mirror alone says it meets its original.
+          const mirrored = verdictOn(found, 'rivet-b').filter(
+            (d) => d.code !== 'HARDWARE_HOLES_MEET',
+          );
 
           expect(mirrored.map((d) => d.code)).toEqual(original.map((d) => d.code));
           mirrored.forEach((d, i) => {
@@ -1427,6 +1431,8 @@ describe('a mirrored hardware hole is checked like its original (Q45)', () => {
           });
         },
       ),
+      // So near the middle that the hole and its mirror meet.
+      { examples: [[20, 20, 0.40765979445802514, 0, 1.8468041608394965]] },
     );
   });
 });
