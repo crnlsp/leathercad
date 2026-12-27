@@ -44,7 +44,7 @@ test.describe('the window as it opens', () => {
       return {
         cssWidth: c.getBoundingClientRect().width,
         backingWidth: c.width,
-        dpr: window.devicePixelRatio,
+        dpr: globalThis.devicePixelRatio,
       };
     });
 

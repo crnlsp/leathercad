@@ -28,7 +28,7 @@ import { expectPieces } from './counts.js';
 /** Makes an area throw the next time it draws, through the app's test hook. */
 async function failIn(window: Page, area: string): Promise<void> {
   await window.evaluate((detail) => {
-    window.dispatchEvent(new CustomEvent('leathercad:fail-render', { detail }));
+    globalThis.dispatchEvent(new CustomEvent('leathercad:fail-render', { detail }));
   }, area);
 }
 

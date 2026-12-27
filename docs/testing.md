@@ -360,6 +360,10 @@ that it is wired up.
 - **Saying something is absent needs an id that exists.** `getByTestId('x')` with `toHaveCount(0)`
   passes for ever once nothing is called `x`. `tools/ci/test-ids.test.mjs` fails on one the app
   cannot render; to say that no button of a name is there, ask by role.
+- **`pnpm typecheck` covers `e2e/`** (`e2e/tsconfig.json`), so a helper that moved and an import
+  that did not is found before a pull request, not by its E2E jobs. Inside `window.evaluate`,
+  write `globalThis` for the page's own window: there the name `window` is still Playwright's
+  `Page` to the compiler.
 
 ## 7. What is deliberately *not* tested heavily
 
@@ -427,7 +431,7 @@ the other platforms nor the scan. Nothing runs on a push to `main`, which gets o
 tested. CodeQL skips a pull request that changes documentation alone. The jobs:
 
 ```
-static   pnpm typecheck         # tsc --build across the workspace
+static   pnpm typecheck         # tsc --build across the workspace and e2e/
          pnpm lint              # eslint, including the custom geometry rules
          pnpm format:check      # prettier; markdown is excluded
          pnpm depcruise         # layering violations — fails the build

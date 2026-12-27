@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 export async function installFrameCounter(window: Page) {
   return window.evaluateHandle(() => {
     const counts = { callbacks: 0, paints: 0 };
-    const request = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) =>
+    const request = globalThis.requestAnimationFrame.bind(globalThis);
+    globalThis.requestAnimationFrame = (callback) =>
       request((time) => {
         counts.callbacks += 1;
         callback(time);

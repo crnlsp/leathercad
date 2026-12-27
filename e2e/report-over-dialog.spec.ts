@@ -225,7 +225,7 @@ async function coloursAt(
       canvas.height = image.height;
       const context = canvas.getContext('2d')!;
       context.drawImage(image, 0, 0);
-      const scale = image.width / window.innerWidth;
+      const scale = image.width / globalThis.innerWidth;
       return points.map(([x, y]) => [
         ...context.getImageData(x * scale, y * scale, 1, 1).data.slice(0, 3),
       ]);

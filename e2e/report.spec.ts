@@ -59,7 +59,7 @@ async function colourAt(window: Page, url: string, x: number, y: number): Promis
       canvas.height = image.height;
       const context = canvas.getContext('2d')!;
       context.drawImage(image, 0, 0);
-      const scale = image.width / window.innerWidth;
+      const scale = image.width / globalThis.innerWidth;
       return [...context.getImageData(x * scale, y * scale, 1, 1).data.slice(0, 3)];
     },
     { url, x, y },

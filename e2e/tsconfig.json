@@ -1,0 +1,26 @@
+{
+  // The end-to-end tests, for the compiler alone: Playwright runs the sources.
+  // Declarations go to the root's dist/, since Playwright would collect a
+  // compiled spec found under e2e/.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/e2e",
+    "rootDir": "..",
+    "emitDeclarationOnly": true,
+    // Node, and the page's own globals inside `window.evaluate`.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["**/*.ts", "../playwright*.config.ts"],
+  "references": [
+    { "path": "../packages/core" },
+    { "path": "../packages/geometry" },
+    { "path": "../packages/domain" },
+    { "path": "../packages/document" },
+    { "path": "../packages/persist" },
+    { "path": "../packages/editor" },
+    { "path": "../packages/export" },
+    { "path": "../apps/desktop/tsconfig.node.json" },
+    { "path": "../apps/desktop/tsconfig.web.json" },
+    { "path": "../tests/smart-features" }
+  ]
+}

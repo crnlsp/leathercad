@@ -114,7 +114,7 @@ test('each menu shortcut opens one menu, without a second browser default (#194)
     await drawAPanel(window, { parts: '1' });
     const count = await window.evaluateHandle(() => {
       const count = { events: 0 };
-      window.addEventListener(
+      globalThis.addEventListener(
         'contextmenu',
         () => {
           count.events += 1;

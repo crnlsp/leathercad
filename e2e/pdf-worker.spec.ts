@@ -246,7 +246,7 @@ test('“Writing the file” is said only once a place has been chosen (U.30)', 
       });
       // A writer that never answers, so the writing lasts as long as it is looked at.
       await window.evaluate(() => {
-        window.Worker = class {
+        globalThis.Worker = class {
           postMessage(): void {}
           terminate(): void {}
         } as unknown as typeof Worker;
@@ -280,7 +280,7 @@ test('a writer that cannot start is reported, and no file is left behind', async
           shell.openPath = async () => '';
         }, pdf);
         await window.evaluate(() => {
-          window.Worker = class {
+          globalThis.Worker = class {
             constructor() {
               throw new Error('blocked');
             }
@@ -320,7 +320,7 @@ test('Print says so when its PDF cannot be written, and offers nothing to send (
     async (window) => {
       await expectPieces(window, '1');
       await window.evaluate(() => {
-        window.Worker = class {
+        globalThis.Worker = class {
           constructor() {
             throw new Error('blocked');
           }

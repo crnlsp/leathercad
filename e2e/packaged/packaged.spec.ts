@@ -118,9 +118,13 @@ test('loads from the app origin with the sandbox and CSP intact (R6)', async () 
   expect(
     await window.evaluate(() => ({ origin: location.origin, secure: isSecureContext })),
   ).toEqual({ origin: 'app://leathercad', secure: true });
-  const preferences = await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.webContents.getLastWebPreferences(),
-  );
+  const preferences = await app.evaluate(({ BrowserWindow }) => {
+    // Electron has this method and leaves it out of its types.
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents as Electron.WebContents & {
+      getLastWebPreferences(): Electron.WebPreferences;
+    };
+    return contents.getLastWebPreferences();
+  });
   expect(preferences).toMatchObject({
     contextIsolation: true,
     nodeIntegration: false,
@@ -163,10 +167,10 @@ test('serves assets only from the renderer directory in the archive (R6)', async
       ['app://leathercad/assets/missing.js', 'GET'],
       ['app://leathercad/package.json', 'GET'],
       ['app://leathercad/index.html', 'POST'],
-    ];
+    ] as const;
     return Promise.all(
       requests.map(async ([url, method]) => {
-        const response = await net.fetch(url!, { method });
+        const response = await net.fetch(url, { method });
         return { status: response.status, body: await response.text() };
       }),
     );

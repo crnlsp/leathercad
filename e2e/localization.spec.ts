@@ -154,11 +154,11 @@ test('production switches all registered languages and returns to English in the
         CATALOGUES[tag].tabs.menu,
       );
       await app.evaluate(({ dialog }) => {
-        dialog.showSaveDialog = async (_browser, options) => {
+        dialog.showSaveDialog = (async (_browser: unknown, options: Electron.SaveDialogOptions) => {
           Reflect.set(globalThis, '__localizationSaveTitle', options.title);
           Reflect.set(globalThis, '__localizationSavePath', options.defaultPath);
-          return { canceled: true, filePath: undefined };
-        };
+          return { canceled: true, filePath: '' };
+        }) as typeof dialog.showSaveDialog;
       });
       await window.keyboard.press('ControlOrMeta+Shift+s');
       await expect

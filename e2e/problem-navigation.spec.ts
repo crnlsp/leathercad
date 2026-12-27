@@ -265,7 +265,7 @@ test('pending problem navigation does not steal focus after it moves to a field 
     // Move focus in the same input turn, after dispatch and before its frame.
     // This makes the fast focus-change race deterministic, without a timer.
     await window.evaluate(() => {
-      window.addEventListener(
+      globalThis.addEventListener(
         'keydown',
         () => {
           document.querySelector<HTMLElement>('[data-testid="label-text"]')?.focus();

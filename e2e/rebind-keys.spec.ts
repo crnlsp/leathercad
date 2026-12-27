@@ -49,7 +49,7 @@ async function watchClaims(window: Page): Promise<void> {
   await window.evaluate(() => {
     const seen: string[] = [];
     (globalThis as { claims?: string[] }).claims = seen;
-    window.addEventListener('keydown', (event) => {
+    globalThis.addEventListener('keydown', (event) => {
       seen.push(`${event.code}:${String(event.defaultPrevented)}`);
     });
   });
