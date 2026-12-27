@@ -1,20 +1,18 @@
 import {
   addPart,
   addStitchLine,
-  DocumentStore,
-  emptyDocument,
+  type DocumentStore,
   rectShape,
   shapePart,
 } from '@leathercad/document';
 import { evaluate } from '@leathercad/domain';
-import type { Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { ToolContext } from '../tool.js';
 import { createRectangleTool } from './rectangleTool.js';
 import { createSelectTool } from './selectTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, drag, pointer, type Board } from '../../test/board.js';
 
 /**
  * A tool harness with no canvas in it.
@@ -23,47 +21,10 @@ import { keyInput } from './keys.fixture.js';
  * testable without rendering anything. Reaching for Playwright to check that a
  * drag makes a rectangle would mean the logic had got tangled with the canvas.
  */
-function harness(): { ctx: ToolContext; store: DocumentStore; repaints: () => number } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-
+function harness(): Board & { repaints: () => number } {
   let repaints = 0;
-  return {
-    store,
-    repaints: () => repaints,
-    ctx: {
-      viewport,
-      store,
-      dispatch: (command) => store.dispatch(command),
-      invalidate: () => {
-        repaints++;
-      },
-    },
-  };
-}
-
-function pointer(at: Vec2, overrides: Partial<PointerInput> = {}): PointerInput {
-  return {
-    at,
-    atPx: { x: 0, y: 0 },
-    button: 0,
-    shiftKey: false,
-    altKey: false,
-    ctrlKey: false,
-    ...overrides,
-  };
-}
-
-function drag(tool: Tool, ctx: ToolContext, from: Vec2, to: Vec2, shiftKey = false): void {
-  tool.onPointerDown?.(ctx, pointer(from, { shiftKey }));
-  tool.onPointerMove?.(
-    ctx,
-    pointer({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, { shiftKey }),
-  );
-  tool.onPointerMove?.(ctx, pointer(to, { shiftKey }));
-  tool.onPointerUp?.(ctx, pointer(to, { shiftKey }));
+  const made = board([], { invalidate: () => repaints++ });
+  return { ...made, repaints: () => repaints };
 }
 
 function firstRect(store: DocumentStore) {
@@ -103,7 +64,7 @@ describe('rectangle tool', () => {
 
   it('constrains to a square while shift is held', () => {
     const { ctx, store } = harness();
-    drag(createRectangleTool(nextId), ctx, { x: 0, y: 0 }, { x: 100, y: 30 }, true);
+    drag(createRectangleTool(nextId), ctx, { x: 0, y: 0 }, { x: 100, y: 30 }, { shiftKey: true });
 
     const shape = firstRect(store)!;
     expect(shape.width).toBeCloseTo(100, 9);

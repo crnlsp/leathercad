@@ -1,14 +1,7 @@
-import { DocumentStore, addPart, emptyDocument, rectShape, shapePart } from '@leathercad/document';
+import { type DocumentStore, addPart, rectShape, shapePart } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ToolManager,
-  type KeyInput,
-  type PointerInput,
-  type Tool,
-  type ToolContext,
-} from '../tool.js';
-import { Viewport } from '../viewport.js';
+import { ToolManager, type KeyInput, type PointerInput, type Tool } from '../tool.js';
 import { createArcTool } from './arcTool.js';
 import { createCircleTool } from './circleTool.js';
 import { createEditPointsTool } from './editPointsTool.js';
@@ -22,6 +15,7 @@ import { createScaleTool } from './scaleTool.js';
 import { createSelectTool } from './selectTool.js';
 import { createTextTool } from './textTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, pointer as pointerAt, type Board } from '../../test/board.js';
 
 /**
  * Escape is claimed only when it gives something up (U.5).
@@ -32,31 +26,9 @@ import { keyInput } from './keys.fixture.js';
  */
 const ESCAPE: KeyInput = keyInput('Escape');
 
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  return {
-    store,
-    ctx: {
-      viewport,
-      store,
-      dispatch: (command) => store.dispatch(command),
-      invalidate: () => {},
-      drawAs: () => 'outline',
-    },
-  };
-}
+const harness = (): Board => board([], { drawAs: () => 'outline' });
 
-const pointer = (x: number, y: number): PointerInput => ({
-  at: { x, y },
-  atPx: { x: 0, y: 0 },
-  button: 0,
-  shiftKey: false,
-  altKey: false,
-  ctrlKey: false,
-});
+const pointer = (x: number, y: number): PointerInput => pointerAt({ x, y });
 
 let counter = 0;
 const nextId = (): string => `id-${String(counter++)}`;

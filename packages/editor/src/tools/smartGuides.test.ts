@@ -1,11 +1,10 @@
 import {
-  DocumentStore,
+  type DocumentStore,
   addGuide,
   addHardwareHole,
   addPart,
   addFoldLine,
   addStitchLine,
-  emptyDocument,
   mirrorAcrossFold,
   pathPart,
   rectShape,
@@ -20,9 +19,9 @@ import { CANVAS } from '@leathercad/render';
 import { describe, expect, it } from 'vitest';
 
 import type { AlignLabel } from '../align.js';
-import { ToolManager, type PointerInput, type ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import { ToolManager } from '../tool.js';
 import { createSelectTool } from './selectTool.js';
+import { board, pointer } from '../../test/board.js';
 
 /**
  * 3.16: a piece moved whole lines up with other pieces and guides (smart-guides
@@ -40,28 +39,14 @@ function harness(
   alignmentWords?: (label: AlignLabel) => string,
   distanceWords?: (mm: number) => string,
 ) {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const commands: Command[] = [...scene, ...extra];
-  for (const command of commands) store.dispatch(command);
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  const ctx: ToolContext = {
-    viewport,
-    store,
-    dispatch: (c) => store.dispatch(c),
-    invalidate: () => {},
+  const { store, ctx } = board([...scene, ...extra], {
     smartGuides: () => smartGuides,
     ...(alignmentWords === undefined ? {} : { alignmentWords }),
     ...(distanceWords === undefined ? {} : { distanceWords }),
-  };
+  });
   const tool = createSelectTool();
   const manager = new ToolManager(ctx, tool, [tool]);
   return { store, tool, ctx, manager };
-}
-
-function pointer(at: Vec2, ctrlKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey: false, altKey: false, ctrlKey };
 }
 
 /** A drag through the router, as the board sends it: press, several moves, release. */
@@ -70,10 +55,10 @@ function drag(manager: ToolManager, from: Vec2, to: Vec2, ctrlKey = false): void
   for (let step = 1; step <= 4; step++) {
     const t = step / 4;
     manager.pointerMove(
-      pointer({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }, ctrlKey),
+      pointer({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }, { ctrlKey }),
     );
   }
-  manager.pointerUp(pointer(to, ctrlKey));
+  manager.pointerUp(pointer(to, { ctrlKey }));
 }
 
 function boxOf(project: Project, id: string): Rect {

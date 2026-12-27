@@ -1,36 +1,32 @@
 import {
-  DocumentStore,
   addCutOut,
   addHardwareHole,
   addMarkingLine,
   addPart,
   addStitchLine,
   addTextLabel,
-  emptyDocument,
   rectShape,
   rectanglePart,
   setFeatureLocked,
   setFeatureVisible,
-  type Command,
 } from '@leathercad/document';
 import { evaluate, type Project } from '@leathercad/domain';
-import { PathOps, RectOps, type Rect, type Vec2 } from '@leathercad/geometry';
+import { PathOps, RectOps, type Rect } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { Tool, ToolContext } from '../tool.js';
 import { createRotateTool } from './rotateTool.js';
 import { createScaleTool } from './scaleTool.js';
 import { createSelectTool } from './selectTool.js';
+import { board, drag, pointer, type Board } from '../../test/board.js';
 
 /**
  * Q30: a piece's outline stands for the piece, for Move and Rotate as for
  * Flip. A 100 × 60 panel at the origin, centre (50, 30), with a slot near its
  * left edge, a rivet near its right, a label, and a marking that is hidden.
  */
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const commands: Command[] = [
+const harness = (): Board =>
+  board([
     addPart(rectanglePart('p', 'outline', 'Gusset', rectShape({ x: 0, y: 0 }, 100, 60, 4))),
     addStitchLine('p', 'stitch', 'outline', 3),
     addCutOut('p', 'slot', { kind: 'shape', shape: rectShape({ x: 10, y: 20 }, 20, 6) }),
@@ -44,27 +40,7 @@ function harness(): { ctx: ToolContext; store: DocumentStore } {
       ]),
     }),
     setFeatureVisible(['mark'], false),
-  ];
-  for (const command of commands) store.dispatch(command);
-
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  return {
-    store,
-    ctx: { viewport, store, dispatch: (c) => store.dispatch(c), invalidate: () => {} },
-  };
-}
-
-function pointer(at: Vec2): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey: false, altKey: false, ctrlKey: false };
-}
-
-function drag(tool: Tool, ctx: ToolContext, from: Vec2, to: Vec2): void {
-  tool.onPointerDown?.(ctx, pointer(from));
-  tool.onPointerMove?.(ctx, pointer(to));
-  tool.onPointerUp?.(ctx, pointer(to));
-}
+  ]);
 
 function boxOf(project: Project, id: string): Rect {
   const entry = evaluate(project)

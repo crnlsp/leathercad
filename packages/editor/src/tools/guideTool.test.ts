@@ -1,35 +1,20 @@
-import { DocumentStore, emptyDocument } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { PointerInput } from '../tool.js';
 import { createGuideTool } from './guideTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, pointer } from '../../test/board.js';
 
 function harness() {
-  const store = new DocumentStore(emptyDocument('p'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  const ctx: ToolContext = {
-    viewport,
-    store,
-    dispatch: (command) => store.dispatch(command),
-    invalidate: () => {},
-    drawAs: () => 'outline',
-  };
   let counter = 0;
-  return { store, ctx, tool: createGuideTool(() => `g${String(counter++)}`) };
+  return {
+    ...board([], { drawAs: () => 'outline' }),
+    tool: createGuideTool(() => `g${String(counter++)}`),
+  };
 }
 
-const at = (x: number, y: number, shiftKey = false): PointerInput => ({
-  at: { x, y },
-  atPx: { x: 0, y: 0 },
-  button: 0,
-  shiftKey,
-  altKey: false,
-  ctrlKey: false,
-});
+const at = (x: number, y: number, shiftKey = false): PointerInput =>
+  pointer({ x, y }, { shiftKey });
 
 describe('the Guides tool', () => {
   it('places a horizontal guide on a click, and a vertical one with Shift', () => {

@@ -1,17 +1,11 @@
-import {
-  addPart,
-  DocumentStore,
-  emptyDocument,
-  rectanglePart,
-  rectShape,
-} from '@leathercad/document';
+import { addPart, type DocumentStore, rectanglePart, rectShape } from '@leathercad/document';
 import { vec } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { PointerInput } from '../tool.js';
 import { createMeasureTool } from './measureTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, pointer, type Board } from '../../test/board.js';
 
 let counter = 0;
 const nextId = (): string => `m-${(counter += 1)}`;
@@ -23,34 +17,12 @@ const nextId = (): string => `m-${(counter += 1)}`;
  * The viewport is left at its default 4 px/mm with a device pixel ratio of 1,
  * which turns the tool's 12 px pick radius into **3 mm**.
  */
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  store.dispatch(
+const harness = (): Board =>
+  board([
     addPart(rectanglePart('p1' as never, 'cut-1' as never, 'Panel', rectShape(vec(0, 0), 100, 60))),
-  );
+  ]);
 
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-
-  return {
-    store,
-    ctx: {
-      viewport,
-      store,
-      dispatch: (command) => store.dispatch(command),
-      invalidate: () => {},
-    },
-  };
-}
-
-const click = (x: number, y: number): PointerInput => ({
-  at: vec(x, y),
-  atPx: vec(0, 0),
-  button: 0,
-  shiftKey: false,
-  altKey: false,
-  ctrlKey: false,
-});
+const click = (x: number, y: number): PointerInput => pointer(vec(x, y));
 
 const features = (store: DocumentStore) => store.getState().document.project.parts[0]!.features;
 

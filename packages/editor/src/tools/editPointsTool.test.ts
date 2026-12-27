@@ -1,8 +1,7 @@
 import {
-  DocumentStore,
+  type DocumentStore,
   addMeasurement,
   addPart,
-  emptyDocument,
   pathPart,
   rectShape,
   shapePart,
@@ -11,10 +10,10 @@ import { findFeature, type FeatureId } from '@leathercad/domain';
 import { PathOps, polyline, vec, type Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { Tool, ToolContext } from '../tool.js';
 import { createEditPointsTool, pointsUnderEdit } from './editPointsTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, drag, pointer, type Board } from '../../test/board.js';
 
 const OUTLINE = 'outline' as FeatureId;
 
@@ -22,9 +21,8 @@ const OUTLINE = 'outline' as FeatureId;
  * A drawn 100 × 50 outline, selected, at 4 px/mm — a pick radius of 2.5 mm.
  * Its points: 0 (0, 0), 1 (100, 0), 2 (100, 50), 3 (0, 50).
  */
-function harness(select = true): { ctx: ToolContext; store: DocumentStore; tool: Tool } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  store.dispatch(
+function harness(select = true): Board & { tool: Tool } {
+  const made = board([
     addPart(
       pathPart(
         'part' as FeatureId,
@@ -33,28 +31,9 @@ function harness(select = true): { ctx: ToolContext; store: DocumentStore; tool:
         polyline([vec(0, 0), vec(100, 0), vec(100, 50), vec(0, 50)], true),
       ),
     ),
-  );
-  if (select) store.select([OUTLINE]);
-
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-
-  return {
-    store,
-    tool: createEditPointsTool(),
-    ctx: { viewport, store, dispatch: (c) => store.dispatch(c), invalidate: () => {} },
-  };
-}
-
-function pointer(at: Vec2): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey: false, altKey: false, ctrlKey: false };
-}
-
-function drag(tool: Tool, ctx: ToolContext, from: Vec2, to: Vec2): void {
-  tool.onPointerDown?.(ctx, pointer(from));
-  tool.onPointerMove?.(ctx, pointer(to));
-  tool.onPointerUp?.(ctx, pointer(to));
+  ]);
+  if (select) made.store.select([OUTLINE]);
+  return { ...made, tool: createEditPointsTool() };
 }
 
 function click(tool: Tool, ctx: ToolContext, at: Vec2): void {
