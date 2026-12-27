@@ -201,13 +201,13 @@ test('row 3 leads with Draw as, grouped, and leaves the tool’s name to the rai
   try {
     await window.getByTestId('tool-line').click();
     const bar = window.getByTestId('work-bar');
-    // The rail below says which tool is active; the row said it again, right above.
+    // The rail says which tool is active; the row used to say it again.
     await expect(window.getByTestId('tool-line')).toHaveClass(/active/);
     await expect(bar.locator('.tool-name')).toHaveCount(0);
-    // So its options start at the window's edge, in line with the rail's icons.
+    // Its options start 12 px into the row, which starts at the board.
     const edge = async (part: Locator): Promise<number> => (await part.boundingBox())!.x;
     expect(await edge(bar.locator('.draw-as-label').first())).toBe(
-      await edge(window.getByTestId('tool-line').locator('svg')),
+      (await edge(window.getByRole('main'))) + 12,
     );
 
     await expect(

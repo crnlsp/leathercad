@@ -101,6 +101,91 @@ test('[ folds Parts, ] Properties and \\ both, and Esc leaves focus mode (R-04)'
   });
 });
 
+/** Where the tool row, the board and what stands beside them are, in CSS pixels. */
+const frameEdges = (window: Page) =>
+  window.evaluate(() => {
+    const box = (selector: string) => {
+      const found = document.querySelector(selector);
+      return found === null || !found.checkVisibility() ? null : found.getBoundingClientRect();
+    };
+    const row = box('[data-testid="work-bar"]')!;
+    const board = box('main.canvas-column')!;
+    return {
+      row: { left: row.left, top: row.top, right: row.right, bottom: row.bottom },
+      board: { left: board.left, top: board.top },
+      viewBottom: box('[data-testid="project-bar"]')!.bottom,
+      windowRight: innerWidth,
+      // What stands left of the row: each one there is, by the top of its column.
+      beside: ['.rail', '.panel-slot .panel.parts', '.panel-strip.parts'].flatMap((selector) => {
+        const found = box(selector);
+        return found === null ? [] : [found.top];
+      }),
+    };
+  });
+
+test('the tool row starts where Parts ends, whatever Parts is, and runs to the window’s edge', async () => {
+  // It ran over the tools and Parts too: an empty band across the window with a
+  // tool that has no options, and Draw as far from the board it draws on.
+  await withSample(async (window, app) => {
+    const starts = async (where: string, columns: number): Promise<void> => {
+      const { row, board, viewBottom, windowRight, beside } = await frameEdges(window);
+      expect(row.left, `${where}: the row starts at the board`).toBe(board.left);
+      expect(row.bottom, `${where}: the board is under it`).toBe(board.top);
+      expect(row.right, `${where}: to the window's edge`).toBe(windowRight);
+      // The tools and Parts take the height beside it, up to the view's bar.
+      expect(row.top, where).toBe(viewBottom);
+      expect(beside, where).toEqual(Array.from({ length: columns }, () => viewBottom));
+    };
+
+    await resize(app, window, 1440, 900);
+    await starts('docked', 2);
+    await window.keyboard.press('BracketLeft');
+    await expect(window.getByTestId('parts-strip')).toBeVisible();
+    await starts('folded', 2);
+    await window.keyboard.press('BracketLeft');
+    await window.keyboard.press('Backslash');
+    await expect(window.getByTestId('parts-list')).toBeHidden();
+    await starts('focus mode', 1);
+    await window.keyboard.press('Backslash');
+    await window.getByTestId('view-sheets').click();
+    await expect(window.getByTestId('tool-rail')).toHaveCount(0);
+    await starts('Sheets', 1);
+    await window.getByTestId('view-design').click();
+    await resize(app, window, 1024, 700);
+    await starts('at 1024', 2);
+    await resize(app, window, 860, 600);
+    await starts('at 860', 1);
+  });
+});
+
+test('a panel open over the board leaves the tool row in sight', async () => {
+  await withSample(async (window, app) => {
+    await window.getByTestId('tool-line').click();
+    await resize(app, window, 860, 600);
+    for (const panel of ['parts', 'properties'] as const) {
+      await window.getByTestId(`toggle-${panel}`).click();
+      const shown = window.getByTestId(panel === 'parts' ? 'parts-list' : 'property-panel');
+      await expect(shown).toBeVisible();
+      const top = await shown.evaluate((el) => el.closest('.panel')!.getBoundingClientRect().top);
+      expect(top, panel).toBe((await frameEdges(window)).row.bottom);
+    }
+  });
+});
+
+test('the keys go from Parts to the tool row, then to the board, as they stand', async () => {
+  await withSample(async (window, app) => {
+    await resize(app, window, 1440, 900);
+    await window.getByTestId('tool-line').click();
+    await window.getByTestId('draw-as-outline').focus();
+    await window.keyboard.press('Shift+Tab');
+    expect(
+      await window.evaluate(() => document.activeElement?.closest('.panel.parts') !== null),
+    ).toBe(true);
+    await window.keyboard.press('Tab');
+    await expect(window.getByTestId('draw-as-outline')).toBeFocused();
+  });
+});
+
 test('on a German keyboard the keys are ü, + and #, by their place', async () => {
   await withSample(async (window, app) => {
     await resize(app, window, 1920, 1080);

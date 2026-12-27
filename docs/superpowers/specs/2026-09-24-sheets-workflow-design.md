@@ -145,7 +145,8 @@ Project ──evaluate──▶ ResolvedProject ──buildExportScene──▶ 
   1280 px the board column is 620 px, and the six *Draw as* chips already fill it (the F.6 test
   holds them on screen at 1200 and 1280 px), so history and the view control could not join them
   there. Spanning the window, it still holds only the editing context, and it keeps its fixed
-  height, so the board never moves when the tool changes.
+  height, so the board never moves when the tool changes. (Since 1.9 it starts where Parts ends and
+  still runs over Properties: [the main screen](2026-11-23-main-screen-design.md), *Row 3*.)
 - **The unsaved marker is `• ` on every platform**, from `document.title`, which Electron puts on
   the window. macOS's native edited dot would need a new IPC channel for one platform's
   convention, and the prefix says the same thing everywhere.
