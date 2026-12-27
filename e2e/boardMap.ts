@@ -27,3 +27,9 @@ export async function boardMap(window: Page): Promise<
   const sy = (b.y - a.y) / (bt.my - at.my);
   return (mm) => ({ x: a.x + (mm.x - at.mx) * sx, y: a.y + (mm.y - at.my) * sy });
 }
+
+/** Right-clicks the canvas at a point on it. */
+export async function rightClick(window: Page, x: number, y: number): Promise<void> {
+  const box = (await window.getByTestId('editor-canvas').boundingBox())!;
+  await window.mouse.click(box.x + x, box.y + y, { button: 'right' });
+}

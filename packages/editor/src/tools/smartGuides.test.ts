@@ -13,15 +13,14 @@ import {
   translateFeatures,
   type Command,
 } from '@leathercad/document';
-import { evaluate, type Project } from '@leathercad/domain';
-import { PathOps, polyline, type Rect, type Vec2 } from '@leathercad/geometry';
+import { polyline, type Vec2 } from '@leathercad/geometry';
 import { CANVAS } from '@leathercad/render';
 import { describe, expect, it } from 'vitest';
 
 import type { AlignLabel } from '../align.js';
 import { ToolManager } from '../tool.js';
 import { createSelectTool } from './selectTool.js';
-import { board, pointer } from '../../test/board.js';
+import { board, pointer, boxOf } from '../../test/board.js';
 
 /**
  * 3.16: a piece moved whole lines up with other pieces and guides (smart-guides
@@ -59,14 +58,6 @@ function drag(manager: ToolManager, from: Vec2, to: Vec2, ctrlKey = false): void
     );
   }
   manager.pointerUp(pointer(to, { ctrlKey }));
-}
-
-function boxOf(project: Project, id: string): Rect {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((candidate) => candidate.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not build`);
-  return PathOps.bbox(entry.path)!;
 }
 
 const pocket = (store: DocumentStore) => boxOf(store.getState().document.project, 'pocket-cut');

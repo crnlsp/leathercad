@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { acceptance } from './accepted.js';
 import { diagnose } from './diagnose.js';
-import { evaluate, type ResolvedFeature } from './evaluate.js';
+import { evaluate } from './evaluate.js';
 import {
   DEFAULT_SETTINGS,
   type AppliedFoldAllowance,
@@ -31,7 +31,7 @@ import { foldAllowance } from './foldAllowance.js';
 import { projectAsDrawn } from './projectAsDrawn.js';
 import { graphProblems, dependentsOf, referencesOf } from './graph.js';
 import { seamVerdict } from './seams.js';
-import { base } from '../test/pieces.js';
+import { base, entryOf as find, pathOf } from '../test/pieces.js';
 
 /**
  * A fold's allowance applied to its outline (9.1b, E4): the outline split at
@@ -145,20 +145,6 @@ function wallet({
     ],
     ...(seams === undefined ? {} : { seams }),
   };
-}
-
-const find = (project: Project, id: string): ResolvedFeature => {
-  const found = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((entry) => entry.feature.id === id);
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-};
-
-function pathOf(project: Project, id: string): Path {
-  const entry = find(project, id);
-  if (!entry.ok) throw new Error(`${id} did not resolve: ${JSON.stringify(entry.problem)}`);
-  return entry.path;
 }
 
 /** The only number these tests take the allowance from. */

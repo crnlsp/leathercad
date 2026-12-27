@@ -6,14 +6,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { closeApp } from './closeApp.js';
 import { drawAPanel, openApp, readPosition } from './launchApp.js';
 import { expectPieces, expectSelected } from './counts.js';
+import { rightClick } from './boardMap.js';
 
 /** Slice 8.8: the right-click menu, on the board and in Parts. */
-
-/** Right-clicks the canvas at a point on it. */
-async function rightClick(window: Page, x: number, y: number): Promise<void> {
-  const box = (await window.getByTestId('editor-canvas').boundingBox())!;
-  await window.mouse.click(box.x + x, box.y + y, { button: 'right' });
-}
 
 const menu = (window: Page) => window.getByTestId('context-menu');
 

@@ -16,6 +16,7 @@ import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces, expectSelected } from './counts.js';
 import { resizeWindow } from './windowSize.js';
 import { choose, shownIn } from './select.js';
+import { pageCount } from './pdfInfo.js';
 
 /**
  * The sheet workflow (7.4a–7.4d): the maker's question, answered before
@@ -94,12 +95,6 @@ async function furniturePixels(canvas: Locator): Promise<number> {
     }
     return count;
   }, FURNITURE);
-}
-
-/** Pages in a PDF, as pdfinfo reads them. */
-function pageCount(pdf: string): number {
-  const info = execFileSync('pdfinfo', [pdf], { encoding: 'utf8' });
-  return Number(/Pages:\s+(\d+)/.exec(info)?.[1]);
 }
 
 /**

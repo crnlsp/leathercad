@@ -1,19 +1,12 @@
 import { type DocumentStore } from '@leathercad/document';
 import fc from 'fast-check';
-import type { Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { Tool, ToolContext } from '../tool.js';
 import { createRectangleTool } from './rectangleTool.js';
 import { keyInput } from './keys.fixture.js';
-import { board, pointer } from '../../test/board.js';
+import { board, pointer, click } from '../../test/board.js';
 
 /** U.16, R-13: sizes typed while the rectangle is being drawn. */
-
-function click(tool: Tool, ctx: ToolContext, at: Vec2): void {
-  tool.onPointerDown?.(ctx, pointer(at));
-  tool.onPointerUp?.(ctx, pointer(at));
-}
 
 function firstRect(store: DocumentStore) {
   const source = store.getState().document.project.parts[0]?.features[0]?.source;

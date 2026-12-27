@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest';
 
 import { acceptance } from './accepted.js';
 import { diagnose } from './diagnose.js';
-import { evaluate, type ResolvedFeature } from './evaluate.js';
 import {
   DEFAULT_SETTINGS,
   type CutContour,
@@ -32,7 +31,7 @@ import {
 import { gussetSetOutMm, type GussetReading } from './gusset.js';
 import { projectAsDrawn } from './projectAsDrawn.js';
 import { gussetReading, seamVerdict } from './seams.js';
-import { base } from '../test/pieces.js';
+import { base, entryOf as find, pathOf } from '../test/pieces.js';
 
 /**
  * A gusset's length along its seam, read and fitted (9.1c).
@@ -193,17 +192,6 @@ function bag(given: Bag = {}): Project {
 }
 
 const seamOf = (project: Project): Seam => project.seams![0]!;
-
-const find = (project: Project, id: string): ResolvedFeature =>
-  evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((entry) => entry.feature.id === id)!;
-
-function pathOf(project: Project, id: string): Path {
-  const entry = find(project, id);
-  if (!entry.ok) throw new Error(`${id} did not resolve: ${JSON.stringify(entry.problem)}`);
-  return entry.path;
-}
 
 type Read = Extract<GussetReading, { kind: 'reading' }>;
 

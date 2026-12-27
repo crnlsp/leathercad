@@ -33,7 +33,8 @@ import {
 import { freshStateHome, openApp, positionField, recoveryCopies } from '../launchApp.js';
 import { e2eExecutable } from '../packagedApp.js';
 import { piecesInPdf } from '../pdfPieces.js';
-import { gaugeOn, openPrintTest, pageCount, PRINT_TEST, render } from '../printTest.js';
+import { pageCount } from '../pdfInfo.js';
+import { gaugeOn, openPrintTest, PRINT_TEST, render } from '../printTest.js';
 import { activeTab, choosePaper, renameProject } from '../projectMenu.js';
 import { resizeWindow } from '../windowSize.js';
 import { record } from './record.js';

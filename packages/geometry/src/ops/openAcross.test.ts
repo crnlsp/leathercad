@@ -9,15 +9,9 @@ import { circle, rect, roundedRect, uniformRadii } from '../shapes.js';
 import { arc } from '../segment/index.js';
 import { add, dot, lerp, perp, rotate, scale, sub, vec, type Vec2 } from '../vec2.js';
 import { openAcross, type OpeningLine } from './openAcross.js';
+import { extentAlong } from '../../test/extent.js';
 
 const { apply, applyDirection } = MatOps;
-
-/** How far a path reaches along a direction: the exact box of it turned upright. */
-function extentAlong(p: PathOps.Path, direction: Vec2): number {
-  const turned = PathOps.transform(p, MatOps.fromRotation(-Math.atan2(direction.y, direction.x)));
-  const box = PathOps.bbox(turned)!;
-  return box.maxX - box.minX;
-}
 
 const pointAt = (p: PathOps.Path, s: number): Vec2 => PathOps.measure(p).pointAtDistance(s);
 

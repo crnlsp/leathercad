@@ -10,7 +10,6 @@ import {
   setFeatureLocked,
   setFeatureVisible,
 } from '@leathercad/document';
-import { evaluate, type Project } from '@leathercad/domain';
 import { PathOps, RectOps, type Rect } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -18,7 +17,7 @@ import type { Tool, ToolContext } from '../tool.js';
 import { createRotateTool } from './rotateTool.js';
 import { createScaleTool } from './scaleTool.js';
 import { createSelectTool } from './selectTool.js';
-import { board, drag, pointer, type Board } from '../../test/board.js';
+import { board, drag, pointer, type Board, boxOf } from '../../test/board.js';
 
 /**
  * Q30: a piece's outline stands for the piece, for Move and Rotate as for
@@ -41,14 +40,6 @@ const harness = (): Board =>
     }),
     setFeatureVisible(['mark'], false),
   ]);
-
-function boxOf(project: Project, id: string): Rect {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((candidate) => candidate.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not build`);
-  return PathOps.bbox(entry.path)!;
-}
 
 function expectBox(actual: Rect, expected: Rect, what: string): void {
   for (const side of ['minX', 'maxX', 'minY', 'maxY'] as const) {

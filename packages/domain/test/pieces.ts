@@ -1,4 +1,4 @@
-import { uniformRadii } from '@leathercad/geometry';
+import { uniformRadii, type Path } from '@leathercad/geometry';
 
 import { evaluate, type ResolvedFeature } from '../src/evaluate.js';
 import {
@@ -105,4 +105,11 @@ export function entryOf(project: Project, id: FeatureId): ResolvedFeature {
     .find((e) => e.feature.id === id);
   if (entry === undefined) throw new Error(`the project has no feature ${id}`);
   return entry;
+}
+
+/** What a feature draws. One that does not resolve fails here, saying why. */
+export function pathOf(project: Project, id: FeatureId): Path {
+  const entry = entryOf(project, id);
+  if (!entry.ok) throw new Error(`${id} did not resolve: ${JSON.stringify(entry.problem)}`);
+  return entry.path;
 }

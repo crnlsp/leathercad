@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDisplayList } from './buildDisplayList.js';
 import { grainArrow } from './grainArrow.js';
 import { GRAIN_ARROW } from './theme/index.js';
+import { point } from '../test/view.js';
 
 function strap(grainDeg?: number): Project {
   return {
@@ -44,10 +45,6 @@ function strap(grainDeg?: number): Project {
   };
 }
 
-const point = fc.record({
-  x: fc.double({ min: -500, max: 500, noNaN: true }),
-  y: fc.double({ min: -500, max: 500, noNaN: true }),
-});
 const unit = fc.double({ min: 0, max: Math.PI, noNaN: true }).map((a) => ({
   x: Math.cos(a),
   y: Math.sin(a),

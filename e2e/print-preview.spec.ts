@@ -10,6 +10,7 @@ import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { launchApp } from './launchApp.js';
 import { expectAccurate, inkOn, measurePrintTest, openPrintTest } from './printTest.js';
 import { choose, expectChosen } from './select.js';
+import { pagesOf } from './pdfInfo.js';
 
 /**
  * 7.6: Print → LeatherCAD's Print Preview → the printer.
@@ -81,14 +82,6 @@ function pdftopdf(dir: string, job: string, options: string): string {
     }),
   );
   return out;
-}
-
-/** Each page as poppler reads it: its size in points, and its /Rotate. */
-function pagesOf(pdf: string): string[] {
-  const info = execFileSync('pdfinfo', ['-f', '1', '-l', '999', pdf], { encoding: 'utf8' });
-  const sizes = [...info.matchAll(/^Page\s+\d+ size:\s+(\S+ x \S+)/gm)].map((m) => m[1]!);
-  const turns = [...info.matchAll(/^Page\s+\d+ rot:\s+(\d+)/gm)].map((m) => m[1]!);
-  return sizes.map((size, i) => `${size} pt, rotated ${turns[i] ?? '?'}`);
 }
 
 test('Print previews the PDF, then sends those bytes to lp with scaling off', async () => {

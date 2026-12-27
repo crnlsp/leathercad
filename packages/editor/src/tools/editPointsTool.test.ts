@@ -10,10 +10,10 @@ import { findFeature, type FeatureId } from '@leathercad/domain';
 import { PathOps, polyline, vec, type Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { Tool, ToolContext } from '../tool.js';
+import type { Tool } from '../tool.js';
 import { createEditPointsTool, pointsUnderEdit } from './editPointsTool.js';
 import { keyInput } from './keys.fixture.js';
-import { board, drag, pointer, type Board } from '../../test/board.js';
+import { board, drag, pointer, type Board, click } from '../../test/board.js';
 
 const OUTLINE = 'outline' as FeatureId;
 
@@ -34,11 +34,6 @@ function harness(select = true): Board & { tool: Tool } {
   ]);
   if (select) made.store.select([OUTLINE]);
   return { ...made, tool: createEditPointsTool() };
-}
-
-function click(tool: Tool, ctx: ToolContext, at: Vec2): void {
-  tool.onPointerDown?.(ctx, pointer(at));
-  tool.onPointerUp?.(ctx, pointer(at));
 }
 
 function points(store: DocumentStore, id: FeatureId = OUTLINE): Vec2[] {

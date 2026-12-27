@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
 import { exportPdf } from './exportDialog.js';
+import { pageCount } from './pdfInfo.js';
 import { fromProjectMenu } from './projectMenu.js';
 import { expectPieces } from './counts.js';
 
@@ -233,11 +234,6 @@ export function expectAccurate(measured: PrintTestMeasurements, sheets = 3): voi
 }
 
 // ── Pages ────────────────────────────────────────────────────────────────────
-
-export function pageCount(pdf: string): number {
-  const info = execFileSync('pdfinfo', [pdf], { encoding: 'utf8' });
-  return Number(/Pages:\s+(\d+)/.exec(info)?.[1]);
-}
 
 export function render(pdf: string, page: number): Gray {
   const directory = mkdtempSync(join(tmpdir(), 'leathercad-7.7-'));

@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { approxEq } from '@leathercad/core';
 import { emptyDocument } from '@leathercad/document';
 import { evaluate, type Project, type ResolvedFeature } from '@leathercad/domain';
@@ -11,13 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n.js';
 import { historyText } from './historyText.js';
 import { insertPieces, pieceTemplate } from './partLibrary.js';
+import { fixture } from './projects.fixture.js';
 
 const english = createI18n('en');
-
-function fixture(name: string): Project {
-  const file = resolve(import.meta.dirname, `../../../../../fixtures/projects/${name}.lcp`);
-  return loadProject(new Uint8Array(readFileSync(file))).project;
-}
 
 function ids(prefix = 'new'): () => string {
   let n = 0;

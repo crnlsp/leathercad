@@ -1,4 +1,4 @@
-import { type DocumentStore, addPart, rectShape, rectanglePart } from '@leathercad/document';
+import { type DocumentStore } from '@leathercad/document';
 import { PathOps, SegmentOps, type Path, type Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +6,7 @@ import type { Tool, ToolContext } from '../tool.js';
 import type { DrawMode } from './commitDrawn.js';
 import { createLineTool, createPolylineTool } from './polylineTool.js';
 import { keyInput } from './keys.fixture.js';
-import { board, pointer, type Board } from '../../test/board.js';
+import { board, pointer, type Board, drawnFeature, withPart } from '../../test/board.js';
 
 /**
  * `outline` unless a test says otherwise, because that is the mode a closed
@@ -35,41 +35,10 @@ function firstPath(store: DocumentStore): Path | null {
   return source?.kind === 'path' ? source.path : null;
 }
 
-function drawnFeature(store: DocumentStore) {
-  const features = store.getState().document.project.parts.flatMap((part) => part.features);
-  return features[features.length - 1];
-}
-
 const firstFeature = drawnFeature;
 
 let counter = 0;
 const nextId = (): string => `poly-${counter++}`;
-
-/**
- * A part for a drawn feature to join.
- *
- * Every mode but *Outline* puts what it draws on the selected part, so these
- * tests need one to exist and be selected. *Outline* makes its own and never
- * reads the selection.
- */
-function withPart(drawAs: DrawMode): { ctx: ToolContext; store: DocumentStore } {
-  const made = harness(drawAs);
-  if (drawAs !== 'outline') {
-    const featureId = 'panel-cut';
-    made.store.dispatch(
-      addPart(
-        rectanglePart(
-          'panel' as never,
-          featureId as never,
-          'Panel',
-          rectShape({ x: -50, y: -50 }, 200, 200),
-        ),
-      ),
-    );
-    made.store.select([featureId as never]);
-  }
-  return made;
-}
 
 describe('polyline tool', () => {
   it('commits an open run on Enter', () => {

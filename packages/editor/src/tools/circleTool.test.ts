@@ -61,7 +61,7 @@ describe('circle tool', () => {
   });
 
   it('creates nothing from two clicks on one spot, which is a circle of no size', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => 'id');
 
     for (let click = 0; click < 2; click++) {
