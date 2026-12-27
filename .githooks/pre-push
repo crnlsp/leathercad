@@ -33,7 +33,7 @@ while read -r _local_ref _local_sha remote_ref _remote_sha; do
     echo "  CONTRIBUTING.md, Branches." >&2
     echo "" >&2
     echo "    git switch -c fix/<what-it-fixes> develop" >&2
-    echo "    gh pr create --base develop --fill" >&2
+    echo "    gh pr create --base develop" >&2
     echo "" >&2
     echo "  Override with --no-verify if you mean it." >&2
     exit 1
