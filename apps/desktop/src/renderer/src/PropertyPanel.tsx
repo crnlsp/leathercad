@@ -51,7 +51,6 @@ import { headerTrail, manySelectedText } from './selectionWords.js';
 import { ActionSet, ReasonedButton, type ReasonedButtonProps } from './ReasonedButton.js';
 import { resolvedFor } from './sheets.js';
 import { ConvertToPath, FeatureEditor } from './featureEditors/index.js';
-import { FLIP_ICON, MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
 import type { Mark } from './icons/markFor.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
@@ -363,18 +362,18 @@ export function PropertyPanel({
           before the gesture is offered, from the same query the command
           checks, so a button that would do nothing says why instead (X1).
         */}
-        <ActionSet label={t('properties.flipLabel')}>
+        <ActionSet label={t('properties.flipLabel')} worded>
           <FlipButton store={store} project={project} ids={[feature.id]} axis="horizontal" />
           <FlipButton store={store} project={project} ids={[feature.id]} axis="vertical" />
         </ActionSet>
         {/*
           Mirror is the other thing entirely: flip changes this piece, mirror
-          makes a counterpart that stays matched to it (ADR 0012). Side by side
-          because that is where the maker looks for both, and named differently
-          because they are not variants of each other; each button's tooltip
-          says what it makes.
+          makes a counterpart that stays matched to it (ADR 0012). Together
+          because that is where the maker looks for both, and in words because
+          their icons differ by one filled half: Flip says which way it turns,
+          Mirrored copy where the copy goes. Each tooltip says the rest.
         */}
-        <ActionSet label={t('properties.mirrorLabel')}>
+        <ActionSet label={t('properties.mirrorLabel')} worded>
           <MirrorButton
             store={store}
             project={project}
@@ -601,7 +600,7 @@ function PartProperties({
         <section className="panel-group" data-testid="arrange">
           <h3 className="panel-heading">{t('properties.arrange')}</h3>
           <PositionFields store={store} project={project} ids={ids} />
-          <ActionSet label={t('properties.flipLabel')}>
+          <ActionSet label={t('properties.flipLabel')} worded>
             <FlipButton store={store} project={project} ids={ids} axis="horizontal" />
             <FlipButton store={store} project={project} ids={ids} axis="vertical" />
           </ActionSet>
@@ -657,7 +656,6 @@ function MirrorButton({
       testId={`mirror-${axis}`}
       reason={mirrorRefusal(project, [feature.id], axis)}
       hint={t(`properties.mirrorHint.${wholePiece ? 'piece' : 'counterpart'}.${axis}`)}
-      label={t(`properties.mirror.${axis}`)}
       onClick={() => {
         const placement = mirrorAxisFor(project, [feature.id], axis);
         if (placement === null) return;
@@ -666,7 +664,7 @@ function MirrorButton({
         store.select([id]);
       }}
     >
-      <Icon of={MIRROR_ICON[axis]} />
+      {t(`properties.mirror.${axis}`)}
     </ReasonedButton>
   );
 }
@@ -701,14 +699,13 @@ function FoldMirrorButton({
       testId="mirror-across-fold"
       reason={foldMirrorRefusal(project, [feature.id], fold.id)}
       hint={t('properties.foldMirrorHint', { fold: fold.name })}
-      label={t('properties.foldMirror')}
       onClick={() => {
         const id = nextId();
         store.dispatch(mirrorAcrossFold([feature.id], [id], fold.id));
         store.select([id]);
       }}
     >
-      <FeatureMark mark="mirror-across-fold" tone="current" />
+      {t('properties.foldMirror')}
     </ReasonedButton>
   );
 }
@@ -765,10 +762,9 @@ function FlipButton({
       testId={`flip-${axis}`}
       reason={flipRefusal(project, ids, axis)}
       hint={t(`properties.flipHint.${axis}`)}
-      label={t(`properties.flip.${axis}`)}
       onClick={() => store.dispatch(flipFeatures(ids, axis))}
     >
-      <Icon of={FLIP_ICON[axis]} />
+      {t(`properties.flip.${axis}`)}
     </ReasonedButton>
   );
 }

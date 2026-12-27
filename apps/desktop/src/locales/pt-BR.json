@@ -1027,7 +1027,7 @@
     "thicknessName": "Espessura do couro",
     "drawing": "Retângulo sendo desenhado",
     "flipLabel": "Virar",
-    "foldMirror": "Espelhar na dobra",
+    "foldMirror": "Dobra",
     "foldMirrorHint": "Uma contraparte do outro lado de {{fold}}, que volta a ser espelhada sempre que essa dobra se move",
     "follows": "Segue",
     "frozenNote": "Mantido a partir de {{source}}, que ele não segue mais.",
@@ -1053,16 +1053,16 @@
     "reads": "Leitura",
     "title": "Propriedades",
     "flip": {
-      "horizontal": "Virar ↔",
-      "vertical": "Virar ↕"
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
     },
     "flipHint": {
       "horizontal": "Virar da esquerda para a direita, no lugar. Nada fica vinculado.",
       "vertical": "Virar de cima para baixo, no lugar. Nada fica vinculado."
     },
     "mirror": {
-      "horizontal": "Espelhar ↔",
-      "vertical": "Espelhar ↕"
+      "horizontal": "Direita",
+      "vertical": "Abaixo"
     },
     "mirrorHint": {
       "counterpart": {

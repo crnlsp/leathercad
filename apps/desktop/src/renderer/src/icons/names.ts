@@ -21,7 +21,6 @@ export const ICON_NAMES = [
   'flip-lr',
   'flip-ud',
   'mirror-lr',
-  'mirror-ud',
   'align-left',
   'align-centre-x',
   'align-right',

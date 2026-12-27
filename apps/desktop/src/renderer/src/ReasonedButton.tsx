@@ -79,11 +79,23 @@ export function ReasonedButton({ reason, ...props }: ReasonedButtonProps) {
   return <ActionButton {...props} reason={reason === null ? null : describeProblem(reason, t)} />;
 }
 
-/** Buttons that do one thing several ways — Flip, Mirror, Align — as one control under its name. */
-export function ActionSet({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Buttons that do one thing several ways — Flip, Mirrored copy, Align — as one
+ * control with a name: over them where each is an icon, beside them where each
+ * is a word that finishes it, *Flip · Left–right*.
+ */
+export function ActionSet({
+  label,
+  worded = false,
+  children,
+}: {
+  label: string;
+  worded?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
-    <div className="action-set" role="group" aria-labelledby={id}>
+    <div className={worded ? 'action-set worded' : 'action-set'} role="group" aria-labelledby={id}>
       <span className="field-label" id={id}>
         {label}
       </span>

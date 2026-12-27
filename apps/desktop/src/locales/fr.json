@@ -1065,7 +1065,7 @@
     "thicknessName": "Épaisseur du cuir",
     "drawing": "Rectangle en cours de dessin",
     "flipLabel": "Retourner",
-    "foldMirror": "Symétrie par rapport au pli",
+    "foldMirror": "Pli",
     "foldMirrorHint": "Un symétrique par rapport à {{fold}}, recalculé chaque fois que le pli se déplace",
     "follows": "Dépend de",
     "frozenNote": "Conservé depuis {{source}}, dont il ne dépend plus.",
@@ -1091,16 +1091,16 @@
     "reads": "Valeur",
     "title": "Propriétés",
     "flip": {
-      "horizontal": "Retourner ↔",
-      "vertical": "Retourner ↕"
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
     },
     "flipHint": {
       "horizontal": "Retourner de gauche à droite, sur place. Aucun lien n’est conservé.",
       "vertical": "Retourner de haut en bas, sur place. Aucun lien n’est conservé."
     },
     "mirror": {
-      "horizontal": "Symétrie liée ↔",
-      "vertical": "Symétrie liée ↕"
+      "horizontal": "À droite",
+      "vertical": "Dessous"
     },
     "mirrorHint": {
       "counterpart": {

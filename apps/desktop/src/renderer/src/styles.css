@@ -2167,10 +2167,10 @@ body {
   border-color: transparent;
 }
 
-/* Raised out of the well, its mark in the colour the line has on the board. */
+/* Raised out of the well and outlined, as the tool in use is on the rail; its
+   mark in the colour the line has on the board. */
 .draw-as-choices .chip.active {
-  border-color: transparent;
-  background: var(--shell-600);
+  border-color: var(--tan);
 }
 
 /* The way to every key keeps the row's right (MS.5). */
@@ -2668,17 +2668,20 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* The name is the title and the field it is typed in: a heading at rest, a well
-   under the pointer. Pulled out by its own padding, so it lines up as text. */
+/* The name is the title and the field it is typed in: a heading and a pencil at
+   rest, a well while it is typed in. Pulled out by its own padding, so it lines
+   up as text. */
 .title-field {
   display: flex;
   flex: 1;
+  gap: 2px;
+  align-items: flex-start;
   min-width: 0;
   margin: -3px 0 -3px -5px;
 }
 
 .title-field textarea {
-  width: 100%;
+  min-width: 0;
   padding: 2px 4px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
@@ -2691,11 +2694,25 @@ body {
   field-sizing: content;
 }
 
-.title-field textarea:hover:not(:disabled, :focus) {
+.title-field:hover textarea:not(:disabled, :focus) {
   border-color: var(--shell-line);
 }
 
+.title-field .icon {
+  margin-top: 6px;
+  color: var(--text-dim);
+}
+
+.title-field:hover .icon {
+  color: var(--text);
+}
+
+.title-field textarea:focus ~ .icon {
+  display: none;
+}
+
 .title-field textarea:focus {
+  flex: 1;
   border-color: var(--tan);
   background: var(--shell-900);
   outline: none;
@@ -3212,7 +3229,7 @@ body {
 .panel.properties .segment {
   min-height: 24px;
   padding: 0 4px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
 }
@@ -3222,7 +3239,7 @@ body {
 }
 
 .panel.properties .segment.active {
-  border: 0;
+  border: 1px solid var(--tan);
   background: var(--shell-600);
 }
 
@@ -3390,7 +3407,8 @@ body {
   opacity: 0.6;
 }
 
-/* One thing several ways — Flip, Mirror, Align — as one control under its name. */
+/* One thing several ways — Flip, Mirrored copy, Align — as one control with a
+   name: over its icons, or beside its words. */
 .action-set {
   display: flex;
   flex-direction: column;
@@ -3418,9 +3436,32 @@ body {
   padding: 0;
 }
 
-/* A mark drawn in the current colour stands with the icons beside it. */
-.action-set-buttons .tool:not(:hover) .feature-mark {
-  color: var(--text-dim);
+.panel.properties .action-set.worded {
+  flex: 1 1 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Flip over Mirrored copy: their rows as close as each row's buttons. */
+.action-set.worded + .action-set.worded {
+  margin-top: -4px;
+}
+
+/* In line with the names in the wells above. */
+.panel.properties .action-set.worded > .field-label {
+  flex: 0 0 82px;
+  padding-left: 8px;
+}
+
+.action-set.worded > .action-set-buttons {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.panel.properties .action-set.worded .tool {
+  min-height: 24px;
 }
 
 /* What is asked for less often waits behind a row, which says what it holds. */

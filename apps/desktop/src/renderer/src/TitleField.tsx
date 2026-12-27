@@ -1,10 +1,11 @@
 import { useI18n } from './i18n.js';
+import { Icon } from './icons/Icon.js';
 import { editOver } from './modalKeys.js';
 
 /**
  * What is selected, named and renamed in one place: the panel's title is the
- * field. At rest it reads as a heading; pointed at, it shows it can be typed
- * in. A text area rather than an input, because a long name wraps and is never
+ * field. At rest it reads as a heading, with a pencil after it to say it can be
+ * typed in; the pencil is part of the label, so it is pressed as the name is. A text area rather than an input, because a long name wraps and is never
  * cut; Enter ends the edit, as it does in every field, rather than start a line.
  */
 export function TitleField({
@@ -41,6 +42,7 @@ export function TitleField({
         // Stop canvas shortcuts firing while the name has focus.
         onKeyUp={(event) => event.stopPropagation()}
       />
+      {!disabled && <Icon of="rename" size={14} />}
     </label>
   );
 }

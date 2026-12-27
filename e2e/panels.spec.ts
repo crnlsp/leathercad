@@ -540,6 +540,18 @@ test('panel titles step back for the selection', async () => {
     const name = panel.getByTestId('part-name');
     await expect(name).toHaveValue('Outer');
     expect(await fontSize(name)).toBe('16px');
+
+    // A pencil after the name says it can be typed in, and is pressed to do it.
+    const pencil = panel.locator('.title-field [data-icon="rename"]');
+    await pencil.click();
+    await expect(name).toBeFocused();
+    await expect(pencil).toBeHidden();
+    // A locked feature's name cannot be, and shows none.
+    await window.getByTestId('feature-locked-outer-outline').click();
+    await window.getByTestId('feature-row-outer-holes').click();
+    await expect(pencil).toBeVisible();
+    await window.getByTestId('feature-locked-outer-holes').click();
+    await expect(pencil).toHaveCount(0);
   });
 });
 

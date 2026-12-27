@@ -177,8 +177,9 @@ rounding, so the two differ.
 **Flip** — Reflecting selected geometry in place. Leaves no relationship behind. Flipping a piece's
 outline flips the whole piece; its labels move with it and still read forwards.
 
-**Mirror** (linked mirror) — A counterpart derived from its original by a reflection. It follows the
-original, and has the same kind, role and hole count ([ADR 0012](adr/0012-mirror-is-a-derivation.md)).
+**Mirror** (linked mirror; *Mirrored copy* in Properties) — A counterpart derived from its original
+by a reflection. It follows the original, and has the same kind, role and hole count
+([ADR 0012](adr/0012-mirror-is-a-derivation.md)).
 
 **Structural invariant** — Something the document never violates, in memory or on disk. Commands
 refuse to break it, giving a reason; the loader refuses files that break it.

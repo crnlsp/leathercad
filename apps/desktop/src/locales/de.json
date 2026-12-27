@@ -1029,7 +1029,7 @@
     "thicknessName": "Lederstärke",
     "drawing": "Rechteck wird gezeichnet",
     "flipLabel": "Spiegeln",
-    "foldMirror": "Am Falz spiegeln",
+    "foldMirror": "Falz",
     "foldMirrorHint": "Ein Gegenstück an {{fold}}, das bei jeder Verschiebung des Falzes neu gespiegelt wird",
     "follows": "Folgt",
     "frozenNote": "Aus {{source}} übernommen; folgt der Quelle nicht mehr.",
@@ -1053,16 +1053,16 @@
     "reads": "Zeigt",
     "title": "Eigenschaften",
     "flip": {
-      "horizontal": "Spiegeln ↔",
-      "vertical": "Spiegeln ↕"
+      "horizontal": "Horizontal",
+      "vertical": "Vertikal"
     },
     "flipHint": {
       "horizontal": "An Ort und Stelle links und rechts vertauschen. Es bleibt keine Verknüpfung.",
       "vertical": "An Ort und Stelle oben und unten vertauschen. Es bleibt keine Verknüpfung."
     },
     "mirror": {
-      "horizontal": "Verknüpft ↔",
-      "vertical": "Verknüpft ↕"
+      "horizontal": "Rechts",
+      "vertical": "Unten"
     },
     "mirrorHint": {
       "counterpart": {

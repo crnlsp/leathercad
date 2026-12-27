@@ -1065,7 +1065,7 @@
     "thicknessName": "Grosor del cuero",
     "drawing": "Rectángulo en curso",
     "flipLabel": "Voltear",
-    "foldMirror": "Reflejar respecto al pliegue",
+    "foldMirror": "Pliegue",
     "foldMirrorHint": "Una contraparte al otro lado de {{fold}}, que se vuelve a reflejar al mover ese pliegue",
     "follows": "Depende de",
     "frozenNote": "Conservado de {{source}}, de lo que ya no depende.",
@@ -1091,16 +1091,16 @@
     "reads": "Indica",
     "title": "Propiedades",
     "flip": {
-      "horizontal": "Voltear ↔",
-      "vertical": "Voltear ↕"
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
     },
     "flipHint": {
       "horizontal": "Voltear de izquierda a derecha, en su sitio. No queda ningún vínculo.",
       "vertical": "Voltear de arriba abajo, en su sitio. No queda ningún vínculo."
     },
     "mirror": {
-      "horizontal": "Reflejar ↔",
-      "vertical": "Reflejar ↕"
+      "horizontal": "Derecha",
+      "vertical": "Abajo"
     },
     "mirrorHint": {
       "counterpart": {

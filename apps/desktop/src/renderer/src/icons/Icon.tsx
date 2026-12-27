@@ -276,7 +276,6 @@ const GLYPHS = {
   'flip-ud': <g transform="rotate(90 8 8)">{flipped}</g>,
   // A mirror adds a counterpart: both drawn.
   'mirror-lr': mirrored,
-  'mirror-ud': <g transform="rotate(90 8 8)">{mirrored}</g>,
   'align-left': alignLeft,
   'align-centre-x': alignCentre,
   'align-right': alignRight,

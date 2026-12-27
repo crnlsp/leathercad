@@ -68,8 +68,11 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await expect(line).toHaveAttribute('data-glyph', 'check');
     await expect(panel.getByTestId('feature-problems')).toHaveCount(0);
 
-    // Arrange: icon sets, each button named, a refused one still saying why.
-    await expect(panel.getByRole('button', { name: 'Flip ↔' })).toBeDisabled();
+    // Arrange in words: which way Flip turns it, where Mirrored copy goes. A
+    // refused one still says why.
+    const flip = panel.getByRole('group', { name: 'Flip' });
+    await expect(flip.getByRole('button')).toHaveText(['Left–right', 'Up–down']);
+    await expect(flip.getByRole('button', { name: 'Left–right' })).toBeDisabled();
     await expect(panel.getByTestId('flip-horizontal')).toHaveAccessibleDescription(
       'Follows Outline: move that instead.',
     );
@@ -80,8 +83,9 @@ test('a hole set reads in the order of the work, and says how its spacing came o
       (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
     );
     expect(lines).toBeCloseTo(1, 1);
-    await expect(panel.getByRole('button', { name: 'Mirror ↕' })).toBeEnabled();
-    await expect(panel.getByRole('button', { name: 'Mirror across fold' })).toBeEnabled();
+    const copy = panel.getByRole('group', { name: 'Mirrored copy' });
+    await expect(copy.getByRole('button')).toHaveText(['Right', 'Below', 'At fold']);
+    for (const button of await copy.getByRole('button').all()) await expect(button).toBeEnabled();
 
     // Delete, alone at the foot, with its key.
     const footer = panel.locator('.panel-footer');

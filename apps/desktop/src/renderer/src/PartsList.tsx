@@ -39,7 +39,6 @@ import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { IS_MAC, useKeysInSentences } from './keyCaps.js';
 import { addsToSelection, keysOf, matches, type CommandId } from './keymap.js';
-import { MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
 import { ToolIcon } from './icons/ToolIcon.js';
 import type { PointerValue } from './pointerValue.js';
@@ -774,7 +773,7 @@ function FeatureRow({
                 {isFoldMirrored(feature) ? (
                   <FeatureMark mark="mirror-across-fold" size={14} />
                 ) : (
-                  <Icon of={MIRROR_ICON.horizontal} size={14} />
+                  <Icon of="mirror-lr" size={14} />
                 )}
               </span>
             </Tooltip>

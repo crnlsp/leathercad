@@ -1045,7 +1045,7 @@
     "thicknessName": "Leather thickness",
     "drawing": "Rectangle being drawn",
     "flipLabel": "Flip",
-    "foldMirror": "Mirror across fold",
+    "foldMirror": "At fold",
     "foldMirrorHint": "A counterpart across {{fold}}, which re-mirrors whenever that fold moves",
     "follows": "Follows",
     "frozenNote": "Kept from {{source}}, which it no longer follows.",
@@ -1057,7 +1057,7 @@
     "measured": "Measured",
     "measures": "Measures",
     "mirrorFoldNote": "Mirrors {{source}} across {{fold}}, and follows both. It can’t be dragged on its own.",
-    "mirrorLabel": "Mirror",
+    "mirrorLabel": "Mirrored copy",
     "mirrorLineNote": "Mirrors {{source}} across a fixed line, so moving {{source}} moves this the opposite way, and resizing it changes the gap. Drag this piece to place the pair.",
     "mirrors": "Mirrors",
     "name": "Name",
@@ -1069,16 +1069,16 @@
     "reads": "Reads",
     "title": "Properties",
     "flip": {
-      "horizontal": "Flip ↔",
-      "vertical": "Flip ↕"
+      "horizontal": "Left–right",
+      "vertical": "Up–down"
     },
     "flipHint": {
       "horizontal": "Turn it over left to right, in place. Nothing stays linked.",
       "vertical": "Turn it over top to bottom, in place. Nothing stays linked."
     },
     "mirror": {
-      "horizontal": "Mirror ↔",
-      "vertical": "Mirror ↕"
+      "horizontal": "Right",
+      "vertical": "Below"
     },
     "mirrorHint": {
       "counterpart": {
