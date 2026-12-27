@@ -1,7 +1,7 @@
 # Testing Strategy
 
 **Status:** Implemented — every layer in §2 exists
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-27
 
 ---
 
@@ -27,13 +27,13 @@ invisible and expensive.
 | Rendering (SVG snapshot) | Vitest | ~30 | < 3 s | What is drawn |
 | Rendering (pixel diff) | Playwright `toHaveScreenshot`, in the pinned container | ~22 | ~60 s | Anti-aliasing, hairlines, grid |
 | Smart Features scenarios | Vitest + fast-check, in `tests/smart-features` | ~110 | < 3 s | That a real design is told exactly what applies to it — nothing missing, nothing invented ([`smart-features.md`](smart-features.md) §6) |
-| E2E | Playwright + Electron, with axe scans | ~540, in 103 specs | ~9 min, ~4 in CI's three shards | The app actually runs, workflow by workflow |
+| E2E | Playwright + Electron, with axe scans | 715, in 118 specs | 26 min of tests; three at once, and on four runners in CI (§9) | The app actually runs, workflow by workflow |
 | Packaged smoke | Playwright + the packaged binary | 11 | ~60 s | app origin and denied paths, CSP, asar, fuses, resources |
 | Loader fuzzing | Vitest + fast-check | 6 | < 1 s | A damaged `.lcp` refuses with a reason |
 | Benchmarks | Vitest 5 `bench` fixture | 22 | ~100 s | Accidental O(n²) |
 | Mutation | StrykerJS, weekly | — | hours | Tests that run code without checking it |
 
-`pnpm test` runs everything except the pixel-diff and E2E layers, in under a minute. Those two run
+`pnpm test` runs everything except the pixel-diff and E2E layers, in one to two minutes on four cores. Those two run
 in CI and on demand — fast enough to run on every save is what makes tests actually get run.
 
 ## 3. Property-based testing
@@ -351,8 +351,9 @@ really running.
 - Electron main-process plumbing beyond one "the window opens" smoke test.
 - Third-party libraries. Test *our* use of pdf-lib, not pdf-lib.
 
-Coverage policy: **90 % lines and 85 % branches in `geometry` and `domain`, enforced in CI**; no
-threshold elsewhere. Branch coverage matters more than line coverage in geometry, because the
+Coverage policy: **90 % lines and 85 % branches in `core`, `geometry` and `domain`, enforced in CI**;
+no threshold elsewhere, so only those three run instrumented (`vitest.coverage.config.ts`), and each
+is covered by the three's own tests, not by a feature elsewhere that passed through it. Branch coverage matters more than line coverage in geometry, because the
 untested branches are exactly the degenerate cases. Chasing a global percentage would push effort
 toward the parts of the codebase where it is worth the least.
 
@@ -414,18 +415,21 @@ static   pnpm typecheck         # tsc --build across the workspace
          pnpm format:check      # prettier; markdown is excluded
          pnpm depcruise         # layering violations — fails the build
 
-test     pnpm test:coverage     # unit, property, golden, export, snapshot,
+test     pnpm test:coverage     # core, geometry and domain: unit, property, golden,
                                 # and the coverage thresholds in one pass
-                                # LEATHERCAD_REQUIRE_POPPLER=1
          pnpm test:perf         # domain/perf.test.ts alone, serial, uninstrumented
+         pnpm test:unit         # on a second runner: every other package's tests, plain
+                                # LEATHERCAD_REQUIRE_POPPLER=1
 
 cross-platform  pnpm test       # the unit tests on Windows and macOS, where the
                                 # rasterised print checks skip without poppler;
                                 # nightly, and for main
 
-e2e      pnpm build             # Playwright + Electron, under xvfb, incl. the axe scan,
-         playwright test        # in three shards of whole files, one worker each, and
-           --shard=N/3          # localization.spec.ts, the longest, on a fourth runner;
+e2e      pnpm build             # Playwright + Electron, incl. the axe scan, on four
+         playwright test        # runners of three workers, each worker with a virtual
+           --shard=N/4          # screen of its own; a shard is a share of the tests, not
+                                # of the files. What passed only on its retry is named in
+                                # the job summary (e2e/flakyReporter.ts);
                                 # e2e-report merges the failed ones' blobs into
                                 # one playwright-report/
 
@@ -467,7 +471,7 @@ skipped, so a job the change did not need passes it; a cancelled run fails it. I
 *Conventional title* on `develop` and *Release gate* on `main`, so a job added to CI goes in its
 `needs` and the rulesets stay as they are.
 
-`pnpm check` runs the `static` and `test` work locally — including `test:coverage`, not plain
+`pnpm check` runs the `static` and `test` work locally — `test:coverage` and `test:unit`, not plain
 `test` — and is what the pre-push hook invokes, so a green `pnpm check` predicts a green CI for
 everything but E2E. It runs the coverage build deliberately: slice 1.8 shipped a property test that
 passed uninstrumented and timed out under coverage in CI, which is precisely the divergence this

@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -119,7 +119,7 @@ test('closing with unsaved work asks, and Cancel keeps the work', async () => {
 });
 
 test('New and Open start a tab of their own, and ask nothing (8.12)', async () => {
-  const file = join(tmpdir(), `leathercad-e2e-unsaved-${Date.now()}.lcp`);
+  const file = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'unsaved.lcp');
   const { app, window } = await openApp();
   try {
     await drawAPanel(window, { parts: '1' });
@@ -157,7 +157,7 @@ test('New and Open start a tab of their own, and ask nothing (8.12)', async () =
 });
 
 test('closing a tab with unsaved work asks, and a cancelled save keeps it (8.12)', async () => {
-  const file = join(tmpdir(), `leathercad-e2e-unsaved-${Date.now()}.lcp`);
+  const file = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'unsaved.lcp');
   const { app, window } = await openApp();
   try {
     await drawAPanel(window, { parts: '1' });

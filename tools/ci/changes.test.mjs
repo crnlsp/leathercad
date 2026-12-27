@@ -142,6 +142,7 @@ describe('what a change judges against', () => {
       'packages/render/src/svg/__snapshots__/backend.test.ts.snap',
       'packages/domain/bench/evaluate-strap.json',
       'vitest.config.ts',
+      'vitest.coverage.config.ts',
       'packages/geometry/vitest.config.ts',
       'eslint.config.js',
       '.dependency-cruiser.cjs',

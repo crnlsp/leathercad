@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -111,8 +111,8 @@ function row(window: Window, name: RegExp) {
 test('a card holder, from the first outline to the printed page', async () => {
   test.setTimeout(180_000);
 
-  const file = join(tmpdir(), `leathercad-e2e-close-out-${Date.now()}.lcp`);
-  const pdf = join(tmpdir(), `leathercad-e2e-close-out-${Date.now()}.pdf`);
+  const file = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'close-out.lcp');
+  const pdf = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'close-out.pdf');
 
   // What the reopened project has to match (A7).
   let holes: string;

@@ -14,8 +14,6 @@ import { resizeWindow } from './windowSize.js';
 import { expectFeatures, expectPieces, expectSelected, expectNothingSelected } from './counts.js';
 import { expectChosen } from './select.js';
 
-let app: ElectronApplication;
-
 /**
  * A number as the app writes it. Negatives carry a true minus (U+2212, F.0),
  * which `Number` and `parseFloat` do not read — they return NaN, and an
@@ -25,91 +23,113 @@ function num(text: string | null): number {
   return Number.parseFloat((text ?? '').trim().replace('\u2212', '-'));
 }
 
-test.beforeAll(async () => {
-  app = await launchApp();
-});
+test.describe('the window as it opens', () => {
+  // They only look, so they look at one app, one after another.
+  test.describe.configure({ mode: 'default' });
 
-test.afterAll(async () => {
-  await closeApp(app);
-});
+  let app: ElectronApplication;
 
-test('opens a window titled after its project, then LeatherCAD (F.8)', async () => {
-  const window = await app.firstWindow();
-  await window.waitForLoadState('domcontentloaded');
-
-  await expect(window).toHaveTitle('Untitled — LeatherCAD');
-});
-
-test('reaches the main process through the platform bridge', async () => {
-  const window = await app.firstWindow();
-
-  // Proves preload → IPC → main → back. A version rendered here means the whole
-  // PlatformHost boundary is wired, not just that the window opened.
-  await expect(window.getByTestId('bridge-error')).toHaveCount(0);
-  await expect(window.getByTestId('project-menu')).toBeVisible();
-});
-
-test('puts user config in ~/.config/leathercad, not the npm package name', async () => {
-  // Electron would otherwise derive this from the package name and produce
-  // ~/.config/@leathercad/desktop. See docs/file-format.md §6.
-  const configDir = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
-
-  expect(basename(configDir)).toBe('leathercad');
-});
-
-test('sizes the canvas backing store to CSS size times device pixel ratio', async () => {
-  const window = await app.firstWindow();
-  const canvas = window.getByTestId('editor-canvas');
-  await expect(canvas).toBeVisible();
-
-  const { cssWidth, backingWidth, dpr } = await canvas.evaluate((element) => {
-    const c = element as HTMLCanvasElement;
-    return {
-      cssWidth: c.getBoundingClientRect().width,
-      backingWidth: c.width,
-      dpr: window.devicePixelRatio,
-    };
+  test.beforeAll(async () => {
+    app = await launchApp();
   });
 
-  expect(dpr).toBeGreaterThan(0);
-  expect(cssWidth).toBeGreaterThan(0);
-  // Blurry canvases and DPR-scaled coordinate drift both start here.
-  expect(backingWidth).toBe(Math.round(cssWidth * dpr));
-});
+  test.afterAll(async () => {
+    await closeApp(app);
+  });
 
-test('draws the pattern rather than leaving the canvas blank', async () => {
-  // M1. The geometry engine had no route to the screen for six slices, and
-  // "the tests pass" was not evidence anyone could check. This asserts pixels.
-  const window = await app.firstWindow();
-  const canvas = window.getByTestId('editor-canvas');
-  await expect(canvas).toBeVisible();
+  test('opens a window titled after its project, then LeatherCAD (F.8)', async () => {
+    const window = await app.firstWindow();
+    await window.waitForLoadState('domcontentloaded');
 
-  const countColours = async (): Promise<number> =>
-    canvas.evaluate((element) => {
+    await expect(window).toHaveTitle('Untitled — LeatherCAD');
+  });
+
+  test('reaches the main process through the platform bridge', async () => {
+    const window = await app.firstWindow();
+
+    // Proves preload → IPC → main → back. A version rendered here means the whole
+    // PlatformHost boundary is wired, not just that the window opened.
+    await expect(window.getByTestId('bridge-error')).toHaveCount(0);
+    await expect(window.getByTestId('project-menu')).toBeVisible();
+  });
+
+  test('puts user config in ~/.config/leathercad, not the npm package name', async () => {
+    // Electron would otherwise derive this from the package name and produce
+    // ~/.config/@leathercad/desktop. See docs/file-format.md §6.
+    const configDir = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
+
+    expect(basename(configDir)).toBe('leathercad');
+  });
+
+  test('sizes the canvas backing store to CSS size times device pixel ratio', async () => {
+    const window = await app.firstWindow();
+    const canvas = window.getByTestId('editor-canvas');
+    await expect(canvas).toBeVisible();
+
+    const { cssWidth, backingWidth, dpr } = await canvas.evaluate((element) => {
       const c = element as HTMLCanvasElement;
-      const context = c.getContext('2d');
-      if (context === null) return 0;
-      const { data } = context.getImageData(0, 0, c.width, c.height);
-      const seen = new Set<string>();
-      // Sample sparsely; we only need to know the surface is not one flat colour.
-      for (let i = 0; i < data.length; i += 4 * 97) {
-        seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-      }
-      return seen.size;
+      return {
+        cssWidth: c.getBoundingClientRect().width,
+        backingWidth: c.width,
+        dpr: window.devicePixelRatio,
+      };
     });
 
-  // Background, grid, rulers, cut line, stitch line and holes are all
-  // different colours; a blank canvas reports one.
-  await expect.poll(countColours, { timeout: 10_000 }).toBeGreaterThan(4);
-});
+    expect(dpr).toBeGreaterThan(0);
+    expect(cssWidth).toBeGreaterThan(0);
+    // Blurry canvases and DPR-scaled coordinate drift both start here.
+    expect(backingWidth).toBe(Math.round(cssWidth * dpr));
+  });
 
-test('reports cursor position in millimetres', async () => {
-  const window = await app.firstWindow();
-  const box = await window.getByTestId('editor-canvas').boundingBox();
-  expect(box).not.toBeNull();
+  test('draws the pattern rather than leaving the canvas blank', async () => {
+    // M1. The geometry engine had no route to the screen for six slices, and
+    // "the tests pass" was not evidence anyone could check. This asserts pixels.
+    const window = await app.firstWindow();
+    const canvas = window.getByTestId('editor-canvas');
+    await expect(canvas).toBeVisible();
 
-  await window.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await expect(window.getByTestId('cursor-readout')).toContainText('mm');
+    const countColours = async (): Promise<number> =>
+      canvas.evaluate((element) => {
+        const c = element as HTMLCanvasElement;
+        const context = c.getContext('2d');
+        if (context === null) return 0;
+        const { data } = context.getImageData(0, 0, c.width, c.height);
+        const seen = new Set<string>();
+        // Sample sparsely; we only need to know the surface is not one flat colour.
+        for (let i = 0; i < data.length; i += 4 * 97) {
+          seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+        }
+        return seen.size;
+      });
+
+    // Background, grid, rulers, cut line, stitch line and holes are all
+    // different colours; a blank canvas reports one.
+    await expect.poll(countColours, { timeout: 10_000 }).toBeGreaterThan(4);
+  });
+
+  test('reports cursor position in millimetres', async () => {
+    const window = await app.firstWindow();
+    const box = await window.getByTestId('editor-canvas').boundingBox();
+    expect(box).not.toBeNull();
+
+    await window.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(window.getByTestId('cursor-readout')).toContainText('mm');
+  });
+
+  test('denies in-page navigation away from the app', async () => {
+    const window = await app.firstWindow();
+
+    const before = window.url();
+    await window.evaluate(() => {
+      const anchor = document.createElement('a');
+      anchor.href = 'https://example.com';
+      document.body.append(anchor);
+      anchor.click();
+    });
+    await window.waitForTimeout(300);
+
+    expect(window.url()).toBe(before);
+  });
 });
 
 test('draws a rectangle, moves it, and reverses both with undo', async () => {
@@ -282,7 +302,7 @@ test('saves a project and reopens it with its parameters intact', async () => {
   // The point of a native format rather than exporting to PDF: a saved
   // pattern comes back as an editable 105 x 75 rectangle with named parts,
   // not as anonymous curves.
-  const target = join(tmpdir(), `leathercad-e2e-${Date.now()}.lcp`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'project.lcp');
   const instance = await launchApp();
 
   try {
@@ -361,7 +381,7 @@ test('exports a print-ready PDF at 1:1', async () => {
   // The application never drives a printer, so the file has to be trustworthy
   // in someone else's viewer. This checks the page really is A4;
   // `print-verification.spec.ts` measures what is on it, through poppler.
-  const target = join(tmpdir(), `leathercad-e2e-${Date.now()}.pdf`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'project.pdf');
   const instance = await launchApp();
 
   try {
@@ -395,21 +415,6 @@ test('exports a print-ready PDF at 1:1', async () => {
     await closeApp(instance);
     rmSync(target, { force: true });
   }
-});
-
-test('denies in-page navigation away from the app', async () => {
-  const window = await app.firstWindow();
-
-  const before = window.url();
-  await window.evaluate(() => {
-    const anchor = document.createElement('a');
-    anchor.href = 'https://example.com';
-    document.body.append(anchor);
-    anchor.click();
-  });
-  await window.waitForTimeout(300);
-
-  expect(window.url()).toBe(before);
 });
 
 test('the tool palette holds modes and nothing else', async () => {
@@ -1634,7 +1639,7 @@ test('export says what did not make it onto the paper', async () => {
   // Nothing blocks — the PDF is written and opened — but a feature that failed
   // to build is absent from the template, and a maker cutting from that
   // template has no way to know it was ever meant to be there.
-  const target = join(tmpdir(), `leathercad-e2e-omitted-${Date.now()}.pdf`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'omitted.pdf');
   const instance = await launchApp();
 
   try {
@@ -1676,7 +1681,7 @@ test('exports a part named in Polish, which used to be impossible', async () => 
   // `drawText` threw and a project named this way could not be exported at
   // all. Text is glyph outlines now, and an outline has no encoding to fall
   // outside of.
-  const target = join(tmpdir(), `leathercad-e2e-pl-${Date.now()}.pdf`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'pl.pdf');
   const instance = await launchApp();
 
   try {
@@ -1713,7 +1718,7 @@ test('exports a part named in Polish, which used to be impossible', async () => 
 });
 
 test('Ctrl+S from a field saves what was typed in it, without Enter (never lose work)', async () => {
-  const target = join(tmpdir(), `leathercad-e2e-field-${Date.now()}.lcp`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'field.lcp');
   const instance = await launchApp();
   try {
     const window = await instance.firstWindow();
@@ -1759,7 +1764,7 @@ test('Ctrl+S from a field saves what was typed in it, without Enter (never lose 
 });
 
 test('Ctrl+S from the tab name field saves the name typed, without Enter', async () => {
-  const target = join(tmpdir(), `leathercad-e2e-name-${Date.now()}.lcp`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'name.lcp');
   const instance = await launchApp();
   try {
     const window = await instance.firstWindow();
@@ -1818,7 +1823,7 @@ test('Ctrl+S from the tab name field of a saved project waits for the file renam
 test('a label is placed on a part, typed in the panel, and survives a save', async () => {
   // Slice 4.11b. The words are the user's own, so unlike a part caption they
   // are stored — as words, a place and a size, never as outlines.
-  const target = join(tmpdir(), `leathercad-e2e-label-${Date.now()}.lcp`);
+  const target = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'label.lcp');
   const instance = await launchApp();
 
   try {

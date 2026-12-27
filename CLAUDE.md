@@ -36,12 +36,13 @@ Violating any of these is a bug, even if tests pass.
 
 ```bash
 pnpm dev              # run the app (electron-vite, with HMR)
-pnpm check            # typecheck + lint + format:check + depcruise + knip + test:tools + test:coverage + test:perf — before a slice is done
+pnpm check            # typecheck + lint + format:check + depcruise + knip + test:tools + test:coverage + test:unit + test:perf — before a slice is done
 pnpm test             # unit + property + export + SVG snapshot + format fixtures
 pnpm test locales     # structural integrity: keys, placeholders, plural forms (ADR 0018)
+pnpm test:unit        # every package but core, geometry and domain, which test:coverage runs with their thresholds
 pnpm test:smart       # the Smart Features scenarios alone: whole diagnostic lists for real designs (docs/smart-features.md)
 pnpm locales:report   # informational logical-message coverage; missing translations never fail CI
-pnpm test:e2e         # builds, then Playwright drives the real Electron app (incl. the axe scan); hidden Xvfb on Linux, LEATHERCAD_E2E_HEADED=1 to watch
+pnpm test:e2e         # builds, then Playwright drives the real Electron app (incl. the axe scan); up to three at once on Linux, each on a hidden Xvfb; LEATHERCAD_E2E_HEADED=1 to watch
 pnpm hidden-screen <cmd>  # Linux: runs a command that launches the app on a hidden Xvfb screen, at low priority (needs Xvfb)
 pnpm test:visual      # pixel diffs in the pinned Playwright container; needs `pnpm build` and Docker
 pnpm test:packaged    # packages the app, then smoke-tests the packaged binary
