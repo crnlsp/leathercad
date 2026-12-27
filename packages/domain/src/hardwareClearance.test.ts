@@ -22,7 +22,7 @@ import {
   type Project,
   type Tooth,
 } from './feature.js';
-import { hardwareHits } from './hardwareClearance.js';
+import { MOST_HOLES_MET, hardwareHits } from './hardwareClearance.js';
 import { problemKey } from './problems/index.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
@@ -449,6 +449,28 @@ describe('properties', () => {
         });
       }),
     );
+  });
+});
+
+describe('a heap of holes in one spot, as a damaged file can hold', () => {
+  const heap = (count: number) =>
+    resolve(outline(), ...Array.from({ length: count }, (_, i) => rivet(`r${i}`, at(50, 30), 4)));
+  const saidBy = (part: ResolvedPart, id: string) =>
+    hitsOf(part).filter((hit) => hit.id === id).length;
+
+  it('says every other hole one meets, up to the most a design could mean', () => {
+    const part = heap(MOST_HOLES_MET + 10);
+    expect(saidBy(part, 'r1')).toBe(1);
+    expect(saidBy(part, `r${MOST_HOLES_MET}`)).toBe(MOST_HOLES_MET);
+    expect(saidBy(part, `r${MOST_HOLES_MET + 9}`)).toBe(MOST_HOLES_MET);
+  });
+
+  it('and Problems opens with thousands of them, one list as long as the heap', () => {
+    const { part } = heap(3000);
+    const project = { id: 'p', name: 'p', settings: DEFAULT_SETTINGS, parts: [part] };
+    const met = diagnose(project).filter((d) => d.problem.code === 'HARDWARE_HOLES_MEET');
+    expect(met.length).toBeGreaterThan(2999);
+    expect(met.length).toBeLessThanOrEqual(3000 * MOST_HOLES_MET);
   });
 });
 

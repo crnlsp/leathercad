@@ -1485,7 +1485,7 @@
     },
     "HARDWARE_HOLES_MEET": {
       "title": "Two holes cut as one",
-      "description": "{{featureName}} runs into another hole, {{otherName}}, so the two cut as one.",
+      "description": "{{featureName}} runs into {{otherName}}, so two holes cut as one.",
       "fix": "Move one of them, delete it if it was placed twice, or accept this if you mean it."
     },
     "HOLE_SPACING_DEVIATION": {

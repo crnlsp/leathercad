@@ -509,7 +509,7 @@ test('SF-UI5 · a rivet through the stitching, on a fold or placed twice is said
     const said = [
       ['HARDWARE_OVER_STITCHING', 'sewn', 'cuts into Stitch holes at 1 hole'],
       ['HARDWARE_ON_FOLD', 'folded', 'less leather where it bends'],
-      ['HARDWARE_HOLES_MEET', 'second', 'runs into another hole, Rivet 4 mm'],
+      ['HARDWARE_HOLES_MEET', 'second', 'runs into Rivet 4 mm, so two holes'],
     ] as const;
     for (const [i, [code, rivet, words]] of said.entries()) {
       const row = drawer.locator(`[data-code="${code}"]`);

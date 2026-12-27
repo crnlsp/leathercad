@@ -82,9 +82,12 @@ export function hardwareHits(part: ResolvedPart): ReadonlyMap<FeatureId, readonl
       const points = over(holes, fold.edges).map(({ centre }) => centre);
       if (points.length > 0) found.push({ with: 'fold', other: fold.id, points });
     }
+    let met = 0;
     for (const earlier of punched.slice(0, i)) {
+      if (met === MOST_HOLES_MET) break;
       const points = struck(holes, earlier.holes, radiusOf(holes), holesMeet);
       if (points.length > 0) {
+        met++;
         found.push({ with: 'hole', other: earlier.id, points: points.map((hole) => hole.centre) });
       }
     }
@@ -93,6 +96,13 @@ export function hardwareHits(part: ResolvedPart): ReadonlyMap<FeatureId, readonl
   kept.set(first.path, { from, hits });
   return hits;
 }
+
+/**
+ * The most other holes one is said to meet, the first in the parts list's order.
+ * No design has a hole in more, but a damaged file can heap thousands in one
+ * spot, and every pair of those is more than can be listed, or held.
+ */
+export const MOST_HOLES_MET = 32;
 
 const NO_HITS: ReadonlyMap<FeatureId, readonly HardwareHit[]> = new Map();
 

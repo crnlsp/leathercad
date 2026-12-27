@@ -186,11 +186,9 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
       found.push(...ofFeatures[i]!.ownShape);
     });
 
-    found.push(
-      ...beyondFold(resolvedPart),
-      ...beyondFit(resolvedPart, resolved.project),
-      ...hardwareInTheWay(resolvedPart),
-    );
+    found.push(...beyondFold(resolvedPart), ...beyondFit(resolvedPart, resolved.project));
+    // One at a time: a damaged file's heap of holes is more than a call can take.
+    for (const inTheWay of hardwareInTheWay(resolvedPart)) found.push(inTheWay);
   }
 
   return found;
