@@ -461,7 +461,10 @@ A `hardware-hole` or a `hole-row` may carry `"fastener"`: `{ "name": "Line 24 sn
 not said. **They are values, never the id of an entry in anybody's list** (§3.3, as an iron's pitch is), so
 the file opens the same on a machine that has never heard of that snap. `hardwareType` gains `"stud"`.
 
-A fastener with no name, or with no width above zero, is refused. A width narrower than its hole opens:
+A fastener is refused, on open and on save, when its name has nothing to read — empty, blank, or only
+control and bidirectional characters — or when its width is not above zero once stored to 0.0001 mm, or is
+over 100 000 mm (§5). That is just what `setFastener` refuses, by one rule both read (`isHardwareName`,
+`isHardwareWidth`), so whatever opens can be edited. A width narrower than its hole opens:
 the command refuses to make one, and the file is not where to argue about it. A field it does not know
 inside `fastener` is kept (§4.3). A counterpart's own `fastener` and `hardwareType` are not read — they
 are its original's ([domain-model.md](domain-model.md) §3.6). So an older file whose mirrored pair had two

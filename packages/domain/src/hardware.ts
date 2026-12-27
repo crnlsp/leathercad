@@ -1,4 +1,11 @@
-import { QUANTUM_MM, approxLte, type Mm } from '@leathercad/core';
+import {
+  COORDINATE_LIMIT_MM,
+  QUANTUM_MM,
+  approxLte,
+  cleanName,
+  quantise,
+  type Mm,
+} from '@leathercad/core';
 
 import type { Feature, FeatureId, HardwareHole, HoleRow, Project } from './feature.js';
 
@@ -70,6 +77,20 @@ export function punchRadius(feature: PunchedFeature): Mm | null {
     default:
       return null;
   }
+}
+
+/**
+ * What hardware may be called: anything with something in it to read, once a
+ * name is made safe to show. The one rule, for the command that says it and for
+ * the file that keeps it, so whatever opens can be edited.
+ */
+export function isHardwareName(name: string): boolean {
+  return cleanName(name).trim() !== '';
+}
+
+/** How wide hardware may be: something once stored to the quantum, and within the file's limit. */
+export function isHardwareWidth(widthMm: Mm): boolean {
+  return widthMm > 0 && widthMm <= COORDINATE_LIMIT_MM && quantise(widthMm) > 0;
 }
 
 /**

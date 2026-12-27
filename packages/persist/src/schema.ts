@@ -1,6 +1,13 @@
 import { COORDINATE_LIMIT_MM, EPS_ANGLE } from '@leathercad/core';
 import { z } from 'zod';
-import { ORIENTATIONS, PAPER_NAMES, type Orientation, type PaperName } from '@leathercad/domain';
+import {
+  ORIENTATIONS,
+  PAPER_NAMES,
+  isHardwareName,
+  isHardwareWidth,
+  type Orientation,
+  type PaperName,
+} from '@leathercad/domain';
 
 /**
  * What a `.lcp` file on disk may contain.
@@ -252,11 +259,14 @@ const appliedFoldAllowance = z.looseObject({
   side: z.enum(['left', 'right']),
 });
 
-// Version 21 (9.3a): the hardware a hole is for, as values. That it covers its
-// hole is the command's to keep: a file where it does not still opens.
+// Version 21 (9.3a): the hardware a hole is for, as values. What it may say is
+// what `setFastener` takes, by the domain's one rule. That it covers its hole is
+// the command's to keep: a file where it does not still opens.
 const fastener = z.looseObject({
-  name: z.string().min(1, { message: 'hardware must have a name' }),
-  widthMm: positiveMm,
+  name: z.string().refine(isHardwareName, { message: 'hardware must have a name' }),
+  widthMm: z.number().refine(isHardwareWidth, {
+    message: `hardware must be wider than nothing and at most ${String(COORDINATE_LIMIT_MM)} mm`,
+  }),
 });
 
 const featureBase = {

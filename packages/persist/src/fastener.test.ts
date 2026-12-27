@@ -56,8 +56,13 @@ describe('a hole that knows its hardware, format 21 (9.3a)', () => {
     (kind) => {
       for (const [bad, where] of [
         [{ name: '', widthMm: 9 }, /name/],
+        [{ name: ' ', widthMm: 9 }, /name/],
+        [{ name: '\u0007\u202e', widthMm: 9 }, /name/],
         [{ widthMm: 9 }, /name/],
         [{ name: 'Rivet', widthMm: 0 }, /widthMm/],
+        // Nothing once stored to the quantum, and past the coordinate limit.
+        [{ name: 'Rivet', widthMm: 0.000_01 }, /widthMm/],
+        [{ name: 'Rivet', widthMm: 100_001 }, /widthMm/],
         [{ name: 'Rivet' }, /widthMm/],
         ['Rivet', /fastener/],
       ] as const) {

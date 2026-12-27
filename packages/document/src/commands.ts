@@ -54,6 +54,8 @@ import {
   isHolesAlongALine,
   fitsIn,
   isOpened,
+  isHardwareName,
+  isHardwareWidth,
   isPunched,
   keepsItsSize,
   lockRefusal,
@@ -2237,22 +2239,23 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
     );
   }
 
-  const name = cleanName(fastener.name);
-  if (name.trim() === '') throw new RangeError('hardware needs a name, received a blank one');
-  // The file's own limits, so what is said here can be saved.
-  const widthMm = quantise(fastener.widthMm);
-  if (!(widthMm > 0 && widthMm <= COORDINATE_LIMIT_MM)) {
+  if (!isHardwareName(fastener.name)) {
+    throw new RangeError('hardware needs a name, received a blank one');
+  }
+  if (!isHardwareWidth(fastener.widthMm)) {
     throw new RangeError(
       `hardware must be wider than nothing and at most ${COORDINATE_LIMIT_MM} mm, received ${fastener.widthMm}`,
     );
   }
-  const said: Fastener = { ...fastener, name, widthMm };
+  const widthMm = quantise(fastener.widthMm);
+  const said: Fastener = { ...fastener, name: cleanName(fastener.name), widthMm };
   return command(label, (document) =>
     withHardware(document, id, (hole) => {
       if (hole.fastener !== undefined && sameFastener(hole.fastener, said)) return hole;
       const next = { ...hole, fastener: said };
       // A new width is held to the hole; a new name over the width it has is not.
-      if (hole.fastener !== undefined && approxEq(hole.fastener.widthMm, widthMm)) return next;
+      const had = hole.fastener?.widthMm;
+      if (had !== undefined && approxEq(quantise(had), widthMm)) return next;
       const radiusMm = punchRadius(hole);
       if (radiusMm !== null && !fastenerCovers(widthMm, radiusMm)) {
         throw new RangeError(

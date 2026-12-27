@@ -13,7 +13,14 @@ import {
   shapePart,
   type Command,
 } from '@leathercad/document';
-import { evaluate, type Project } from '@leathercad/domain';
+import {
+  evaluate,
+  findFeature,
+  type Fastener,
+  type Feature,
+  type HardwareHole,
+  type Project,
+} from '@leathercad/domain';
 import {
   EXPORT_PRESETS,
   buildExportScene,
@@ -24,8 +31,9 @@ import {
   planSheets,
 } from '@leathercad/export';
 import { PathOps } from '@leathercad/geometry';
-import { loadProject, saveProject } from '@leathercad/persist';
+import { loadProject, saveProject, UnsavableProjectError } from '@leathercad/persist';
 import { buildDisplayList } from '@leathercad/render';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -96,6 +104,69 @@ describe('a hole’s hardware (9.3a)', () => {
     const without = await filesOf(plain);
     expect(Object.keys(without)).toHaveLength(5);
     expect(await filesOf(said)).toEqual(without);
+  });
+
+  // Format 21 cannot be tightened once shipped: what opens must be editable.
+  it('a file may say just what the command takes, and every bit of it can then be edited', () => {
+    const nameArb = fc.oneof(
+      fc.constantFrom(
+        '',
+        ' ',
+        '\t\n',
+        '\u0007',
+        '\u202e\u2066',
+        ' \u0000 ',
+        'Line\u0007 24',
+        ' x ',
+      ),
+      fc.string({ maxLength: 6 }),
+    );
+    // Written to six decimals, so taken from those.
+    const widthArb = fc.oneof(
+      fc.constantFrom(-1, 0, 0.000_01, 0.000_049, 0.000_05, 1.000_04, 3.999_96, 4, 14.3),
+      fc.constantFrom(100_000, 100_000.000_01, 100_001, 1e300),
+      fc.integer({ min: -100, max: 20_000_000 }).map((n) => n / 1e6),
+    );
+    const taken = (fastener: Fastener): boolean => {
+      try {
+        setFastener('snap', fastener);
+        return true;
+      } catch (error) {
+        if (error instanceof RangeError) return false;
+        throw error;
+      }
+    };
+    fc.assert(
+      fc.property(nameArb, widthArb, (name, widthMm) => {
+        const fastener = { name, widthMm };
+        const project = {
+          ...plain,
+          parts: plain.parts.map((part) => ({
+            ...part,
+            features: part.features.map((f) =>
+              f.id === 'snap' ? ({ ...f, fastener } as Feature) : f,
+            ),
+          })),
+        };
+        // Save checks a file as opening it does (`persist`'s own test holds the two together).
+        const save = () => saveProject(project, { applicationVersion: 'test', now });
+        if (!taken(fastener)) {
+          expect(save).toThrow(UnsavableProjectError);
+          return;
+        }
+        const opened = loadProject(save()).project;
+        // As Properties edits it: one field changed, the other as the file has it.
+        const read = (p: Project) => (findFeature(p, 'snap')!.feature as HardwareHole).fastener!;
+        const stored = read(opened);
+        expect(read(after(opened, setFastener('snap', { ...stored, name: 'Concho' }))).name).toBe(
+          'Concho',
+        );
+        expect(read(after(opened, setFastener('snap', { ...stored, widthMm: 20 }))).widthMm).toBe(
+          20,
+        );
+      }),
+      { numRuns: 400 },
+    );
   });
 
   it('reopens the same, and draws the same', () => {

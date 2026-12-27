@@ -1,3 +1,4 @@
+import { COORDINATE_LIMIT_MM, cleanName, quantise } from '@leathercad/core';
 import { PathOps, Shapes } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +16,8 @@ import {
 import {
   fastenerCovers,
   hardwareOriginals,
+  isHardwareName,
+  isHardwareWidth,
   isPunched,
   punchRadius,
   withOwnHardware,
@@ -202,5 +205,44 @@ describe('the list to buy from', () => {
     expect(productionSummary(evaluate(project(outline, fold, drawn, pair))).hardware).toEqual([
       { hardwareType: 'stud', diameterMm: 4, holes: 2, pieces: 1 },
     ]);
+  });
+});
+
+describe('what hardware may say', () => {
+  it('is a name with something in it to read', () => {
+    for (const name of ['', ' ', '\t\n', '\u0007', ' \u202e\u2066 ']) {
+      expect(isHardwareName(name), JSON.stringify(name)).toBe(false);
+    }
+    for (const name of ['Line 24', ' x ', 'Snap\u0007', 'נט']) {
+      expect(isHardwareName(name), name).toBe(true);
+    }
+  });
+
+  it('and a width that is something once stored, within the limit', () => {
+    const { NaN: none, POSITIVE_INFINITY: endless } = Number;
+    for (const width of [
+      -1,
+      0,
+      0.000_01,
+      0.000_049,
+      COORDINATE_LIMIT_MM + 0.000_01,
+      none,
+      endless,
+    ]) {
+      expect(isHardwareWidth(width), String(width)).toBe(false);
+    }
+    for (const width of [0.000_05, 0.0001, 14.3, COORDINATE_LIMIT_MM]) {
+      expect(isHardwareWidth(width), String(width)).toBe(true);
+    }
+  });
+
+  it('and still may once cleaned and quantised, so what is stored can be said again', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary' }), fc.double({ noNaN: true }), (name, width) => {
+        fc.pre(isHardwareName(name) || isHardwareWidth(width));
+        if (isHardwareName(name)) expect(isHardwareName(cleanName(name))).toBe(true);
+        if (isHardwareWidth(width)) expect(isHardwareWidth(quantise(width))).toBe(true);
+      }),
+    );
   });
 });
