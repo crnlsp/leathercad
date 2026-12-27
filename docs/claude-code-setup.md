@@ -145,9 +145,11 @@ reserved in `.dependency-cruiser.cjs` for that and not yet created.
 In `.claude/agents/`. A subagent is worth defining when a run of slices shares one long set of
 instructions that every session would otherwise have to be given again.
 
-There are three today, one for each plan in flight: `release-1-7`, `ci-shipping` and
-`main-screen`, each carrying one task of its plan to a pull request. **An agent is deleted once its work is merged:** its briefing describes the
+There is one today: `ci-shipping`, which carries one task of the CI/CD and shipping plan to a
+pull request. **An agent is deleted once its work is merged:** its briefing describes the
 code before the work, and what the work found is in the plan's *As built* and the roadmap's record.
+`main-screen`, `release-1-7` and `release-1-8` went once 1.8 shipped; the `CLAUDE.md` table points
+at their plans.
 The 1.5 UI refinement's agents — `ui-refinement` and the per-slice `panels-fold`, `top-bar` and
 `parts-tree` — went once 1.5 shipped; a fix to what it built starts from
 [its plan](superpowers/plans/2026-10-08-ui-refinement.md).

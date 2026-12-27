@@ -27,7 +27,7 @@ choose.
   protocol, under the CSP, and makes no request of its own. External links go through
   `externalLinks.ts` and open in the system browser.
 - **The main process reaches the network only for an operation an ADR approves** *(strict)*, such
-  as a future update check against GitHub. Such an operation:
+  as the update check against GitHub (ADR 0020). Such an operation:
   - lives entirely in the main process, against a fixed `https:` host;
   - sends nothing from a project;
   - leaves the app fully working when it fails or is offline (`docs/product-spec.md`);
