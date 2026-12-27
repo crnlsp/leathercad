@@ -25,4 +25,6 @@ only their own view state.
 - **Accessible by default.** A real `<button>`, `<input>` or `<label>` before a `div` with a
   handler; every control has a name; focus is visible and returns where it was when a dialog
   closes. The e2e axe scan is the floor, not the goal.
+- **One dialog frame, one select.** Every dialog goes through `Dialog.tsx` and every choice through
+  `Select.tsx`; never hand-build either.
 - **Styling from tokens.** `styles.css` uses the theme's tokens and defines none of its own.

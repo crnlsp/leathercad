@@ -67,7 +67,7 @@ that apply and confirm each is covered by a test:
 
 ## 6. Finish
 
-Run and report the actual output:
+If `pnpm check` has not run since the last edit, run it. Report its actual output either way:
 
 ```bash
 export PATH="$HOME/.local/share/pnpm-bootstrap/node_modules/.bin:$PATH"

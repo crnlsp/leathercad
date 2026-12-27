@@ -15,7 +15,7 @@ Violating any of these is a bug, even if tests pass.
 2. **Y is up.** The screen flip is defined in exactly one place — `worldToScreen` in
    `render/src/view.ts` — and applied by the two screen backends, `render/src/canvas2d/*` and
    `render/src/svg/*`, which never derive a flip of their own. `export/src/svg/*` has its own,
-   because a file has no viewport, and so will `packages/import`, reading one (ADR 0023). PDF and
+   because a file has no viewport, and so does `packages/import`, reading one (ADR 0023). PDF and
    DXF are Y-up already and need no flip.
 3. **`packages/geometry` is pure.** No DOM, no canvas, no colour, no file formats, no state, no
    randomness, no clock. It may import only `packages/core`.
@@ -68,7 +68,8 @@ recorded it.
 `pnpm test:packaged` and `pnpm test:release` hide their own windows. Anything else that launches Electron — a scratch
 screenshot script, a `tools/perf-*.mjs` run outside its container — runs as
 `pnpm hidden-screen node <script>`: plain `xvfb-run` is not enough on a Wayland session, where
-Electron ignores `DISPLAY`. Under it `page.screenshot()` works. Only `pnpm dev` is for watching.
+Electron ignores `DISPLAY`. Under it `page.screenshot()` works. Never press *Print* in
+such a script: the preview lists real printers. Only `pnpm dev` is for watching.
 
 Two long-lived branches: **`main` is production** — what is released — and **`develop` is
 development**. Work lands on `develop`; `develop` reaches `main` through a pull request only when
@@ -82,7 +83,7 @@ their title is a Conventional Commit: it becomes the changelog line. See `CONTRI
 both. Any installed pnpm switches itself to the pinned version; how to get one is in
 `CONTRIBUTING.md` § Set up. On the maintainer's machine pnpm may not be on PATH: a bootstrap copy
 lives at `~/.local/share/pnpm-bootstrap/node_modules/.bin`, and commands need
-`export PATH="$HOME/.local/share/pnpm-bootstrap/node_modules/.bin:$PATH"` first. pnpm 11
+`export PATH="$HOME/.local/share/pnpm-bootstrap/node_modules/.bin:$PATH"` first. pnpm
 re-invokes itself from PATH before running scripts, so a bare path to the binary is not enough.
 
 A dependency version forced for a vulnerability goes in `pnpm-workspace.yaml` `overrides`, and a
@@ -184,12 +185,12 @@ Before starting a slice, read `docs/roadmap.md` and whichever of these applies:
 | Phase 4's model (derivations, deletion, validation) | `docs/superpowers/specs/2026-09-15-phase-4-reconciliation-design.md`, ADRs 0009–0013, `docs/domain-model.md` §8 |
 | Changing what UI Foundations built, F.0–F.7 | `docs/history/roadmap-to-1.0.md` § *Checkpoint — the UI/UX audit*, and the four specs it links |
 | The paper workflow and the window's bars (F.8, 7.4a–7.4d) | `docs/superpowers/specs/2026-09-24-sheets-workflow-design.md`; Design and Sheets stay separate views |
-| The main screen's three rows, Print's ready state, Draw as groups (MS.1–MS.7) | `docs/superpowers/plans/2026-11-23-main-screen.md` and the spec it links; the `main-screen` agent carries one task |
+| Changing what the main screen built, MS.1–MS.7 (1.7): its three rows, Print's ready state, Draw as groups | `docs/superpowers/plans/2026-11-23-main-screen.md` and the spec it links |
 | Changing what the UI refinement built, U.1–U.20 (1.5) | `docs/superpowers/plans/2026-10-08-ui-refinement.md` — the slice's section says why it is as it is — and the requirements and mockups it links |
-| 1.7's slices — 3.13–3.20, 8.8b, 9.6, 9.7, 9.12–9.20, 9.26, Q34, Q41–Q49, U.21–U.26, R11–R18, PERF-018 | `docs/superpowers/plans/2026-11-03-release-1.7.md` and the four specs it links |
-| 1.8's slices — U.27–U.35, Q51–Q53, 9.1a–c, 9.21, 9.22, 9.31–9.33, R19 | `docs/superpowers/plans/2026-12-09-release-1.8.md` and the audits it links; the `release-1-8` agent carries one slice |
+| Changing what 1.7 built — 3.13–3.20, 8.8b, 9.6, 9.7, 9.12–9.20, 9.26, Q34, Q41–Q49, U.21–U.26, R11–R18, PERF-018 | `docs/superpowers/plans/2026-11-03-release-1.7.md` and the four specs it links |
+| Changing what 1.8 built — U.27–U.35, Q51–Q53, 9.1a–c, 9.21, 9.22, 9.31–9.33, R19 | `docs/superpowers/plans/2026-12-09-release-1.8.md` and the audits it links |
 | Tests | `docs/testing.md` |
-| A design rule, a seam or pocket check, a requirement, or how they are shown | `docs/smart-features.md` — a new rule needs its row in the applicability matrix (§6) |
+| A design rule, a seam or pocket check, a requirement, or how they are shown | `docs/smart-features.md` — a new rule needs its row in the applicability matrix (§4; how, in §6) |
 | Interface text, languages, Settings → Language | `docs/adr/0018-interface-language.md` |
 | Commits, pull requests, releases | `CONTRIBUTING.md` |
 
