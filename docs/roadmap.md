@@ -96,6 +96,12 @@ pull request, ticked by the pull request that finishes it.
   starts only once a real magnet and a real stud have been measured (the plan's D7); if that has not happened
   by the release candidate, it moves to *Later* in a change of its own.
 
+### The first day
+
+- ✅ **9.42 The first piece** — a checklist for a new maker: pick a small template, make it yours, print and
+  measure it; and the next day the app asks how the sample turned out, and keeps the pattern as a template.
+  Added by the maintainer on 2026-12-27 ([its design](superpowers/specs/2026-12-27-first-piece-checklist-design.md)).
+
 ### Repairs 1.8's QA left
 
 - ☐ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
@@ -349,7 +355,8 @@ Each with its reason. Reviving one starts with new evidence.
 - **3D — a 3D view, folding or draping.** A boundary of the product, not a deferral
   ([product-spec](product-spec.md) §2).
 - **An onboarding wizard.** The empty states, the sample and the hints teach where the maker is
-  already working.
+  already working. The first piece's checklist (9.42) is not one: it opens nothing by itself, blocks
+  nothing, and closes for good.
 - **Drag handles for values that are already typed.** A gesture less exact than the field beside it.
 - **Stitch appearance simulation.** Cosmetic: a template needs the slit an iron cuts, which F.7
   draws.

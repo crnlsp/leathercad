@@ -55,6 +55,12 @@ provenance, with the [GitHub CLI](https://cli.github.com/):
 When a project was saved by a newer LeatherCAD than yours, the app says so and names the version:
 update, and it opens.
 
+**The first time it opens,** the start screen has *Make your first piece*: five steps, from a small
+template to a print that measures true on the first day, and a sample to cut in leather or paper. From
+the next day LeatherCAD asks, over that project, how it turned out, and helps you keep the pattern
+as your own template. While you work it is *First piece* in the status bar. **✕** closes it for good, and *Help* (**?**)
+› *First piece checklist* brings it back.
+
 **To see a finished pattern first,** choose a template on the start screen, or *New project from
 template…* in the Project menu or under *+*. *Bifold wallet* is the wallet this page draws, with its
 lining and card pocket; the others are a long wallet, a passport cover, a card holder, a watch strap,

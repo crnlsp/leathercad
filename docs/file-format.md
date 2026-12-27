@@ -708,6 +708,12 @@ project — a blank one, an imported SVG's, one from a template that ships — w
 file from before 9.32 or a damaged one, they are `mm`, `dm2`, `A4` and `portrait`, so updating
 changes no one's units.
 
+**The first piece** (9.42). `firstPiece` is how far a new maker's checklist has got: `shown`, `done` (how
+many of its five steps, 0 to 5, always taken in order), `path` (the piece's project, once saved) and `askAfter`
+(the day after which the maker is asked about the sample, `YYYY-MM-DD` by this computer: the day
+the print measured true, or they last said *Not yet*). A first run, as above, starts it
+shown. In a file from before it, or with any of it damaged, it is hidden with nothing done.
+
 **My tools** (U.13) are the maker's irons and starting values, in this file rather than a library
 of their own. `irons` is a list in the maker's order, each with an `id`, a `name` and a `pitchMm`;
 an iron without a name, a positive pitch or an id of its own is dropped, and the rest kept. A file

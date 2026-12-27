@@ -4,6 +4,8 @@ import { COORDINATE_LIMIT_MM, quantise } from '@leathercad/core';
 import { IRON_STYLES, LAYER_ROLES, ORIENTATIONS, PAPER_NAMES } from '@leathercad/domain';
 import {
   DEFAULT_PREFERENCES,
+  FIRST_PIECE_STEPS,
+  type FirstPiece,
   type Iron,
   type Preferences,
   type TemplateShow,
@@ -189,6 +191,8 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     exportRoles: readExportRoles(record['exportRoles']) ?? null,
     // Absent before 1.8: the system's default printer.
     lastPrinter: readPrinter(record['lastPrinter']) ?? null,
+    // Absent before 9.42: not offered, to a maker who knows the app.
+    firstPiece: readFirstPiece(record['firstPiece']) ?? DEFAULT_PREFERENCES.firstPiece,
     recentFiles: [...new Set(recent)]
       .filter((path) => !pinned.includes(path))
       .slice(0, RECENT_LIMIT),
@@ -397,8 +401,25 @@ export function validChanges(changes: unknown): Partial<Preferences> {
   }
   const printer = readPrinter(record['lastPrinter']);
   if (printer !== undefined) out.lastPrinter = printer;
+  const piece = readFirstPiece(record['firstPiece']);
+  if (piece !== undefined) out.firstPiece = piece;
   return out;
 }
+
+/** How far the first piece has got (9.42), or `undefined` when any of it is not what it should be. */
+function readFirstPiece(value: unknown): FirstPiece | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { shown, done, path, askAfter } = value as Record<string, unknown>;
+  if (typeof shown !== 'boolean') return undefined;
+  if (typeof done !== 'number' || !Number.isInteger(done)) return undefined;
+  if (done < 0 || done > FIRST_PIECE_STEPS) return undefined;
+  if (path !== null && !isProjectPath(path)) return undefined;
+  if (askAfter !== null && !isDay(askAfter)) return undefined;
+  return { shown, done, path, askAfter };
+}
+
+const isDay = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /** A printer's name, or null for none yet; undefined for what is neither. */
 function readPrinter(value: unknown): string | null | undefined {
@@ -574,15 +595,18 @@ export class PreferencesStore {
   }
 
   /**
-   * Starts a first run's preferences from the system's language (9.32), once:
-   * written at once, so no later start does it again, and never over a file
+   * Starts a first run's preferences from the system's language (9.32), with
+   * the first piece's checklist offered (9.42), once: written at once, so no later start does it again, and never over a file
    * that is there, whatever it says. The caller says whether LeatherCAD ran
    * here before without leaving one.
    */
   seedFirstRun(systemLanguages: readonly string[]): Promise<void> {
     if (!this.firstRun) return Promise.resolve();
     this.firstRun = false;
-    return this.update(firstRunPreferences(systemLanguages));
+    return this.update({
+      ...firstRunPreferences(systemLanguages),
+      firstPiece: { ...DEFAULT_PREFERENCES.firstPiece, shown: true },
+    });
   }
 
   /**

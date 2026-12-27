@@ -412,6 +412,7 @@ export function exportMenu(
 export function helpMenu(
   actions: {
     readonly gettingStarted: () => void;
+    readonly firstPiece: () => void;
     readonly shortcuts: () => void;
     readonly reportProblem: () => void;
     readonly about: () => void;
@@ -426,6 +427,12 @@ export function helpMenu(
       label: t('menu.gettingStarted'),
       keys: 'help',
       onChoose: actions.gettingStarted,
+    },
+    {
+      kind: 'item',
+      id: 'help-first-piece',
+      label: t('menu.firstPiece'),
+      onChoose: actions.firstPiece,
     },
     {
       kind: 'item',

@@ -717,6 +717,150 @@ body {
   min-width: 0;
 }
 
+/* The first piece (9.42): the start screen's first card, the status bar's
+   chip and what it opens, and the next day's line over the board, which asks
+   where a changed file does, without its warning. */
+.first-piece {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.first-piece:focus {
+  outline: none;
+}
+
+.first-piece.wide {
+  padding: var(--space-4);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--r-md);
+  background: var(--shell-700);
+}
+
+.first-piece-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.first-piece-title {
+  margin: 0 auto 0 0;
+  font: var(--t-dialog);
+  letter-spacing: var(--tracking-title);
+}
+
+.first-piece-progress {
+  color: var(--text-dim);
+}
+
+.first-piece-days {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.first-piece.wide .first-piece-days {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.first-piece-day {
+  margin: 0 0 var(--space-2);
+  color: var(--text-dim);
+  font: var(--t-label);
+}
+
+.first-piece-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-piece-step {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.first-piece-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--text-mute);
+  border-radius: var(--r-sm);
+  color: var(--text-dim);
+  font: var(--t-micro);
+}
+
+.first-piece-step.current .first-piece-mark {
+  border-color: var(--tan);
+  color: var(--text);
+}
+
+.first-piece-step.done .first-piece-mark {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.first-piece-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.first-piece-step:not(.current) .first-piece-name,
+.first-piece-note {
+  margin: 0;
+  color: var(--text-dim);
+  text-wrap: pretty;
+}
+
+.first-piece-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+.first-piece-off p {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--text);
+}
+
+.first-piece-popover {
+  width: 340px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  white-space: normal;
+}
+
+.first-piece-anchor {
+  flex: none;
+  margin-left: auto;
+}
+
+.chip.first-piece-chip {
+  min-height: 24px;
+  padding: 0 6px;
+  font: var(--t-micro);
+}
+
+.first-piece-count {
+  color: var(--text);
+}
+
+.outside-bar.first-piece-line {
+  border-color: var(--shell-line);
+}
+
 .unsaved-projects {
   margin: 0;
   padding-left: var(--space-4);
@@ -1716,6 +1860,11 @@ body {
 
 .popover.end {
   right: 0;
+}
+
+.popover.above {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .paper-popover .field .select {

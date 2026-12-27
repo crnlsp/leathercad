@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { rename } from 'node:fs/promises';
 import type * as FsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 
 import { DEFAULT_PREFERENCES, STARTER_IRONS } from '@leathercad/platform';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -811,7 +811,11 @@ describe('units and the paper of new projects (9.32)', () => {
       rmSync(file, { force: true });
       const store = new PreferencesStore(file);
       await store.seedFirstRun([locale, 'de-DE']);
-      expect(store.preferences, locale).toEqual({ ...DEFAULT_PREFERENCES, ...american });
+      expect(store.preferences, locale).toEqual({
+        ...DEFAULT_PREFERENCES,
+        ...american,
+        firstPiece: { ...DEFAULT_PREFERENCES.firstPiece, shown: true },
+      });
       expect(new PreferencesStore(file).preferences, locale).toMatchObject(american);
     }
   });
@@ -861,6 +865,53 @@ describe('units and the paper of new projects (9.32)', () => {
     expect(
       parsePreferences(JSON.stringify({ version: 2, lengthUnit: 'cm', newProjectPaper: 'B4' })),
     ).toMatchObject(metric);
+  });
+});
+
+describe('the first piece', () => {
+  const none = { shown: false, done: 0, path: null, askAfter: null };
+  const wallet = resolve('/p/Wallet.lcp');
+
+  it('is offered on a first run in any language, and kept', async () => {
+    for (const locale of ['en-US', 'pl-PL']) {
+      rmSync(file, { force: true });
+      await new PreferencesStore(file).seedFirstRun([locale]);
+      expect(new PreferencesStore(file).preferences.firstPiece).toEqual({ ...none, shown: true });
+    }
+  });
+
+  it('is not offered to a maker who was here before it', async () => {
+    writeFileSync(file, JSON.stringify({ version: 2, recentFiles: [] }));
+    const store = new PreferencesStore(file);
+    await store.seedFirstRun(['en-US']);
+    expect(store.preferences.firstPiece).toEqual(none);
+  });
+
+  it('is kept over a restart, however far it got', async () => {
+    const firstPiece = { shown: true, done: 3, path: wallet, askAfter: '2026-12-27' };
+    await new PreferencesStore(file).update({ firstPiece });
+    expect(new PreferencesStore(file).preferences.firstPiece).toEqual(firstPiece);
+  });
+
+  it('lets go of a damaged one, and keeps the rest of the file', () => {
+    for (const firstPiece of [
+      7,
+      null,
+      {},
+      { ...none, shown: 'yes' },
+      { ...none, done: 6 },
+      { ...none, done: -1 },
+      { ...none, done: 1.5 },
+      { ...none, path: 'Wallet.lcp' },
+      { ...none, path: resolve('/p/notes.txt') },
+      { ...none, askAfter: 'yesterday' },
+    ]) {
+      const kept = parsePreferences(
+        JSON.stringify({ version: 2, selectionBar: false, firstPiece }),
+      );
+      expect(kept).toMatchObject({ firstPiece: none, selectionBar: false });
+      expect(validChanges({ firstPiece })).toEqual({});
+    }
   });
 });
 

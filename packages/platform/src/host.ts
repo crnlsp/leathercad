@@ -725,6 +725,30 @@ export interface Preferences {
    * while the system still lists it, and on the system's default otherwise.
    */
   readonly lastPrinter: string | null;
+  /** How far a new maker's first piece has got (9.42), in no project. */
+  readonly firstPiece: FirstPiece;
+}
+
+/** How many steps the first piece's checklist has (9.42). */
+export const FIRST_PIECE_STEPS = 5;
+
+/**
+ * The first piece's checklist (9.42): pick a template, make it yours, print
+ * and measure it, cut and sew a sample, fix the pattern and keep it as a
+ * template. The steps are done in that order, so how many is all there is to keep.
+ */
+export interface FirstPiece {
+  /** Offered from a first run until the maker closes it; Help brings it back. */
+  readonly shown: boolean;
+  /** 0 to `FIRST_PIECE_STEPS`. */
+  readonly done: number;
+  /** The piece's project, once it was changed and saved. */
+  readonly path: string | null;
+  /**
+   * The sample is asked about after this day, `2026-12-27` by this computer:
+   * the day the print measured true, or the maker last said *Not yet*.
+   */
+  readonly askAfter: string | null;
 }
 
 /** Square decimetres, or square feet as US suppliers sell by. */
@@ -804,6 +828,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keyBindings: {},
   exportRoles: null,
   lastPrinter: null,
+  // Hidden from a maker who was here before it; `seedFirstRun` offers it.
+  firstPiece: { shown: false, done: 0, path: null, askAfter: null },
 };
 
 /** What macOS's native menu can ask the renderer to do (8.7). */
