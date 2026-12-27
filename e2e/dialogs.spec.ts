@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -243,7 +243,9 @@ for (const [width, height] of [
         join(dir, 'Belt.lcp'),
       );
       await window.keyboard.press('ControlOrMeta+s');
-      await expect.poll(() => existsSync(join(dir, 'Belt.lcp'))).toBe(true);
+      // Said, not only on the disk: the app knows its own save only then, and a
+      // write before it is taken for the app's.
+      await expect(window.getByTestId('announce-save')).toHaveText('Saved');
 
       // A save over what another program wrote meanwhile (QA3).
       copyFileSync(

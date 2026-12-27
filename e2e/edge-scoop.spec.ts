@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -44,7 +44,7 @@ async function viewOf(window: Page): Promise<(xMm: number, yMm: number) => [numb
 }
 
 test('a card pocket with a thumb scoop is drawn, stitched on three sides, and reopened', async () => {
-  const file = join(tmpdir(), `leathercad-e2e-scoop-${Date.now()}.lcp`);
+  const file = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-')), 'scoop.lcp');
   const app = await launchApp();
 
   try {

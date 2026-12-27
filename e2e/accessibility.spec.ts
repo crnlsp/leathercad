@@ -2,11 +2,11 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test, type ElectronApplication } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
-import { launchApp, scanA11y, expectNoViolations } from './launchApp.js';
+import { expectNoViolations, launchApp, scanA11y, withApp } from './launchApp.js';
 import { openPrintTest } from './printTest.js';
 import { openSettings } from './openSettings.js';
 import { expectPieces } from './counts.js';
@@ -36,36 +36,26 @@ import { expectChosen } from './select.js';
  */
 const KNOWN: Record<string, string> = {};
 
-let app: ElectronApplication;
-
-test.beforeAll(async () => {
-  app = await launchApp();
-});
-
-test.afterAll(async () => {
-  await closeApp(app);
-});
-
 test('the main window has no accessibility violations beyond those recorded', async () => {
-  const window = await app.firstWindow();
-  await window.waitForLoadState('domcontentloaded');
-  // The version arrives through an effect, so it proves React has mounted
-  // and the panels are on screen to be scanned. See shell.spec.ts.
-  await expect(window.getByTestId('project-menu')).toBeVisible();
+  await withApp(async (window) => {
+    // The version arrives through an effect, so it proves React has mounted
+    // and the panels are on screen to be scanned. See shell.spec.ts.
+    await expect(window.getByTestId('project-menu')).toBeVisible();
 
-  const found = (await scanA11y(window)).map((violation) => ({
-    rule: violation.id,
-    impact: violation.impact,
-    help: violation.help,
-    nodes: violation.nodes.length,
-    first: violation.nodes[0]?.target.join(' '),
-  }));
+    const found = (await scanA11y(window)).map((violation) => ({
+      rule: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      nodes: violation.nodes.length,
+      first: violation.nodes[0]?.target.join(' '),
+    }));
 
-  const unexpected = found.filter((violation) => !(violation.rule in KNOWN));
-  const fixed = Object.keys(KNOWN).filter((rule) => !found.some((v) => v.rule === rule));
+    const unexpected = found.filter((violation) => !(violation.rule in KNOWN));
+    const fixed = Object.keys(KNOWN).filter((rule) => !found.some((v) => v.rule === rule));
 
-  expect(unexpected, 'new accessibility violations').toEqual([]);
-  expect(fixed, 'recorded violations that are gone — remove them from KNOWN').toEqual([]);
+    expect(unexpected, 'new accessibility violations').toEqual([]);
+    expect(fixed, 'recorded violations that are gone — remove them from KNOWN').toEqual([]);
+  });
 });
 
 test('the F.2 layout at work has no accessibility violations either', async () => {
