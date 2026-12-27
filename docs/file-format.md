@@ -454,6 +454,29 @@ on open. The version increases because `fit` changes what is cut (§4.5 rule 2):
 keep the field, not know it, and cut the strip as it was drawn. `fixtures/format/v20.lcp` adds to v19 a
 front with round corners and a 360 mm strip fitted round it.
 
+### 4.1m Version 21 — a hole knows its hardware
+
+A `hardware-hole` or a `hole-row` may carry `"fastener"`: `{ "name": "Line 24 snap", "widthMm": 14.3 }`
+(9.3a), the hardware it is for and the diameter of its widest part; on a row, every hole's. Absent, it is
+not said. **They are values, never the id of an entry in anybody's list** (§3.3, as an iron's pitch is), so
+the file opens the same on a machine that has never heard of that snap. `hardwareType` gains `"stud"`.
+
+A fastener is refused, on open and on save, when its name has nothing to read — empty, blank, or only
+control and bidirectional characters — or when its width is not above zero once stored to 0.0001 mm, or is
+over 100 000 mm (§5). That is just what `setFastener` refuses, by one rule both read (`isHardwareName`,
+`isHardwareWidth`), so whatever opens can be edited. A width narrower than its hole opens:
+the command refuses to make one, and the file is not where to argue about it. A field it does not know
+inside `fastener` is kept (§4.3). A counterpart's own `fastener` and `hardwareType` are not read — they
+are its original's ([domain-model.md](domain-model.md) §3.6). So an older file whose mirrored pair had two
+types, which 1.8 let a maker set, now reads the original's for both: nothing in it is rewritten, but its
+production summary can count them differently.
+
+The v20→v21 migration changes nothing: no older hole says what it is for, and no name is changed on open.
+The version increases because of `"stud"`, which a format-20 build cannot read, and because that build
+would keep a `fastener` without knowing it and show a hole without its hardware.
+`fixtures/format/v21.lcp` adds to v20 a clasp with a snap mirrored across a fold and a stud, and a row
+of 9 mm rivets.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.

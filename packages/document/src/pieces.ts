@@ -3,6 +3,7 @@ import {
   evaluate,
   isHolesAlongALine,
   referencesOf,
+  withOwnHardware,
   type Feature,
   type FeatureId,
   type MirrorAxis,
@@ -193,7 +194,8 @@ function resolveOut(
       changed = true;
 
       const rerooted =
-        rerootedMirror(feature, original, kept) ?? capturedAxis(project, feature, kept);
+        rerootedMirror(withOwnHardware(project, feature), original, kept) ??
+        capturedAxis(project, feature, kept);
       if (rerooted !== null) {
         kept.set(feature.id, rerooted);
         continue;
@@ -207,7 +209,7 @@ function resolveOut(
         entry?.ok === true
       ) {
         kept.set(feature.id, {
-          ...feature,
+          ...withOwnHardware(project, feature),
           source: { kind: 'path', path: entry.path },
           frozenFrom: original.get(feature.source.sourceId)?.name ?? feature.name,
         });

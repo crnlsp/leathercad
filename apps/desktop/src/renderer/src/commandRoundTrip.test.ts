@@ -63,7 +63,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 29) {
+  switch (step.kind % 32) {
     case 0:
     case 1:
       return D.addPart(
@@ -192,6 +192,20 @@ function commandFor(
       return (
         feature && D.editPathPoint({ kind: 'remove', featureId: feature.id, vertex: step.a % 6 })
       );
+    // What a hole is for (9.3a), said, changed and unsaid: wider than any hole
+    // made here, since a narrower one is refused.
+    case 29:
+      return (
+        feature &&
+        D.setFastener(
+          feature.id,
+          step.c % 4 === 0 ? undefined : { name: 'Snap', widthMm: 500 + (step.c % 9) / 10 },
+        )
+      );
+    case 30:
+      return feature && D.setHardwareType(feature.id, step.c % 2 === 0 ? 'stud' : 'snap');
+    case 31:
+      return part && feature && D.addHoleRow(part.id, fresh(), feature.id);
     default:
       return part && D.setPartQuantity(part.id, 1 + (step.c % 3));
   }

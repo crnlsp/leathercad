@@ -9,6 +9,7 @@ import {
   evaluate,
   foldAllowance,
   gussetReading,
+  hardwareOriginals,
   type Feature,
   type Project,
 } from '@leathercad/domain';
@@ -37,6 +38,7 @@ import {
   fixtureProjectV18,
   fixtureProjectV19,
   fixtureProjectV20,
+  fixtureProjectV21,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -64,6 +66,7 @@ const FIXTURE_V17_FOLDS = resolve(
 const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.lcp');
 const FIXTURE_V19 = resolve(import.meta.dirname, '../../../fixtures/format/v19.lcp');
 const FIXTURE_V20 = resolve(import.meta.dirname, '../../../fixtures/format/v20.lcp');
+const FIXTURE_V21 = resolve(import.meta.dirname, '../../../fixtures/format/v21.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -90,9 +93,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V20), { recursive: true });
-      writeFileSync(FIXTURE_V20, saveProject(fixtureProjectV20(), OPTIONS));
-      expect(existsSync(FIXTURE_V20)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V21), { recursive: true });
+      writeFileSync(FIXTURE_V21, saveProject(fixtureProjectV21(), OPTIONS));
+      expect(existsSync(FIXTURE_V21)).toBe(true);
     });
   }
 
@@ -634,7 +637,10 @@ it('opens an outline at its fold in the version 19 fixture, and stores it only a
 });
 
 it('fits a gusset to its seam in the version 20 fixture, and stores it only as drawn', () => {
-  expect(readManifest(readFileSync(FIXTURE_V20)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v20 stopped being current when a hole could say its hardware (9.3a).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V20)).formatVersion).toBe(20);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(20);
   const { project, notes } = loadProject(readFileSync(FIXTURE_V20));
   expect(project).toEqual(fixtureProjectV20());
   expect(notes).toEqual([]);
@@ -660,6 +666,33 @@ it('fits a gusset to its seam in the version 20 fixture, and stores it only as d
   });
   // Neither a length nor how far it moved is in the file (§3.3).
   expect(raw).not.toMatch(/changeMm|neededMm|differenceMm|385\.3/);
+});
+
+it('says what a hole is for in the version 21 fixture, once for a mirrored pair', () => {
+  expect(readManifest(readFileSync(FIXTURE_V21)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V21));
+  expect(project).toEqual(fixtureProjectV21());
+  expect(notes).toEqual([]);
+
+  const snap = { name: 'Line 24 snap', widthMm: 14.3 };
+  const originalOf = hardwareOriginals(project);
+  const said = project.parts
+    .flatMap((part) => part.features)
+    .flatMap((f) =>
+      f.kind === 'hardware-hole' || f.kind === 'hole-row' ? [[f.id, originalOf(f).fastener]] : [],
+    );
+  expect(Object.fromEntries(said)).toEqual({
+    'hardware-1': undefined,
+    'belt-holes': { name: 'Rivet 9 mm', widthMm: 9 },
+    'clasp-snap': snap,
+    'clasp-snap-2': snap,
+    'clasp-stud': undefined,
+  });
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V21)))['document.json']!);
+  // Values and no list's id, held by the original alone; nothing worked out.
+  expect(raw.match(/"fastener"/g)).toHaveLength(2);
+  expect(raw).not.toMatch(/fastenerId|hardwareId|hardwareRefId/);
 });
 
 it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {

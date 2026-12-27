@@ -3,6 +3,7 @@ import { PathOps } from '@leathercad/geometry';
 
 import type { ResolvedProject } from './evaluate.js';
 import type { FeatureId, HardwareHole, PartId } from './feature.js';
+import { hardwareOriginals } from './hardware.js';
 import { materialOf } from './material.js';
 import { turnedOver } from './mirroredPair.js';
 import { resolveSeam } from './seams.js';
@@ -65,6 +66,7 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
   const pieces: ProductionPiece[] = [];
   const hardware = new Map<string, HardwareLine>();
   const sets = new Map<FeatureId, StitchedSet>();
+  const originalOf = hardwareOriginals(resolved.project);
 
   for (const part of resolved.parts) {
     const { quantity } = part.part;
@@ -83,11 +85,14 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
         const box = PathOps.bbox(entry.path);
         if (box === null) continue;
         const diameterMm = quantise(box.maxX - box.minX);
-        const key = `${entry.feature.hardwareType}/${String(diameterMm)}`;
+        // A pair is one kind of hardware: its original's (9.3a).
+        const original = originalOf(entry.feature);
+        const { hardwareType } = original.kind === 'hardware-hole' ? original : entry.feature;
+        const key = `${hardwareType}/${String(diameterMm)}`;
         const known = hardware.get(key);
         const folded = isFoldMirror(entry.feature);
         hardware.set(key, {
-          hardwareType: entry.feature.hardwareType,
+          hardwareType,
           diameterMm,
           holes: (known?.holes ?? 0) + quantity,
           pieces: (known?.pieces ?? 0) + (folded ? 0 : quantity),

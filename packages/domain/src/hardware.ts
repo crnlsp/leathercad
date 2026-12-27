@@ -1,0 +1,103 @@
+import {
+  COORDINATE_LIMIT_MM,
+  QUANTUM_MM,
+  approxLte,
+  cleanName,
+  quantise,
+  type Mm,
+} from '@leathercad/core';
+
+import type { Feature, FeatureId, HardwareHole, HoleRow, Project } from './feature.js';
+
+/** A feature a punch makes: one hole for a piece of hardware, or a row of them. */
+export type PunchedFeature = HardwareHole | HoleRow;
+
+export function isPunched(feature: Feature): feature is PunchedFeature {
+  return feature.kind === 'hardware-hole' || feature.kind === 'hole-row';
+}
+
+/**
+ * The hole a counterpart mirrors, however many mirrors away, or the hole
+ * itself: whose type and fastener are the ones to read (9.3a).
+ *
+ * A counterpart owns its axis and its glide and nothing else (ADR 0012), so
+ * what it is for is its original's, as its size is, and the two halves of a
+ * pair cannot disagree. A type or a fastener stored on a counterpart is never
+ * read. A row stops at itself: the line it follows is no hole.
+ *
+ * Takes the project once and answers for many holes, looking features up only
+ * once a hole mirrors another.
+ */
+export function hardwareOriginals(project: Project): (feature: PunchedFeature) => PunchedFeature {
+  let byId: ReadonlyMap<FeatureId, Feature> | null = null;
+  return (feature) => {
+    const seen = new Set<FeatureId>();
+    let at = feature;
+    while (at.source.kind === 'derived' && at.source.op.type === 'mirror' && !seen.has(at.id)) {
+      seen.add(at.id);
+      byId ??= new Map(project.parts.flatMap((part) => part.features.map((f) => [f.id, f])));
+      const next = byId.get(at.source.sourceId);
+      if (next === undefined || !isPunched(next)) return at;
+      at = next;
+    }
+    return at;
+  };
+}
+
+/**
+ * A feature about to stop mirroring — frozen, or copied without its original —
+ * with its original's hardware made its own; anything else, as it was.
+ */
+export function withOwnHardware<F extends Feature>(project: Project, feature: F): F;
+export function withOwnHardware(project: Project, feature: Feature): Feature {
+  if (!isPunched(feature)) return feature;
+  const original = hardwareOriginals(project)(feature);
+  if (original === feature) return feature;
+  const { fastener: _claimed, ...rest } = feature;
+  return {
+    ...rest,
+    ...(original.kind === 'hardware-hole' ? { hardwareType: original.hardwareType } : {}),
+    ...(original.fastener === undefined ? {} : { fastener: original.fastener }),
+  } as Feature;
+}
+
+/** The radius of the punch that makes it; null for a counterpart, which has none of its own. */
+export function punchRadius(feature: PunchedFeature): Mm | null {
+  const { source } = feature;
+  switch (source.kind) {
+    case 'shape':
+      return source.shape.type === 'circle' ? source.shape.radius : null;
+    case 'path': {
+      // A counterpart frozen: the circle it drew.
+      const [only] = source.path.segments;
+      return only?.kind === 'arc' ? only.radius : null;
+    }
+    case 'derived':
+      return source.op.type === 'hole-row' ? source.op.radiusMm : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * What hardware may be called: anything with something in it to read, once a
+ * name is made safe to show. The one rule, for the command that says it and for
+ * the file that keeps it, so whatever opens can be edited.
+ */
+export function isHardwareName(name: string): boolean {
+  return cleanName(name).trim() !== '';
+}
+
+/** How wide hardware may be: something once stored to the quantum, and within the file's limit. */
+export function isHardwareWidth(widthMm: Mm): boolean {
+  return widthMm > 0 && widthMm <= COORDINATE_LIMIT_MM && quantise(widthMm) > 0;
+}
+
+/**
+ * Whether hardware `widthMm` across covers a hole of this radius, so has
+ * something to hold by. A typed diameter is halved onto the storage grid, which
+ * may round it up by half a quantum, so a width typed the same still covers it.
+ */
+export function fastenerCovers(widthMm: Mm, radiusMm: Mm): boolean {
+  return approxLte(radiusMm, widthMm / 2 + QUANTUM_MM / 2);
+}

@@ -187,6 +187,7 @@ export type HistoryAction =
   | 'change-pocket-requirement'
   | 'change-marking-purpose'
   | 'change-hardware-type'
+  | 'change-fastener'
   | 'move-point'
   | 'add-point'
   | 'remove-point'

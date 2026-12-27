@@ -62,5 +62,12 @@ test('a marking line takes a row of holes, edited in Properties and undone a ste
     await expectFeatures(window, '2');
     await window.getByTestId('redo').click();
     await expectFeatures(window, '3');
+
+    // Every hole of the row is for the same hardware, and the row says which (9.3a).
+    await panel.getByTestId('fastener-name').fill('Rivet 9 mm');
+    await panel.getByTestId('fastener-name').press('Enter');
+    await set('Widest part', '9');
+    await expect(panel.getByTestId('property-trail')).toHaveText(/› Row of holes$/);
+    await expect(window.getByTestId('parts-list')).toContainText('Row of holes (Rivet 9 mm)');
   });
 });

@@ -147,6 +147,14 @@ export const GRAIN_ARROW = { lengthMm: 40, ofRoom: 0.6, headMm: 3.5, headDeg: 30
 export const SKIVE_HATCH = { stepMm: 3 } as const;
 
 /**
+ * How wide a hole's hardware is (9.3a): a circle at its true size, in the
+ * hardware role's colour and solid as it is, thinner than the hole so the hole
+ * is what is read first. On screen only: it is not something to cut, so no
+ * export draws it and it has no width on paper.
+ */
+export const FASTENER_LINE = { widthPx: 1 } as const;
+
+/**
  * The smallest dash or gap, in CSS pixels, that still reads as one.
  * Below it a rhythm is noise, and the line is drawn solid instead.
  */

@@ -90,6 +90,10 @@ and leaves the drawn outline as it was. A **seam allowance** is something else.
 **Marking line** — A non-cut, non-stitch guide printed on the template: glue-area boundaries, logo
 placement, alignment references.
 
+**Hardware** — What a hole is punched for: a rivet, a snap, a stud, a screw, an eyelet. A hole may say which,
+by name and by its **widest part** — the diameter of its cap or post, whichever is wider — in millimetres
+as it is sold. Called a *fastener* in the code. The hole's own diameter is the punch's.
+
 **Row of holes** — Holes punched along a marking line at a **pitch**, for a belt's adjustment holes,
 rivets along a strap, lacing or decoration: placed as a stitch hole set's are, and each one a round
 hole of a true diameter, like a hardware hole. Not a stitch hole set, whose holes are on a stitch

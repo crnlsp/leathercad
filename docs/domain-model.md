@@ -228,7 +228,13 @@ maker's statement, read by 9.1; nothing derives it. A skive drawn by hand stays 
 ```ts
 interface HardwareHole extends GeometricFeature {
   kind: 'hardware-hole';
-  hardwareType: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'other';
+  hardwareType: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'stud' | 'other';
+  fastener?: Fastener;                // 9.3a; a HoleRow has one too
+}
+
+interface Fastener {
+  name: string;                       // the maker's: "Line 24 snap"
+  widthMm: Mm;                        // the diameter of its widest part
 }
 ```
 
@@ -241,8 +247,29 @@ and halve it before quantising.
 Kept distinct from a cut-out because a hardware hole is punched rather than cut, and is reported
 separately.
 
-**Later:** `hardwareRefId`, a link into the hardware library (roadmap 9.3), and a placement measured
-from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
+**The hardware itself** (9.3a) is a name and one width, the wider of cap and post. What it decided:
+
+- **Values, never a list's id.** The maker's own list (9.3b) will fill them in; the file does not need it.
+- **On the board, and in no export.** `buildDisplayList` draws the width round each hole as a thin solid
+  circle in the hardware colour, at true size at every zoom. It is not a thing to cut or print, so the PDF,
+  the SVG and the DXF are the same bytes with it and without it (`fastenerExport.test.ts`). It is not
+  counted in a piece's size either.
+- **At least as wide as its hole.** `setFastener` throws for a new width narrower than the hole, and a new
+  size wider than the hardware is refused; Properties says why first. Scaling a piece keeps both. Scaling
+  the hole **by itself** is not refused, and can leave it wider than its hardware, as a file may say.
+  Such a hole is still moved, spaced and renamed: only a new width or a new size is held to the rule.
+- **A counterpart's is its original's** (ADR 0012), and so is its `hardwareType`: `hardwareOriginals` is
+  how everything reads them, so a pair across a fold cannot disagree. Both are changed at the original;
+  a counterpart that becomes a hole of its own takes them with it (`withOwnHardware`).
+- **A name that was given follows the hardware** (H9): *Rivet 4 mm* becomes *Stud 4 mm* with its type,
+  *Rivet 5 mm* with its size, and *Line 24 snap* with its hardware; a row reads *Row of holes (Rivet 9 mm)*.
+  Nothing in the model says which names were given, so one is when it is exactly what the command would
+  have written, with or without ` mirrored` after it (`hardwareNames.ts`): a counterpart keeps that ending
+  when it becomes a hole of its own. So a maker who types *Rivet 4 mm mirrored* on any hole gets a name that
+  follows, too. Every other name is the maker's and is never touched — including one an older version left
+  behind, such as *Rivet 4 mm* on a snap's hole.
+
+**Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).
 
 ### 3.6a `HoleRow` — built, 4.14
@@ -850,7 +877,7 @@ role drives three tables.
 | `stitch-holes` | `StitchHoleSet` | dots on screen; true-size marks on paper | `stitch-holes` | optional |
 | `fold` | `FoldLine` | dash-dot, green | `fold` | no |
 | `mark` | `MarkingLine` | solid, light grey | `mark` | no |
-| `hardware` | `HardwareHole`, `HoleRow` | circle at true size, orange | `hardware` | yes |
+| `hardware` | `HardwareHole`, `HoleRow` | circle at true size, purple | `hardware` | yes |
 | `annotation` | `Measurement`, `TextLabel` | grey, thin | `annotation` | no |
 
 Export presets are role sets (built, 6.4; [printing §10](printing.md)): **template print** (everything), **laser or CNC cut** (`cut` and
@@ -1317,7 +1344,7 @@ reuse.
 | `Seam` and assembly | Model, checks, creation, editing and deletion (9.6a–b); alignment marks (9.13); fixes (9.17) | |
 | The iron's tooth, a mirrored pair | Built: 9.26, Q21 | |
 | Material thickness compensation | A fold's allowance as a reading (9.1a), applied to the outline (9.1b); a gusset's length along its seam, read and fitted (9.1c). None checked in leather | |
-| Hardware library | `hardwareType` only | 9.3 |
+| Hardware library | A hole's hardware, by name and width (9.3a) | The maker's list, 9.3b |
 
 ### Stitch dimensions (9.14a)
 

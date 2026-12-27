@@ -8,7 +8,7 @@ import { useI18n } from './i18n.js';
 import { useKeyLabel } from './keyCaps.js';
 import { NumberField } from './NumberField.js';
 
-import { PUNCH_SIZES_MM } from './punches.js';
+import { HARDWARE_TYPES, PUNCH_SIZES_MM } from './punches.js';
 import { FeatureMark } from './icons/marks.js';
 import type { Mark } from './icons/markFor.js';
 import { DRAWING_TOOL_IDS } from './tools.js';
@@ -27,14 +27,6 @@ const MARK_OF: Readonly<Record<DrawMode, Mark>> = {
 };
 
 const DRAW_MODES: readonly DrawMode[] = DRAW_GROUPS.flatMap((entry) => entry.modes);
-
-const HARDWARE_TYPES: readonly HardwareOptions['hardwareType'][] = [
-  'rivet',
-  'snap',
-  'screw',
-  'eyelet',
-  'other',
-];
 
 /**
  * The active tool's options, in the work bar (F.8) — **always present**, so
