@@ -6,34 +6,16 @@ import {
   Shapes,
   decomposeGlide,
   glideMatrix,
-  uniformRadii,
   Vec2Ops,
 } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { evaluate, type ResolvedFeature } from './evaluate.js';
-import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './feature.js';
+import { type Feature, type Project } from './feature.js';
 import { graphProblems } from './graph.js';
+import { base, entryOf, project, rectOutline } from '../test/pieces.js';
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-const panel = (width = 100, height = 60): Feature => ({
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width,
-      height,
-      radii: uniformRadii(0),
-      rotation: 0,
-    },
-  },
-});
+const panel = (width = 100, height = 60) => rectOutline(width, height);
 
 const stitchLine = (from = 'cut-1', id = 'stitch-1'): Feature => ({
   ...base(id, 'Stitch line'),
@@ -79,16 +61,6 @@ function mirrored(
     ? ({ ...common, kind, role: 'outer' } as Feature)
     : ({ ...common, kind } as Feature);
 }
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
-const entryOf = (p: Project, id: string): ResolvedFeature =>
-  evaluate(p)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id)!;
 
 const okEntry = (p: Project, id: string) => {
   const entry = entryOf(p, id);

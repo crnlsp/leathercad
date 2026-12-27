@@ -7,6 +7,7 @@ import { evaluate, evaluationErrors, resolvedFeatures } from './evaluate.js';
 import type { CutContour, Feature, Part, Project } from './feature.js';
 import { DEFAULT_SETTINGS, roleOf } from './feature.js';
 import { mirrorChain, tracedOutline } from './workloads.js';
+import { project as projectWith } from '../test/pieces.js';
 
 function rectFeature(id: string, width: number, height: number, radius = 0): CutContour {
   return {
@@ -30,14 +31,9 @@ function rectFeature(id: string, width: number, height: number, radius = 0): Cut
   };
 }
 
-function projectWith(features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
 describe('evaluate', () => {
   it('turns stored parameters into concrete geometry', () => {
-    const resolved = evaluate(projectWith([rectFeature('f1', 105, 75, 8)]));
+    const resolved = evaluate(projectWith(rectFeature('f1', 105, 75, 8)));
     const [feature] = [...resolvedFeatures(resolved)];
 
     expect(feature).toBeDefined();
@@ -49,7 +45,7 @@ describe('evaluate', () => {
 
   it('stores no geometry in the project itself', () => {
     // CLAUDE.md invariant 4. The file holds parameters; evaluation recomputes.
-    const project = projectWith([rectFeature('f1', 105, 75, 8)]);
+    const project = projectWith(rectFeature('f1', 105, 75, 8));
     const serialised = JSON.stringify(project);
 
     expect(serialised).toContain('"width":105');
@@ -57,7 +53,7 @@ describe('evaluate', () => {
   });
 
   it('is deterministic', () => {
-    const project = projectWith([rectFeature('f1', 50, 40, 5)]);
+    const project = projectWith(rectFeature('f1', 50, 40, 5));
     const a = [...resolvedFeatures(evaluate(project))][0]!;
     const b = [...resolvedFeatures(evaluate(project))][0]!;
     expect(PathOps.length(a.path)).toBe(PathOps.length(b.path));
@@ -67,14 +63,14 @@ describe('evaluate', () => {
     // Structural sharing makes an unchanged feature literally the same object
     // between revisions, so identity is a sound memoisation key.
     const feature = rectFeature('f1', 50, 40, 5);
-    const first = [...resolvedFeatures(evaluate(projectWith([feature])))][0]!;
-    const second = [...resolvedFeatures(evaluate(projectWith([feature])))][0]!;
+    const first = [...resolvedFeatures(evaluate(projectWith(feature)))][0]!;
+    const second = [...resolvedFeatures(evaluate(projectWith(feature)))][0]!;
     expect(second.path).toBe(first.path);
   });
 
   it('recomputes when the feature is replaced', () => {
-    const first = [...resolvedFeatures(evaluate(projectWith([rectFeature('f1', 50, 40)])))][0]!;
-    const second = [...resolvedFeatures(evaluate(projectWith([rectFeature('f1', 60, 40)])))][0]!;
+    const first = [...resolvedFeatures(evaluate(projectWith(rectFeature('f1', 50, 40))))][0]!;
+    const second = [...resolvedFeatures(evaluate(projectWith(rectFeature('f1', 60, 40))))][0]!;
     expect(PathOps.length(second.path)).not.toBe(PathOps.length(first.path));
   });
 
@@ -96,7 +92,7 @@ describe('evaluate', () => {
       },
     };
 
-    const resolved = evaluate(projectWith([broken, rectFeature('good', 20, 20)]));
+    const resolved = evaluate(projectWith(broken, rectFeature('good', 20, 20)));
 
     expect(evaluationErrors(resolved)).toHaveLength(1);
     expect(evaluationErrors(resolved)[0]!.problem).toMatchObject({
@@ -120,7 +116,7 @@ describe('evaluate', () => {
       ...rectFeature('f1', 1, 1),
       source: { kind: 'path', path },
     };
-    const [resolved] = [...resolvedFeatures(evaluate(projectWith([feature])))];
+    const [resolved] = [...resolvedFeatures(evaluate(projectWith(feature)))];
     expect(resolved!.path).toBe(path);
   });
 
@@ -156,7 +152,7 @@ describe('a text label', () => {
   });
 
   it('resolves to laid-out words and the box they occupy', () => {
-    const [entry] = evaluate(projectWith([label('Glue here', 4)])).parts[0]!.features;
+    const [entry] = evaluate(projectWith(label('Glue here', 4))).parts[0]!.features;
 
     expect(entry?.ok).toBe(true);
     if (entry?.ok !== true) return;
@@ -166,9 +162,8 @@ describe('a text label', () => {
   });
 
   it('turns the box with the words', () => {
-    const upright = evaluate(projectWith([label('Glue here', 4)])).parts[0]!.features[0]!;
-    const turned = evaluate(projectWith([label('Glue here', 4, Math.PI / 2)])).parts[0]!
-      .features[0]!;
+    const upright = evaluate(projectWith(label('Glue here', 4))).parts[0]!.features[0]!;
+    const turned = evaluate(projectWith(label('Glue here', 4, Math.PI / 2))).parts[0]!.features[0]!;
 
     if (!upright.ok || !turned.ok) throw new Error('both should resolve');
     const wide = PathOps.bbox(upright.path)!;
@@ -179,7 +174,7 @@ describe('a text label', () => {
   });
 
   it('names the parameter when the size is not usable', () => {
-    const errors = evaluationErrors(evaluate(projectWith([label('Glue here', 0)])));
+    const errors = evaluationErrors(evaluate(projectWith(label('Glue here', 0))));
 
     expect(errors[0]?.problem).toMatchObject({
       code: 'PARAMETER_INVALID',
@@ -423,8 +418,8 @@ describe('evaluation work limits (PERF-012)', () => {
   it('counts cached hole sets too, refusing the whole evaluation rather than dropping holes', () => {
     const features = holeFeatures(3);
     // Each fits on its own. The full request does not, even when every entry is cached.
-    for (const hole of features.slice(1)) evaluate(projectWith([features[0]!, hole]));
-    expect(() => evaluate(projectWith(features))).toThrowError(ResourceLimitError);
+    for (const hole of features.slice(1)) evaluate(projectWith(features[0]!, hole));
+    expect(() => evaluate(projectWith(...features))).toThrowError(ResourceLimitError);
   });
 
   it('refuses excessive stored segments before building anchors or derived paths', () => {
@@ -447,7 +442,7 @@ describe('evaluation work limits (PERF-012)', () => {
         },
       },
     };
-    expect(() => evaluate(projectWith([feature]))).toThrowError(ResourceLimitError);
+    expect(() => evaluate(projectWith(feature))).toThrowError(ResourceLimitError);
   });
 });
 
@@ -456,7 +451,7 @@ it('bounds features in aggregate before indexing them (PERF-012)', () => {
     fc.property(fc.integer({ min: 1, max: 50 }), (extra) => {
       const feature = rectFeature('f', 50, 40);
       const project = projectWith(
-        Array.from({ length: RESOURCE_LIMITS.features + extra }, () => feature),
+        ...Array.from({ length: RESOURCE_LIMITS.features + extra }, () => feature),
       );
       expect(() => evaluate(project)).toThrowError(ResourceLimitError);
     }),

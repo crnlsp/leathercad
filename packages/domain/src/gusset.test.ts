@@ -32,6 +32,7 @@ import {
 import { gussetSetOutMm, type GussetReading } from './gusset.js';
 import { projectAsDrawn } from './projectAsDrawn.js';
 import { gussetReading, seamVerdict } from './seams.js';
+import { base } from '../test/pieces.js';
 
 /**
  * A gusset's length along its seam, read and fitted (9.1c).
@@ -44,7 +45,6 @@ import { gussetReading, seamVerdict } from './seams.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
 const at = (x: number, y: number): Vec2 => ({ x, y });
 
 /** A panel's outline: square at the top, rounded at the bottom, walked anticlockwise. */

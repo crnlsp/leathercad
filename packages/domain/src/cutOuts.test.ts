@@ -1,35 +1,13 @@
-import { PathOps, Shapes, uniformRadii } from '@leathercad/geometry';
+import { PathOps, Shapes } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { evaluate, type ResolvedFeature } from './evaluate.js';
-import {
-  DEFAULT_SETTINGS,
-  type CutContour,
-  type Feature,
-  type Part,
-  type Project,
-} from './feature.js';
+import { evaluate } from './evaluate.js';
+import { type CutContour, type Feature, type Project } from './feature.js';
 import { isOnMaterial, materialOf } from './material.js';
+import { base, entryOf as resolvedOf, project, rectOutline } from '../test/pieces.js';
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-const panel = (width = 120, height = 80): CutContour => ({
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width,
-      height,
-      radii: uniformRadii(0),
-      rotation: 0,
-    },
-  },
-});
+const panel = (width = 120, height = 80) => rectOutline(width, height);
 
 /** A round hole in the middle of that panel. */
 const cutOut = (radius = 20, centre = { x: 60, y: 40 }): CutContour => ({
@@ -48,16 +26,6 @@ const inset = (from: string, distanceMm = 3.5, id = 'stitch-1'): Feature => ({
     op: { type: 'offset', distanceMm, side: 'inward', run: { kind: 'whole' } },
   },
 });
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
-const resolvedOf = (p: Project, id: string): ResolvedFeature =>
-  evaluate(p)
-    .parts.flatMap((part) => part.features)
-    .find((entry) => entry.feature.id === id)!;
 
 const pathOf = (p: Project, id: string) => {
   const entry = resolvedOf(p, id);

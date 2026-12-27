@@ -1,12 +1,5 @@
 import { EPS_ANGLE, EPS_POINT, approxEq } from '@leathercad/core';
-import {
-  PathOps,
-  Vec2Ops,
-  polyline,
-  uniformRadii,
-  type Path,
-  type Vec2,
-} from '@leathercad/geometry';
+import { PathOps, Vec2Ops, polyline, type Path, type Vec2 } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -24,8 +17,7 @@ import {
 } from './feature.js';
 import { grainMark } from './grain.js';
 import { distanceToEdge, isOnMaterial, materialOf } from './material.js';
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
+import { base, rectOutline } from '../test/pieces.js';
 
 const drawn = (path: Path, role: 'outer' | 'inner' = 'outer', id = 'cut-1'): CutContour => ({
   ...base(id, 'Outline'),
@@ -34,22 +26,7 @@ const drawn = (path: Path, role: 'outer' | 'inner' = 'outer', id = 'cut-1'): Cut
   source: { kind: 'path', path },
 });
 
-const panel: CutContour = {
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width: 120,
-      height: 80,
-      radii: uniformRadii(0),
-      rotation: 0,
-    },
-  },
-};
+const panel = rectOutline(120, 80);
 
 const fold = (path: Path): FoldLine => ({
   ...base('fold-1', 'Fold'),

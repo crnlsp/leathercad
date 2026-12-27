@@ -31,6 +31,7 @@ import { foldAllowance } from './foldAllowance.js';
 import { projectAsDrawn } from './projectAsDrawn.js';
 import { graphProblems, dependentsOf, referencesOf } from './graph.js';
 import { seamVerdict } from './seams.js';
+import { base } from '../test/pieces.js';
 
 /**
  * A fold's allowance applied to its outline (9.1b, E4): the outline split at
@@ -40,8 +41,6 @@ import { seamVerdict } from './seams.js';
  */
 
 // ——— Builders ————————————————————————————————————————————————————————————
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
 

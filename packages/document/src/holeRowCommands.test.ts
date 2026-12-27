@@ -12,6 +12,7 @@ import {
   shapePart,
 } from './commands.js';
 import { DocumentStore } from './store.js';
+import { featuresOf as features } from '../test/reading.js';
 
 /** A 200 × 40 strap with a line down its middle to punch along (4.14). */
 function strap(): DocumentStore {
@@ -33,9 +34,6 @@ function strap(): DocumentStore {
   );
   return store;
 }
-
-const features = (store: DocumentStore) =>
-  store.getState().document.project.parts.flatMap((part) => part.features);
 
 describe('adding a row of holes (4.14)', () => {
   it('lands on the part, following the marking line, as five holes at 25 mm with a 4 mm punch', () => {

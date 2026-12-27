@@ -14,10 +14,9 @@ import {
   type Project,
 } from './feature.js';
 import { problemKey, type Diagnostic } from './problems/index.js';
+import { base } from '../test/pieces.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
 
 /** A `width` × 75 panel at `origin`, drawn as a rectangle or a path, stitched `inset` in, holed at 3.85. */
 function stitchedPanel(

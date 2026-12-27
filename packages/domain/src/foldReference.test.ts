@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate } from './evaluate.js';
 import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './feature.js';
 import { dependentsOf, graphProblems } from './graph.js';
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
+import { base, entryOf } from '../test/pieces.js';
 
 /** A vertical fold at x, from y = 0 to y = 95. */
 const fold = (id = 'fold-1', x = 95): Feature => ({
@@ -79,11 +78,6 @@ function project(...features: Feature[]): Project {
   const part: Part = { id: 'part-1', name: 'Shell', quantity: 1, features };
   return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
 }
-
-const entryOf = (p: Project, id: string) =>
-  evaluate(p)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id)!;
 
 describe('a mirror that tracks a fold', () => {
   it('reflects its source in the fold', () => {

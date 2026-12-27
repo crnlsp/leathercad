@@ -12,16 +12,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { evaluate, evaluationErrors, resolvedFeatures, type ResolvedFeature } from './evaluate.js';
-import {
-  DEFAULT_SETTINGS,
-  type CutContour,
-  type Feature,
-  type MarkingLine,
-  type Project,
-  type Run,
-} from './feature.js';
+import { type CutContour, type Feature, type MarkingLine, type Run } from './feature.js';
 import { derivationRefusal } from './graph.js';
 import { skiveHatch } from './skiveBand.js';
+import { base, project } from '../test/pieces.js';
 
 /**
  * A skive band (9.21, E6): where the leather is thinned along an edge, derived
@@ -30,8 +24,6 @@ import { skiveHatch } from './skiveBand.js';
  */
 
 // ——— Builders ————————————————————————————————————————————————————————————
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
 
 function panel(
   width = 120,
@@ -75,17 +67,8 @@ function band(
   };
 }
 
-function project(features: Feature[]): Project {
-  return {
-    id: 'p',
-    name: 'Test',
-    settings: DEFAULT_SETTINGS,
-    parts: [{ id: 'part-1', name: 'Panel', quantity: 1, features }],
-  };
-}
-
 function resolved(features: Feature[], id = 'skive-1'): ResolvedFeature {
-  const found = [...resolvedFeatures(evaluate(project(features)))].find(
+  const found = [...resolvedFeatures(evaluate(project(...features)))].find(
     (entry) => entry.feature.id === id,
   );
   if (found === undefined) throw new Error(`${id} did not resolve`);
@@ -277,7 +260,7 @@ describe('a skive band, by example', () => {
   });
 
   it('refuses by name a width deeper than the outline can hold, as a stitch line does', () => {
-    const errors = evaluationErrors(evaluate(project([panel(), band(60)])));
+    const errors = evaluationErrors(evaluate(project(panel(), band(60))));
     expect(errors.map((e) => e.problem.code)).toEqual(['OFFSET_COLLAPSED']);
   });
 
@@ -297,7 +280,7 @@ describe('a skive band, by example', () => {
         ]),
       },
     };
-    const errors = evaluationErrors(evaluate(project([u, band(3.5)])));
+    const errors = evaluationErrors(evaluate(project(u, band(3.5))));
     expect(errors.map((e) => e.problem.code)).toEqual(['OFFSET_COLLAPSED']);
   });
 
@@ -312,7 +295,7 @@ describe('a skive band, by example', () => {
   });
 
   it('refuses a width equal to the inradius, where the band would close to a line', () => {
-    const errors = evaluationErrors(evaluate(project([panel(120, 80), band(40)])));
+    const errors = evaluationErrors(evaluate(project(panel(120, 80), band(40))));
     expect(errors.map((e) => e.problem.code)).toEqual(['OFFSET_COLLAPSED']);
   });
 
@@ -344,7 +327,7 @@ describe('a skive band, by example', () => {
   });
 
   it('refuses a width that is not more than zero, naming it', () => {
-    const errors = evaluationErrors(evaluate(project([panel(), band(0)])));
+    const errors = evaluationErrors(evaluate(project(panel(), band(0))));
     expect(errors[0]?.problem).toMatchObject({
       code: 'PARAMETER_INVALID',
       facts: { parameter: 'width', requirement: 'positive', value: 0 },
@@ -353,7 +336,7 @@ describe('a skive band, by example', () => {
 
   it('refuses a thickness left that is not more than zero, naming it', () => {
     const errors = evaluationErrors(
-      evaluate(project([panel(), band(10, { kind: 'whole' }, 'cut-1', 0)])),
+      evaluate(project(panel(), band(10, { kind: 'whole' }, 'cut-1', 0))),
     );
     expect(errors[0]?.problem).toMatchObject({
       code: 'PARAMETER_INVALID',
@@ -363,7 +346,7 @@ describe('a skive band, by example', () => {
 
   it('is a skive marking that follows an outline, and nothing else', () => {
     const notSkive: MarkingLine = { ...band(), purpose: 'glue-area' };
-    expect(derivationRefusal(project([panel(), notSkive]), notSkive)).toMatchObject({
+    expect(derivationRefusal(project(panel(), notSkive), notSkive)).toMatchObject({
       code: 'DERIVATION_INCOMPATIBLE',
       facts: { rule: 'skive-needs-skive-marking' },
     });
@@ -384,12 +367,12 @@ describe('a skive band, by example', () => {
       },
     };
     const onALine = band(5, { kind: 'whole' }, 'line-1');
-    expect(derivationRefusal(project([line, onALine]), onALine)).toMatchObject({
+    expect(derivationRefusal(project(line, onALine), onALine)).toMatchObject({
       code: 'DERIVATION_INCOMPATIBLE',
       facts: { rule: 'skive-needs-outline' },
     });
 
-    expect(derivationRefusal(project([panel(), band()]), band())).toBeNull();
+    expect(derivationRefusal(project(panel(), band()), band())).toBeNull();
   });
 });
 

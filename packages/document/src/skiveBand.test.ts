@@ -13,6 +13,7 @@ import {
   shapePart,
 } from './commands.js';
 import { DocumentStore } from './store.js';
+import { featuresOf as features } from '../test/reading.js';
 
 /** A 120 × 80 panel to skive along (9.21). */
 function panel(): DocumentStore {
@@ -22,9 +23,6 @@ function panel(): DocumentStore {
   );
   return store;
 }
-
-const features = (store: DocumentStore) =>
-  store.getState().document.project.parts.flatMap((part) => part.features);
 
 const band = (store: DocumentStore): Feature => {
   const found = features(store).find((f) => f.id === 'skive-1');

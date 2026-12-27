@@ -1,11 +1,5 @@
-import {
-  evaluate,
-  graphProblems,
-  type FeatureId,
-  type PartId,
-  type Project,
-} from '@leathercad/domain';
-import { MatOps, PathOps, polyline } from '@leathercad/geometry';
+import { graphProblems, type FeatureId, type PartId } from '@leathercad/domain';
+import { MatOps, polyline } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -26,6 +20,7 @@ import {
   translateFeatures,
 } from './commands.js';
 import type { Document } from './document.js';
+import { boxOf, featureIn } from '../test/reading.js';
 
 const PART = 'part-1' as PartId;
 const SHELL = 'shell-cut' as FeatureId;
@@ -58,18 +53,6 @@ function shell(foldX = 95): Document {
 
 const folded = (document: Document): Document =>
   mirrorAcrossFold([SLOT], [COPY], FOLD).apply(document);
-
-const boxOf = (project: Project, id: string) => {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id);
-  if (entry?.ok !== true)
-    throw new Error(`${id}: ${entry?.ok === false ? entry.problem.code : '?'}`);
-  return PathOps.bbox(entry.path)!;
-};
-
-const featureIn = (project: Project, id: string) =>
-  project.parts.flatMap((p) => p.features).find((f) => f.id === id);
 
 describe('mirror across fold', () => {
   it('puts the counterpart in the same part, because a fold is inside one piece', () => {

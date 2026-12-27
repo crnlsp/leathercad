@@ -21,6 +21,7 @@ import {
 } from './commands.js';
 import { addSeam } from './seams.js';
 import { DocumentStore } from './store.js';
+import { featuresOf as features } from '../test/reading.js';
 
 const HOLES = {
   type: 'stitch-holes',
@@ -39,9 +40,6 @@ function storeWithChain(): DocumentStore {
   store.dispatch(addStitchHoles('part-1', 'holes-1', 'stitch-1', HOLES));
   return store;
 }
-
-const features = (store: DocumentStore): Feature[] =>
-  store.getState().document.project.parts.flatMap((p) => p.features);
 
 const feature = (store: DocumentStore, id: string): Feature | undefined =>
   features(store).find((f) => f.id === id);

@@ -13,37 +13,13 @@ import { EPS_ANGLE, EPS_POINT } from '@leathercad/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { evaluate } from './evaluate.js';
-import {
-  DEFAULT_SETTINGS,
-  type Feature,
-  type ExtentRef,
-  type MeasureKind,
-  type Part,
-  type Project,
-} from './feature.js';
+import { type Feature, type ExtentRef, type MeasureKind, type Project } from './feature.js';
 import { dependentsOf, graphProblems } from './graph.js';
 import { transformShape } from './transformShape.js';
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
+import { base, entryOf, project, rectOutline } from '../test/pieces.js';
 
 /** A rectangle — a **parametric** shape, whose anchors come from parameters. */
-const panel = (width = 100, height = 60, radius = 0): Feature => ({
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width,
-      height,
-      radii: uniformRadii(radius),
-      rotation: 0,
-    },
-  },
-});
+const panel = (width = 100, height = 60, radius = 0) => rectOutline(width, height, radius);
 
 /** The same four corners, **drawn** — anchors from corner order, not parameters. */
 const drawnPanel = (width = 100, height = 60): Feature => ({
@@ -76,16 +52,6 @@ const dimension = (measure: MeasureKind, a = 0, b = 1, id = 'dim-1', onto = 'cut
     precision: 1,
   },
 });
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
-const entryOf = (p: Project, id: string) =>
-  evaluate(p)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id)!;
 
 /** The number the dimension is showing, read off its generated text. */
 const readsAs = (p: Project, id = 'dim-1'): string => {
