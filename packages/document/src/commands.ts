@@ -2251,7 +2251,6 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
   const said: Fastener = { ...fastener, name: cleanName(fastener.name), widthMm };
   return command(label, (document) =>
     withHardware(document, id, (hole) => {
-      if (hole.fastener !== undefined && sameFastener(hole.fastener, said)) return hole;
       const next = { ...hole, fastener: said };
       // A new width is held to the hole; a new name over the width it has is not.
       const had = hole.fastener?.widthMm;
@@ -2276,13 +2275,6 @@ function outgrows(feature: Feature, radiusMm: Mm): boolean {
   const now = punchRadius(feature);
   if (now !== null && approxEq(now, radiusMm)) return false;
   return !fastenerCovers(feature.fastener.widthMm, radiusMm);
-}
-
-/** The same said again, a field only a newer build knows included. */
-function sameFastener(a: Fastener, b: Fastener): boolean {
-  const fields = Object.entries(a);
-  const other = new Map(Object.entries(b));
-  return fields.length === other.size && fields.every(([key, value]) => other.get(key) === value);
 }
 
 /** Changes what an original hole or row is for, and the names that say it (H9). */
