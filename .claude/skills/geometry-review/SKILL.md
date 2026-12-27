@@ -13,7 +13,8 @@ Work through every section. Report findings as a list; say explicitly which item
 
 ## 1. Purity
 
-- [ ] Imports nothing outside `@leathercad/core` and its own package.
+- [ ] Imports only what `.dependency-cruiser.cjs` allows its layer: nothing for `core`, only `core`
+      for `geometry`, only `core`, `geometry` and `typography` for `domain`.
 - [ ] No DOM, canvas, colour, stroke width, DPI, or device pixel ratio.
 - [ ] No filesystem, network, or Node built-in (`pnpm depcruise` enforces this — run it).
 - [ ] No `Math.random()`, no `Date.now()`, no ambient state. Same input, same output, always.

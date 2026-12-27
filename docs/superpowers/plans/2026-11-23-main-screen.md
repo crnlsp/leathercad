@@ -1,6 +1,6 @@
 # The main screen, three rows with one job each (MS) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. The `main-screen` agent (`.claude/agents/main-screen.md`) carries one task to a pull request.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rebuild the window's chrome around the board as three rows with one job each — the document, the view and its output, the tool — with a Print button that turns green only when the pattern is ready and *Draw as* grouped as the workshop works.
 
