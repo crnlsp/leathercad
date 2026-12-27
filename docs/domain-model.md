@@ -264,8 +264,10 @@ separately.
 - **A name that was given follows the hardware** (H9): *Rivet 4 mm* becomes *Stud 4 mm* with its type,
   *Rivet 5 mm* with its size, and *Line 24 snap* with its hardware; a row reads *Row of holes (Rivet 9 mm)*.
   Nothing in the model says which names were given, so one is when it is exactly what the command would
-  have written (`hardwareNames.ts`). Any other name is the maker's and is never touched — including one
-  an older version left behind, such as *Rivet 4 mm* on a snap's hole.
+  have written, with or without ` mirrored` after it (`hardwareNames.ts`): a counterpart keeps that ending
+  when it becomes a hole of its own. So a maker who types *Rivet 4 mm mirrored* on any hole gets a name that
+  follows, too. Every other name is the maker's and is never touched — including one an older version left
+  behind, such as *Rivet 4 mm* on a snap's hole.
 
 **Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).
