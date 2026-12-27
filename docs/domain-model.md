@@ -1058,6 +1058,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR7 | Sewn stretches have paired holes whose travelled distances stay within 0.5 mm |
 | DR8 | A pocket holds what the maker says it is for |
 | DR9 | What is drawn past a fold with an allowance, or on the end of a gusset that was fitted, is where the changed piece needs it |
+| DR10 | A punched hole leaves the stitching and the folds whole |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -1243,6 +1244,9 @@ The diagnostics themselves:
 | `POCKET_NOT_MEASURABLE` | warning (a requirement on stitching with no pocket reading, or held fully with no opening found) | rule | DR8 | built 9.14b |
 | `DRAWN_BEYOND_FOLD` | warning (drawn past the fold, on the side its allowance moved out) | rule | DR9 | built 9.1b |
 | `DRAWN_BEYOND_FIT` | warning (drawn on the end of a fitted gusset that moved) | rule | DR9 | built 9.1c |
+| `HARDWARE_OVER_STITCHING` | warning (a hardware or row hole's rim over a stitch hole, or over the thread between two) | rule | DR10 | built 9.23a; a stitch hole by its point, or its tooth's outline where the iron is said |
+| `HARDWARE_ON_FOLD` | warning (a hardware or row hole's rim over a fold, where it resolves) | rule | DR10 | built 9.23a |
+| `HARDWARE_HOLES_MEET` | warning (two hardware or row holes nearer than their two radii) | rule | DR3 | built 9.23a; said once, on the later; a row's own neighbours are `HOLES_OVERLAP` |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2
@@ -1362,14 +1366,14 @@ decisions still open. No schema is fixed here before its slice.
   (U.13). A general requirements engine is not planned.
 - **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
   problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
-  pitch and stretch, otherwise the stored sources of its subject and of the piece's cut outlines,
-  with all that these are read from: a mirrored piece's original, a fold mirrored about, what a
-  fold's allowance or a gusset's fit is read from — never a measured fact (invariant 4), never words
-  (ADR 0018). Each piece's points compare up to a translation of its own, and a mirror between two
-  pieces up to both, so moving any piece keeps an acceptance and moving something on one does not
-  (`domain/src/sameCause.ts`). **Turning** one does not keep it: a piece turned has its accepted
-  warnings said again, as in 1.7 and 1.8, and turning a mirrored piece's original does that for the
-  mirrored piece too.
+  pitch and stretch, a punched hole's stored source and that of what it hits (9.23a), otherwise the
+  stored sources of its subject and of the piece's cut outlines, with all that these are read from: a
+  mirrored piece's original, a fold mirrored about, what a fold's allowance or a gusset's fit is read
+  from — never a measured fact (invariant 4), never words (ADR 0018). Each piece's points compare up
+  to a translation of its own, and a mirror between two pieces up to both, so moving any piece keeps
+  an acceptance and moving something on one does not (`domain/src/sameCause.ts`). **Turning** one
+  does not keep it: a piece turned has its accepted warnings said again, as in 1.7 and 1.8, and
+  turning a mirrored piece's original does that for the mirrored piece too.
   `diagnose` marks a warning `accepted` while both match, numbers to the storage quantum; it is
   listed and not counted (`countBySeverity`, `badgesOf`). Only a warning: an error is never
   accepted, whatever the file says (`domain/src/accepted.ts`).

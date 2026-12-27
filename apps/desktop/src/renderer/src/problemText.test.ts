@@ -187,6 +187,9 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   POCKET_TOO_NARROW: { ...named, content: 'id-1', widthMm: 89, neededMm: 89.6, easeMm: 4 },
   POCKET_TOO_SHALLOW: { ...named, content: 'size', depthMm: 44.3487, neededMm: 53.98 },
   POCKET_NOT_MEASURABLE: { ...named, reading: 'width' },
+  HARDWARE_OVER_STITCHING: { ...named, stitchingId: 'f-2', stitchingName: 'Holes', holes: 2 },
+  HARDWARE_ON_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold' },
+  HARDWARE_HOLES_MEET: { ...named, otherId: 'f-2', otherName: 'Rivet 4 mm' },
 };
 
 const everyCode = Object.keys(PROBLEM_CODES) as ProblemCode[];

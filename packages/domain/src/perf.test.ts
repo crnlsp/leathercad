@@ -1,9 +1,10 @@
-import { MatOps, PathOps, type Path } from '@leathercad/geometry';
+import { MatOps, PathOps, circle, type Path } from '@leathercad/geometry';
 import { describe, expect, it, vi } from 'vitest';
 
 import { acceptance, markAccepted } from './accepted.js';
 import { diagnose } from './diagnose.js';
-import { evaluate, resolvedFeatures } from './evaluate.js';
+import { evaluate, resolvedFeatures, type ResolvedFeature } from './evaluate.js';
+import { hardwareHits } from './hardwareClearance.js';
 import { validate } from './validate.js';
 import type { AcceptedWarning, Feature, Project } from './feature.js';
 import { bag, seamedBag, seamedBifold, strap, svgPattern, tracedOutline } from './workloads.js';
@@ -66,6 +67,109 @@ describe('regeneration budget', () => {
     expect(holes).toBeDefined();
     expect(holes!.count).toBeGreaterThan(3000);
     expect(elapsed).toBeLessThan(50);
+  });
+});
+
+describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
+  /** An array, or a path's segments, that counts every read of a member. */
+  const counted = <T>(members: readonly T[], reads: { count: number }): readonly T[] =>
+    new Proxy([...members], {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads.count++;
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    });
+
+  it('measures the stitch holes near each rivet, not all three thousand for each', () => {
+    // A work bound, not a timing. Two hundred rivets down the strap's stitch
+    // line, so each one hits: asking every hole of every rivet is 600,000
+    // distances. A rivet is near one or two boxes of 32 holes.
+    const part = evaluate(strap(5800)).parts[0]!;
+    const line = { count: 0 };
+    let stitchHoles = 0;
+    let measured = 0;
+    const features = part.features.map((entry): ResolvedFeature => {
+      if (!entry.ok) return entry;
+      const path = { ...entry.path, segments: counted(entry.path.segments, line) };
+      if (entry.holes === undefined) return { ...entry, path };
+      stitchHoles += entry.holes.count;
+      const holes = entry.holes.holes.map((hole) => ({
+        ...hole,
+        get point() {
+          measured++;
+          return hole.point;
+        },
+      }));
+      return { ...entry, path, holes: { ...entry.holes, holes } };
+    });
+    const rivets = Array.from({ length: 200 }, (_, i): ResolvedFeature => {
+      const feature: Feature = {
+        id: `rivet-${i}`,
+        kind: 'hardware-hole',
+        hardwareType: 'rivet',
+        name: 'Rivet',
+        visible: true,
+        locked: false,
+        source: {
+          kind: 'shape',
+          shape: { type: 'circle', centre: { x: 20 + i * 28, y: 3.5 }, radius: 2 },
+        },
+      };
+      const path = circle({ x: 20 + i * 28, y: 3.5 }, 2);
+      return { ok: true, feature, role: 'hardware', path, anchors: [] };
+    });
+
+    const hits = hardwareHits({ ...part, features: [...features, ...rivets] });
+
+    expect(stitchHoles).toBeGreaterThan(3000);
+    expect(hits.size).toBe(200);
+    // Once each for the boxes, and up to two boxes a rivet.
+    expect(measured).toBeLessThan(stitchHoles * 2 + 200 * 2 * 32);
+    // No thread is measured where a stitch hole is cut away already.
+    expect(line.count).toBeLessThan(200);
+  });
+
+  it('measures only what a rivet is over, where a stitch line of 2,000 edges rings them all', () => {
+    // Inside the ring and clear of it, so no stitch hole cut answers first. Every
+    // edge for every rivet is 400,000 distances, after moving any one of them.
+    const ring = PathOps.polyline(
+      Array.from({ length: 2000 }, (_, i) => {
+        const angle = (i / 1000) * Math.PI;
+        return { x: 200 * Math.cos(angle), y: 200 * Math.sin(angle) };
+      }),
+      true,
+    );
+    const base = { visible: true, locked: false };
+    const line: Feature = {
+      ...base,
+      ...{ id: 'stitch', name: 'Stitch line', kind: 'stitch-line' },
+      source: { kind: 'path', path: ring },
+    };
+    const rivets = Array.from({ length: 200 }, (_, i): Feature => ({
+      ...base,
+      ...{ id: `rivet-${i}`, name: 'Rivet', kind: 'hardware-hole', hardwareType: 'rivet' },
+      source: {
+        kind: 'shape',
+        shape: {
+          type: 'circle',
+          centre: { x: (i % 20) * 9 - 90, y: Math.floor(i / 20) * 9 - 45 },
+          radius: 2,
+        },
+      },
+    }));
+    const project: Project = {
+      ...strap(100),
+      parts: [{ id: 'part', name: 'Part', quantity: 1, features: [line, ...rivets] }],
+    };
+    const part = evaluate(project).parts[0]!;
+    const edges = { count: 0 };
+    const features = part.features.map((entry): ResolvedFeature =>
+      entry.ok && entry.feature.id === 'stitch'
+        ? { ...entry, path: { ...entry.path, segments: counted(entry.path.segments, edges) } }
+        : entry,
+    );
+    expect(hardwareHits({ ...part, features }).size).toBe(0);
+    expect(edges.count).toBeLessThan(2 * 2000);
   });
 });
 

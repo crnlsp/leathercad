@@ -970,6 +970,24 @@ describe('what is drawn on a fitted gusset (9.1c, DR9)', () => {
     expect(kept(outside(3, at(-40, 9)))).toBe(true);
     expect(kept(outside(2.9))).toBe(false);
   });
+
+  it('a rivet accepted on its stitching is said again when the panel makes the fit another', () => {
+    const rivet: Feature = {
+      ...base('rivet', 'Rivet'),
+      kind: 'hardware-hole',
+      hardwareType: 'rivet',
+      source: { kind: 'shape', shape: { type: 'circle', centre: at(61, -197), radius: 5 } },
+    };
+    const sewn = (more: Bag = {}): Project => {
+      const project = fitting(bag(more), 'start');
+      const [front, strip] = project.parts;
+      return { ...project, parts: [front!, { ...strip!, features: [...strip!.features, rivet] }] };
+    };
+    const stays = (more: Bag) => accepting('HARDWARE_OVER_STITCHING', 'rivet', sewn(), sewn(more));
+    expect(stays({ panelMoved: MatOps.fromTranslation(at(-40, 9)) })).toBe(true);
+    expect(stays({ height: 100 })).toBe(false);
+    expect(stays({ gussetMm: 2.4 })).toBe(false);
+  });
 });
 
 describe('the holes of a gusset set outside its panel (9.1c, DR7)', () => {

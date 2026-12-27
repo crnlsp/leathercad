@@ -3,7 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { emptyDocument, rectanglePart, rectShape } from '../packages/document/src/index.js';
+import {
+  addFoldLine,
+  addHardwareHole,
+  addPart,
+  addStitchHoles,
+  addStitchLine,
+  emptyDocument,
+  rectanglePart,
+  rectShape,
+} from '../packages/document/src/index.js';
 import { PathOps } from '../packages/geometry/src/index.js';
 import { saveProject } from '../packages/persist/src/index.js';
 import { closeApp } from './closeApp.js';
@@ -449,6 +458,76 @@ test('SF-UI4 · Stitched sides names the open side of a rectangle, and the board
     await expect(panel.getByTestId('pocket-width')).toHaveText('94 mm');
   } finally {
     await window.screenshot({ path: test.info().outputPath('open-at-the-top.png') });
+    await closeApp(app);
+  }
+});
+
+/**
+ * The hardware audit's flap (9.23a): 100 × 60, stitched 3 mm in and folded, with
+ * a rivet through the stitching, one on the fold, and one placed twice.
+ */
+function flapWithRivets(): string {
+  const made = [
+    addPart(rectanglePart('flap', 'outline', 'Flap', rectShape({ x: 0, y: 0 }, 100, 60))),
+    addStitchLine('flap', 'stitch', 'outline', 3),
+    addStitchHoles('flap', 'holes', 'stitch'),
+    addFoldLine('flap', 'fold', {
+      kind: 'path',
+      path: PathOps.polyline(
+        [
+          { x: 75, y: 0 },
+          { x: 75, y: 60 },
+        ],
+        false,
+      ),
+    }),
+    addHardwareHole('flap', 'sewn', { x: 50, y: 3.6 }, 2),
+    addHardwareHole('flap', 'folded', { x: 75, y: 30 }, 2),
+    addHardwareHole('flap', 'first', { x: 25, y: 30 }, 2),
+    addHardwareHole('flap', 'second', { x: 25, y: 30 }, 2),
+  ].reduce((document, command) => command.apply(document), emptyDocument('hits'));
+  const file = join(mkdtempSync(join(tmpdir(), 'leathercad-hits-')), 'Flap.lcp');
+  writeFileSync(
+    file,
+    saveProject(made.project, {
+      applicationVersion: '1.8.0',
+      now: () => new Date('2026-12-25T00:00:00Z'),
+    }),
+  );
+  return file;
+}
+
+test('SF-UI5 · a rivet through the stitching, on a fold or placed twice is said, selected and accepted', async () => {
+  const { app, window } = await openApp({ args: [flapWithRivets()], size: [1440, 1000] });
+  try {
+    const verdict = window.getByTestId('problems-verdict');
+    await expect(verdict).toHaveText('3 warnings');
+    await window.getByTestId('problems-toggle').click();
+    const drawer = window.getByTestId('problems-panel');
+    const inProperties = window.getByTestId('feature-problems');
+
+    const said = [
+      ['HARDWARE_OVER_STITCHING', 'sewn', 'cuts into Stitch holes at 1 hole'],
+      ['HARDWARE_ON_FOLD', 'folded', 'less leather where it bends'],
+      ['HARDWARE_HOLES_MEET', 'second', 'runs into Rivet 4 mm, so two holes'],
+    ] as const;
+    for (const [i, [code, rivet, words]] of said.entries()) {
+      const row = drawer.locator(`[data-code="${code}"]`);
+      await expect(row).toContainText(words);
+      await row.click();
+      await expect(window.getByTestId(`feature-row-${rivet}`)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(inProperties.locator(`[data-code="${code}"]`)).toBeVisible();
+      await window.screenshot({ path: test.info().outputPath(`${code}.png`) });
+      if (i === 0) await expectNoViolations(window, 'a rivet through the stitching');
+
+      await inProperties.getByTestId('problem-accept').click();
+      await expect(row).toHaveAttribute('data-accepted', 'true');
+    }
+    await expect(verdict).toHaveText('3 accepted');
+  } finally {
     await closeApp(app);
   }
 });

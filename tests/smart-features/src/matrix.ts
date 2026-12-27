@@ -112,6 +112,25 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-P1', 'SF-P4'],
     transition: ['SF-P4'],
   },
+  // ——— DR10 and DR3: what a punched hole cuts into (9.23a) ———
+  HARDWARE_OVER_STITCHING: {
+    positive: ['SF-R1', 'SF-R7'],
+    negative: ['SF-R1'],
+    notApplicable: ['SF-R9'],
+    transition: ['SF-R1'],
+  },
+  HARDWARE_ON_FOLD: {
+    positive: ['SF-R2', 'SF-R3', 'SF-R6', 'SF-R7'],
+    negative: ['SF-R2', 'SF-R3'],
+    notApplicable: ['SF-R9'],
+    transition: ['SF-R2'],
+  },
+  HARDWARE_HOLES_MEET: {
+    positive: ['SF-R4', 'SF-R5', 'SF-R6', 'SF-R7'],
+    negative: ['SF-R4'],
+    notApplicable: ['SF-R9'],
+    transition: ['SF-R4'],
+  },
   // ——— DR2: everything in a part lies on its material ———
   HOLE_TOO_CLOSE_TO_EDGE: {
     positive: ['SF-A4', 'SF-A5', 'SF-K7'],

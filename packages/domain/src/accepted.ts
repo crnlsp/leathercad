@@ -31,6 +31,10 @@ import { causeComparison, type CauseFeature } from './sameCause.js';
  *   a new one.
  * - **DR7** (a seam): each side's hole set, its iron's pitch and its stretch,
  *   and what is said of a gusset that stands edge to edge.
+ * - **What a punched hole hits** (9.23a): the stored source of the hole and of
+ *   what it hits, and of all that these are read from. Not the piece's cut
+ *   outlines, unless one of the two follows them: a rivet over drawn stitching
+ *   is no nearer it for the piece being wider.
  * - **Anything else**: the stored source of the feature it names, of the
  *   piece's cut outlines, and of all that these are read from.
  *
@@ -162,6 +166,12 @@ function causeOf(from: Read, p: Problem): Cause {
       if (gusset?.joint === undefined || gusset.joint === 'turned') return sides;
       return [...sides, gussetCause(project, seam, gusset)];
     }
+    case 'HARDWARE_OVER_STITCHING':
+      return featuresBehind(from, [p.facts.featureId, p.facts.stitchingId]);
+    case 'HARDWARE_ON_FOLD':
+      return featuresBehind(from, [p.facts.featureId, p.facts.foldId]);
+    case 'HARDWARE_HOLES_MEET':
+      return featuresBehind(from, [p.facts.featureId, p.facts.otherId]);
     default:
       return inputsOf(from, p);
   }

@@ -119,6 +119,7 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   CONTOUR_SELF_INTERSECTS: rule('DR3', 'error'),
   CONTOUR_HAS_NO_AREA: rule('DR3', 'error'),
   HOLES_OVERLAP: rule('DR3', 'warning'),
+  HARDWARE_HOLES_MEET: rule('DR3', 'warning'),
   HOLE_SPACING_DEVIATION: rule('DR4', 'warning'),
   HOLE_SPACING_UNEVEN: rule('DR4', 'info'),
   HOLE_COUNT_TOO_LOW: rule('DR4', 'warning'),
@@ -134,6 +135,8 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   POCKET_NOT_MEASURABLE: rule('DR8', 'warning'),
   DRAWN_BEYOND_FOLD: rule('DR9', 'warning'),
   DRAWN_BEYOND_FIT: rule('DR9', 'warning'),
+  HARDWARE_OVER_STITCHING: rule('DR10', 'warning'),
+  HARDWARE_ON_FOLD: rule('DR10', 'warning'),
 };
 
 /**

@@ -1,4 +1,10 @@
-import { isFitted, isOpened, type Diagnostic, type Project } from '@leathercad/domain';
+import {
+  isFitted,
+  isOpened,
+  type Diagnostic,
+  type Feature,
+  type Project,
+} from '@leathercad/domain';
 import { afterAll, beforeEach, expect } from 'vitest';
 
 import { CLASSES, MATRIX, isCovered } from '../matrix.js';
@@ -39,7 +45,19 @@ const PREREQUISITES: Readonly<Record<string, (project: Project) => boolean>> = {
   SEAM_RUNS_OFF_THE_LINE: (p) => (p.seams?.length ?? 0) > 0,
   DRAWN_BEYOND_FOLD: (p) => p.parts.some((part) => part.features.some(isOpened)),
   DRAWN_BEYOND_FIT: (p) => (p.seams ?? []).some(isFitted),
+  HARDWARE_OVER_STITCHING: (p) => punchedPieces(p).some((has) => has.has('stitch-line')),
+  HARDWARE_ON_FOLD: (p) => punchedPieces(p).some((has) => has.has('fold-line')),
+  HARDWARE_HOLES_MEET: (p) => p.parts.some((part) => part.features.filter(isPunched).length > 1),
 };
+
+const isPunched = (f: Feature) => f.kind === 'hardware-hole' || f.kind === 'hole-row';
+
+/** The kinds of feature in each piece that has hardware punched in it. */
+function punchedPieces(project: Project): ReadonlySet<Feature['kind']>[] {
+  return project.parts
+    .filter((part) => part.features.some(isPunched))
+    .map((part) => new Set(part.features.map((f) => f.kind)));
+}
 
 function stitchLines(project: Project) {
   return project.parts

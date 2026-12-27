@@ -1471,6 +1471,23 @@
       "description": "{{featureName}}'s holes are {{diameter}} across but only {{spacing}} apart, so they run together into one slot.",
       "fix": "Widen the pitch or use a smaller punch."
     },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Hole on the stitching",
+      "description_one": "{{featureName}} cuts into {{stitchingName}} at {{count}} hole, so the thread has less leather to hold there.",
+      "description_other": "{{featureName}} cuts into {{stitchingName}} at {{count}} holes, so the thread has less leather to hold there.",
+      "line": "{{featureName}} is on {{stitchingName}}, in the way of the thread.",
+      "fix": "Move it off the stitching or use a smaller hole, or accept this if you mean it."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Hole on a fold",
+      "description": "{{featureName}} is on {{foldName}}, so there is less leather where it bends.",
+      "fix": "Move it off the fold, or accept this if you mean it."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Two holes cut as one",
+      "description": "{{featureName}} runs into {{otherName}}, so two holes cut as one.",
+      "fix": "Move one of them, delete it if it was placed twice, or accept this if you mean it."
+    },
     "HOLE_SPACING_DEVIATION": {
       "title": "Spacing differs from the iron",
       "description": "The holes are {{achieved}} apart, but the iron’s pitch is {{pitch}}, so the pricking iron won’t land on every hole.",

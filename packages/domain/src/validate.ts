@@ -16,11 +16,12 @@ import type { Feature, FeatureId, PartId, Project, Tooth } from './feature.js';
 import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
 import { drawnBeyond, isOpened } from './foldOpening.js';
 import { drawnBeyondFit } from './gussetFit.js';
+import { hardwareHits, type HardwareHit } from './hardwareClearance.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
 import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
 import type { StitchHole, StitchHoles } from './stitch.js';
-import { toothOutline } from './tooth.js';
+import { toothOutline, toothReachMm } from './tooth.js';
 import {
   PROBLEM_CODES,
   problem,
@@ -186,6 +187,8 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
     });
 
     found.push(...beyondFold(resolvedPart), ...beyondFit(resolvedPart, resolved.project));
+    // One at a time: a damaged file's heap of holes is more than a call can take.
+    for (const inTheWay of hardwareInTheWay(resolvedPart)) found.push(inTheWay);
   }
 
   return found;
@@ -240,6 +243,49 @@ function beyondFit({ part, features }: ResolvedPart, project: Project): Diagnost
     const where: ProblemLocation = { kind: 'path', path: entry.path };
     return [placed(problem('DRAWN_BEYOND_FIT', facts), part.id, featureId, where)];
   });
+}
+
+/**
+ * DR10, and DR3 for two holes that cut as one (9.23a): what each punched hole
+ * cuts into. The hits are `hardwareHits`'; the names are read here, every time,
+ * so a rename is said at once.
+ */
+function hardwareInTheWay(resolved: ResolvedPart): Diagnostic[] {
+  const { part } = resolved;
+  const nameOf = (id: FeatureId) => part.features.find((each) => each.id === id)?.name ?? '';
+
+  return [...hardwareHits(resolved)].flatMap(([featureId, hits]) =>
+    hits.map((hit) => ({
+      ...placed(
+        hitProblem(hit, { featureId, featureName: nameOf(featureId) }, nameOf(hit.other)),
+        part.id,
+        featureId,
+        { kind: 'points', points: [...hit.points, ...(hit.thread ?? [])] },
+      ),
+      related: [hit.other],
+    })),
+  );
+}
+
+function hitProblem(
+  hit: HardwareHit,
+  about: { featureId: FeatureId; featureName: string },
+  name: string,
+): Problem {
+  switch (hit.with) {
+    case 'stitch-holes':
+    case 'stitch-line':
+      return problem('HARDWARE_OVER_STITCHING', {
+        ...about,
+        stitchingId: hit.other,
+        stitchingName: name,
+        holes: hit.with === 'stitch-holes' ? hit.points.length : 0,
+      });
+    case 'fold':
+      return problem('HARDWARE_ON_FOLD', { ...about, foldId: hit.other, foldName: name });
+    case 'hole':
+      return problem('HARDWARE_HOLES_MEET', { ...about, otherId: hit.other, otherName: name });
+  }
 }
 
 /**
@@ -767,8 +813,7 @@ function punchesOf(entry: Extract<ResolvedFeature, { ok: true }>): readonly Punc
  * smaller than the tooth.
  */
 function toothCutsAnEdge(hole: StitchHole, tooth: Tooth, edgeMm: Mm, material: Material): boolean {
-  const reachMm =
-    tooth.kind === 'round' ? tooth.diameterMm / 2 : Math.max(tooth.lengthMm, tooth.widthMm) / 2;
+  const reachMm = toothReachMm(tooth);
   if (edgeMm >= reachMm - QUANTUM_MM) return false;
   if (tooth.kind === 'round') return true;
 

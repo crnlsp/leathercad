@@ -198,7 +198,8 @@ For endpoints that do not lie at those corners, draw the stitch line yourself wi
 **Measure** (**M**) puts a dimension on the drawing: click two corners. It prints.
 
 The **Problems** drawer at the bottom says if anything will not make a good template — holes too
-close to an edge, a stitch line that has lost its outline — and selecting a problem shows where.
+close to an edge, a rivet through the stitching or on a fold, a stitch line that has lost its
+outline — and selecting a problem shows where.
 The narrow half of **Print** says it too: a check when there is nothing to fix, or the warning's
 △ or the error's ▲ and how many. Click it to open the drawer.
 
@@ -379,7 +380,7 @@ not cut through both: move them apart, or *Export anyway*.
   inside a piece lines up with that piece's centre, straight edges and other holes. A line, and
   for a centre a label, show what lined up. While it moves, a chip beside the pointer and the
   status bar say how far it went; for a feature inside a piece, how far it is from the edges, and
-  for a hole whether Problems will warn. Hold **Ctrl** (Ctrl on macOS too) to move freely;
+  for a hole whether Problems will warn that it is too near one. Hold **Ctrl** (Ctrl on macOS too) to move freely;
   *Settings → General → Smart guides* turns the lining up off, leaving the ordinary snaps to
   corners, midpoints and lines.
 - **Duplicate and repeat:** **Ctrl+D** duplicates the selected pieces, as the right-click menu's
