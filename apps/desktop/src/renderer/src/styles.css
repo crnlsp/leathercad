@@ -4682,7 +4682,7 @@ button.problem-row[aria-current='true'] {
   font: var(--t-body);
 }
 
-/* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
+/* On Sheets, the tool row's note: the way back to the drawing tools (U.33). */
 .design-note {
   margin: 0;
   color: var(--text-dim);

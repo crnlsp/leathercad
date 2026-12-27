@@ -21,7 +21,7 @@ numbers, check the sheets, print at 1:1. Each row now answers one question of th
 |---|---|---|---|
 | 1 | 34 px | The document | ☰ project menu · Undo · Redo · the project tabs · + |
 | 2 | 40 px | What you look at, and where it goes | Design · Sheets (view tabs) ··· Paper · Export PDF ▾ · Print |
-| 3 | 36 px | The active tool | the rail's head cell (the tool) · Draw as: Cut · Stitch · Mark ··· ? all keys |
+| 3 | 36 px | The active tool | the tool's options, such as Draw as: Cut · Stitch · Mark ··· ? all keys |
 
 The status bar (28 px, the app's `--status-bar-h`) holds the panel keys, the tool's hint, the cursor, and **?** (Help) at the
 far right.
