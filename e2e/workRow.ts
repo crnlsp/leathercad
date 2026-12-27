@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Row 3, the tool row, as the maker sees it (MS.7): what it shows of "? all
- * keys", the group names and the Draw as choices, and whether it fits.
+ * keys" and the Draw as choices, and whether it fits.
  */
 async function readWorkRow(window: Page) {
   return window.getByTestId('work-bar').evaluate((bar) => {
@@ -17,7 +17,6 @@ async function readWorkRow(window: Page) {
         .filter((element) => seen(element) && element.getBoundingClientRect().right > edge + 0.5)
         .map((element) => `${element.tagName}.${element.getAttribute('class') ?? ''}`),
       allKeys: bar.querySelector('[data-testid="all-keys"] .work-hint') !== null,
-      groupNames: [...(options?.querySelectorAll('.draw-group-name') ?? [])].some(seen),
       chips: options?.querySelector('[data-testid="draw-as-outline"]') !== null,
       select: options?.querySelector('[data-testid="draw-as-select"]') !== null,
       // A choice is one line, 24 px: a wrapped word would make it taller.
@@ -38,8 +37,7 @@ export type WorkRowShown = Awaited<ReturnType<typeof readWorkRow>>;
 /**
  * Waits for row 3 to fit the window, then checks it: nothing in it past its
  * right edge, no Draw as word wrapped, and what has given way gone in the
- * spec's order — "? all keys" before the group names, the names before the
- * chips become the select.
+ * spec's order — "? all keys" before the chips become the select.
  *
  * The row fits itself in the frame its size changes in (`useWorkRowFit`), so
  * two frames after a resize it is fitted to it: a row read sooner may still
@@ -55,8 +53,7 @@ export async function expectWorkRowFits(window: Page, where: string): Promise<Wo
   expect(row.tallestChoice, `${where}: a Draw as word wrapped`).toBeLessThanOrEqual(24);
   if (row.chips || row.select) {
     expect(row.chips !== row.select, `${where}: chips or the select, never both`).toBe(true);
-    if (row.allKeys) expect(row.groupNames, `${where}: "? all keys" outlived the names`).toBe(true);
-    if (row.groupNames) expect(row.chips, `${where}: the names outlived the chips`).toBe(true);
+    if (row.allKeys) expect(row.chips, `${where}: "? all keys" outlived the chips`).toBe(true);
   }
   return row;
 }

@@ -7,7 +7,8 @@ import type { I18n } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import { ToolIcon } from './icons/ToolIcon.js';
-import { PieceThumbnail, pieceName } from './PanelFold.js';
+import { PieceThumbnail } from './PanelFold.js';
+import { pieceName } from './pieceName.js';
 import { ProjectPaper } from './PaperFields.js';
 import {
   describePrintStatus,
@@ -181,7 +182,7 @@ export function SheetsParts({
             <span>{t('sheetsView.tapedHeading')}</span>
           </h3>
           {taped.length === 0 ? (
-            <p className="panel-empty" data-testid="sheets-taped-none">
+            <p className="panel-note" data-testid="sheets-taped-none">
               {t('sheetsView.tapedNone')}
             </p>
           ) : (
@@ -204,7 +205,7 @@ export function SheetsParts({
         </section>
 
         {anyTurned && (
-          <p className="panel-empty sheets-legend">
+          <p className="panel-note sheets-legend">
             <ToolIcon toolId="rotate" size={12} /> {t('sheetsView.turnedLegend')}
           </p>
         )}
@@ -214,8 +215,8 @@ export function SheetsParts({
 }
 
 /**
- * The paper, then where the picked piece prints, then the reminder to measure
- * (R-08). The paper is the paper button's own control (U.29), so a change here
+ * The paper, then where the picked piece prints, and at the panel's foot the
+ * reminder to measure (R-08). The paper is the paper button's own control (U.29), so a change here
  * is the same one undo step.
  */
 export function SheetsProperties({
@@ -232,7 +233,6 @@ export function SheetsProperties({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const plan = sheetPlanFor(project);
   const picked = project.parts.filter((part) => selected.has(part.id));
 
   return (
@@ -249,9 +249,6 @@ export function SheetsProperties({
 
       <section className="panel-group" data-testid="sheets-paper-group">
         <ProjectPaper project={project} store={store} testPrefix="sheets-" headed />
-        <Fact label={t('properties.job.sheets')} testId="sheets-count">
-          {plan.sheets.length}
-        </Fact>
       </section>
 
       {picked.length > 1 && (
@@ -270,9 +267,9 @@ export function SheetsProperties({
 
 function Fact({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
   return (
-    <div className="field" data-testid={testId}>
-      <span className="field-label">{label}</span>
-      <span className="field-value">{children}</span>
+    <div className="readout" data-testid={testId}>
+      <span>{label}</span>
+      <b>{children}</b>
     </div>
   );
 }
@@ -286,10 +283,11 @@ function PieceOnSheets({ project, part, i18n }: { project: Project; part: Part; 
 
   return (
     <section className="panel-group" data-testid="sheets-piece">
-      <div className="panel-heading">
+      <h3 className="panel-heading">
+        <PieceThumbnail project={project} part={part} />
         {part.name}
         <span className="sheets-on">{t('sheetsView.onTheSheets')}</span>
-      </div>
+      </h3>
       {placed === null ? (
         <p className="panel-empty" data-testid="sheets-piece-not-printed">
           {t('print.notPrinted')}

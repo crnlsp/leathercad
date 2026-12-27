@@ -1,5 +1,10 @@
 import { EPS_RATIO, MM_PER_INCH, formatEditable } from '@leathercad/core';
-import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, type ProductionSummary } from '@leathercad/domain';
+import {
+  THREAD_ROUND_MM,
+  THREAD_STITCH_FACTOR,
+  type PartId,
+  type ProductionSummary,
+} from '@leathercad/domain';
 
 import type { I18n } from '../../shared/i18n.js';
 import { toolSize, typed, written } from '../../shared/lengths.js';
@@ -69,6 +74,7 @@ export interface ProductionFigure {
 
 /** A line of the cut list: a piece, how many, and whether half of them are turned over. */
 export interface CutLine {
+  readonly partId: PartId;
   readonly name: string;
   readonly quantity: string;
   /** "1 + 1 mirrored", or null for a piece cut only as drawn. */
@@ -125,6 +131,7 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
       },
     ],
     cutList: summary.pieces.map((piece) => ({
+      partId: piece.partId,
       name: piece.name,
       quantity: t('production.quantity', { count: piece.quantity }),
       mirrored:

@@ -8,6 +8,10 @@
 
 **Tech Stack:** Electron, React 19, TypeScript, Vitest (node, no DOM), Playwright driving the real app (e2e, axe), the pinned Playwright container for pixels.
 
+> **Since 1.9** *Draw as* is one well: no group names, no ground tiles, and no `groupNames` step in
+> `fitWorkRow` ([why](../specs/2026-12-27-properties-panel-design.md)). Tasks 5 and 7 say how it was
+> first built; the spec below says how it is.
+
 **Spec:** [`docs/superpowers/specs/2026-11-23-main-screen-design.md`](../specs/2026-11-23-main-screen-design.md) — read it first; every value below comes from it.
 
 ## Global Constraints

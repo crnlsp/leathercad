@@ -36,9 +36,10 @@ test('a circle converted to a drawn path can be squashed, and undo brings the ci
     await window.mouse.up();
     await expect(diameter).toHaveValue(typed);
 
-    // The cost is said beside the button, not hidden in a tooltip.
+    // The cost is said as soon as the button is pointed at, before it is pressed.
     await window.getByTestId('tool-select').click();
-    await expect(panel.getByTestId('convert-to-path-note')).toContainText(/stops being a circle/i);
+    await panel.getByTestId('convert-to-path').hover();
+    await expect(window.getByRole('tooltip')).toContainText(/stops being a circle/i);
     await expectNoViolations(window, 'a circle offering to become a drawn path');
     await panel.getByTestId('convert-to-path').click();
 

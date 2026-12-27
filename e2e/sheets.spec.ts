@@ -250,7 +250,8 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
     // One heading for the paper, and the field under it does not say it again.
     await expect(props.getByRole('heading', { name: 'Paper' })).toHaveCount(1);
     await expect(props.getByText('Paper', { exact: true })).toHaveCount(1);
-    await expect(props.getByTestId('sheets-count')).toContainText('3');
+    // How many it takes is said once, on the view's own button above.
+    await expect(window.getByTestId('view-sheets')).toContainText('3');
     await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
     await expect(props.getByTestId('sheets-measure')).toHaveText(
       'After printing, measure the 100 × 5 mm box at the foot of a sheet.',
@@ -271,7 +272,7 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
     // the sheets, Parts and the PDF all follow the same plan.
     await choose(props.getByTestId('sheets-paper'), 'A4');
     await props.getByTestId('sheets-paper-landscape').click();
-    await expect(props.getByTestId('sheets-count')).toContainText('1');
+    await expect(window.getByTestId('view-sheets')).toContainText('1');
     await expect(window.getByTestId('sheets-taped-none')).toBeVisible();
     await expect(window.getByTestId('paper-button')).toHaveAccessibleName(
       'Paper: 1 × A4 landscape',

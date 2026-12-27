@@ -272,6 +272,8 @@ test('a hole set’s holes as each style of iron cuts them, close up (9.26)', as
     await window.getByTestId('zoom-fit').click();
 
     const holeSet = window.locator('[data-testid^="feature-row-"]', { hasText: 'Stitch holes' });
+    // Its shape is folded away until it is asked for.
+    const tooth = panel.getByTestId('tooth-toggle');
     const length = panel.getByRole('textbox', { name: /^Length/ });
     const scenes: [string, () => Promise<void>][] = [
       // The starter iron, a French one: F.7's slit.
@@ -280,12 +282,19 @@ test('a hole set’s holes as each style of iron cuts them, close up (9.26)', as
       [
         'tooth-japanese-inverse.png',
         async () => {
+          await tooth.click();
           await length.fill('2.387');
           await length.press('Enter');
           await choose(panel.getByTestId('tooth-lean'), 'inverse');
         },
       ],
-      ['tooth-round.png', () => choose(panel.getByTestId('tooth-shape'), 'round')],
+      [
+        'tooth-round.png',
+        async () => {
+          await tooth.click();
+          await choose(panel.getByTestId('tooth-shape'), 'round');
+        },
+      ],
     ];
     for (const [name, set] of scenes) {
       await holeSet.click();

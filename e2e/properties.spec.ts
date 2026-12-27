@@ -8,7 +8,7 @@ import { shownIn } from './select.js';
 /**
  * U.6, R-05: Properties in the order of the work. A hole set reads iron,
  * pitch, fit and corners, then what they came out as and whether the spacing
- * is the iron's pitch, then its name, then Arrange; Delete waits alone at the
+ * is the iron's pitch, then Arrange; Delete waits alone at the
  * foot, in view however far the rest scrolls. With nothing selected it says
  * what the job is.
  */
@@ -32,15 +32,15 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await window.getByTestId('feature-row-outer-holes').click();
     const panel = window.getByTestId('property-panel');
 
-    // Where it is, under its name: the piece and its Cut, then what it follows.
-    await expect(panel.getByTestId('property-trail')).toHaveText(
-      'Outer · Cut ×1 › Stitch line › Stitch holes',
-    );
+    // Where it is, under its name: the piece, then what it follows.
+    await expect(panel.getByTestId('property-trail')).toHaveText('Outer › Stitch line');
 
-    // Iron, pitch, fit, corners · holes, spacing, runs · the spacing line ·
-    // name, follows · Arrange · Delete.
+    // Its name · iron, pitch, hole shape, fit, corners · holes, spacing, runs ·
+    // the spacing line · follows · Arrange · Delete.
     const order = [
+      'feature-name',
       'iron-preset',
+      'tooth-toggle',
       'hole-mode',
       'corner-policy',
       'hole-count',
@@ -68,17 +68,20 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await expect(line).toHaveAttribute('data-glyph', 'check');
     await expect(panel.getByTestId('feature-problems')).toHaveCount(0);
 
-    // Arrange: icon pairs, each named, a disabled pair still saying why.
+    // Arrange: icon sets, each button named, a refused one still saying why.
     await expect(panel.getByRole('button', { name: 'Flip ↔' })).toBeDisabled();
-    // In one short line, so it no longer takes Arrange's first rows (U.6, U.19).
-    const reason = panel.getByTestId('arrange').getByTestId('reason');
-    await expect(reason).toHaveText('Follows Outline: move that instead.');
-    // An inline span: one client rect per line it takes.
-    expect(await reason.evaluate((el) => el.getClientRects().length)).toBe(1);
-    await expect(panel.getByRole('button', { name: 'Mirror ↕' })).toBeEnabled();
-    await expect(panel.getByRole('button', { name: 'Mirror across fold' })).toHaveText(
-      'Across fold',
+    await expect(panel.getByTestId('flip-horizontal')).toHaveAccessibleDescription(
+      'Follows Outline: move that instead.',
     );
+    // Written once, in one short line under where it is (U.6, U.19).
+    const reason = panel.getByTestId('position-reason');
+    await expect(reason).toHaveText('Follows Outline: move that instead.');
+    const lines = await reason.evaluate(
+      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect(lines).toBeCloseTo(1, 1);
+    await expect(panel.getByRole('button', { name: 'Mirror ↕' })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Mirror across fold' })).toBeEnabled();
 
     // Delete, alone at the foot, with its key.
     const footer = panel.locator('.panel-footer');
@@ -87,18 +90,16 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     // Name and Cut are the piece's: only for its outline (or the piece itself).
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-stitch').click();
-    await expect(panel.getByTestId('property-trail')).toHaveText('Outer · Cut ×1 › Stitch line');
+    await expect(panel.getByTestId('property-trail')).toHaveText('Outer');
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-outline').click();
-    await expect(panel.getByTestId('part-name')).toHaveValue('Outer');
-    // Two names, never both called Name: the outline's own, and the piece's.
-    await expect(panel.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Outline');
+    // One name at the top, the piece's, with the outline's own under it: that is
+    // Parts' to change, so there are never two fields to tell apart.
     await expect(panel.getByRole('textbox', { name: 'Piece', exact: true })).toHaveValue('Outer');
-    await expect(panel.getByTestId('part-name')).toHaveAccessibleName('Piece');
+    await expect(panel.getByTestId('property-trail')).toHaveText('Outline');
+    await expect(panel.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0);
     await window.getByTestId('feature-row-pocket-holes').click();
-    await expect(panel.getByTestId('property-trail')).toHaveText(
-      'Card pocket · Cut ×2 › Stitch line › Stitch holes',
-    );
+    await expect(panel.getByTestId('property-trail')).toHaveText('Card pocket ×2 › Stitch line');
 
     await window.getByTestId('feature-row-outer-holes').click();
     await expectNoViolations(window, 'a hole set in Properties');
@@ -209,7 +210,7 @@ test('with nothing selected, Properties says what the job is (R-05, §7 question
   await withSample([1440, 900], async (window) => {
     const totals = window.getByTestId('property-panel').getByTestId('job-totals');
     await expect(totals).toContainText('Bifold wallet');
-    await expect(totals.getByTestId('job-sheets')).toHaveText('Sheets2 · A4, portrait');
+    await expect(totals.getByTestId('job-sheets')).toHaveText('2 sheets · A4, portrait');
     const summary = window.getByTestId('property-panel').getByTestId('production-summary');
     await expect(summary.getByTestId('production-pieces')).toHaveText('4pieces');
     await expect(summary.getByTestId('production-holes')).toHaveText('250holes');

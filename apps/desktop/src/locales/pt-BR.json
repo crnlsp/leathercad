@@ -997,17 +997,11 @@
     "text-label": "Rótulo de texto"
   },
   "properties": {
-    "addAllowance": "Adicionar margem de costura",
     "addAllowanceHint": "Uma borda de corte por fora desta linha de costura, que segue a forma dela",
-    "addHoleRow": "Adicionar uma fileira de furos",
     "addHoleRowHint": "Furos em intervalos iguais ao longo desta linha, um em cada ponta — para cintos, rebites ou amarrações",
-    "addHoles": "Adicionar furos",
     "addHolesHint": "Furos ao longo desta linha, no passo nominal do seu garfo",
-    "addOverallSize": "Adicionar tamanho total",
     "addOverallSizeHint": "A largura e a altura da peça, de borda a borda. Em uma peça arredondada, isso é mais do que de canto a canto",
-    "addStitchLine": "Adicionar linha de costura",
     "addStitchLineHint": "Uma linha de costura recuada em relação a esta borda, que a acompanha quando ela muda",
-    "addSkiveBand": "Adicionar faixa de chanfro",
     "addSkiveBandHint": "Onde o couro é afinado ao longo desta borda, para que as camadas se encontrem sem volume. Ela segue a borda, é impressa com hachura e nunca é cortada",
     "afterOutline": {
       "title": "Depois do contorno",
@@ -1026,26 +1020,23 @@
     "cut": "Cortar",
     "cutName": "Cortar, número de peças",
     "cutSuffix": "un.",
-    "mirroredPair": "Cortar como par espelhado",
+    "mirroredPair": "Par espelhado",
     "mirroredPairNote": "Metade é cortada com o molde virado, para lados esquerdos e direitos. A folha impressa informa isso abaixo da peça.",
     "grain": "Sentido da fibra",
     "grainName": "Sentido da fibra, em graus",
-    "grainNotSaid": "Não informado",
     "thicknessName": "Espessura do couro",
     "drawing": "Retângulo sendo desenhado",
     "flipLabel": "Virar",
     "foldMirror": "Espelhar na dobra",
-    "foldMirrorLabel": "Na dobra",
     "foldMirrorHint": "Uma contraparte do outro lado de {{fold}}, que volta a ser espelhada sempre que essa dobra se move",
     "follows": "Segue",
     "frozenNote": "Mantido a partir de {{source}}, que ele não segue mais.",
     "itsOriginal": "o original",
     "length": "Comprimento",
     "locked": "Bloqueado",
-    "lockedNote": "Bloqueado. Desbloqueie em Peças para alterar.",
-    "manySelected_one": "{{count}} elemento selecionado. Selecione um para editá-lo.",
-    "manySelected_other": "{{count}} elementos selecionados. Selecione um para editá-lo.",
-    "manySelected_many": "{{count}} de elementos selecionados. Selecione um para editá-lo.",
+    "manySelected_one": "{{count}} elemento selecionado",
+    "manySelected_other": "{{count}} elementos selecionados",
+    "manySelected_many": "{{count}} de elementos selecionados",
     "measured": "Medido",
     "measures": "Mede",
     "mirrorFoldNote": "Espelha {{source}} em {{fold}} e segue os dois. Não pode ser arrastado sozinho.",
@@ -1054,7 +1045,6 @@
     "mirrors": "Espelha",
     "name": "Nome",
     "nothingSelected": "Nada selecionado. Desenhe com {{rectangle}} ou escolha algo com {{select}}.",
-    "part": "Peça",
     "piece": "Peça",
     "perimeter": "Perímetro",
     "problems_one": "Problema",
@@ -1062,7 +1052,6 @@
     "problems_many": "Problemas",
     "reads": "Leitura",
     "title": "Propriedades",
-    "where": "{{part}} · Cortar ×{{quantity}}",
     "flip": {
       "horizontal": "Virar ↔",
       "vertical": "Virar ↕"
@@ -1085,17 +1074,16 @@
         "vertical": "Uma cópia como nova peça, abaixo, espelhada na borda inferior desta peça. Ela segue a forma desta peça; a linha de espelhamento não se move."
       }
     },
-    "mirrorNote": {
-      "counterpart": "Espelhar cria uma contraparte vinculada.",
-      "piece": "Espelhar cria uma peça de contraparte."
-    },
     "job": {
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, somente verificação de escala",
-      "sheets": "Folhas"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, somente verificação de escala"
     },
-    "manyPartsSelected_one": "{{count}} peça selecionada. Selecione uma para editá-la.",
-    "manyPartsSelected_other": "{{count}} peças selecionadas. Selecione uma para editá-la.",
-    "manyPartsSelected_many": "{{count}} de peças selecionadas. Selecione uma para editá-la."
+    "manyPartsSelected_one": "{{count}} peça selecionada",
+    "manyPartsSelected_other": "{{count}} peças selecionadas",
+    "manyPartsSelected_many": "{{count}} de peças selecionadas",
+    "add": "Adicionar",
+    "skiveBand": "Faixa de chanfro",
+    "overallSize": "Tamanho total",
+    "seamAllowance": "Margem de costura"
   },
   "production": {
     "copied": "Copiado",
@@ -1788,7 +1776,10 @@
       "round": "Redondo",
       "slit": "Rasgo",
       "stacked": "Vai cortar a laser duas peças sobrepostas face a face? Escolha Inversa em uma delas, para que os rasgos não se cruzem.",
-      "standard": "Padrão"
+      "standard": "Padrão",
+      "shape": "Forma do furo",
+      "saysRound": "Redondo, {{diameter}}",
+      "saysSlit": "Rasgo, {{angle}}°"
     },
     "belowSmallest": "O menor valor aceito aqui é {{size}}. {{enter}} usa esse valor.",
     "lengthError": {
@@ -1822,7 +1813,9 @@
         "left": "Aberto à esquerda",
         "right": "Aberto à direita"
       }
-    }
+    },
+    "cornersDiffer": "diferentes",
+    "eachCorner": "Um raio para cada canto"
   },
   "fixes": {
     "shorten": "Encurtar {{name}} em {{length}}",

@@ -95,7 +95,7 @@ test('Delete in Properties says so when a locked stitch line behind the outline 
 
     const panel = window.getByTestId('property-panel');
     await expect(panel.getByTestId('delete-feature')).toBeDisabled();
-    await expect(panel.getByTestId('delete-feature-reason')).toContainText('locked');
+    await expect(panel.getByTestId('delete-feature')).toHaveAccessibleDescription(/locked/);
   } finally {
     await closeApp(app);
   }

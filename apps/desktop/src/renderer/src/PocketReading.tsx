@@ -49,14 +49,14 @@ export function PocketReading({
     );
   return (
     <section
-      className="panel-section pocket-reading"
+      className="panel-group pocket-reading"
       data-testid="pocket-reading"
       aria-label={t('pocket.title')}
     >
-      <div className="panel-heading">
+      <h3 className="panel-heading">
         {t('pocket.title')}
         {size !== null && <HelpTip text={t('pocket.note')} />}
-      </div>
+      </h3>
       {reading}
       {children}
     </section>

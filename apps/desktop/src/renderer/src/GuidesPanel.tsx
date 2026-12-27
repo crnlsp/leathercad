@@ -42,12 +42,12 @@ export function GuidesPanel({
     store.selectGuide(id);
   };
   return (
-    <section className="panel-section" data-testid="guides-panel">
+    <section className="panel-group" data-testid="guides-panel">
       <h3 className="panel-heading">
         {t('guides.title')}
         <HelpTip text={t('guides.help')} />
       </h3>
-      <div className="guide-actions">
+      <div className="toolbar">
         <button className="tool" data-testid="guide-add-horizontal" onClick={() => add(0)}>
           {t('guides.horizontal')}
         </button>
@@ -71,7 +71,7 @@ export function GuidesPanel({
         </div>
       )}
       {picked !== undefined && (
-        <div data-testid="guide-editor">
+        <div className="guide-editor" data-testid="guide-editor">
           {/* Only what places it: a level guide's x would move nothing (X8). */}
           {guidePlaceAxes(picked).map((axis) => (
             <NumberField
@@ -99,7 +99,7 @@ export function GuidesPanel({
               min={0}
               onCommit={setDistance}
             />
-            <div className="guide-actions">
+            <div className="toolbar">
               {guideSides(picked).map((side) => (
                 <button
                   key={side}

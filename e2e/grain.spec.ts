@@ -25,7 +25,7 @@ test('say the pocket’s grain in Properties, and it is saved as an angle (9.22)
     const panel = window.getByTestId('property-panel');
     const grain = panel.getByRole('textbox', { name: 'Grain direction, in degrees' });
     await expect(grain).toHaveValue('');
-    await expect(grain).toHaveAttribute('placeholder', 'Not said');
+    await expect(grain).toHaveAttribute('placeholder', 'not set');
 
     await grain.fill('90');
     await grain.press('Enter');

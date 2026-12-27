@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { drawAPanel, expectNoViolations, withApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
-import { position, field, type } from './propertyFields.js';
+import { openMoveBy, position, field, type } from './propertyFields.js';
 
 /**
  * 3.15: Properties › Arrange says where the selection is — its box's left and
@@ -49,6 +49,9 @@ test('Move by −12 moves the piece 12 mm left in one undo step, and again on a 
     await drawAPanel(window, { parts: '1' });
     await pickThePiece(window);
     await type(window, 'Left', '50');
+    // Asked for less often than a place, so it opens when it is.
+    await expect(position(window).getByTestId('move-by')).toHaveCount(0);
+    await openMoveBy(window);
     const move = position(window).getByTestId('move-by');
     await expect(move).toBeDisabled();
 
@@ -70,9 +73,15 @@ test('a locked piece shows the fields disabled, and says why (3.15)', async () =
     await pickThePiece(window);
 
     await expect(position(window).getByTestId('position-reason')).toContainText(/locked/i);
-    for (const name of ['Left', 'Bottom', 'Right', 'Up'])
-      await expect(field(window, name)).toBeDisabled();
-    await expect(position(window).getByTestId('move-by')).toBeDisabled();
+    for (const name of ['Left', 'Bottom']) await expect(field(window, name)).toBeDisabled();
+    // Nothing to move it by, so that is not offered.
+    await expect(position(window).getByTestId('move-by-toggle')).toHaveCount(0);
+
+    // The lock is said, and let go, under the name.
+    await expect(panel(window).getByTestId('locked-badge')).toBeVisible();
+    await panel(window).getByTestId('unlock-feature').click();
+    await expect(field(window, 'Left')).toBeEnabled();
+    await expect(position(window).getByTestId('move-by-toggle')).toBeVisible();
   });
 });
 
@@ -91,6 +100,7 @@ test('a place or a move past what a project holds offers the farthest that fits 
     await field(window, 'Left').press('Enter');
     await expect(field(window, 'Left')).toHaveValue(String(100_000 - width));
 
+    await openMoveBy(window);
     // Move by 1e305, as the QA run typed it: refused, and Move stays off.
     await type(window, 'Right', '1' + '0'.repeat(305));
     await expect(field(window, 'Right')).toHaveAttribute('aria-invalid', 'true');

@@ -83,6 +83,7 @@ test('with inches chosen every reading is in inches, and 3.75in shows as 3.75 in
     await expect(pitch).toHaveValue('3.85');
     await expect(pitch.locator('..')).toContainText('mm');
     await expect(panel.getByTestId('achieved-spacing')).toContainText('mm');
+    await panel.getByTestId('tooth-toggle').click();
     const slit = panel.getByLabel(/^(Length|Slit)/).first();
     await expect(slit.locator('..')).toContainText('mm');
   });

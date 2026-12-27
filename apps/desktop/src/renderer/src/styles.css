@@ -371,17 +371,10 @@ body {
 
 /* A panel's name steps back to label weight: the selection's name, below, is
    the loudest text beside the drawing (MS.6). */
-.panel .panel-title h2,
-.panel h2.panel-label,
-.panel-label {
+.panel .panel-title h2 {
   color: var(--text-dim);
   font: var(--t-label);
   letter-spacing: normal;
-}
-
-/* Above a selection's name, on a line of its own. */
-.panel-header .panel-label {
-  flex: 0 0 100%;
 }
 
 /* "3 pieces", beside "Parts" (R-07). */
@@ -2130,64 +2123,59 @@ body {
   gap: 4px;
 }
 
-/* Draw as, then its groups, 16 px apart (MS.5): space, not lines. A word gives
-   way whole or not at all (MS.7), so none wraps. */
+/* Draw as, then its choices in one sunken well: what can be pressed is in the
+   well, and the words that say what the well is for are not. A word gives way
+   whole or not at all (MS.7), so none wraps. */
 .drawing-options {
-  gap: var(--space-4);
+  gap: var(--space-3);
   white-space: nowrap;
+}
+
+.draw-as-label {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.draw-as-choices {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--shell-900);
 }
 
 .draw-group {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.draw-group-name {
-  color: var(--text-dim);
-}
-
-/* The only boxes in the row: a group's choices, 24 px each, inside a hairline. */
-.draw-group-box {
-  display: flex;
-  align-items: center;
   gap: 2px;
-  padding: 1px;
-  border: 1px solid var(--shell-line);
-  border-radius: var(--r-sm);
 }
 
-.draw-group-box .chip {
+/* Cut, stitch and mark, told apart by a line: the words they were headed with
+   read as three more things to press. */
+.draw-group + .draw-group::before {
+  content: '';
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--shell-line);
+}
+
+.draw-as-choices .chip {
   gap: 6px;
   min-height: 24px;
-  padding: 0 8px 0 2px;
+  padding: 0 8px 0 6px;
   border-color: transparent;
 }
 
-.draw-group-box .chip.active {
-  border-color: var(--tan);
-}
-
-/* A choice's line on a scrap of the drafting ground, as the board draws it. */
-.line-sample {
-  display: flex;
-  flex: none;
-  padding: 2px;
-  border-radius: var(--r-sm);
-  background: var(--ground);
+/* Raised out of the well, its mark in the colour the line has on the board. */
+.draw-as-choices .chip.active {
+  border-color: transparent;
+  background: var(--shell-600);
 }
 
 /* The way to every key keeps the row's right (MS.5). */
 .work-bar .work-hints-row {
   justify-content: flex-end;
-}
-
-/* The choices give way to a select only when they themselves do not fit, which
-   `fitWorkRow` measures in every language (MS.7). */
-.draw-as-select {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 /* Draw as with nothing given way, for `useWorkRowFit` to measure: laid out at
@@ -2639,10 +2627,10 @@ body {
 }
 
 /* Tab brings a field out from behind the header and the footer, which stay in
-   view over it (A2). The header is 91 px with its buttons, and a line more
+   view over it (A2). The header is 68 px with its trail, and a line more
    with a long name. */
 .panel:has(.panel-footer) {
-  scroll-padding: 112px 0 64px;
+  scroll-padding: 92px 0 56px;
 }
 
 .panel.parts {
@@ -2662,12 +2650,16 @@ body {
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  align-items: flex-start;
+  gap: 2px var(--space-2);
   margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  padding: var(--space-4) var(--space-4) 10px;
-  border-bottom: 1px solid var(--shell-line);
+  padding: var(--space-4) var(--space-4) var(--space-1);
   background: var(--shell-700);
+}
+
+/* The mark is level with the name's first line, however many it takes. */
+.panel-header > .feature-mark {
+  margin-top: 3px;
 }
 
 .panel-header .header-name {
@@ -2676,19 +2668,65 @@ body {
   overflow-wrap: anywhere;
 }
 
-.panel-header .swatch {
-  flex: none;
-  width: 14px;
+/* The name is the title and the field it is typed in: a heading at rest, a well
+   under the pointer. Pulled out by its own padding, so it lines up as text. */
+.title-field {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: -3px 0 -3px -5px;
 }
 
-/* A 68 px label column in Properties (R-05, was 88): the room goes to the
-   value, so "A hole on each corner" reads whole at the panel's 264 px. */
-.panel.properties .field-label {
-  flex-basis: 68px;
+.title-field textarea {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: var(--t-panel);
+  letter-spacing: var(--tracking-title);
+  overflow-wrap: anywhere;
+  resize: none;
+  field-sizing: content;
 }
 
-.panel.properties .field-pair .field-label {
-  flex-basis: auto;
+.title-field textarea:hover:not(:disabled, :focus) {
+  border-color: var(--shell-line);
+}
+
+.title-field textarea:focus {
+  border-color: var(--tan);
+  background: var(--shell-900);
+  outline: none;
+}
+
+/* Where the selection is — "Outer › Stitch line" — and whether it is held, set
+   under the name rather than under the mark. */
+.header-trail {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  color: var(--text-dim);
+  font: var(--t-label);
+  font-weight: 400;
+}
+
+.panel-header > .feature-mark ~ .header-trail {
+  padding-left: 24px;
+}
+
+.header-trail p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.locked-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .panel h2 {
@@ -2971,29 +3009,62 @@ body {
   font: var(--t-num-lg);
 }
 
-/* ——— R-05: Properties in the order of the work ———————————————————————————
-   Under the header, groups set apart by a rule edge to edge, as the header's
-   own: what it is and what it came out as; what it is called; what to make
-   next; Arrange. Delete is alone in the footer, in view however far the
-   groups scroll. */
+/* ——— Properties: a value, a reading, an action ————————————————————————————
+   Told apart before a word is read, by how they stand in the panel: what is
+   typed is sunk into it (a well), what is only read lies on it, and what is
+   pressed is raised from it. Two to a row where they are short, one where they
+   need the width; a field left alone takes the whole row. */
 
-/* "A hole on each corner" needs all of a select's room at 264 px: a thin
-   scrollbar (11 px, every scrollbar's since U.20) and no more padding right
-   of the chevron leave it enough. */
-.panel.properties .field .select {
-  padding-right: 2px;
+.panel.properties
+  :is(
+    .panel-group,
+    .panel-section,
+    .field-group,
+    .nested-fields,
+    .position-fields,
+    .guide-editor,
+    .guide-parallel
+  ) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: stretch;
+  gap: 6px;
 }
 
-/* Where the selection is: "Outer · Cut ×1 › Stitch line › Stitch holes". */
-.header-trail {
+.panel.properties
+  :is(
+    .panel-group,
+    .panel-section,
+    .field-group,
+    .nested-fields,
+    .position-fields,
+    .guide-editor,
+    .guide-parallel
+  )
+  > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.panel.properties :is(.field, .field-with-action, .readout, .disclosure, .action-set) {
+  flex: 1 1 calc(50% - 3px);
+}
+
+.panel.properties
+  :is(.field:has(.select, .segmented), .readout.key, .readout.wide, .readout:has(.readout-words)) {
   flex-basis: 100%;
-  margin: 0;
-  color: var(--text-dim);
-  font: var(--t-label);
-  font-weight: 400;
-  overflow-wrap: anywhere;
 }
 
+/* Its own spacing says how far apart a heading, a line and a list stand. */
+.panel.properties :is(h3, h4, p, ul, dl) {
+  margin: 0;
+}
+
+.panel.properties .sheets-measure {
+  margin-top: auto;
+}
+
+/* Groups in the order of the work (R-05), each under a rule edge to edge. */
 .panel-group {
   display: flex;
   flex-direction: column;
@@ -3008,28 +3079,228 @@ body {
   border-top: 0;
 }
 
-/* Holes, Spacing and Runs at the size a number is read at, the label above. */
-.readouts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2) var(--space-3);
+.panel.properties .panel-heading {
+  padding-bottom: 2px;
+  font: var(--t-label);
 }
 
-.readout-cell {
+/* A well: its name small at the top, its value under it, its unit at the end. */
+.panel.properties .field {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 1px;
+  padding: 5px 7px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--shell-900);
+  cursor: text;
+  transition: border-color var(--motion);
+}
+
+.panel.properties .field:hover:not(:has(:disabled)) {
+  border-color: var(--shell-line);
+}
+
+.panel.properties .field:has(input:focus, .select:focus, .select[aria-expanded='true']) {
+  border-color: var(--tan);
+}
+
+.panel.properties .field:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+
+.panel.properties .field-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  font: var(--t-micro);
+  letter-spacing: var(--tracking-micro);
+}
+
+.panel.properties .field-input {
+  flex: none;
+  gap: 4px;
+}
+
+.panel.properties .field input:not([type='checkbox'], [type='radio']) {
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+}
+
+.panel.properties .field input::placeholder {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.panel.properties .field-suffix {
+  position: static;
+  flex: none;
+  width: auto;
+}
+
+/* The select's button is its value; the whole well opens it. */
+.panel.properties .field .select {
+  position: static;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--t-body);
+}
+
+.panel.properties .field .select::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.panel.properties .field:has(.select) {
+  cursor: pointer;
+}
+
+/* The (?) in a well's name is pressed for itself, not for the well. */
+.panel.properties .field .help-tip {
+  position: relative;
+  z-index: 1;
+}
+
+/* A yes or no: its box at the end of its name, and the whole well turns it. */
+.panel.properties .field-check {
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  cursor: pointer;
+}
+
+.panel.properties .field-check label::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+/* The box over the label's reach: what it means is a tooltip on the box. */
+.panel.properties .field-check .tooltip-anchor {
+  position: relative;
+  z-index: 1;
+}
+
+/* A name longer than the well wraps in it. */
+.panel.properties .field-check .field-label {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+
+.field-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+/* One of a few, all in sight: the chosen one raised out of the well. */
+.panel.properties .segmented {
+  gap: 2px;
+  margin: 1px -3px 0;
+}
+
+.panel.properties .segment {
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+
+.panel.properties .segment:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.panel.properties .segment.active {
+  border: 0;
+  background: var(--shell-600);
+}
+
+/* A group of fields with a name of its own: a seam's first side, its second. */
+.panel.properties .field-group > legend:not(.visually-hidden) {
+  padding: 4px 0 6px;
   color: var(--text-dim);
   font: var(--t-label);
 }
 
-.readout-cell b {
-  color: var(--text);
-  font: var(--t-num-lg);
+/* The way on and the way out, side by side. */
+/* Side by side while their words fit; a language with longer ones gets a second row. */
+.panel.properties .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.readout-cell.wide {
-  grid-column: 1 / -1;
+.panel.properties .toolbar > :is(.tool, .tooltip-anchor),
+.panel.properties .toolbar > .tooltip-anchor > .tool {
+  flex: 1;
+}
+
+.panel.properties .seam-verdict {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 8px;
+  font: var(--t-label);
+}
+
+/* Held, or following something else: the value stays, to be read, and its well goes. */
+.field-group:disabled,
+.panel.properties .field-group:disabled {
+  opacity: 1;
+}
+
+.panel.properties .field-group:disabled .field {
+  background: none;
+  cursor: default;
+}
+
+.panel.properties .field-group:disabled :is(input, .select) {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+.panel.properties .field-group:disabled .select .icon {
+  visibility: hidden;
+}
+
+/* A reading: a well's two lines, without the well. */
+.panel.properties .readout {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 4px 8px 2px;
+  font: var(--t-micro);
+  letter-spacing: var(--tracking-micro);
+}
+
+.panel.properties .readout .readout-words {
+  font: var(--t-body);
+  text-align: start;
+}
+
+/* The scale is a field of the dialogs' paper (U.29), and a reading here. */
+.panel.properties .field:has(> .field-value),
+.panel.properties .field:has(> .field-value):hover {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+
+.panel.properties .field-value {
+  color: var(--text);
+  font: var(--t-num);
 }
 
 .readout-unit {
@@ -3039,7 +3310,8 @@ body {
 }
 
 /* Spacing against the pitch: a glyph, then the words. */
-.spacing-line {
+.spacing-line,
+.sheets-fit {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -3049,35 +3321,262 @@ body {
   font-weight: 400;
 }
 
-/* Arrange: a row's name in the label column, then its icon buttons. They
-   wrap under the name rather than push the panel sideways. */
-.reasoned-row > .toolbar,
-.panel-group > .toolbar {
+.panel.properties :is(.spacing-line, .sheets-fit, .panel-note, .panel-empty, .reason) {
+  padding: 0 8px;
+}
+
+.panel.properties .spacing-line > .icon,
+.panel.properties .sheets-fit > .icon {
+  color: var(--ok);
+}
+
+/* An action: raised, with the mark of what it makes. */
+.panel.properties .tool {
+  justify-content: center;
+  border-color: transparent;
+  background: var(--shell-600);
+  color: var(--text);
+}
+
+.panel.properties .tool:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--text-mute);
+}
+
+/* A name too long for half the row takes a row, rather than its neighbour's edge. */
+.panel.properties :is(.panel-group, .panel-section) > .tooltip-anchor {
+  flex: 1 1 calc(50% - 3px);
+  min-width: fit-content;
+}
+
+.panel.properties :is(.panel-group, .panel-section) > .tooltip-anchor > .tool {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+/* Asked for once in a while: only words until pointed at. */
+.panel.properties .tool.quiet {
+  background: transparent;
+  color: var(--text-dim);
+  text-align: start;
+  white-space: normal;
+}
+
+.panel.properties .tool.quiet:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: transparent;
+  background: var(--shell-600);
+  color: var(--text);
+}
+
+/* Refused, not disabled: it is still pointed at, and says why (ActionButton). */
+.tool[aria-disabled='true'] {
+  color: var(--text-mute);
+  cursor: not-allowed;
+}
+
+.panel.properties .tool[aria-disabled='true'] {
+  background: transparent;
+  color: var(--text-mute);
+}
+
+.panel.properties .tool[aria-disabled='true']:not(.quiet, .danger) {
+  border-color: var(--shell-line);
+}
+
+.tool[aria-disabled='true'] :is(.icon, .feature-mark),
+.tool[aria-disabled='true']:hover .icon {
+  color: inherit;
+  opacity: 0.6;
+}
+
+/* One thing several ways — Flip, Mirror, Align — as one control under its name. */
+.action-set {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.panel.properties .action-set > .field-label {
+  padding-left: 1px;
+  color: var(--text-dim);
+}
+
+.action-set-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.action-set-buttons > .tooltip-anchor {
+  flex: 1;
+}
+
+.panel.properties .action-set-buttons .tool {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* A mark drawn in the current colour stands with the icons beside it. */
+.action-set-buttons .tool:not(:hover) .feature-mark {
+  color: var(--text-dim);
+}
+
+/* What is asked for less often waits behind a row, which says what it holds. */
+.disclosure {
+  position: relative;
+  display: flex;
   flex-wrap: wrap;
-}
-
-.reasoned-row > .toolbar > .field-label {
-  margin-right: 4px;
+  align-items: center;
+  min-height: var(--h-control);
+  padding: 0 20px 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-dim);
   font: var(--t-label);
+  text-align: start;
+  cursor: pointer;
 }
 
-.arrange .tool {
-  padding: 0 6px;
+.disclosure .icon {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+}
+
+.disclosure:hover {
+  border-color: var(--shell-line);
+  color: var(--text);
+}
+
+.disclosure:focus-visible {
+  border-color: var(--tan);
+  outline: none;
+}
+
+/* With an answer to show, it is a well like the ones beside it. */
+.disclosure:has(.disclosure-says) {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 1px;
+  padding: 5px 20px 4px 7px;
+  background: var(--shell-900);
+}
+
+.disclosure:has(.disclosure-says) .disclosure-label {
+  font: var(--t-micro);
+  letter-spacing: var(--tracking-micro);
+}
+
+.disclosure-says {
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.nested-fields {
+  padding-left: 7px;
+  border-left: 2px solid var(--shell-line);
+}
+
+/* A second question about the same value, at the end of its name. */
+.field-with-action {
+  position: relative;
+  display: flex;
+}
+
+.field-with-action > .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-with-action > .tooltip-anchor {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+}
+
+.field-action {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.field-action:hover {
+  color: var(--text);
+}
+
+.field-action[aria-pressed='true'] {
+  color: var(--tan);
+}
+
+.field-action:focus-visible {
+  outline: 2px solid var(--tan);
+  outline-offset: -2px;
+}
+
+/* Each corner's radius at its corner, round the piece as it is drawn. */
+.corner-map {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.corner-map-shape {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+.corner-map-shape path {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+}
+
+/* The box around the two is not a field, so its fields keep their column. */
+.panel.properties .field-pair {
+  display: contents;
 }
 
 .panel-footer {
   position: sticky;
   bottom: calc(-1 * var(--space-4));
   z-index: 1;
+  display: flex;
+  flex: none;
   margin: auto calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--shell-line);
   background: var(--shell-700);
 }
 
-.panel-footer .reasoned > .tool {
-  align-self: stretch;
+.panel-footer > .tooltip-anchor {
+  display: flex;
+  flex: 1;
+}
+
+/* The panel's last thing, not its loudest: red once it is pointed at. */
+.panel.properties .panel-footer .tool {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0 7px;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.panel.properties .panel-footer .tool:hover:not([aria-disabled='true']),
+.panel.properties .panel-footer .tool:focus-visible {
   border-color: transparent;
+  background: var(--shell-600);
+  color: var(--error);
 }
 
 .panel-footer .footer-key {
@@ -3086,27 +3585,6 @@ body {
 
 .tool.danger .icon {
   color: currentColor;
-}
-
-/* The job, with nothing selected: a count, then what it is made of. */
-.job-row {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  font: var(--t-label);
-}
-
-.job-value {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-dim);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-
-.job-value b {
-  color: var(--text);
-  font: var(--t-num);
 }
 
 /* The summary: four figures at a glance, then the cut list. */
@@ -3137,42 +3615,27 @@ body {
   color: var(--text);
 }
 
+/* Two and two: each figure at a size to be read across the bench, with what it
+   counts beside it. */
 .production-figures {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) 6px;
 }
 
 .production-figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  border-radius: var(--r-sm);
-}
-
-/* The board's colours on a scrap of the board, as a value chip carries them. */
-.production-tile {
   display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+  flex: 1;
+  grid-template-columns: 16px 1fr;
+  column-gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  padding: 2px 0;
   border-radius: var(--r-sm);
-  background: var(--ground);
-  color: var(--role-cut);
-}
-
-.production-tile:is([data-figure='holes'], [data-figure='thread']) {
-  color: var(--role-stitch);
-}
-
-.production-tile[data-figure='leather'] {
-  color: var(--role-annotation);
+  color: var(--text-dim);
 }
 
 .production-value {
-  max-width: 100%;
   color: var(--text);
   font: var(--t-num-lg);
   font-variant-numeric: tabular-nums;
@@ -3180,7 +3643,7 @@ body {
 }
 
 .production-caption {
-  color: var(--text-dim);
+  grid-column: 2;
   font: var(--t-micro);
 }
 
@@ -3204,7 +3667,7 @@ body {
   color: var(--text-dim);
 }
 
-.production-list-head h3 {
+.production-list-head h4 {
   margin: 0;
   font: var(--t-label);
 }
@@ -3226,6 +3689,11 @@ body {
   min-height: var(--row-height);
   color: var(--text);
   font: var(--t-body);
+}
+
+.production-line > :is(svg, .thumbnail) {
+  flex: none;
+  color: var(--text-dim);
 }
 
 .production-line-name {
@@ -4667,32 +5135,29 @@ button.problem-row[aria-current='true'] {
   font: var(--t-label);
 }
 
+.sheets-parts .panel-note {
+  padding: 0 6px;
+}
+
 .sheets-legend {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
 }
 
-/* What the picked piece does on the paper: a line of its own, with its mark. */
-.sheets-fit,
+/* The reminder that keeps the promise, at the panel's foot where the last thing
+   to do is. */
 .sheets-measure {
   display: flex;
+  gap: 6px;
   align-items: flex-start;
-  gap: var(--space-1);
-  margin: 0;
-  color: var(--text-dim);
-  font: var(--t-label);
+  margin-top: auto;
 }
 
 .sheets-on {
   margin-left: var(--space-2);
   color: var(--text-dim);
   font: var(--t-label);
-}
-
-.sheets-properties .field-value {
-  color: var(--text);
-  font: var(--t-body);
 }
 
 /* On Sheets, the tool row's note: the way back to the drawing tools (U.33). */
@@ -4878,21 +5343,8 @@ button.problem-row[aria-current='true'] {
 
 /* ——— F.1: reasons, tooltips and notices ————————————————————————————————— */
 
-/* A disabled control says why beneath itself (ReasonedButton). The catalogue's
-   own sentence, at label size, dim — present, never loud. */
-.reasoned,
-.reasoned-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.reasoned > .tooltip-anchor > .tool,
-.reasoned > .tool {
-  align-self: flex-start;
-}
-
+/* Why something is as it is, in the catalogue's own sentence: at label size,
+   dim — present, never loud. */
 .reason {
   max-width: 44ch;
   color: var(--text-dim);
@@ -5555,14 +6007,6 @@ button.problem-row,
   padding: 3px 7px;
 }
 
-/* The row's own label takes its natural width, not the 72 px label column:
-   six chips that each show their mark need the room (F.6). */
-.tool-options > .draw-as-label {
-  flex: none;
-  margin-right: 4px;
-  color: var(--text-dim);
-}
-
 /* A measurement in the work bar (the corner radius, 3.9d): its label on one
    line at its own width, and the field sized for a few digits and "mm" — the
    bar is a row, not the property panel's column. */
@@ -5632,22 +6076,15 @@ button.problem-row,
 }
 
 /* Construction and arrangement controls share the Properties spacing. */
-.guide-actions,
 .guide-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
-/* Align and distribute: one row of icons per axis (U.24c), the rows' icons
-   in one column whichever label is longer. */
-.arrange-row > .toolbar > .field-label {
-  min-width: 6em;
-}
-
-.guide-list button[aria-pressed='true'] {
-  color: var(--tan);
+.panel.properties .guide-list button[aria-pressed='true'] {
   border-color: var(--tan);
+  color: var(--tan);
 }
 
 /* The tight rail, where its own layout does not fit its height (`useRailFit`):

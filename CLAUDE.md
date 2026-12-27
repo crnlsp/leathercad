@@ -189,6 +189,7 @@ Before starting a slice, read `docs/roadmap.md` and whichever of these applies:
 | Changing what the main screen built, MS.1–MS.7 (1.7): its three rows, Print's ready state, Draw as groups | `docs/superpowers/plans/2026-11-23-main-screen.md` and the spec it links |
 | Changing what the UI refinement built, U.1–U.20 (1.5) | `docs/superpowers/plans/2026-10-08-ui-refinement.md` — the slice's section says why it is as it is — and the requirements and mockups it links |
 | Changing what 1.7 built — 3.13–3.20, 8.8b, 9.6, 9.7, 9.12–9.20, 9.26, Q34, Q41–Q49, U.21–U.26, R11–R18, PERF-018 | `docs/superpowers/plans/2026-11-03-release-1.7.md` and the four specs it links |
+| How Properties or *Draw as* looks, or a field, reading or action added to them | `docs/superpowers/specs/2026-12-27-properties-panel-design.md` |
 | Changing what 1.8 built — U.27–U.35, Q51–Q53, 9.1a–c, 9.21, 9.22, 9.31–9.33, R19 | `docs/superpowers/plans/2026-12-09-release-1.8.md` and the audits it links |
 | Tests | `docs/testing.md` |
 | A design rule, a seam or pocket check, a requirement, or how they are shown | `docs/smart-features.md` — a new rule needs its row in the applicability matrix (§4; how, in §6) |

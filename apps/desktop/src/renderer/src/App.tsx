@@ -2483,6 +2483,7 @@ export function App({
                           onHighlight={setHighlightedSeam}
                         />
                       }
+                      sewing={seamDraft !== null}
                       store={store}
                       project={storeState.document.project}
                       selected={storeState.selection.features}

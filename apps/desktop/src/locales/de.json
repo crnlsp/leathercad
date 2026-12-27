@@ -999,17 +999,11 @@
     "text-label": "Textbeschriftung"
   },
   "properties": {
-    "addAllowance": "Nahtzugabe hinzufügen",
     "addAllowanceHint": "Eine Schnittkante außerhalb dieser Nahtlinie, die deren Form folgt",
-    "addHoleRow": "Lochreihe hinzufügen",
     "addHoleRowHint": "Gleichmäßig verteilte Löcher entlang dieser Linie, eines an jedem Ende — für Gürtellöcher, Nieten oder Schnürungen",
-    "addHoles": "Löcher hinzufügen",
     "addHolesHint": "Löcher entlang dieser Linie mit dem Nennabstand Ihres Prickeisens",
-    "addOverallSize": "Gesamtmaße hinzufügen",
     "addOverallSizeHint": "Breite und Höhe des Teils von Kante zu Kante. Bei einem abgerundeten Teil ist das mehr als von Ecke zu Ecke",
-    "addStitchLine": "Nahtlinie hinzufügen",
     "addStitchLineHint": "Eine von dieser Kante nach innen versetzte Nahtlinie, die deren Änderungen folgt",
-    "addSkiveBand": "Schärfstreifen hinzufügen",
     "addSkiveBandHint": "Der Bereich, in dem das Leder an dieser Kante ausgedünnt wird, damit die Lagen ohne Wulst aufeinandertreffen. Er folgt der Kante, wird schraffiert gedruckt und nie geschnitten",
     "afterOutline": {
       "title": "Nach dem Umriss",
@@ -1028,25 +1022,22 @@
     "cut": "Zuschnitt",
     "cutName": "Zuschnitt, Anzahl der Teile",
     "cutSuffix": "Stk.",
-    "mirroredPair": "Als gespiegeltes Paar zuschneiden",
+    "mirroredPair": "Gespiegeltes Paar",
     "mirroredPairNote": "Die Hälfte wird mit gewendeter Schablone zugeschnitten, für linke und rechte Teile. Auf dem gedruckten Bogen steht das unter dem Teil.",
     "grain": "Faserrichtung",
     "grainName": "Faserrichtung in Grad",
-    "grainNotSaid": "Keine Angabe",
     "thicknessName": "Lederstärke",
     "drawing": "Rechteck wird gezeichnet",
     "flipLabel": "Spiegeln",
     "foldMirror": "Am Falz spiegeln",
-    "foldMirrorLabel": "Am Falz",
     "foldMirrorHint": "Ein Gegenstück an {{fold}}, das bei jeder Verschiebung des Falzes neu gespiegelt wird",
     "follows": "Folgt",
     "frozenNote": "Aus {{source}} übernommen; folgt der Quelle nicht mehr.",
     "itsOriginal": "seinem Original",
     "length": "Länge",
     "locked": "Gesperrt",
-    "lockedNote": "Gesperrt. Entsperren Sie es unter Teile, um es zu ändern.",
-    "manySelected_one": "{{count}} Element ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
-    "manySelected_other": "{{count}} Elemente ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
+    "manySelected_one": "{{count}} Element ausgewählt",
+    "manySelected_other": "{{count}} Elemente ausgewählt",
     "measured": "Gemessen",
     "measures": "Misst",
     "mirrorFoldNote": "Spiegelt {{source}} an {{fold}} und folgt beiden. Lässt sich nicht einzeln ziehen.",
@@ -1055,14 +1046,12 @@
     "mirrors": "Spiegelt",
     "name": "Name",
     "nothingSelected": "Nichts ausgewählt. Zeichnen Sie mit {{rectangle}} oder wählen Sie mit {{select}} etwas aus.",
-    "part": "Teil",
     "piece": "Teil",
     "perimeter": "Umfang",
     "problems_one": "Problem",
     "problems_other": "Probleme",
     "reads": "Zeigt",
     "title": "Eigenschaften",
-    "where": "{{part}} · Zuschnitt ×{{quantity}}",
     "flip": {
       "horizontal": "Spiegeln ↔",
       "vertical": "Spiegeln ↕"
@@ -1085,17 +1074,16 @@
         "vertical": "Eine gespiegelte Kopie als neues Teil darunter, an der unteren Kante dieses Teils gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest."
       }
     },
-    "mirrorNote": {
-      "counterpart": "„Verknüpft spiegeln“ erzeugt ein verknüpftes Gegenstück.",
-      "piece": "„Verknüpft spiegeln“ erzeugt ein verknüpftes Gegenstück als eigenes Teil."
-    },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, nur Maßstabskontrolle",
-      "sheets": "Bögen"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, nur Maßstabskontrolle"
     },
-    "manyPartsSelected_one": "{{count}} Teil ausgewählt. Wählen Sie eines aus, um es zu bearbeiten.",
-    "manyPartsSelected_other": "{{count}} Teile ausgewählt. Wählen Sie eines aus, um es zu bearbeiten."
+    "manyPartsSelected_one": "{{count}} Teil ausgewählt",
+    "manyPartsSelected_other": "{{count}} Teile ausgewählt",
+    "add": "Hinzufügen",
+    "skiveBand": "Schärfstreifen",
+    "overallSize": "Gesamtmaße",
+    "seamAllowance": "Nahtzugabe"
   },
   "production": {
     "copied": "Kopiert",
@@ -1761,7 +1749,10 @@
       "round": "Rund",
       "slit": "Schlitz",
       "stacked": "Schneiden Sie zwei Teile mit dem Laser, die mit den Vorderseiten aufeinanderliegen? Wählen Sie bei einem davon „Umgekehrt“, damit sich ihre Schlitze nicht kreuzen.",
-      "standard": "Standard"
+      "standard": "Standard",
+      "shape": "Lochform",
+      "saysRound": "Rund, {{diameter}}",
+      "saysSlit": "Schlitz, {{angle}}°"
     },
     "belowSmallest": "Der kleinste mögliche Wert ist {{size}}. {{enter}} übernimmt ihn.",
     "lengthError": {
@@ -1795,7 +1786,9 @@
         "left": "Links offen",
         "right": "Rechts offen"
       }
-    }
+    },
+    "cornersDiffer": "verschieden",
+    "eachCorner": "Ein Radius für jede Ecke"
   },
   "fixes": {
     "shorten": "{{name}} um {{length}} kürzen",

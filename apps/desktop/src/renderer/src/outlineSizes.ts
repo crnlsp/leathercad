@@ -105,12 +105,19 @@ export function chipsOf(subject: ChipSubject): readonly ValueChip[] {
   return subject.margin === null ? VALUE_CHIPS.filter((chip) => chip !== 'margin') : VALUE_CHIPS;
 }
 
-const CORNERS: readonly (keyof CornerRadii)[] = [
+/** A rectangle's corners, each a radius of its own. */
+export const CORNERS: readonly (keyof CornerRadii)[] = [
   'bottomLeft',
   'bottomRight',
   'topRight',
   'topLeft',
 ];
+
+/** The radius all four corners have, or null when they differ. */
+export function sharedRadius(radii: CornerRadii): number | null {
+  const first = radii.bottomLeft;
+  return CORNERS.every((corner) => approxEq(radii[corner], first)) ? first : null;
+}
 
 /** A chip's number; null for a corner radius when the four corners differ. */
 export function chipValue(subject: ChipSubject, chip: ValueChip): number | null {
@@ -120,10 +127,8 @@ export function chipValue(subject: ChipSubject, chip: ValueChip): number | null 
       return shape.width;
     case 'height':
       return shape.height;
-    case 'corner': {
-      const first = shape.radii.bottomLeft;
-      return CORNERS.every((corner) => approxEq(shape.radii[corner], first)) ? first : null;
-    }
+    case 'corner':
+      return sharedRadius(shape.radii);
     case 'margin':
       return subject.margin?.op.distanceMm ?? null;
   }

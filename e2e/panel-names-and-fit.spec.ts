@@ -67,7 +67,9 @@ for (const [width, height] of [
       await piece(window, 'pocket').click();
       if (narrow) await window.getByTestId('toggle-properties').click();
       const box = window.getByTestId('part-mirrored-pair');
-      const label = box.locator('xpath=preceding-sibling::span[1]');
+      const label = window
+        .getByTestId('property-panel')
+        .locator('label', { hasText: 'Mirrored pair' });
       const [b, l] = await Promise.all([box.boundingBox(), label.boundingBox()]);
       const apart = Math.abs(b!.y + b!.height / 2 - (l!.y + l!.height / 2));
       expect(apart, 'the box is on the label’s line').toBeLessThan(l!.height / 2);

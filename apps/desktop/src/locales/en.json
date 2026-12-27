@@ -1014,17 +1014,12 @@
     "text-label": "Text label"
   },
   "properties": {
-    "addAllowance": "Add seam allowance",
+    "add": "Add",
     "addAllowanceHint": "A cut edge outside this stitch line, that follows its shape",
-    "addHoleRow": "Add a row of holes",
     "addHoleRowHint": "Evenly spaced holes along this line, one at each end — for belt holes, rivets or lacing",
-    "addHoles": "Add holes",
     "addHolesHint": "Holes along this line, at the pitch of your iron",
-    "addOverallSize": "Add overall size",
     "addOverallSizeHint": "The piece’s width and height, edge to edge. On a rounded piece this is more than corner to corner",
-    "addStitchLine": "Add stitch line",
     "addStitchLineHint": "A stitch line set in from this edge, that follows it when it changes",
-    "addSkiveBand": "Add skive band",
     "addSkiveBandHint": "Where the leather is thinned along this edge, so layers meet without a lump. It follows the edge, prints hatched and is never cut",
     "afterOutline": {
       "title": "After the outline",
@@ -1036,32 +1031,29 @@
     "arrange": "Arrange",
     "convertToPath": "Convert to drawn path",
     "convertToPathNote": {
-      "circle": "It stops being a circle: you can’t type its centre or diameter any more, but you can stretch it into an oval and move its points.",
-      "arc": "It stops being an arc: you can’t type its radius or sweep any more, but you can stretch it unevenly and move its points.",
-      "rect": "It stops being a rectangle: you can’t type its width, height or corners any more, but you can shear it and move its points."
+      "circle": "Gives it points you can move, and lets you stretch it into an oval. It stops being a circle: its diameter can’t be typed any more.",
+      "arc": "Gives it points you can move, and lets you stretch it unevenly. It stops being an arc: its radius and sweep can’t be typed any more.",
+      "rect": "Gives it points you can move, and lets you shear it. It stops being a rectangle: its width, height and corners can’t be typed any more."
     },
     "cut": "Cut",
     "cutName": "Cut, number of pieces",
     "cutSuffix": "off",
-    "mirroredPair": "Cut as a mirrored pair",
+    "mirroredPair": "Mirrored pair",
     "mirroredPairNote": "Half are cut with the template turned over, for lefts and rights. The printed sheet says so under the piece.",
     "grain": "Grain",
     "grainName": "Grain direction, in degrees",
-    "grainNotSaid": "Not said",
     "thicknessName": "Leather thickness",
     "drawing": "Rectangle being drawn",
     "flipLabel": "Flip",
     "foldMirror": "Mirror across fold",
-    "foldMirrorLabel": "Across fold",
     "foldMirrorHint": "A counterpart across {{fold}}, which re-mirrors whenever that fold moves",
     "follows": "Follows",
     "frozenNote": "Kept from {{source}}, which it no longer follows.",
     "itsOriginal": "its original",
     "length": "Length",
     "locked": "Locked",
-    "lockedNote": "Locked. Unlock it in Parts to change it.",
-    "manySelected_one": "{{count}} feature selected. Select one to edit it.",
-    "manySelected_other": "{{count}} features selected. Select one to edit it.",
+    "manySelected_one": "{{count}} feature selected",
+    "manySelected_other": "{{count}} features selected",
     "measured": "Measured",
     "measures": "Measures",
     "mirrorFoldNote": "Mirrors {{source}} across {{fold}}, and follows both. It can’t be dragged on its own.",
@@ -1070,14 +1062,12 @@
     "mirrors": "Mirrors",
     "name": "Name",
     "nothingSelected": "Nothing selected. Draw with {{rectangle}}, or pick something with {{select}}.",
-    "part": "Part",
     "piece": "Piece",
     "perimeter": "Perimeter",
     "problems_one": "Problem",
     "problems_other": "Problems",
     "reads": "Reads",
     "title": "Properties",
-    "where": "{{part}} · Cut ×{{quantity}}",
     "flip": {
       "horizontal": "Flip ↔",
       "vertical": "Flip ↕"
@@ -1100,17 +1090,15 @@
         "vertical": "A mirrored copy as a new part, below, across this piece's bottom edge. It follows this piece's shape; the mirror line stays put."
       }
     },
-    "mirrorNote": {
-      "counterpart": "Mirror makes a linked counterpart.",
-      "piece": "Mirror makes a counterpart piece."
-    },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, scale check only",
-      "sheets": "Sheets"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, scale check only"
     },
-    "manyPartsSelected_one": "{{count}} piece selected. Select one to edit it.",
-    "manyPartsSelected_other": "{{count}} pieces selected. Select one to edit it."
+    "manyPartsSelected_one": "{{count}} piece selected",
+    "manyPartsSelected_other": "{{count}} pieces selected",
+    "overallSize": "Overall size",
+    "seamAllowance": "Seam allowance",
+    "skiveBand": "Skive band"
   },
   "production": {
     "copied": "Copied",
@@ -1792,7 +1780,7 @@
     "tooth": {
       "angle": "Angle",
       "blade": "Blade",
-      "holes": "Holes",
+      "holes": "Shape",
       "inverse": "Inverse",
       "lean": "Lean",
       "length": "Length",
@@ -1800,7 +1788,10 @@
       "round": "Round",
       "slit": "Slit",
       "stacked": "Laser-cutting two pieces stacked face to face? Choose Inverse on one of them, so their slits do not cross.",
-      "standard": "Standard"
+      "standard": "Standard",
+      "shape": "Hole shape",
+      "saysRound": "Round, {{diameter}}",
+      "saysSlit": "Slit, {{angle}}°"
     },
     "belowSmallest": "The smallest this takes is {{size}}. {{enter}} uses it.",
     "lengthError": {
@@ -1834,7 +1825,9 @@
         "left": "Open on the left",
         "right": "Open on the right"
       }
-    }
+    },
+    "cornersDiffer": "differ",
+    "eachCorner": "A radius for each corner"
   },
   "fixes": {
     "shorten": "Shorten {{name}} by {{length}}",

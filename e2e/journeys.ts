@@ -60,6 +60,7 @@ export async function shapePiece(
   await enter(fields.getByLabel('Width'), String(piece.width));
   await enter(fields.getByLabel('Height'), String(piece.height));
   const corners = ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right'];
+  if (piece.radii !== undefined) await fields.getByTestId('each-corner').click();
   for (const [i, radius] of (piece.radii ?? []).entries()) {
     await enter(
       fields.getByRole('textbox', { name: `${corners[i]!} corner radius mm` }),

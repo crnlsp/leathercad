@@ -41,13 +41,7 @@ test('saves a project and reopens it with its parameters intact', async () => {
     };
     await setField('Width', '105');
     await setField('Height', '75');
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await setField(corner, '8');
+    await setField('Corners', '8');
     await window.getByTestId('part-name').fill('Card holder');
 
     // The dot marks unsaved changes.

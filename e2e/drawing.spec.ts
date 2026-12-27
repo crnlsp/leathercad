@@ -401,8 +401,8 @@ test('a refused outline keeps its points, and closing it is the correction', asy
     await expect(window.getByTestId('tool-notice')).toHaveCount(0);
     // A cut contour, which is what an outline is — not the marking line an
     // open run used to be quietly filed as. Headed in the maker's word (F.1).
-    // The trail under its name ends with what it is (R-05).
-    await expect(window.getByTestId('property-trail')).toHaveText(/› Outline$/);
+    // Under the piece's name, what of it is selected (R-05).
+    await expect(window.getByTestId('property-trail')).toHaveText('Outline');
   });
 });
 

@@ -63,19 +63,19 @@ export function HoleRowEditor({
         onCommit={(diameter) => onChange({ ...op, radiusMm: quantise(diameter / 2) })}
       />
       {holes !== undefined && (
-        <div className="readouts">
-          <div className="readout-cell">
+        <>
+          <div className="readout">
             <span>{t('editor.holeCount')}</span>
             <b data-testid="hole-count">{holes.count}</b>
           </div>
-          <div className="readout-cell">
+          <div className="readout">
             <span>{t('editor.spacing')}</span>
             <b data-testid="achieved-spacing">
               {formatSpacing(holes.achievedPitchMm)}{' '}
               <span className="readout-unit">{TOOL_UNIT}</span>
             </b>
           </div>
-        </div>
+        </>
       )}
     </>
   );

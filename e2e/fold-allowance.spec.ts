@@ -45,7 +45,10 @@ test('a bifold’s fold reads how much longer its outer must be (9.1a)', async (
     };
 
     await window.getByTestId('feature-row-outer-fold').click();
-    await expect(reading).toContainText('Choose the piece it folds with');
+    await expect(panel.getByTestId('fold-invite')).toHaveAccessibleDescription(
+      /^Choose the piece it folds with/,
+    );
+    await expect(reading).toHaveCount(0);
     await expect(panel.getByTestId('fold-layer')).toHaveCount(0);
     await choose(panel.getByTestId('fold-with'), { label: 'Lining' });
     await expectChosen(panel.getByTestId('fold-layer'), 'outer');

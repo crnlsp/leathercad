@@ -34,12 +34,12 @@ export function SeamReading({ project, seam }: { project: Project; seam: Seam })
   const verdict = seamVerdict(project, seam);
   if (!verdict.ok)
     return (
-      <span data-testid="seam-verdict">
+      <span className="seam-verdict" data-testid="seam-verdict">
         <SeverityGlyph severity="error" /> {describeProblem(verdict.problem, t)}
       </span>
     );
   return (
-    <span data-testid="seam-verdict" data-severity={verdict.severity}>
+    <span className="seam-verdict" data-testid="seam-verdict" data-severity={verdict.severity}>
       {verdict.severity !== 'info' && <SeverityGlyph severity={verdict.severity} />}
       {t('seams.verdict', {
         a: verdict.countA,
@@ -92,7 +92,7 @@ export function SeamPanel({
   return (
     <section
       ref={panel}
-      className="panel-section"
+      className="panel-group"
       data-testid="seam-panel"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && draft !== null) {
@@ -161,7 +161,7 @@ export function SeamPanel({
             </button>
           )}
           {seams.map((seam) => (
-            <div className="panel-group" key={seam.id} data-testid="seam-row">
+            <div className="panel-section" key={seam.id} data-testid="seam-row">
               <p>{t('seams.partners', { a: name(seam.a), b: name(seam.b) })}</p>
               <p className="panel-note">
                 {seamStretchName(seam.a.stretch, t)} · {seamStretchName(seam.b.stretch, t)}

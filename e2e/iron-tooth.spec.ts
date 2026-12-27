@@ -47,6 +47,10 @@ test('a round iron’s holes are cut as circles of its prong in a laser SVG (9.2
     const panel = window.getByTestId('property-panel');
     await panel.getByTestId('add-stitch-holes').click();
     await expect(shownIn(panel.getByTestId('iron-preset'))).toHaveText('Round prong 3.85');
+    // The hole's shape is the iron's, so it is one line until it is opened.
+    const tooth = panel.getByTestId('tooth-toggle');
+    await expect(tooth).toHaveAttribute('aria-expanded', 'false');
+    await tooth.click();
     await expectChosen(panel.getByTestId('tooth-shape'), 'round');
     await expect(panel.getByRole('textbox', { name: /^Diameter/ })).toHaveValue('1.2');
     await expectNoViolations(window, 'a hole set’s tooth in Properties');

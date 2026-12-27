@@ -1035,17 +1035,11 @@
     "text-label": "Étiquette de texte"
   },
   "properties": {
-    "addAllowance": "Ajouter une marge de couture",
     "addAllowanceHint": "Un bord de découpe à l’extérieur de cette ligne de couture, dont il suit la forme",
-    "addHoleRow": "Ajouter une rangée de trous",
     "addHoleRowHint": "Des trous régulièrement espacés le long de cette ligne, un à chaque extrémité : pour une ceinture, des rivets ou un laçage",
-    "addHoles": "Ajouter des trous",
     "addHolesHint": "Des trous le long de cette ligne, au pas nominal de votre griffe",
-    "addOverallSize": "Ajouter les dimensions hors tout",
     "addOverallSizeHint": "La largeur et la hauteur de la pièce, bord à bord. Sur une pièce arrondie, c’est plus que d’un coin à l’autre",
-    "addStitchLine": "Ajouter une ligne de couture",
     "addStitchLineHint": "Une ligne de couture en retrait de ce bord, dont elle suit les modifications",
-    "addSkiveBand": "Ajouter une bande de parage",
     "addSkiveBandHint": "L’endroit où le cuir est aminci le long de ce bord, pour que les couches se rejoignent sans surépaisseur. Elle suit le bord, s’imprime en hachures et n’est jamais découpée",
     "afterOutline": {
       "title": "Après le contour extérieur",
@@ -1064,26 +1058,23 @@
     "cut": "Découper",
     "cutName": "Découper, nombre de pièces",
     "cutSuffix": "fois",
-    "mirroredPair": "Découper en paire symétrique",
+    "mirroredPair": "Paire symétrique",
     "mirroredPairNote": "La moitié est découpée avec le gabarit retourné, pour les gauches et les droites. La feuille imprimée l’indique sous la pièce.",
     "grain": "Sens de la fibre",
     "grainName": "Sens de la fibre, en degrés",
-    "grainNotSaid": "Non précisé",
     "thicknessName": "Épaisseur du cuir",
     "drawing": "Rectangle en cours de dessin",
     "flipLabel": "Retourner",
     "foldMirror": "Symétrie par rapport au pli",
-    "foldMirrorLabel": "Par rapport au pli",
     "foldMirrorHint": "Un symétrique par rapport à {{fold}}, recalculé chaque fois que le pli se déplace",
     "follows": "Dépend de",
     "frozenNote": "Conservé depuis {{source}}, dont il ne dépend plus.",
     "itsOriginal": "son original",
     "length": "Longueur",
     "locked": "Verrouillé",
-    "lockedNote": "Verrouillé. Déverrouillez-le dans Pièces pour le modifier.",
-    "manySelected_one": "{{count}} élément sélectionné. Sélectionnez-en un pour le modifier.",
-    "manySelected_other": "{{count}} éléments sélectionnés. Sélectionnez-en un pour le modifier.",
-    "manySelected_many": "{{count}} d’éléments sélectionnés. Sélectionnez-en un pour le modifier.",
+    "manySelected_one": "{{count}} élément sélectionné",
+    "manySelected_other": "{{count}} éléments sélectionnés",
+    "manySelected_many": "{{count}} d’éléments sélectionnés",
     "measured": "Mesuré",
     "measures": "Mesure",
     "mirrorFoldNote": "Symétrique de {{source}} par rapport à {{fold}}, et suit les deux. Ne peut pas être déplacé seul.",
@@ -1092,7 +1083,6 @@
     "mirrors": "Symétrique de",
     "name": "Nom",
     "nothingSelected": "Aucune sélection. Dessinez avec {{rectangle}}, ou choisissez un élément avec {{select}}.",
-    "part": "Pièce",
     "piece": "Pièce",
     "perimeter": "Périmètre",
     "problems_one": "Problème",
@@ -1100,7 +1090,6 @@
     "problems_many": "Problèmes",
     "reads": "Valeur",
     "title": "Propriétés",
-    "where": "{{part}} · Découper ×{{quantity}}",
     "flip": {
       "horizontal": "Retourner ↔",
       "vertical": "Retourner ↕"
@@ -1123,18 +1112,17 @@
         "vertical": "Une copie symétrique dans une nouvelle pièce, en dessous, par rapport au bord inférieur de cette pièce. Elle suit la forme de cette pièce ; l’axe reste fixe."
       }
     },
-    "mirrorNote": {
-      "counterpart": "La symétrie crée un élément symétrique lié.",
-      "piece": "La symétrie crée une pièce symétrique liée."
-    },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, contrôle d’échelle uniquement",
-      "sheets": "Feuilles"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, contrôle d’échelle uniquement"
     },
-    "manyPartsSelected_one": "{{count}} pièce sélectionnée. Sélectionnez-en une pour la modifier.",
-    "manyPartsSelected_other": "{{count}} pièces sélectionnées. Sélectionnez-en une pour la modifier.",
-    "manyPartsSelected_many": "{{count}} de pièces sélectionnées. Sélectionnez-en une pour la modifier."
+    "manyPartsSelected_one": "{{count}} pièce sélectionnée",
+    "manyPartsSelected_other": "{{count}} pièces sélectionnées",
+    "manyPartsSelected_many": "{{count}} de pièces sélectionnées",
+    "add": "Ajouter",
+    "skiveBand": "Bande de parage",
+    "overallSize": "Dimensions hors tout",
+    "seamAllowance": "Marge de couture"
   },
   "production": {
     "copied": "Copié",
@@ -1828,7 +1816,10 @@
       "round": "Rond",
       "slit": "Fente",
       "stacked": "Vous découpez au laser deux pièces à superposer face à face ? Choisissez Inversée sur l’une d’elles, pour que leurs fentes ne se croisent pas.",
-      "standard": "Standard"
+      "standard": "Standard",
+      "shape": "Forme du trou",
+      "saysRound": "Rond, {{diameter}}",
+      "saysSlit": "Fente, {{angle}}°"
     },
     "belowSmallest": "Le minimum accepté est {{size}}. {{enter}} l’applique.",
     "lengthError": {
@@ -1862,7 +1853,9 @@
         "left": "Ouvert à gauche",
         "right": "Ouvert à droite"
       }
-    }
+    },
+    "cornersDiffer": "différents",
+    "eachCorner": "Un rayon pour chaque coin"
   },
   "fixes": {
     "shorten": "Raccourcir {{name}} de {{length}}",

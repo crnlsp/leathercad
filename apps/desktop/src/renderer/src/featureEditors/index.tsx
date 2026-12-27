@@ -36,6 +36,7 @@ import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
+import { ToolIcon } from '../icons/ToolIcon.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { ReasonedButton } from '../ReasonedButton.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
@@ -114,7 +115,9 @@ export function FeatureEditor({
     return (
       <>
         {own}
+        {/* Each its own: whether its corners are set one by one is asked anew of the next. */}
         <ShapeEditor
+          key={feature.id}
           shape={source.shape}
           punched={feature.kind === 'hardware-hole'}
           refuseSize={(side, size) =>
@@ -137,7 +140,6 @@ export function FeatureEditor({
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
         <OpenedNote project={store.getState().document.project} feature={feature} />
-        <ConvertToPath store={store} feature={feature} shape={source.shape} />
       </>
     );
   }
@@ -201,7 +203,7 @@ export function FeatureEditor({
   return (
     // Said in the maker's words, with the key the rail shows (3.9c): the
     // points are the parameters of a drawn path.
-    <p className="panel-empty">
+    <p className="panel-note">
       {t('editor.drawnByHandLabel')} <HelpTip text={t('editor.drawnByHand', keys)} />
     </p>
   );
@@ -241,12 +243,11 @@ function FittedNote({ panel, changeMm }: NonNullable<ReturnType<typeof fittedBy>
 }
 
 /**
- * The way out of a shape's parameters (3.12), offered under them because it
- * is what the maker gives up: said plainly beside the button, not in a
- * tooltip, since after it the radius or the width can no longer be typed.
- * One step of undo brings the shape back.
+ * The way out of a shape's parameters (3.12), offered after them because it is
+ * what the maker gives up. Quiet, and what it gives and takes is its tooltip:
+ * it is asked for once in a while, and one step of undo brings the shape back.
  */
-function ConvertToPath({
+export function ConvertToPath({
   store,
   feature,
   shape,
@@ -256,22 +257,17 @@ function ConvertToPath({
   shape: ParametricShape;
 }) {
   const { t } = useI18n();
-  const reason = convertToPathRefusal(store.getState().document.project, feature.id);
   return (
-    <div className="panel-section" data-testid="convert-to-path-section">
-      <ReasonedButton
-        testId="convert-to-path"
-        reason={reason}
-        onClick={() => store.dispatch(convertToPath(feature.id))}
-      >
-        {t('properties.convertToPath')}
-      </ReasonedButton>
-      {reason === null && (
-        <p className="panel-note" data-testid="convert-to-path-note">
-          {t(`properties.convertToPathNote.${shape.type}`)}
-        </p>
-      )}
-    </div>
+    <ReasonedButton
+      testId="convert-to-path"
+      variant="quiet"
+      reason={convertToPathRefusal(store.getState().document.project, feature.id)}
+      hint={t(`properties.convertToPathNote.${shape.type}`)}
+      onClick={() => store.dispatch(convertToPath(feature.id))}
+    >
+      <ToolIcon toolId="points" />
+      {t('properties.convertToPath')}
+    </ReasonedButton>
   );
 }
 

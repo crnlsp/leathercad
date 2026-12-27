@@ -1,9 +1,10 @@
-import { productionSummary, type Project } from '@leathercad/domain';
+import { productionSummary, type PartId, type Project } from '@leathercad/domain';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
 import type { IconName } from './icons/names.js';
+import { PieceThumbnail } from './PanelFold.js';
 import {
   productionRows,
   productionSheet,
@@ -13,7 +14,7 @@ import {
 import { resolvedFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
-/** Each figure's icon, on a ground tile in the colour its lines have on the board. */
+/** Each figure's icon: what is cut, punched, sewn with and bought. */
 const FIGURE_ICON: Readonly<Record<ProductionFigure['id'], IconName>> = {
   pieces: 'scissors',
   holes: 'holes',
@@ -47,10 +48,16 @@ export function ProductionSummary({ project }: { project: Project }) {
     );
   };
 
+  // A list read at the cutting mat: the shape says which piece before its name does.
+  const partOf = (id: PartId) => {
+    const part = project.parts.find((each) => each.id === id);
+    return part === undefined ? null : <PieceThumbnail project={project} part={part} />;
+  };
+
   return (
     <section className="panel-group production" data-testid="production-summary">
       <div className="production-head">
-        <div className="panel-heading">{t('production.heading')}</div>
+        <h3 className="panel-heading">{t('production.heading')}</h3>
         <Tooltip text={t('production.copySummary')}>
           <button
             className="production-copy"
@@ -72,9 +79,7 @@ export function ProductionSummary({ project }: { project: Project }) {
         {sheet.figures.map((figure) => (
           <Tooltip key={figure.id} text={figure.tip}>
             <div className="production-figure" tabIndex={0} data-testid={`production-${figure.id}`}>
-              <span className="production-tile" data-figure={figure.id}>
-                <Icon of={FIGURE_ICON[figure.id]} />
-              </span>
+              <Icon of={FIGURE_ICON[figure.id]} />
               <span className="production-value">{figure.value}</span>
               <span className="production-caption">{figure.caption}</span>
             </div>
@@ -84,12 +89,13 @@ export function ProductionSummary({ project }: { project: Project }) {
 
       <div className="production-list" data-testid="production-cut-list">
         <div className="production-list-head">
-          <h3>{t('production.cutList')}</h3>
+          <h4>{t('production.cutList')}</h4>
           <span>{t('production.cutListCount', { count: sheet.cutList.length })}</span>
         </div>
         <ul>
-          {sheet.cutList.map((line, index) => (
-            <li key={index} className="production-line">
+          {sheet.cutList.map((line) => (
+            <li key={line.partId} className="production-line">
+              {partOf(line.partId)}
               <span className="production-line-name">{line.name}</span>
               {line.mirrored !== null && (
                 <Tooltip text={line.mirrored}>
@@ -107,7 +113,7 @@ export function ProductionSummary({ project }: { project: Project }) {
       {sheet.hardware.length > 0 && (
         <div className="production-list" data-testid="production-hardware">
           <div className="production-list-head">
-            <h3>{t('production.hardware')}</h3>
+            <h4>{t('production.hardware')}</h4>
           </div>
           <ul>
             {sheet.hardware.map((line) => (

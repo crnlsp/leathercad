@@ -88,8 +88,8 @@ describe('the card holder', () => {
   it('lists each piece once with how many to cut, and no hardware', () => {
     const sheet = productionSheet(summary, english);
     expect(sheet.cutList).toEqual([
-      { name: 'Outer', quantity: '×1', mirrored: null },
-      { name: 'Pocket', quantity: '×2', mirrored: null },
+      { partId: 'outer', name: 'Outer', quantity: '×1', mirrored: null },
+      { partId: 'pocket', name: 'Pocket', quantity: '×2', mirrored: null },
     ]);
     expect(sheet.hardware).toEqual([]);
   });
@@ -171,7 +171,12 @@ describe('the card holder with its pockets cut as a mirrored pair (Q21)', () => 
 
   it('marks the pocket mirrored in the cut list, still two to cut', () => {
     const pocket = productionSheet(summary, english).cutList[1];
-    expect(pocket).toEqual({ name: 'Pocket', quantity: '×2', mirrored: '1 + 1 mirrored' });
+    expect(pocket).toEqual({
+      partId: 'pocket',
+      name: 'Pocket',
+      quantity: '×2',
+      mirrored: '1 + 1 mirrored',
+    });
   });
 });
 

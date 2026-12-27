@@ -124,11 +124,11 @@ A card pocket, 96 × 60 mm, the shape a card holder is made from.
    the rectangle cannot draw — larger than half its height, say — is refused with the reason, and
    **Enter** takes the largest that fits; so is a width or height too small for its corners, and
    **Enter** takes the least they fit in.
-3. Name the part *Pocket* in the panel's **Piece** field, beside how many to **Cut**. They are the
-   piece's, so they show while its outline is selected — under the outline's own **Name** — or
-   under **Part** when the piece itself is picked in **Parts**.
+3. Name the piece *Pocket*: click the name at the top of the panel and type. Say how many to
+   **Cut** under **Piece**. Both show while its outline is selected, or when the piece itself is
+   picked in **Parts**.
 
-   For a left and a right, tick **Cut as a mirrored pair**: half are cut with the template turned
+   For a left and a right, tick **Mirrored pair**: half are cut with the template turned
    over. The printed sheet says so under the piece — *Pocket — cut 2, turn the template over for
    the second* — and Parts and the summary read *1 + 1 mirrored*. Ticking it on an odd count
    rounds the count up.
@@ -143,9 +143,9 @@ close it.
 
 ## 3. Stitch it
 
-1. Select the outline, and choose **Add stitch line**. It follows the edge 3.5 mm in, and keeps
+1. Select the outline, and under **Add** choose **Stitch line**. It follows the edge 3.5 mm in, and keeps
    following it: change the outline and the stitch line moves with it.
-2. Select the stitch line, and choose **Add holes**. Pick your pricking iron in the panel. The panel
+2. Select the stitch line, and under **Add** choose **Stitch holes**. Pick your pricking iron in the panel. The panel
    shows how many holes that makes and the spacing they came out at, which is slightly different
    from the iron's pitch because the holes have to fit the line exactly. The line under them says
    by how much: *Spacing matches the pitch*, or *Spacing is stretched 1.8 %*.
@@ -397,7 +397,7 @@ not cut through both: move them apart, or *Export anyway*.
   many times as you like; any other edit, Undo or Redo ends the repeat.
 - **Typing where it goes:** *Properties → Arrange* shows where the selection's **Left** and
   **Bottom** edges are, as the rulers read them; type a number there and it moves to it. **Move
-  by** takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
+  by** opens under them and takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each
   move is one Undo step.
 - **Keyboard:** each tool's key is on its button, and **Esc** goes back to Select;

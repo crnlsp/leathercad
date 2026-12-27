@@ -1035,17 +1035,11 @@
     "text-label": "Etiqueta de texto"
   },
   "properties": {
-    "addAllowance": "Añadir margen de costura",
     "addAllowanceHint": "Un borde de corte por fuera de esta línea de puntadas, que sigue su forma",
-    "addHoleRow": "Añadir fila de agujeros",
     "addHoleRowHint": "Agujeros a intervalos iguales a lo largo de esta línea, uno en cada extremo: para agujeros de cinturón, remaches o cordones",
-    "addHoles": "Añadir agujeros",
     "addHolesHint": "Agujeros a lo largo de esta línea con el paso nominal de tu tenedor",
-    "addOverallSize": "Añadir tamaño total",
     "addOverallSizeHint": "Anchura y altura de la pieza, de borde a borde. En una pieza redondeada es más que de esquina a esquina",
-    "addStitchLine": "Añadir línea de puntadas",
     "addStitchLineHint": "Una línea de puntadas hacia dentro de este borde, que lo sigue cuando cambia",
-    "addSkiveBand": "Añadir franja de rebajado",
     "addSkiveBandHint": "La zona donde se adelgaza el cuero a lo largo de este borde, para que las capas se unan sin bulto. Sigue el borde, se imprime rayada y nunca se corta",
     "afterOutline": {
       "title": "Después del contorno",
@@ -1064,26 +1058,23 @@
     "cut": "Cortar",
     "cutName": "Cortar, número de piezas",
     "cutSuffix": "uds.",
-    "mirroredPair": "Cortar como par simétrico",
+    "mirroredPair": "Par simétrico",
     "mirroredPairNote": "La mitad se corta con la plantilla de papel volteada, para izquierdas y derechas. La hoja impresa lo indica debajo de la pieza.",
     "grain": "Fibra",
     "grainName": "Dirección de la fibra, en grados",
-    "grainNotSaid": "Sin indicar",
     "thicknessName": "Grosor del cuero",
     "drawing": "Rectángulo en curso",
     "flipLabel": "Voltear",
     "foldMirror": "Reflejar respecto al pliegue",
-    "foldMirrorLabel": "Respecto al pliegue",
     "foldMirrorHint": "Una contraparte al otro lado de {{fold}}, que se vuelve a reflejar al mover ese pliegue",
     "follows": "Depende de",
     "frozenNote": "Conservado de {{source}}, de lo que ya no depende.",
     "itsOriginal": "su original",
     "length": "Longitud",
     "locked": "Bloqueado",
-    "lockedNote": "Bloqueado. Desbloquéalo en Piezas para cambiarlo.",
-    "manySelected_one": "{{count}} elemento seleccionado. Selecciona uno para editarlo.",
-    "manySelected_other": "{{count}} elementos seleccionados. Selecciona uno para editarlo.",
-    "manySelected_many": "{{count}} de elementos seleccionados. Selecciona uno para editarlo.",
+    "manySelected_one": "{{count}} elemento seleccionado",
+    "manySelected_other": "{{count}} elementos seleccionados",
+    "manySelected_many": "{{count}} de elementos seleccionados",
     "measured": "Medido",
     "measures": "Mide",
     "mirrorFoldNote": "Refleja {{source}} respecto a {{fold}} y sigue a ambos. No se puede arrastrar por separado.",
@@ -1092,7 +1083,6 @@
     "mirrors": "Refleja",
     "name": "Nombre",
     "nothingSelected": "Nada seleccionado. Dibuja con {{rectangle}} o elige algo con {{select}}.",
-    "part": "Pieza",
     "piece": "Pieza",
     "perimeter": "Perímetro",
     "problems_one": "Problema",
@@ -1100,7 +1090,6 @@
     "problems_many": "Problemas",
     "reads": "Indica",
     "title": "Propiedades",
-    "where": "{{part}} · Cortar ×{{quantity}}",
     "flip": {
       "horizontal": "Voltear ↔",
       "vertical": "Voltear ↕"
@@ -1123,18 +1112,17 @@
         "vertical": "Una copia reflejada como pieza nueva debajo, respecto al borde inferior de esta pieza. Sigue la forma de esta pieza; el eje de simetría no se mueve."
       }
     },
-    "mirrorNote": {
-      "counterpart": "Reflejar crea una contraparte vinculada.",
-      "piece": "Reflejar crea una pieza contraparte."
-    },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, solo comprobación de escala",
-      "sheets": "Hojas"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, solo comprobación de escala"
     },
-    "manyPartsSelected_one": "{{count}} pieza seleccionada. Selecciona una para editarla.",
-    "manyPartsSelected_other": "{{count}} piezas seleccionadas. Selecciona una para editarla.",
-    "manyPartsSelected_many": "{{count}} de piezas seleccionadas. Selecciona una para editarla."
+    "manyPartsSelected_one": "{{count}} pieza seleccionada",
+    "manyPartsSelected_other": "{{count}} piezas seleccionadas",
+    "manyPartsSelected_many": "{{count}} de piezas seleccionadas",
+    "add": "Añadir",
+    "skiveBand": "Franja de rebajado",
+    "overallSize": "Tamaño total",
+    "seamAllowance": "Margen de costura"
   },
   "production": {
     "copied": "Copiado",
@@ -1828,7 +1816,10 @@
       "round": "Redondo",
       "slit": "Ranura",
       "stacked": "¿Vas a cortar con láser dos piezas que se superponen cara con cara? Elige Inversa en una de ellas para que sus ranuras no se crucen.",
-      "standard": "Estándar"
+      "standard": "Estándar",
+      "shape": "Forma del agujero",
+      "saysRound": "Redondo, {{diameter}}",
+      "saysSlit": "Ranura, {{angle}}°"
     },
     "belowSmallest": "El mínimo que admite es {{size}}. {{enter}} lo usa.",
     "lengthError": {
@@ -1862,7 +1853,9 @@
         "left": "Abierto por la izquierda",
         "right": "Abierto por la derecha"
       }
-    }
+    },
+    "cornersDiffer": "distintos",
+    "eachCorner": "Un radio para cada esquina"
   },
   "fixes": {
     "shorten": "Acortar {{name}} {{length}}",

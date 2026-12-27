@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
 import {
+  CORNERS,
   chipCommand,
   chipRefusal,
   chipSubject,
@@ -22,6 +23,7 @@ import {
   drawnSubject,
   sizeRefusal,
   type ChipSubject,
+  sharedRadius,
 } from './outlineSizes.js';
 
 /**
@@ -91,6 +93,24 @@ describe('chipValue', () => {
       shape: { ...subject.shape, radii: { ...subject.shape.radii, topLeft: 6 } },
     };
     expect(chipValue(mixed, 'corner')).toBeNull();
+  });
+});
+
+describe('sharedRadius', () => {
+  it('is the one radius all four corners have, and nothing once any differs', () => {
+    const radius = fc.double({ min: 0, max: 50, noNaN: true }).map(quantise);
+    fc.assert(
+      fc.property(
+        radius,
+        fc.constantFrom(...CORNERS),
+        radius.filter((mm) => mm > 0),
+        (mm, corner, more) => {
+          const same = uniformRadii(mm);
+          expect(sharedRadius(same)).toBe(mm);
+          expect(sharedRadius({ ...same, [corner]: mm + more })).toBeNull();
+        },
+      ),
+    );
   });
 });
 

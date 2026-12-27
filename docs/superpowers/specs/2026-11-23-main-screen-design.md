@@ -21,15 +21,15 @@ numbers, check the sheets, print at 1:1. Each row now answers one question of th
 |---|---|---|---|
 | 1 | 34 px | The document | ☰ project menu · Undo · Redo · the project tabs · + |
 | 2 | 40 px | What you look at, and where it goes | Design · Sheets (view tabs) ··· Paper · Export PDF ▾ · Print |
-| 3 | 36 px, from where Parts ends | The active tool | the tool's options, such as Draw as: Cut · Stitch · Mark ··· ? all keys |
+| 3 | 36 px, from where Parts ends | The active tool | the tool's options, such as *Draw as* and its six choices ··· ? all keys |
 
 The status bar (28 px, the app's `--status-bar-h`) holds the panel keys, the tool's hint, the cursor, and **?** (Help) at the
 far right.
 
 Every row's first glyph starts 12 px from its left edge, as the rail's icons do: the window's for
 rows 1 and 2, the board's for row 3. Every button is 28 px high; every Draw as choice is 24 px.
-Groups are separated by space (16 px), not by lines; the only boxes are the Draw as groups and the
-field-style paper control.
+Groups are separated by space (16 px), not by lines; the only boxes are the well *Draw as* chooses
+in and the field-style paper control.
 
 ### Row 1 — the document
 
@@ -80,11 +80,14 @@ field-style paper control.
   repeated its icon, name and key, which read as the tool listed twice. With the cell gone the row
   still spanned the window, an empty band over the rail and Parts, so in 1.9 it moved.) A tool with
   no options leaves the row empty, at its fixed height, so the board never moves.
-- **Draw as** leads the options, then three boxed groups with a quiet name before each:
-  **Cut** (Outline, Cut-out) · **Stitch** (Stitch line, Stitch line + allowance) · **Mark** (Fold,
-  Marking). The groups follow the workshop. Each choice shows a line sample — the app's
-  `FeatureMark` on a drafting-ground tile, in the colour and dash the line has on the board and on
-  paper — and its word. No group icons.
+- **Draw as** leads the options in plain dim text, then one well with the six choices, the chosen
+  one raised in it: **Cut** (Outline, Cut-out) | **Stitch** (Stitch line, Stitch line + allowance)
+  | **Mark** (Fold, Marking). The groups follow the workshop; a thin rule parts them, and their
+  names are a screen reader's. Each choice shows its `FeatureMark` and its word, the mark in the
+  text's colour but for the chosen one's, which has the colour its line has on the board. (Until
+  1.9 each group was a box with its name before it, and each mark stood on a drafting-ground tile:
+  the names read as choices, and the tiles as the brightest thing in the window.
+  [Properties, and Draw as, redrawn](2026-12-27-properties-panel-design.md).)
 - Whether a choice starts a new piece or adds to the selected one (`commitDrawn.ts`) is said in
   each choice's tooltip: "Outline: a new piece's cut edge", "Cut-out: a hole in the selected
   piece".
@@ -106,8 +109,8 @@ field-style paper control.
 What gives way, in order: the rail's names (below 1280, as today), Properties to its strip (below
 1280), the paper's orientation word ("2 × A4"), Parts out of its column (below 900, where both
 panels fold away to their chips in the status bar, which open them over the board), "? all keys"
-(the ? corner still lists every key), the group names Cut, Stitch and Mark, and, only when the
-choices themselves do not fit, the Draw as choices become the select the app already has.
+(the ? corner still lists every key), and, only when the choices themselves do not fit, the Draw
+as choices become the select the app already has.
 
 **As built (MS.7).** The panels and the paper give way at the window's widths, as the frame's rooms
 say (`panelLayout.ts`). Below 900 px the paper's field keeps "2 × A4", and "Paper" is no longer
@@ -118,23 +121,22 @@ in the build on 2026-12-27, in CSS pixels:
 
 | Row 3 needs | English | Polish | German | Spanish | Portuguese | Russian | French |
 |---|---|---|---|---|---|---|---|
-| Everything | 881 | 1020 | 1013 | 1051 | 1107 | 1160 | 1228 |
-| Without "? all keys" | 817 | 907 | 898 | 943 | 995 | 1010 | 1104 |
-| Without the group names too | 714 | 751 | 746 | 789 | 845 | 864 | 933 |
+| Everything | 751 | 837 | 832 | 870 | 930 | 987 | 1030 |
+| Without "? all keys" | 687 | 724 | 717 | 762 | 818 | 837 | 906 |
 
 The room it has is the window's less the rail and Parts, as each is at that width. Where Parts is
 docked, folding it gives the row 168 or 184 px more.
 
-| Window | Room | Everything | Without "? all keys" | Without the names too | The select |
-|---|---|---|---|---|---|
-| 1440 | 1064 | English, Polish, German, Spanish | Portuguese, Russian | French | — |
-| 1280 | 904 | English | German | Polish, Spanish, Portuguese, Russian | French |
-| 1024 | 760 | — | — | English, Polish, German | Spanish, Portuguese, Russian, French |
-| 860 | 804 | — | — | English, Polish, German, Spanish | Portuguese, Russian, French |
+| Window | Room | Everything | Without "? all keys" | The select |
+|---|---|---|---|---|
+| 1440 | 1064 | every language | — | — |
+| 1280 | 904 | English, Polish, German, Spanish | Portuguese, Russian | French |
+| 1024 | 760 | English | Polish, German | Spanish, Portuguese, Russian, French |
+| 860 | 804 | English | Polish, German, Spanish | Portuguese, Russian, French |
 
 ## Words
 
-New: "Cut", "Stitch", "Mark" (Draw as groups), the choices' tooltips, the Print status's names,
+New: "Cut", "Stitch", "Mark" (Draw as groups, to a screen reader), the choices' tooltips, the Print status's names,
 "Keyboard shortcuts" in Help, "Settings…" in ☰. Newly visible: "Paper". Every one through `t()`
 from `en.json`; translations may run 30 % longer.
 

@@ -135,9 +135,9 @@ test('the window opens with 1280 × 840 of room, and never has less than 860 × 
 
 test('860 px gives way in order', async () => {
   // The spec's order as the window narrows (MS.7): the rail's names, Properties,
-  // the paper's orientation word, Parts, "? all keys", the group names — and the
-  // choices become the select only if they themselves do not fit, which
-  // English's do here.
+  // the paper's orientation word, Parts. Row 3 is measured, not told: "? all
+  // keys" would go next, then the choices for the select, and English has room
+  // for both here. Every language at every width is `localization.spec.ts`'s.
   const { app, window } = await openApp();
   try {
     await window.getByTestId('tool-line').click();
@@ -153,8 +153,8 @@ test('860 px gives way in order', async () => {
     await expect(window.getByTestId('paper-button').locator('.paper-face')).toHaveText('1 × A4');
 
     const row = await expectWorkRowFits(window, 'English at 860 px');
-    expect(row).toMatchObject({ allKeys: false, groupNames: false, chips: true, select: false });
-    // Given way, a group's name still names it to a screen reader.
+    expect(row).toMatchObject({ allKeys: true, chips: true, select: false });
+    // Told apart by a rule on screen, each group is named to a screen reader.
     for (const group of ['Cut', 'Stitch', 'Mark']) {
       await expect(window.getByRole('group', { name: group })).toBeVisible();
     }

@@ -151,13 +151,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await placeAt(window, 'Bottom', oy);
     await type(window, 'Width', 180);
     await type(window, 'Height', 95);
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await type(window, corner, 6);
+    await type(window, 'Corners', 6);
     await window.getByTestId('part-name').fill('Shell');
 
     // ── Stitched: a derived line at the project's margin, holes along it (A1) ─
@@ -191,7 +185,7 @@ test('a card holder, from the first outline to the printed page', async () => {
 
     await panel.getByTestId('mirror-across-fold').click();
     await expectFeatures(window, '6');
-    await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
     await expect(problems).toContainText('Nothing to fix');
 
     const counterpart = window.getByTestId('parts-list').locator('[data-testid^="feature-row-"]', {
@@ -222,13 +216,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await placeAt(window, 'Bottom', oy);
     await type(window, 'Width', 90);
     await type(window, 'Height', 60);
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await type(window, corner, 0);
+    await type(window, 'Corners', 0);
     // Name and Cut are the piece's (R-05): the stitch line is what this mode
     // leaves selected, so the piece is picked by its heading to be named.
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
@@ -300,7 +288,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await window.getByTestId('undo').click();
     await expectFeatures(window, '10');
     await counterpart.click();
-    await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
     await expect(problems).toContainText('Nothing to fix');
 
     // ── Saved ────────────────────────────────────────────────────────────────
@@ -348,7 +336,7 @@ test('a card holder, from the first outline to the printed page', async () => {
         has: window.locator('[data-testid^="mirrored-mark-"]'),
       })
       .click();
-    await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
 
     // ── And onto paper (A8) ──────────────────────────────────────────────────
     await exportPdf(window);

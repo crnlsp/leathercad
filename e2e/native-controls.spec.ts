@@ -324,7 +324,7 @@ test('Ctrl+A selects nothing outside a field, and a field’s text inside one', 
     // Properties is the project's again.
     await expect(window.getByTestId('announce-selection')).toContainText('3 pieces selected');
     await window.keyboard.press('Escape');
-    await window.getByTestId('job-sheets').getByText('Sheets').dblclick();
+    await window.getByTestId('job-sheets').getByText('2 sheets').dblclick();
     expect(await selected()).toBe(0);
 
     /** Ctrl+A in a field selects the whole of its text. */
@@ -335,9 +335,12 @@ test('Ctrl+A selects nothing outside a field, and a field’s text inside one', 
       await field.press('ControlOrMeta+a');
       expect(
         await field.evaluate(
-          (input: HTMLInputElement) => input.selectionEnd! - input.selectionStart!,
+          (input: HTMLInputElement | HTMLTextAreaElement) =>
+            input.selectionEnd! - input.selectionStart!,
         ),
-      ).toBe(await field.evaluate((input: HTMLInputElement) => input.value.length));
+      ).toBe(
+        await field.evaluate((input: HTMLInputElement | HTMLTextAreaElement) => input.value.length),
+      );
     };
 
     // The project's name.

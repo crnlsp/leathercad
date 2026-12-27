@@ -4,7 +4,7 @@ import { expectFeatures } from './counts.js';
 import { drawAPanel, expectNoViolations, withApp } from './launchApp.js';
 
 /**
- * 9.21: an outline offers *Add skive band*. The band follows the edge, reads
+ * 9.21: an outline offers *Add › Skive band*. The band follows the edge, reads
  * its width and the thickness left in Properties, and every change is one
  * step of undo — the band itself included.
  */

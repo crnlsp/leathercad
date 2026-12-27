@@ -45,7 +45,8 @@ import { ToolIcon } from './icons/ToolIcon.js';
 import type { PointerValue } from './pointerValue.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
 import { MenuButton } from './Menu.js';
-import { PieceThumbnail, pieceName, pressOf } from './PanelFold.js';
+import { PieceThumbnail, pressOf } from './PanelFold.js';
+import { pieceName } from './pieceName.js';
 import {
   featureKey,
   partKey,

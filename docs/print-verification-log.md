@@ -240,7 +240,7 @@ and holes are byte for byte the same. None of that is the printer.
 **The procedure**, about five minutes, with the steel rule of the procedure above:
 
 1. **Open** `fixtures/projects/card-holder.lcp` in the build under test, pick *Pocket* in Parts
-   and tick *Cut as a mirrored pair* in Properties. Parts now reads *Pocket 1 + 1 mirrored*. Note
+   and tick *Mirrored pair* in Properties. Parts now reads *Pocket 1 + 1 mirrored*. Note
    the version in Help › *About LeatherCAD*.
 2. **Sheets** shows one A4 portrait sheet: *Outer*, and *Pocket* captioned *Pocket — cut 2, turn
    the template over for the second*.
@@ -320,7 +320,7 @@ holds its SVG. Every other export snapshot is unchanged. None of that is the pri
 **The procedure**, about five minutes, with the steel rule of the procedure above:
 
 1. **Open** `fixtures/projects/card-holder.lcp` in the build under test (or print its twin,
-   `paper-check-skive.lcp`). Pick *Pocket*'s outline, press *Add skive band*, and leave its width at
+   `paper-check-skive.lcp`). Pick *Pocket*'s outline, press *Add › Skive band*, and leave its width at
    10 mm. Its run is the whole outline from Properties; the twin's is the pocket's open top edge
    only. Note the version in Help › *About LeatherCAD*.
 2. **Sheets** shows one A4 portrait sheet, the pocket's band hatched.
@@ -495,11 +495,11 @@ the procedure above:
 
 1. **Build** the card holder in the build under test, from a blank *New project*, as the journey
    does. Note the version in Help › *About LeatherCAD*.
-   1. Draw a rectangle. In Properties: *Width* 105, *Height* 70, each corner radius 4, the piece
+   1. Draw a rectangle. In Properties: *Width* 105, *Height* 70, *Corners* 4, the piece
       named `Outer`. In the selection bar, *Stitch line*; *Edge margin* 3; then *Stitch holes*.
       Parts says 86 holes.
-   2. Draw a second rectangle. *Width* 105, *Height* 47.3487, the top-left and top-right corner
-      radius 3, the bottom two 4, named `Pocket`, *Cut* 2. *Stitch line*, *Edge margin* 3,
+   2. Draw a second rectangle. *Width* 105, *Height* 47.3487, and with the button in *Corners* the
+      top two radii 3, the bottom two 4, named `Pocket`, *Cut* 2. *Stitch line*, *Edge margin* 3,
       *Stitched sides* *Open at the top*; then *Stitch holes*. Parts says 49 holes.
    3. Select the pocket's *Stitch holes*, Shift-click the outer's, *Sew together…*, and sew each
       side with a run of its own (*Between corners or ends…*, or *Part of a run, from a corner or

@@ -30,6 +30,7 @@ test('flipping a panel mirrors it, rather than turning it round', async () => {
     await set('Width', '100');
     await set('Height', '60');
     // One rounded corner, so the flip has something to carry across.
+    await panel.getByTestId('each-corner').click();
     await set('Bottom-left corner radius', '8');
 
     await window.getByTestId('flip-horizontal').click();
@@ -80,8 +81,8 @@ test('a mirrored counterpart stays matched to the piece it came from', async () 
     // fixed mirror line means before the maker meets it by accident.
     await expect(panel.getByTestId('mirrored-badge')).toBeVisible();
     await expect(panel).toContainText('Mirrors');
-    await expect(panel.getByTestId('mirror-note')).toContainText('opposite way');
-    await expect(panel.getByTestId('mirror-note')).toContainText('changes the gap');
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/opposite way/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/changes the gap/);
     await expect(panel.getByTestId('follows')).toBeVisible();
 
     // And it is marked in the dependency tree too, where it nests under the
@@ -146,7 +147,7 @@ test('the wallet scenario: card slots mirrored across a fold that then moves', a
     // Fold it across the crease.
     await panel.getByTestId('mirror-across-fold').click();
     await expectFeatures(window, '4');
-    await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
     await expect(panel.getByTestId('mirrored-badge')).toBeVisible();
     await expect(window.getByTestId('problems-panel')).toContainText('Nothing to fix');
 

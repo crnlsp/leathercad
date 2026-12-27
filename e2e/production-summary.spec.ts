@@ -16,7 +16,7 @@ test('Properties says what to cut, punch and buy, and Copy puts it on the clipbo
   });
   try {
     const summary = window.getByTestId('property-panel').getByTestId('production-summary');
-    await expect(summary.locator('.panel-heading')).toHaveText('Summary');
+    await expect(summary.getByRole('heading').first()).toHaveText('Summary');
     await expect(summary.getByTestId('production-pieces')).toHaveText('3pieces');
     await expect(summary.getByTestId('production-holes')).toHaveText('184holes');
     await expect(summary.getByTestId('production-thread')).toHaveText('1.3 mthread');
@@ -38,7 +38,7 @@ test('Properties says what to cut, punch and buy, and Copy puts it on the clipbo
       /\r\n/g,
       '\n',
     );
-    const name = await window.getByTestId('job-totals').locator('.panel-heading').innerText();
+    const name = await window.getByTestId('job-totals').locator('h2').innerText();
     expect(copied).toBe(
       [
         `${name}: production`,
