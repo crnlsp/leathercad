@@ -706,8 +706,13 @@ errors without using coverage as a gate. The tests and report share `shared/cata
 `pnpm locales:report --review pl` prints a side-by-side Markdown review table.
 
 `e2e/localization.spec.ts` drives the production build: every registered language, live renderer and native
-dialog changes, restart persistence, Linux system-language selection, project-data round trips,
-minimum/desktop window sizes, recovery and accessibility. Screenshots are attached to test results.
+dialog changes, Linux system-language selection, minimum/desktop window sizes, the recovery offer and
+accessibility. Screenshots are attached to test results. **A language is walked for what a language
+changes: its words, its numbers and how they fit.** That a choice survives a restart, a project saved
+in another language is the same project, a calibration is stored or a crash is recovered does not
+depend on the language, and is tested once, here or in that feature's own spec. axe reads every
+screen in every language at the smallest window, where long words run out of room, and in German,
+whose words are longest, at every size.
 Unit tests cover Polish and Russian 0, 1, 2, 5, 11, 21, 22 and fractional counts, including complete,
 missing and incomplete families. French tests also cover zero, fractions below two, exact millions,
 one million plus one, and a fractional million, with whole-English fallback if `_many` is absent.
