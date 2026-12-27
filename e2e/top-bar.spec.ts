@@ -191,7 +191,7 @@ test('the save state is heard, not shown, and Ctrl+S saves (MS.2)', async () => 
     await app.evaluate(({ dialog }, path) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
     }, project);
-    await expect(window.getByTestId('save')).toHaveCount(0);
+    await expect(window.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
     await expect(window.getByTestId('announce-save')).toHaveText('');
 
     await drawAPanel(window, { parts: '1' });
@@ -574,7 +574,9 @@ test('the window’s edited flag follows unsaved work (§2)', async () => {
 test('keys still reach Settings and Help after they leave the bar', async () => {
   const { app, window } = await launch(fresh());
   try {
-    await expect(window.getByTestId('project-bar').getByTestId('settings')).toHaveCount(0);
+    await expect(
+      window.getByTestId('project-bar').getByRole('button', { name: /settings/i }),
+    ).toHaveCount(0);
     await expect(window.getByTestId('project-bar').getByTestId('help-menu')).toHaveCount(0);
 
     await window.getByTestId('editor-canvas').focus();

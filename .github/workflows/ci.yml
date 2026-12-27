@@ -340,10 +340,10 @@ jobs:
           PART: ${{ matrix.part }}
           # How many tests each shard takes, so that they take as long as each
           # other: the slow ones (dialogs, languages) are near the front. From
-          # the times of 2026-12-27, when four equal shares took 7 minutes and
+          # the times of 2026-12-27; four equal shares took 7 minutes and
           # 3, 3 and 3. Only the balance goes stale: every test is in one shard
           # whatever the numbers.
-          PWTEST_SHARD_WEIGHTS: '127:113:243:232'
+          PWTEST_SHARD_WEIGHTS: '156:124:192:219'
         run: pnpm exec playwright test --shard="$PART"
 
       # This shard's results, for the one report `e2e-report` builds.

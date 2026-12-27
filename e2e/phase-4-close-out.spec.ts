@@ -16,7 +16,7 @@ import { expectFeatures, expectPieces } from './counts.js';
  * Slice 4.13: one card holder, drafted the way a maker would, through every
  * part of Phase 4 at once.
  *
- * `shell.spec.ts` has a test per behaviour. This checks that they compose —
+ * `drawing`, `deleting` and `saving` have a test per behaviour. This checks that they compose —
  * that a fold, a mirrored slot, a derived stitch line, a dimension and a label
  * can share one project, survive a save and reach the paper together. See
  * docs/superpowers/specs/2026-09-23-phase-4-close-out-design.md; the A-numbers

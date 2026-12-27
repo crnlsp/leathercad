@@ -39,7 +39,7 @@ const KNOWN: Record<string, string> = {};
 test('the main window has no accessibility violations beyond those recorded', async () => {
   await withApp(async (window) => {
     // The version arrives through an effect, so it proves React has mounted
-    // and the panels are on screen to be scanned. See shell.spec.ts.
+    // and the panels are on screen to be scanned.
     await expect(window.getByTestId('project-menu')).toBeVisible();
 
     const found = (await scanA11y(window)).map((violation) => ({
