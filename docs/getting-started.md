@@ -230,8 +230,8 @@ was found from changes. **Un-accept** counts it again. An error cannot be accept
 
 A pocket's holes have to meet the holes of the panel it is sewn to. Select the two hole sets —
 click one, then Shift-click or Ctrl-click (⌘ on macOS) the other, on the board or in Parts — and
-choose **Sew together…** under *Seams* in Properties. With one selected, the second side starts on
-another piece's holes; for a piece folded onto itself, choose its own hole set and another stretch
+choose **Sew together…** in Properties. With one selected it is **Sew to…**, and the second side starts
+on another piece's holes; for a piece folded onto itself, choose its own hole set and another stretch
 of it. Each side starts on all of its line. Say where it runs otherwise (between two corners or ends,
 or part of a run from a corner), and the preview reads both at once: how many holes each side has, and how far the pairs
 **drift** apart along the line. **Sew** keeps it, one Undo step; *Edit* and *Unsew* sit beside the
@@ -395,7 +395,7 @@ not cut through both: move them apart, or *Export anyway*.
 - **Duplicate and repeat:** **Ctrl+D** duplicates the selected pieces, as the right-click menu's
   *Duplicate* does. Move the copy, press **Ctrl+D** again, and the next copy lands that far on, as
   many times as you like; any other edit, Undo or Redo ends the repeat.
-- **Typing where it goes:** *Properties → Arrange* shows where the selection's **Left** and
+- **Typing where it goes:** **Position** in Properties shows where the selection's **Left** and
   **Bottom** edges are, as the rulers read them; type a number there and it moves to it. **Move
   by** opens under them and takes a distance **Right** and **Up** — **−12** goes 12 mm left — and **Move** moves it,
   again each time you press it. Both take a sum or a unit, such as `95-2*3.5` or `2cm`, and each

@@ -87,7 +87,9 @@
     "lock": "Verrouiller",
     "save": "Enregistrer",
     "show": "Afficher",
-    "unlock": "Déverrouiller"
+    "unlock": "Déverrouiller",
+    "yes": "Oui",
+    "no": "Non"
   },
   "keys": {
     "Alt": "Alt",
@@ -816,7 +818,6 @@
     "notPrintedHeading": "Non imprimées",
     "onTheSheets": "sur les feuilles",
     "scale": "Échelle",
-    "scaleLocked": "100 % · verrouillée",
     "sheet_one": "Feuille",
     "sheet_other": "Feuilles",
     "sheet_many": "Feuilles",
@@ -826,11 +827,12 @@
     "asDrawn": "Telle que dessinée",
     "turned": "Rotation de 90°",
     "taped": "Assemblage",
-    "fitsOne": "Tient sur une feuille, sans assemblage",
+    "fitsOne": "Inutile, tient sur une feuille",
     "manySelected_one": "{{count}} pièce sélectionnée. Choisissez-en une pour voir où elle s’imprime.",
     "manySelected_other": "{{count}} pièces sélectionnées. Choisissez-en une pour voir où elle s’imprime.",
     "manySelected_many": "{{count}} de pièces sélectionnées. Choisissez-en une pour voir où elle s’imprime.",
-    "measure": "Après impression, mesurez le rectangle de 100 × 5 mm en bas d’une feuille."
+    "measure": "Après impression, mesurez le rectangle de 100 × 5 mm en bas d’une feuille.",
+    "tape": "Assemblage"
   },
   "tapedAcross": {
     "list": "{{name}} s’assemble sur les feuilles {{numbers}}.",
@@ -1048,8 +1050,7 @@
       "note": "Enregistré sous {{tools}} dans les Paramètres. Utilisé par Ligne de couture + marge et par les étapes suivantes d’une nouvelle pièce."
     },
     "area": "Aire",
-    "arrange": "Disposer",
-    "convertToPath": "Convertir en tracé dessiné",
+    "convertToPath": "Modifier comme tracé",
     "convertToPathNote": {
       "circle": "Ce ne sera plus un cercle : vous ne pourrez plus saisir son centre ni son diamètre, mais vous pourrez l’étirer en ovale et déplacer ses points.",
       "arc": "Ce ne sera plus un arc : vous ne pourrez plus saisir son rayon ni son angle balayé, mais vous pourrez l’étirer de façon inégale et déplacer ses points.",
@@ -1057,7 +1058,6 @@
     },
     "cut": "Découper",
     "cutName": "Découper, nombre de pièces",
-    "cutSuffix": "fois",
     "mirroredPair": "Paire symétrique",
     "mirroredPairNote": "La moitié est découpée avec le gabarit retourné, pour les gauches et les droites. La feuille imprimée l’indique sous la pièce.",
     "grain": "Sens de la fibre",
@@ -1065,8 +1065,7 @@
     "thicknessName": "Épaisseur du cuir",
     "drawing": "Rectangle en cours de dessin",
     "flipLabel": "Retourner",
-    "foldMirror": "Pli",
-    "foldMirrorHint": "Un symétrique par rapport à {{fold}}, recalculé chaque fois que le pli se déplace",
+    "foldMirror": "Par rapport au pli",
     "follows": "Dépend de",
     "frozenNote": "Conservé depuis {{source}}, dont il ne dépend plus.",
     "itsOriginal": "son original",
@@ -1094,23 +1093,14 @@
       "horizontal": "Horizontal",
       "vertical": "Vertical"
     },
-    "flipHint": {
-      "horizontal": "Retourner de gauche à droite, sur place. Aucun lien n’est conservé.",
-      "vertical": "Retourner de haut en bas, sur place. Aucun lien n’est conservé."
-    },
+    "flipHint": "Retourner sur place. Aucun lien n’est conservé.",
     "mirror": {
       "horizontal": "À droite",
       "vertical": "Dessous"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "Un symétrique lié à droite, par rapport au bord droit de cette pièce. Il suit la forme de cette pièce ; l’axe reste fixe.",
-        "vertical": "Un symétrique lié en dessous, par rapport au bord inférieur de cette pièce. Il suit la forme de cette pièce ; l’axe reste fixe."
-      },
-      "piece": {
-        "horizontal": "Une copie symétrique dans une nouvelle pièce, à droite, par rapport au bord droit de cette pièce. Elle suit la forme de cette pièce ; l’axe reste fixe.",
-        "vertical": "Une copie symétrique dans une nouvelle pièce, en dessous, par rapport au bord inférieur de cette pièce. Elle suit la forme de cette pièce ; l’axe reste fixe."
-      }
+      "counterpart": "Un symétrique lié sur la même pièce. Il suit la forme de celui-ci.",
+      "piece": "Une copie symétrique dans une nouvelle pièce. Elle suit la forme de cette pièce."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
@@ -1122,7 +1112,9 @@
     "add": "Ajouter",
     "skiveBand": "Bande de parage",
     "overallSize": "Dimensions hors tout",
-    "seamAllowance": "Marge de couture"
+    "seamAllowance": "Marge de couture",
+    "change": "Modifier",
+    "result": "Résultat"
   },
   "production": {
     "copied": "Copié",
@@ -1130,15 +1122,12 @@
     "copyFailed": "Copie impossible",
     "copySummary": "Copier la synthèse",
     "cutList": "Liste de découpe",
-    "cutListCount_one": "{{count}} pièce",
-    "cutListCount_other": "{{count}} pièces",
-    "cutListCount_many": "{{count}} de pièces",
     "figureHoles_one": "trou",
     "figureHoles_other": "trous",
     "figureHoles_many": "de trous",
-    "figurePieces_one": "pièce",
-    "figurePieces_other": "pièces",
-    "figurePieces_many": "de pièces",
+    "figurePieces_one": "à découper",
+    "figurePieces_other": "à découper",
+    "figurePieces_many": "à découper",
     "figureThreadCaption": "fil",
     "hardware": "Quincaillerie",
     "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} trou à travers un pli",
@@ -1165,7 +1154,8 @@
     "thread": "Fil",
     "threadRule": "Une estimation : {{factor}} × {{stitching}} de couture, arrondi au multiple supérieur de {{round}}.",
     "threadValue": "environ {{length}} m",
-    "threadValueYards": "environ {{length}} yd"
+    "threadValueYards": "environ {{length}} yd",
+    "figureLeatherCaption": "cuir"
   },
   "legend": {
     "hide": "Masquer la légende",
@@ -1332,7 +1322,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Aucun point à modifier",
-      "description": "{{featureName}} n’a pas de points propres. Dans Propriétés, modifiez les dimensions d’une forme ou convertissez-la en tracé dessiné. Un élément dérivé suit ce à partir de quoi il a été créé."
+      "description": "{{featureName}} n’a pas de points propres. Dans Propriétés, modifiez les dimensions d’une forme ou choisissez « Modifier comme tracé ». Un élément dérivé suit ce à partir de quoi il a été créé."
     },
     "NOT_A_SHAPE": {
       "title": "Déjà dessiné",
@@ -1377,11 +1367,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Deviendrait un ovale",
-      "description": "Étirer un cercle ou un arc de façon inégale donnerait un ovale, ce qu’il ne peut pas être. Redimensionnez-le uniformément, ou convertissez-le d’abord en tracé dessiné dans Propriétés."
+      "description": "Étirer un cercle ou un arc de façon inégale donnerait un ovale, ce qu’il ne peut pas être. Redimensionnez-le uniformément, ou choisissez d’abord « Modifier comme tracé » dans Propriétés."
     },
     "WOULD_SHEAR": {
       "title": "Serait incliné",
-      "description": "Étirer dans un seul sens un rectangle tourné le déformerait, et ses coins ne seraient plus à angle droit. Ramenez-le à 0°, redimensionnez-le uniformément, ou convertissez-le d’abord en tracé dessiné dans Propriétés."
+      "description": "Étirer dans un seul sens un rectangle tourné le déformerait, et ses coins ne seraient plus à angle droit. Ramenez-le à 0°, redimensionnez-le uniformément, ou choisissez d’abord « Modifier comme tracé » dans Propriétés."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Déformerait les lettres",
@@ -1878,7 +1868,7 @@
     "change-hardware-type": "Changer le type de quincaillerie",
     "change-marking-purpose": "Changer l’usage du marquage",
     "change-paper": "Changer le papier",
-    "convert-to-path": "Convertir en tracé dessiné",
+    "convert-to-path": "Modifier comme tracé",
     "delete": "Supprimer {{what}}",
     "deleteKeepFrozen": "Supprimer {{what}}, conserver {{frozen}}",
     "deleteWithDependents_one": "Supprimer {{what}} et {{count}} élément dépendant",
@@ -2010,7 +2000,7 @@
     }
   },
   "pocket": {
-    "title": "Dimensions de la couture",
+    "title": "Place à l’intérieur",
     "width": "Largeur entre les lignes de couture",
     "depth": "Profondeur de la couture",
     "note": "Mesuré entre les axes des coutures. La profondeur part de la ligne qui joint les extrémités de la couture ; l’ouverture peut se trouver plus haut.",
@@ -2031,7 +2021,9 @@
       "down": "{{depth}} sous le bord de {{piece}}, {{rise}} au-dessus des extrémités de la couture ; {{content}} indiqués.",
       "unbuilt": "Non vérifié tant que la ligne de couture n’est pas construite.",
       "note": "Ne vérifie que la couture, pas l’épaisseur du cuir ni la tension du fil : prévoyez pour cela de l’aisance dans la largeur de la poche. Avec « Y entre entièrement », le contenu doit tenir sous l’ouverture ; sans cette option, la profondeur est seulement affichée."
-    }
+    },
+    "across": "Entre coutures",
+    "down": "Profondeur"
   },
   "fold": {
     "with": "Se plie avec",
@@ -2247,9 +2239,6 @@
     "horizontal": "Guide horizontal",
     "vertical": "Guide vertical",
     "item": "Guide {{number}}",
-    "x": "Guide x",
-    "y": "Guide y",
-    "angle": "Angle du guide",
     "delete": "Supprimer le guide",
     "placeHint": "Cliquer place un guide horizontal",
     "verticalHint": "place un guide vertical",
@@ -2257,7 +2246,7 @@
     "selected": "Guide sélectionné",
     "parallel": {
       "title": "Guide parallèle",
-      "distance": "Distance du parallèle",
+      "distance": "Distance",
       "above": "Ajouter au-dessus",
       "below": "Ajouter en dessous",
       "left": "Ajouter à gauche",
@@ -2280,7 +2269,7 @@
     "notMoved": "Remis à sa place."
   },
   "arrange": {
-    "title": "Aligner et répartir",
+    "title": "Aligner",
     "help": "Aligne la sélection par ses bords extérieurs. Une pièce se déplace en entier. Des espaces égaux laissent en place les objets aux extrémités.",
     "position": "Position",
     "left": "À gauche",
@@ -2314,6 +2303,20 @@
       "unresolved": "Une partie de la sélection n’a pas pu être construite.",
       "linked": "Ces éléments dépendent les uns des autres. Disposez des pièces indépendantes, ou déplacez leur source.",
       "order": "Ces dimensions ne permettent pas d’égaliser les espaces sans réordonner. Écartez les éléments extrêmes."
+    },
+    "face": {
+      "x": {
+        "min": "Gauche",
+        "centre": "Centre",
+        "max": "Droite",
+        "distribute": "Répartir"
+      },
+      "y": {
+        "min": "Bas",
+        "centre": "Milieu",
+        "max": "Haut",
+        "distribute": "Répartir"
+      }
     }
   },
   "seams": {
@@ -2352,10 +2355,10 @@
     "marksEvery": "À intervalles réguliers…",
     "marksStep": "Un repère toutes les",
     "marksStepSuffix": "paires",
-    "markedEnds": "Repères à la première et à la dernière paire",
     "markedEvery_one": "Repères à chaque paire",
     "markedEvery_other": "Repères toutes les {{count}} paires",
-    "markedEvery_many": "Repères tous les {{count}} de paires"
+    "markedEvery_many": "Repères tous les {{count}} de paires",
+    "sewTo": "Coudre à…"
   },
   "svgImport": {
     "openTitle": "Importer un patron SVG",

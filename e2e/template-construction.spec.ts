@@ -56,7 +56,7 @@ for (const [id, name] of [
       }
       if (id === 'key-fob') {
         await window.getByTestId('feature-row-strap-rivet-b').click();
-        await expect(window.getByTestId('mirrored-badge')).toBeVisible();
+        await expect(window.getByTestId('property-header')).toContainText('Mirrors');
       }
       await expectNoViolations(window, 'audited ' + id + ' template');
       const png = await app.evaluate(async ({ BrowserWindow }) => {

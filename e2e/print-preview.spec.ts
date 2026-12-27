@@ -108,7 +108,7 @@ test('Print previews the PDF, then sends those bytes to lp with scaling off', as
 
     await expectChosen(preview.getByTestId('print-printer'), 'LeatherCAD_Test');
     await expect(preview.getByTestId('print-summary')).toHaveText('3 sheets of A4, portrait');
-    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
+    await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 %Locked');
     await expect(preview.getByTestId('print-no-scaling')).toContainText('No scaling');
     await expect(preview.getByTestId('export-tiled')).toContainText('Strap');
     // Nothing that could scale is on offer: printer, paper and copies are

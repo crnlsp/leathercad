@@ -86,7 +86,9 @@
     "lock": "Sperren",
     "save": "Speichern",
     "show": "Einblenden",
-    "unlock": "Entsperren"
+    "unlock": "Entsperren",
+    "yes": "Ja",
+    "no": "Nein"
   },
   "keys": {
     "Alt": "Alt",
@@ -797,7 +799,6 @@
     "notPrintedHeading": "Nicht gedruckt",
     "onTheSheets": "auf den Bögen",
     "scale": "Maßstab",
-    "scaleLocked": "100 % · gesperrt",
     "sheet_one": "Bogen",
     "sheet_other": "Bögen",
     "sheetsOf": "{{sheets}} von {{count}}",
@@ -806,10 +807,11 @@
     "asDrawn": "Wie gezeichnet",
     "turned": "Um 90° gedreht",
     "taped": "Zusammenzukleben",
-    "fitsOne": "Passt auf einen Bogen, ohne Kleben",
+    "fitsOne": "Nicht nötig, passt auf einen Bogen",
     "manySelected_one": "{{count}} Teil ausgewählt. Wählen Sie eines aus, um seine Druckposition zu sehen.",
     "manySelected_other": "{{count}} Teile ausgewählt. Wählen Sie eines aus, um seine Druckposition zu sehen.",
-    "measure": "Nach dem Drucken das Rechteck von 100 × 5 mm am unteren Bogenrand nachmessen."
+    "measure": "Nach dem Drucken das Rechteck von 100 × 5 mm am unteren Bogenrand nachmessen.",
+    "tape": "Kleben"
   },
   "tapedAcross": {
     "list": "{{name}} wird aus den Bögen {{numbers}} zusammengeklebt.",
@@ -1012,8 +1014,7 @@
       "note": "Wird unter {{tools}} in den Einstellungen gespeichert. Verwendet für Nahtlinie + Zugabe und die nächsten Schritte an einem neuen Teil."
     },
     "area": "Fläche",
-    "arrange": "Anordnen",
-    "convertToPath": "In gezeichneten Pfad umwandeln",
+    "convertToPath": "Als Pfad bearbeiten",
     "convertToPathNote": {
       "circle": "Es ist dann kein Kreis mehr: Mittelpunkt und Durchmesser lassen sich nicht mehr eingeben, dafür können Sie die Form zu einem Oval dehnen und ihre Punkte verschieben.",
       "arc": "Es ist dann kein Bogen mehr: Radius und Bogenwinkel lassen sich nicht mehr eingeben, dafür können Sie die Form ungleichmäßig dehnen und ihre Punkte verschieben.",
@@ -1021,7 +1022,6 @@
     },
     "cut": "Zuschnitt",
     "cutName": "Zuschnitt, Anzahl der Teile",
-    "cutSuffix": "Stk.",
     "mirroredPair": "Gespiegeltes Paar",
     "mirroredPairNote": "Die Hälfte wird mit gewendeter Schablone zugeschnitten, für linke und rechte Teile. Auf dem gedruckten Bogen steht das unter dem Teil.",
     "grain": "Faserrichtung",
@@ -1029,8 +1029,7 @@
     "thicknessName": "Lederstärke",
     "drawing": "Rechteck wird gezeichnet",
     "flipLabel": "Spiegeln",
-    "foldMirror": "Falz",
-    "foldMirrorHint": "Ein Gegenstück an {{fold}}, das bei jeder Verschiebung des Falzes neu gespiegelt wird",
+    "foldMirror": "Am Falz",
     "follows": "Folgt",
     "frozenNote": "Aus {{source}} übernommen; folgt der Quelle nicht mehr.",
     "itsOriginal": "seinem Original",
@@ -1056,23 +1055,14 @@
       "horizontal": "Horizontal",
       "vertical": "Vertikal"
     },
-    "flipHint": {
-      "horizontal": "An Ort und Stelle links und rechts vertauschen. Es bleibt keine Verknüpfung.",
-      "vertical": "An Ort und Stelle oben und unten vertauschen. Es bleibt keine Verknüpfung."
-    },
+    "flipHint": "An Ort und Stelle spiegeln. Es bleibt keine Verknüpfung.",
     "mirror": {
       "horizontal": "Rechts",
       "vertical": "Unten"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "Ein verknüpftes Gegenstück rechts, an der rechten Kante dieses Teils gespiegelt. Es folgt der Form dieses Teils; die Spiegelachse bleibt fest.",
-        "vertical": "Ein verknüpftes Gegenstück darunter, an der unteren Kante dieses Teils gespiegelt. Es folgt der Form dieses Teils; die Spiegelachse bleibt fest."
-      },
-      "piece": {
-        "horizontal": "Eine gespiegelte Kopie als neues Teil rechts, an der rechten Kante dieses Teils gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest.",
-        "vertical": "Eine gespiegelte Kopie als neues Teil darunter, an der unteren Kante dieses Teils gespiegelt. Sie folgt der Form dieses Teils; die Spiegelachse bleibt fest."
-      }
+      "counterpart": "Ein verknüpftes Gegenstück auf demselben Teil. Es folgt der Form dieses Elements.",
+      "piece": "Eine gespiegelte Kopie als neues Teil. Sie folgt der Form dieses Teils."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
@@ -1083,7 +1073,9 @@
     "add": "Hinzufügen",
     "skiveBand": "Schärfstreifen",
     "overallSize": "Gesamtmaße",
-    "seamAllowance": "Nahtzugabe"
+    "seamAllowance": "Nahtzugabe",
+    "change": "Ändern",
+    "result": "Ergebnis"
   },
   "production": {
     "copied": "Kopiert",
@@ -1091,12 +1083,10 @@
     "copyFailed": "Kopieren fehlgeschlagen",
     "copySummary": "Übersicht kopieren",
     "cutList": "Zuschnittliste",
-    "cutListCount_one": "{{count}} Teil",
-    "cutListCount_other": "{{count}} Teile",
     "figureHoles_one": "Loch",
     "figureHoles_other": "Löcher",
-    "figurePieces_one": "Teil",
-    "figurePieces_other": "Teile",
+    "figurePieces_one": "Zuschnitt",
+    "figurePieces_other": "Zuschnitte",
     "figureThreadCaption": "Garn",
     "hardware": "Beschläge",
     "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} Loch über einen Falz",
@@ -1120,7 +1110,8 @@
     "thread": "Garn",
     "threadRule": "Eine Schätzung: {{factor}} × {{stitching}} Nahtlinie, auf die nächsten {{round}} aufgerundet.",
     "threadValue": "etwa {{length}} m",
-    "threadValueYards": "etwa {{length}} yd"
+    "threadValueYards": "etwa {{length}} yd",
+    "figureLeatherCaption": "Leder"
   },
   "legend": {
     "hide": "Legende ausblenden",
@@ -1285,7 +1276,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Keine Punkte zum Bearbeiten",
-      "description": "{{featureName}} hat keine eigenen Punkte. Ändern Sie die Maße einer Form unter Eigenschaften oder wandeln Sie sie dort in einen gezeichneten Pfad um. Ein abgeleitetes Element folgt dem, woraus es erstellt wurde."
+      "description": "{{featureName}} hat keine eigenen Punkte. Ändern Sie die Maße einer Form unter Eigenschaften oder wählen Sie dort „Als Pfad bearbeiten“. Ein abgeleitetes Element folgt dem, woraus es erstellt wurde."
     },
     "NOT_A_SHAPE": {
       "title": "Bereits gezeichnet",
@@ -1330,11 +1321,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Würde zu einem Oval",
-      "description": "Ungleichmäßig gedehnt würde ein Kreis oder Bogen zu einem Oval, und das kann er nicht sein. Skalieren Sie ihn gleichmäßig oder wandeln Sie ihn zuerst unter Eigenschaften in einen gezeichneten Pfad um."
+      "description": "Ungleichmäßig gedehnt würde ein Kreis oder Bogen zu einem Oval, und das kann er nicht sein. Skalieren Sie ihn gleichmäßig oder wählen Sie zuerst unter Eigenschaften „Als Pfad bearbeiten“."
     },
     "WOULD_SHEAR": {
       "title": "Würde schief",
-      "description": "In nur einer Richtung gedehnt würde ein gedrehtes Rechteck schief, und seine Ecken wären nicht mehr rechtwinklig. Drehen Sie es auf 0° zurück, skalieren Sie es gleichmäßig oder wandeln Sie es zuerst unter Eigenschaften in einen gezeichneten Pfad um."
+      "description": "In nur einer Richtung gedehnt würde ein gedrehtes Rechteck schief, und seine Ecken wären nicht mehr rechtwinklig. Drehen Sie es auf 0° zurück, skalieren Sie es gleichmäßig oder wählen Sie zuerst unter Eigenschaften „Als Pfad bearbeiten“."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Würde Buchstaben verzerren",
@@ -1811,7 +1802,7 @@
     "change-hardware-type": "Beschlagtyp ändern",
     "change-marking-purpose": "Markierungszweck ändern",
     "change-paper": "Papier ändern",
-    "convert-to-path": "In gezeichneten Pfad umwandeln",
+    "convert-to-path": "Als Pfad bearbeiten",
     "delete": "{{what}} löschen",
     "deleteKeepFrozen": "{{what}} löschen, {{frozen}} behalten",
     "deleteWithDependents_one": "{{what}} und {{count}} abhängiges Element löschen",
@@ -1928,7 +1919,7 @@
     }
   },
   "pocket": {
-    "title": "Nahtmaße",
+    "title": "Platz innen",
     "width": "Breite zwischen den Nahtlinien",
     "depth": "Nahttiefe",
     "note": "Zwischen den Mitten der Nähte gemessen. Die Tiefe gilt ab der Verbindungslinie der Nahtenden; die Öffnung kann höher liegen.",
@@ -1949,7 +1940,9 @@
       "down": "{{depth}} unter der Kante von {{piece}}, {{rise}} über den Nahtenden; angegeben sind {{content}}.",
       "unbuilt": "Wird erst geprüft, wenn die Nahtlinie erstellt werden kann.",
       "note": "Prüft nur die Naht, nicht die Lederstärke oder den Zug des Garns: Lassen Sie dafür in der Breite des Fachs Spielraum. Mit „Nimmt ihn ganz auf“ muss der Inhalt unter die Öffnung passen; ohne diese Option wird die Tiefe nur angezeigt."
-    }
+    },
+    "across": "Zwischen Nähten",
+    "down": "Tiefe"
   },
   "fold": {
     "with": "Gefaltet mit",
@@ -2160,9 +2153,6 @@
     "horizontal": "Waagerechte Hilfslinie",
     "vertical": "Senkrechte Hilfslinie",
     "item": "Hilfslinie {{number}}",
-    "x": "Hilfslinie x",
-    "y": "Hilfslinie y",
-    "angle": "Hilfslinienwinkel",
     "delete": "Hilfslinie löschen",
     "placeHint": "Klicken platziert eine waagerechte Hilfslinie",
     "verticalHint": "platziert eine senkrechte Hilfslinie",
@@ -2170,7 +2160,7 @@
     "selected": "Hilfslinie ausgewählt",
     "parallel": {
       "title": "Parallele Hilfslinie",
-      "distance": "Parallelabstand",
+      "distance": "Abstand",
       "above": "Oberhalb hinzufügen",
       "below": "Unterhalb hinzufügen",
       "left": "Links hinzufügen",
@@ -2193,7 +2183,7 @@
     "notMoved": "Zurück an die alte Stelle gesetzt."
   },
   "arrange": {
-    "title": "Ausrichten und verteilen",
+    "title": "Ausrichten",
     "help": "Richtet die Auswahl an ihren Außenkanten aus. Ein Teil bewegt sich als Ganzes. Gleiche Lücken lassen die äußeren Objekte an ihrem Platz.",
     "position": "Position",
     "left": "Links",
@@ -2226,6 +2216,20 @@
       "unresolved": "Ein Teil der Auswahl konnte nicht erstellt werden.",
       "linked": "Diese Elemente folgen einander. Ordnen Sie unabhängige Teile an oder verschieben Sie ihre Quelle.",
       "order": "Bei diesen Größen sind gleiche Lücken ohne Umordnen nicht möglich. Rücken Sie die äußeren Objekte weiter auseinander."
+    },
+    "face": {
+      "x": {
+        "min": "Links",
+        "centre": "Mitte",
+        "max": "Rechts",
+        "distribute": "Verteilen"
+      },
+      "y": {
+        "min": "Unten",
+        "centre": "Mitte",
+        "max": "Oben",
+        "distribute": "Verteilen"
+      }
     }
   },
   "seams": {
@@ -2264,9 +2268,9 @@
     "marksEvery": "In regelmäßigen Abständen…",
     "marksStep": "Markierung alle",
     "marksStepSuffix": "Paare",
-    "markedEnds": "Am ersten und letzten Paar markiert",
     "markedEvery_one": "An jedem Paar markiert",
-    "markedEvery_other": "Alle {{count}} Paare markiert"
+    "markedEvery_other": "Alle {{count}} Paare markiert",
+    "sewTo": "Vernähen mit…"
   },
   "svgImport": {
     "openTitle": "SVG-Schnittmuster importieren",

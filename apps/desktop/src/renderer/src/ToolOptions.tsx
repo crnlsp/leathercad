@@ -37,11 +37,11 @@ const DRAW_MODES: readonly DrawMode[] = DRAW_GROUPS.flatMap((entry) => entry.mod
  * what a click *does*, it changes what the drawn line is *called*, and for
  * Select, Rotate or Scale that is a setting with no effect. A fold line can be
  * drawn with any of the five drawing tools, so a tool per combination would be
- * fifteen buttons for three ideas. Its choices stand in one well, as one
- * control, in the workshop's groups — cut, stitch, mark (MS.5) — with a line
- * between groups and each group named for a screen reader; *Draw as* stays
- * outside the well, so it is never taken for a choice. They become a select
- * where `fit` has no room for them (MS.7).
+ * fifteen buttons for three ideas. Its choices are a box each, in the
+ * workshop's groups — cut, stitch, mark (MS.5) — with a wider space between
+ * groups and each group named for a screen reader; *Draw as* is plain text
+ * before them, so it is never taken for a choice. They become a select where
+ * `fit` has no room for them (MS.7).
  * Hardware asks its own question here.
  */
 export function ToolOptions({
@@ -225,7 +225,7 @@ export function useWorkRowFit(
         (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
       const width = (element: Element | null): number =>
         element === null ? 0 : element.getBoundingClientRect().width;
-      // The label and the gap after it: up to the well the choices stand in.
+      // The label and the gap after it: up to the first choice.
       const choicesOf = copy?.querySelector('.draw-as-choices') ?? null;
       const drawAs =
         copy === null || choicesOf === null

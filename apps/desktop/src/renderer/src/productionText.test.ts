@@ -75,10 +75,10 @@ describe('the card holder', () => {
   it('shows four figures at a glance, the long words kept for tooltips', () => {
     const { figures } = productionSheet(summary, english);
     expect(figures.map((f) => [f.id, f.value, f.caption])).toEqual([
-      ['pieces', '3', 'pieces'],
+      ['pieces', '3', 'to cut'],
       ['holes', '184', 'holes'],
       ['thread', '1.3 m', 'thread'],
-      ['leather', '1.7', 'dm²'],
+      ['leather', '1.7 dm²', 'leather'],
     ]);
     expect(figures.find((f) => f.id === 'thread')?.tip).toBe(
       'An estimate: 4 × 324 mm of stitching, rounded up to the next 10 cm.',
@@ -193,7 +193,10 @@ describe('the summary in the units a maker buys by (9.32)', () => {
       `about ${String(in2)} in² (${String(Number(ft2.toFixed(2)))} ft²)`,
     );
     const leather = productionSheet(summary, american).figures.find((f) => f.id === 'leather');
-    expect(leather).toMatchObject({ value: String(Number(ft2.toFixed(2))), caption: 'ft²' });
+    expect(leather).toMatchObject({
+      value: `${String(Number(ft2.toFixed(2)))} ft²`,
+      caption: 'leather',
+    });
     const mixed = createI18n('en', undefined, { length: 'in', area: 'dm2' });
     expect(row(mixed, 'leather')).toEqual(row(createI18n('en'), 'leather'));
   });

@@ -87,7 +87,7 @@ async function type(window: Page, label: string, value: number | string): Promis
   await typeInto(labelledField(window, label), value);
 }
 
-/** Where the piece goes, typed into *Arrange › Position*. */
+/** Where the piece goes, typed into *Position*. */
 async function place(window: Page, name: 'Left' | 'Bottom', value: number): Promise<void> {
   await typeInto(positionField(window, name), value);
 }

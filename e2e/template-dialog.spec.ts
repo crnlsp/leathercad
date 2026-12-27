@@ -205,7 +205,7 @@ test('details too long for the smallest window scroll by keyboard, keeping the c
 test('Save as template says so in the status bar, and offers the project as Untitled (QA10, U12)', async () => {
   await withApp(async (window) => {
     await drawAPanel(window, { parts: '1' });
-    // A second project: its tab reads Untitled 2, its summary Untitled.
+    // A second project: its tab reads Untitled 2, and the number is not offered.
     await window.keyboard.press('ControlOrMeta+N');
     await drawAPanel(window, { parts: '1' });
     await fromProjectMenu(window, 'save-template');

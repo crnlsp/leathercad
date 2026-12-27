@@ -63,6 +63,7 @@ export function NumberField({
   min,
   step = 1,
   suffix,
+  prefix,
   disabled = false,
   precision = 2,
   hideLabel = false,
@@ -79,6 +80,8 @@ export function NumberField({
   step?: number;
   /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
   suffix?: string | undefined;
+  /** What stands before it, close: the × of how many to cut. */
+  prefix?: string;
   disabled?: boolean;
   /** The most decimals it shows; for a length, those it has in millimetres. */
   precision?: number;
@@ -168,6 +171,7 @@ export function NumberField({
     <label className="field">
       <span className={hideLabel ? 'visually-hidden' : 'field-label'}>{label}</span>
       <span className="field-input">
+        {prefix !== undefined && <span className="field-prefix">{prefix}</span>}
         <input
           type="text"
           inputMode={isLength ? 'text' : 'decimal'}

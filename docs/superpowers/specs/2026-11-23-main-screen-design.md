@@ -27,9 +27,9 @@ The status bar (28 px, the app's `--status-bar-h`) holds the panel keys, the too
 far right.
 
 Every row's first glyph starts 12 px from its left edge, as the rail's icons do: the window's for
-rows 1 and 2, the board's for row 3. Every button is 28 px high; every Draw as choice is 24 px.
-Groups are separated by space (16 px), not by lines; the only boxes are the well *Draw as* chooses
-in and the field-style paper control.
+rows 1 and 2, the board's for row 3. Every button is 28 px high, a *Draw as* choice too.
+Groups are separated by space (16 px), not by lines; the only boxes are *Draw as*'s choices and the
+field-style paper control.
 
 ### Row 1 — the document
 
@@ -80,10 +80,10 @@ in and the field-style paper control.
   repeated its icon, name and key, which read as the tool listed twice. With the cell gone the row
   still spanned the window, an empty band over the rail and Parts, so in 1.9 it moved.) A tool with
   no options leaves the row empty, at its fixed height, so the board never moves.
-- **Draw as** leads the options in plain dim text, then one well with the six choices, the chosen
-  one raised in it: **Cut** (Outline, Cut-out) | **Stitch** (Stitch line, Stitch line + allowance)
-  | **Mark** (Fold, Marking). The groups follow the workshop; a thin rule parts them, and their
-  names are a screen reader's. Each choice shows its `FeatureMark` and its word, the mark in the
+- **Draw as** leads the options in plain dim text, then the six choices, each a box of its own and
+  the chosen one outlined as the rail's tool is: **Cut** (Outline, Cut-out) · **Stitch** (Stitch
+  line, Stitch line + allowance) · **Mark** (Fold, Marking). The groups follow the workshop; the
+  space between them parts them, and their names are a screen reader's. Each choice shows its `FeatureMark` and its word, the mark in the
   text's colour but for the chosen one's, which has the colour its line has on the board. (Until
   1.9 each group was a box with its name before it, and each mark stood on a drafting-ground tile:
   the names read as choices, and the tiles as the brightest thing in the window.
@@ -121,8 +121,8 @@ in the build on 2026-12-27, in CSS pixels:
 
 | Row 3 needs | English | Polish | German | Spanish | Portuguese | Russian | French |
 |---|---|---|---|---|---|---|---|
-| Everything | 751 | 837 | 832 | 870 | 930 | 987 | 1030 |
-| Without "? all keys" | 687 | 724 | 717 | 762 | 818 | 837 | 906 |
+| Everything | 775 | 861 | 856 | 894 | 954 | 1011 | 1054 |
+| Without "? all keys" | 711 | 748 | 741 | 786 | 842 | 861 | 930 |
 
 The room it has is the window's less the rail and Parts, as each is at that width. Where Parts is
 docked, folding it gives the row 168 or 184 px more.
@@ -131,7 +131,7 @@ docked, folding it gives the row 168 or 184 px more.
 |---|---|---|---|---|
 | 1440 | 1064 | every language | — | — |
 | 1280 | 904 | English, Polish, German, Spanish | Portuguese, Russian | French |
-| 1024 | 760 | English | Polish, German | Spanish, Portuguese, Russian, French |
+| 1024 | 760 | — | English, Polish, German | Spanish, Portuguese, Russian, French |
 | 860 | 804 | English | Polish, German, Spanish | Portuguese, Russian, French |
 
 ## Words

@@ -19,7 +19,7 @@ import { Tooltip } from '../Tooltip.js';
 type Rect = Extract<ParametricShape, { type: 'rect' }>;
 
 /**
- * Size, corners and turn — where it is, *Arrange* says (QA U9). A corner larger than the corners
+ * Size, corners and turn — where it is, *Position* says (QA U9). A corner larger than the corners
  * beside it leave is refused, with the largest that fits to take instead, and
  * a width or height its corners do not fit in, with the least they do — as
  * the chips on the board refuse them (U.14): stored, a radius that is never

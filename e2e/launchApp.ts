@@ -293,7 +293,7 @@ export async function drawAPanel(
 }
 
 /**
- * Properties › Arrange › Position: where the selection's box is, Left or
+ * Properties › Position: where the selection's box is, Left or
  * Bottom — the one place a shape is placed by typing (QA U9).
  */
 export function positionField(window: Page, name: 'Left' | 'Bottom'): Locator {

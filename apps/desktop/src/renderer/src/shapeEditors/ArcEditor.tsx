@@ -9,7 +9,7 @@ const DEG = 180 / Math.PI;
 
 /**
  * Radius, and the two angles that place the run on its circle — where the
- * circle is, *Arrange* says (QA U9).
+ * circle is, *Position* says (QA U9).
  *
  * Degrees in the panel, radians in the record. Nobody describes a strap end as
  * 3.14 radians, and `quantise()` is a millimetre grid that does not apply to an

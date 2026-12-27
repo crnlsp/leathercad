@@ -10,6 +10,7 @@ import {
 import type { Path } from '@leathercad/geometry';
 import { useId, useMemo } from 'react';
 
+import { CheckField } from './CheckField.js';
 import { bare, written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { NumberField } from './NumberField.js';
@@ -55,11 +56,7 @@ export function PocketRequirementEditor({
   );
 
   return (
-    <fieldset
-      className="field-group pocket-requirement"
-      disabled={feature.locked}
-      data-testid="pocket-requirement"
-    >
+    <fieldset className="field-group" disabled={feature.locked} data-testid="pocket-requirement">
       {/* A div, not a label: the (?) inside would join the select's name. */}
       <div className="field">
         <span className="field-label">
@@ -127,15 +124,12 @@ export function PocketRequirementEditor({
             step={0.5}
             onCommit={(easeMm) => set({ ...holds, easeMm })}
           />
-          <label className="field">
-            <span className="field-label">{t('pocket.holds.fully')}</span>
-            <input
-              type="checkbox"
-              data-testid="pocket-fully"
-              checked={holds.fully}
-              onChange={(event) => set({ ...holds, fully: event.target.checked })}
-            />
-          </label>
+          <CheckField
+            label={t('pocket.holds.fully')}
+            testId="pocket-fully"
+            checked={holds.fully}
+            onChange={(fully) => set({ ...holds, fully })}
+          />
           {path === null && (
             <p className="panel-note" data-testid="pocket-unbuilt">
               {t('pocket.holds.unbuilt')}

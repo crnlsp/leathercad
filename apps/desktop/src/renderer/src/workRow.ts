@@ -3,8 +3,8 @@
  * pixels, its spacing included: so the parts shown sum to the row they make.
  *
  * `frame` is what the row always holds — its own padding and the gap after the
- * options; `drawAs` is the "Draw as" before the choices; `choices` the well
- * they stand in; and `allKeys` the "? all keys" at the right. With no Draw as —
+ * options; `drawAs` is the "Draw as" before the choices; `choices` the boxes
+ * themselves; and `allKeys` the "? all keys" at the right. With no Draw as —
  * a tool that draws nothing, or the Sheets view — its two are 0.
  */
 export type WorkRowWidths = {

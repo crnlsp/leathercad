@@ -1,15 +1,22 @@
-import type { ArrangeAxis, ArrangeMode, FlipAxis } from '@leathercad/document';
+import type { ArrangeAxis, ArrangeMode, FlipAxis, MirrorDirection } from '@leathercad/document';
 
 import type { IconName } from './names.js';
 
 /**
- * The faces of Flip in the right-click menu, beside its words. Drawn about an
- * axis in the fold's rhythm: one side solid, the other open, where it goes.
- * `horizontal` is left to right, about an upright axis.
+ * The faces of Flip and Mirror copy, wherever they are offered: Properties and
+ * the right-click menu. Drawn about an axis in the fold's rhythm. Flip turns the
+ * piece itself over, so one side is solid and the other open, where it goes;
+ * Mirror copy leaves the piece and adds its counterpart, so both are drawn
+ * alike. `horizontal` is left to right, about an upright axis.
  */
 export const FLIP_ICON: Readonly<Record<FlipAxis, IconName>> = {
   horizontal: 'flip-lr',
   vertical: 'flip-ud',
+};
+
+export const MIRROR_ICON: Readonly<Record<MirrorDirection, IconName>> = {
+  horizontal: 'mirror-lr',
+  vertical: 'mirror-ud',
 };
 
 /**

@@ -19,7 +19,7 @@ async function readWorkRow(window: Page) {
       allKeys: bar.querySelector('[data-testid="all-keys"] .work-hint') !== null,
       chips: options?.querySelector('[data-testid="draw-as-outline"]') !== null,
       select: options?.querySelector('[data-testid="draw-as-select"]') !== null,
-      // A choice is one line, 24 px: a wrapped word would make it taller.
+      // A choice is one line, 28 px: a wrapped word would make it taller.
       tallestChoice: Math.max(
         0,
         ...[
@@ -50,7 +50,7 @@ export async function expectWorkRowFits(window: Page, where: string): Promise<Wo
   );
   await expect.poll(async () => (await readWorkRow(window)).past, { message: where }).toEqual([]);
   const row = await readWorkRow(window);
-  expect(row.tallestChoice, `${where}: a Draw as word wrapped`).toBeLessThanOrEqual(24);
+  expect(row.tallestChoice, `${where}: a Draw as word wrapped`).toBeLessThanOrEqual(28);
   if (row.chips || row.select) {
     expect(row.chips !== row.select, `${where}: chips or the select, never both`).toBe(true);
     if (row.allKeys) expect(row.chips, `${where}: "? all keys" outlived the chips`).toBe(true);

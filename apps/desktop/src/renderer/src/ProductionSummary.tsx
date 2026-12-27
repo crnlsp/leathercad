@@ -11,6 +11,7 @@ import {
   productionText,
   type ProductionFigure,
 } from './productionText.js';
+import { Quantity } from './Quantity.js';
 import { resolvedFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 
@@ -27,7 +28,7 @@ const FIGURE_ICON: Readonly<Record<ProductionFigure['id'], IconName>> = {
  * glance, then the cut list. Computed from the pattern on every render, never
  * stored; *Copy* writes the same facts with every word spelled out.
  */
-export function ProductionSummary({ project }: { project: Project }) {
+export function ProductionSummary({ project, name }: { project: Project; name: string }) {
   const i18n = useI18n();
   const { t } = i18n;
   const summary = useMemo(() => productionSummary(resolvedFor(project)), [project]);
@@ -41,7 +42,6 @@ export function ProductionSummary({ project }: { project: Project }) {
   }, [outcome]);
 
   const copy = () => {
-    const name = project.name.trim() === '' ? t('app.untitled') : project.name;
     navigator.clipboard.writeText(productionText(name, productionRows(summary, i18n), i18n)).then(
       () => setOutcome('copied'),
       () => setOutcome('failed'),
@@ -55,17 +55,19 @@ export function ProductionSummary({ project }: { project: Project }) {
   };
 
   return (
-    <section className="panel-group production" data-testid="production-summary">
-      <div className="production-head">
-        <h3 className="panel-heading">{t('production.heading')}</h3>
+    <section className="production" data-testid="production-summary">
+      <div className="panel-heading">
+        <h3>{t('production.heading')}</h3>
         <Tooltip text={t('production.copySummary')}>
           <button
-            className="production-copy"
+            type="button"
+            className="heading-action"
             data-testid="production-copy"
-            aria-label={t('production.copySummary')}
+            aria-label={outcome === null ? t('production.copySummary') : undefined}
             onClick={copy}
           >
-            <Icon of={outcome === 'copied' ? 'check' : 'duplicate'} />
+            <Icon of={outcome === 'copied' ? 'check' : 'duplicate'} size={14} />
+            {t(outcome === 'copied' ? 'production.copied' : 'production.copy')}
           </button>
         </Tooltip>
         <span role="status" className="visually-hidden" data-testid="production-copy-status">
@@ -75,12 +77,14 @@ export function ProductionSummary({ project }: { project: Project }) {
         </span>
       </div>
 
-      <div className="production-figures">
+      <div className="cells production-figures">
         {sheet.figures.map((figure) => (
           <Tooltip key={figure.id} text={figure.tip}>
             <div className="production-figure" tabIndex={0} data-testid={`production-${figure.id}`}>
               <Icon of={FIGURE_ICON[figure.id]} />
-              <span className="production-value">{figure.value}</span>
+              <span className="production-value">
+                <Quantity of={figure.value} />
+              </span>
               <span className="production-caption">{figure.caption}</span>
             </div>
           </Tooltip>
@@ -88,11 +92,8 @@ export function ProductionSummary({ project }: { project: Project }) {
       </div>
 
       <div className="production-list" data-testid="production-cut-list">
-        <div className="production-list-head">
-          <h4>{t('production.cutList')}</h4>
-          <span>{t('production.cutListCount', { count: sheet.cutList.length })}</span>
-        </div>
-        <ul>
+        <h4 className="panel-heading">{t('production.cutList')}</h4>
+        <ul className="cells">
           {sheet.cutList.map((line) => (
             <li key={line.partId} className="production-line">
               {partOf(line.partId)}
@@ -112,10 +113,8 @@ export function ProductionSummary({ project }: { project: Project }) {
 
       {sheet.hardware.length > 0 && (
         <div className="production-list" data-testid="production-hardware">
-          <div className="production-list-head">
-            <h4>{t('production.hardware')}</h4>
-          </div>
-          <ul>
+          <h4 className="panel-heading">{t('production.hardware')}</h4>
+          <ul className="cells">
             {sheet.hardware.map((line) => (
               <li key={line} className="production-line">
                 <span className="production-line-name">{line}</span>

@@ -1,16 +1,17 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
 import { closeApp } from './closeApp.js';
-import { launchApp, openSample, withApp, expectNoViolations } from './launchApp.js';
+import { drawAPanel, launchApp, openSample, withApp, expectNoViolations } from './launchApp.js';
 import { resizeWindow } from './windowSize.js';
 import { shownIn } from './select.js';
+import { openMirror } from './propertyFields.js';
 
 /**
- * U.6, R-05: Properties in the order of the work. A hole set reads iron,
- * pitch, fit and corners, then what they came out as and whether the spacing
- * is the iron's pitch, then Arrange; Delete waits alone at the
- * foot, in view however far the rest scrolls. With nothing selected it says
- * what the job is.
+ * U.6, R-05: Properties in the order of the work. A hole set reads what it
+ * follows, then iron, pitch, fit and corners, then what they came out as and
+ * whether the spacing is the iron's pitch, then what can be done to it; Delete
+ * waits alone at the foot, in view however far the rest scrolls. With nothing
+ * selected it says what the job is.
  */
 
 const withSample = (
@@ -32,23 +33,22 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await window.getByTestId('feature-row-outer-holes').click();
     const panel = window.getByTestId('property-panel');
 
-    // Where it is, under its name: the piece, then what it follows.
-    await expect(panel.getByTestId('property-trail')).toHaveText('Outer › Stitch line');
+    // Under its name: what it follows, and where that is changed.
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText('Outer › Stitch line');
 
-    // Its name · iron, pitch, hole shape, fit, corners · holes, spacing, runs ·
-    // the spacing line · follows · Arrange · Delete.
+    // Its name · follows · iron, pitch, hole shape, fit, corners · holes,
+    // spacing, runs · mirror, flip · Delete.
     const order = [
       'feature-name',
+      'follows',
       'iron-preset',
       'tooth-toggle',
       'hole-mode',
       'corner-policy',
       'hole-count',
       'achieved-spacing',
-      'spacing-line',
-      'follows',
-      'flip-horizontal',
-      'mirror-horizontal',
+      'mirror',
+      'flip',
       'delete-feature',
     ];
     // Scrolled to its end, so the sticky Delete footer sits where it falls in
@@ -68,24 +68,23 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await expect(line).toHaveAttribute('data-glyph', 'check');
     await expect(panel.getByTestId('feature-problems')).toHaveCount(0);
 
-    // Arrange in words: which way Flip turns it, where Mirrored copy goes. A
-    // refused one still says why.
-    const flip = panel.getByRole('group', { name: 'Flip' });
-    await expect(flip.getByRole('button')).toHaveText(['Left–right', 'Up–down']);
-    await expect(flip.getByRole('button', { name: 'Left–right' })).toBeDisabled();
-    await expect(panel.getByTestId('flip-horizontal')).toHaveAccessibleDescription(
+    // Where it is, is where its line puts it: there is no place to type, and
+    // Flip says what to flip instead (U.6, U.19).
+    await expect(panel.getByTestId('position-fields')).toHaveCount(0);
+    await expect(panel.getByTestId('flip')).toBeDisabled();
+    await expect(panel.getByTestId('flip')).toHaveAccessibleDescription(
       'Follows Outline: move that instead.',
     );
-    // Written once, in one short line under where it is (U.6, U.19).
-    const reason = panel.getByTestId('position-reason');
-    await expect(reason).toHaveText('Follows Outline: move that instead.');
-    const lines = await reason.evaluate(
-      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
-    );
-    expect(lines).toBeCloseTo(1, 1);
-    const copy = panel.getByRole('group', { name: 'Mirrored copy' });
-    await expect(copy.getByRole('button')).toHaveText(['Right', 'Below', 'At fold']);
-    for (const button of await copy.getByRole('button').all()) await expect(button).toBeEnabled();
+    // Mirror copy in words: where each copy goes.
+    await openMirror(window);
+    const copy = panel.getByRole('menu', { name: 'Mirror copy' });
+    await expect(copy.getByRole('menuitem')).toHaveText([
+      'To the right',
+      'Below',
+      'Across the fold',
+    ]);
+    for (const item of await copy.getByRole('menuitem').all()) await expect(item).toBeEnabled();
+    await window.keyboard.press('Escape');
 
     // Delete, alone at the foot, with its key.
     const footer = panel.locator('.panel-footer');
@@ -94,7 +93,7 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     // Name and Cut are the piece's: only for its outline (or the piece itself).
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-stitch').click();
-    await expect(panel.getByTestId('property-trail')).toHaveText('Outer');
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText('Outer › Outline');
     await expect(panel.getByTestId('part-name')).toHaveCount(0);
     await window.getByTestId('feature-row-outer-outline').click();
     // One name at the top, the piece's, with the outline's own under it: that is
@@ -103,7 +102,7 @@ test('a hole set reads in the order of the work, and says how its spacing came o
     await expect(panel.getByTestId('property-trail')).toHaveText('Outline');
     await expect(panel.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0);
     await window.getByTestId('feature-row-pocket-holes').click();
-    await expect(panel.getByTestId('property-trail')).toHaveText('Card pocket ×2 › Stitch line');
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText('Card pocket › Stitch line');
 
     await window.getByTestId('feature-row-outer-holes').click();
     await expectNoViolations(window, 'a hole set in Properties');
@@ -189,7 +188,7 @@ test('at 860 × 600 Properties scrolls and Delete stays at its foot (R-05, §5)'
 });
 
 test('"A hole on each corner" fits at 264 px, even while the panel scrolls (R-05)', async () => {
-  await withSample([1024, 700], async (window) => {
+  await withSample([1024, 600], async (window) => {
     await window.getByTestId('feature-row-outer-holes').click();
     // A strip at 1024 (U.5): `]` opens it over the board, at the same 264 px.
     await window.keyboard.press('BracketRight');
@@ -216,15 +215,40 @@ test('with nothing selected, Properties says what the job is (R-05, §7 question
     await expect(totals).toContainText('Bifold wallet');
     await expect(totals.getByTestId('job-sheets')).toHaveText('2 sheets · A4, portrait');
     const summary = window.getByTestId('property-panel').getByTestId('production-summary');
-    await expect(summary.getByTestId('production-pieces')).toHaveText('4pieces');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('4to cut');
     await expect(summary.getByTestId('production-holes')).toHaveText('250holes');
 
     // A hidden piece is not printed, so it is not cut from these sheets.
     await window.getByTestId('part-visible-pocket').click();
-    await expect(summary.getByTestId('production-pieces')).toHaveText('2pieces');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('2to cut');
     await expect(summary.getByTestId('production-holes')).toHaveText('146holes');
 
     await expectNoViolations(window, 'the job, with nothing selected');
+  });
+});
+
+test('a piece reads in the same order picked whole or by its outline', async () => {
+  await withSample([1440, 900], async (window) => {
+    for (const picked of ['part-heading-outer', 'feature-row-outer-outline']) {
+      await window.getByTestId(picked).click();
+      const order = ['position-fields', 'part-fields', 'change-actions'];
+      const tops = await Promise.all(order.map((group) => top(window, group)));
+      expect(tops, picked).toEqual([...tops].sort((a, b) => a - b));
+    }
+  });
+});
+
+test('the job is called what its tab is, a second new project included', async () => {
+  await withApp(async (window) => {
+    await window.getByTestId('new-tab').click();
+    await window.getByTestId('tab-new').click();
+    await drawAPanel(window, { parts: '1' });
+    await window.keyboard.press('v');
+    await window.keyboard.press('Escape');
+    await expect(window.locator('.tab-strip [role="tab"][aria-selected="true"]')).toContainText(
+      'Untitled 2',
+    );
+    await expect(window.getByTestId('job-totals').locator('h2')).toHaveText('Untitled 2');
   });
 });
 

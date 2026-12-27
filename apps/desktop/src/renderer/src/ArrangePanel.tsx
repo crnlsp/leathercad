@@ -22,7 +22,8 @@ import { Disclosure } from './Disclosure.js';
 import { useKeysInSentences } from './keyCaps.js';
 import { NumberField } from './NumberField.js';
 import { describeProblem } from './problemText.js';
-import { ActionButton, ActionSet } from './ReasonedButton.js';
+import { SewTile } from './SewTile.js';
+import { Tile, Tiles } from './Tiles.js';
 import { HelpTip } from './Tooltip.js';
 
 const AXES: readonly ArrangeAxis[] = ['x', 'y'];
@@ -32,10 +33,13 @@ export function ArrangePanel({
   store,
   project,
   ids,
+  onSew = null,
 }: {
   store: DocumentStore;
   project: Project;
   ids: readonly string[];
+  /** Sews what is selected, when two hole sets are; null when it cannot be. */
+  onSew?: (() => void) | null;
 }) {
   const { t } = useI18n();
   // The eight checks cost a few milliseconds on a large selection, and a drag
@@ -66,33 +70,56 @@ export function ArrangePanel({
       ? t('arrange.reason.count', { count: refusal.minimum })
       : t(`arrange.reason.${refusal.kind}`);
   };
+  // None of it can be moved, and Position has just said why: eight tiles that
+  // each say it again are no help.
+  const held =
+    moveRefusal(checked.project, checked.ids) !== null &&
+    [...refusals.values()].every((refusal) => refusal !== null);
   return (
-    <section className="panel-group" data-testid="arrange-panel">
-      <h3 className="panel-heading">
-        {t('arrange.title')}
-        <HelpTip text={t('arrange.help')} />
-      </h3>
-      {AXES.map((axis) => (
-        <ActionSet key={axis} label={t(`arrange.row.${axis}`)}>
-          {MODES.map((mode) => {
-            const name = t(`arrange.${axis}.${mode}`);
-            return (
-              <ActionButton
-                key={mode}
-                testId={`arrange-${axis}-${mode}`}
-                label={name}
-                hint={name}
-                reason={why(axis, mode)}
-                onClick={() => store.dispatch(arrangeFeatures(ids, axis, mode))}
-              >
-                <Icon of={ARRANGE_ICON[axis][mode]} />
-              </ActionButton>
-            );
-          })}
-        </ActionSet>
-      ))}
+    <>
+      {/* First, for two hole sets: they follow their lines, so sewing them is
+          the one thing here that can be done with the pair. */}
+      {onSew !== null && (
+        <section className="panel-group">
+          <h3 className="panel-heading">{t('seams.title')}</h3>
+          <Tiles>
+            <SewTile onSew={onSew} both />
+          </Tiles>
+        </section>
+      )}
       <PositionFields store={store} project={project} ids={ids} />
-    </section>
+      {!held && (
+        <section className="panel-group" data-testid="arrange-panel">
+          <h3 className="panel-heading">
+            {t('arrange.title')}
+            <HelpTip text={t('arrange.help')} />
+          </h3>
+          <Tiles dense>
+            {AXES.flatMap((axis) =>
+              MODES.map((mode) => {
+                const name = t(`arrange.${axis}.${mode}`);
+                const face = t(`arrange.face.${axis}.${mode}`);
+                // Whoever speaks to the app says the word on the tile, so its name has it.
+                const said = name.toLocaleLowerCase().includes(face.toLocaleLowerCase());
+                return (
+                  <Tile
+                    key={`${axis}-${mode}`}
+                    testId={`arrange-${axis}-${mode}`}
+                    icon={<Icon of={ARRANGE_ICON[axis][mode]} size={18} />}
+                    label={said ? name : `${face}: ${name}`}
+                    hint={name}
+                    reason={why(axis, mode)}
+                    onClick={() => store.dispatch(arrangeFeatures(ids, axis, mode))}
+                  >
+                    {face}
+                  </Tile>
+                );
+              }),
+            )}
+          </Tiles>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -151,8 +178,20 @@ export function PositionFields({
   // A second Move goes as far again, which may be too far.
   const tooFar = farthest('x', by.x) !== null || farthest('y', by.y) !== null;
   return (
-    <div className="position-fields" data-testid="position-fields">
-      <fieldset className="field-group" disabled={refusal !== null} aria-describedby={describedBy}>
+    <section className="panel-group" data-testid="position-fields">
+      <div className="panel-heading">
+        <h3>{t('arrange.position')}</h3>
+        {refusal === null && (
+          <Disclosure
+            heading
+            testId="move-by-toggle"
+            label={t('arrange.moveBy')}
+            open={moving}
+            onOpen={setMoving}
+          />
+        )}
+      </div>
+      <fieldset className="cells" disabled={refusal !== null} aria-describedby={describedBy}>
         <legend className="visually-hidden">{t('arrange.position')}</legend>
         <NumberField
           label={t('arrange.left')}
@@ -176,16 +215,8 @@ export function PositionFields({
           {describeProblem(refusal, t)}
         </p>
       )}
-      {refusal === null && (
-        <Disclosure
-          testId="move-by-toggle"
-          label={t('arrange.moveBy')}
-          open={moving}
-          onOpen={setMoving}
-        />
-      )}
       {refusal === null && moving && (
-        <fieldset className="field-group">
+        <fieldset className="cells">
           <legend className="visually-hidden">{t('arrange.moveBy')}</legend>
           <NumberField
             label={t('arrange.right')}
@@ -216,6 +247,6 @@ export function PositionFields({
           )}
         </fieldset>
       )}
-    </div>
+    </section>
   );
 }

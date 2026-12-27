@@ -7,6 +7,7 @@ import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { NameField } from '../NameField.js';
 import { NumberField } from '../NumberField.js';
+import { Quantity } from '../Quantity.js';
 
 /** Each thing the hardware can still lack, in words. */
 const LACKS = {
@@ -114,7 +115,9 @@ export function HardwareReading({ original }: { original: PunchedFeature }) {
           </div>
           <div className="readout" data-testid="hardware-reading-width">
             <span>{t('fastener.width')}</span>
-            <b>{length(toolSize(typed(fastener.widthMm)))}</b>
+            <b>
+              <Quantity of={length(toolSize(typed(fastener.widthMm)))} />
+            </b>
           </div>
         </>
       )}

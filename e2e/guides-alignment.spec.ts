@@ -9,8 +9,16 @@ import { drawAPanel, expectNoViolations, readPosition, withApp } from './launchA
 import { resizeWindow } from './windowSize.js';
 import { expectPieces, expectSelected, expectNothingSelected } from './counts.js';
 
-async function number(window: Page, label: string, value: number): Promise<void> {
-  const field = window.getByTestId('property-panel').getByLabel(label);
+/** A field of the guide in hand, by its name. */
+const guideField = (window: Page, name: 'Left' | 'Bottom' | 'Angle' | 'Distance') =>
+  window.getByTestId('guide-editor').getByLabel(name);
+
+async function number(
+  window: Page,
+  label: Parameters<typeof guideField>[1],
+  value: number,
+): Promise<void> {
+  const field = guideField(window, label);
   await field.fill(String(value));
   await field.press('Enter');
 }
@@ -42,27 +50,27 @@ test('guides can be placed, edited diagonally, undone, saved and reopened (3.10)
       await window.mouse.click(box.x + 220, box.y + 200);
       await expect(window.getByTestId('guide-editor')).toBeVisible();
       // A level guide is placed by its y alone; turned, it needs its x too (X8).
-      const guideX = window.getByTestId('guide-editor').getByLabel('Guide x');
+      const guideX = guideField(window, 'Left');
       await expect(guideX).toHaveCount(0);
-      await number(window, 'Guide y', 30);
-      await number(window, 'Guide angle', 45);
+      await number(window, 'Bottom', 30);
+      await number(window, 'Angle', 45);
       await expect(guideX).toBeVisible();
-      await number(window, 'Guide x', 25);
+      await number(window, 'Left', 25);
       // Each typed value is one step of undo.
       await window.getByTestId('undo').click();
       await expect(guideX).not.toHaveValue('25');
       await window.getByTestId('undo').click();
-      await expect(window.getByLabel('Guide angle')).toHaveValue('0');
+      await expect(guideField(window, 'Angle')).toHaveValue('0');
       await expect(guideX).toHaveCount(0);
-      await expect(window.getByLabel('Guide y')).toHaveValue('30');
+      await expect(guideField(window, 'Bottom')).toHaveValue('30');
       await window.getByTestId('redo').click();
       await window.getByTestId('redo').click();
-      await expect(window.getByLabel('Guide angle')).toHaveValue('45');
+      await expect(guideField(window, 'Angle')).toHaveValue('45');
       await expect(guideX).toHaveValue('25');
-      await number(window, 'Guide angle', 90);
-      await expect(window.getByLabel('Guide y')).toHaveCount(0);
+      await number(window, 'Angle', 90);
+      await expect(guideField(window, 'Bottom')).toHaveCount(0);
       await expect(guideX).toHaveValue('25');
-      await number(window, 'Guide angle', 45);
+      await number(window, 'Angle', 45);
       await expectNoViolations(window, 'guide controls');
       await app.evaluate(({ dialog }, path) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
@@ -74,9 +82,9 @@ test('guides can be placed, edited diagonally, undone, saved and reopened (3.10)
       async (window) => {
         await window.getByTestId('tool-guide').click();
         await window.locator('[data-testid^="guide-"][aria-pressed]').click();
-        await expect(window.getByLabel('Guide x')).toHaveValue('25');
-        await expect(window.getByLabel('Guide y')).toHaveValue('30');
-        await expect(window.getByLabel('Guide angle')).toHaveValue('45');
+        await expect(guideField(window, 'Left')).toHaveValue('25');
+        await expect(guideField(window, 'Bottom')).toHaveValue('30');
+        await expect(guideField(window, 'Angle')).toHaveValue('45');
         await window.getByTestId('guide-delete').click();
         await expect(window.getByTestId('guide-editor')).toHaveCount(0);
         await window.getByTestId('undo').click();
@@ -98,7 +106,7 @@ test('dragging a guide from a ruler is one undo step and Escape cancels creation
     await window.mouse.move(box.x + 180, box.y + 200, { steps: 5 });
     await window.mouse.up();
     await expect(window.getByTestId('guide-editor')).toBeVisible();
-    await expect(window.getByLabel('Guide angle')).toHaveValue('0');
+    await expect(guideField(window, 'Angle')).toHaveValue('0');
     await window.getByTestId('undo').click();
     await expect(window.getByTestId('guide-editor')).toHaveCount(0);
     await window.getByTestId('redo').click();
@@ -164,8 +172,8 @@ test('independent pieces align and distribute with equal gaps, and undo restores
     await expect(window.getByTestId('property-panel')).toContainText('3 pieces selected');
     const arrange = window.getByTestId('arrange-panel');
     const across = await Promise.all(
-      ['Align left', 'Centre horizontally', 'Align right', 'Equal horizontal gaps'].map((name) =>
-        arrange.getByRole('button', { name, exact: true }).boundingBox(),
+      ['Align left', 'Centre horizontally', 'Align right', 'Spread: Equal horizontal gaps'].map(
+        (name) => arrange.getByRole('button', { name, exact: true }).boundingBox(),
       ),
     );
     for (const button of across) expect(button?.y).toBe(across[0]?.y);
@@ -208,7 +216,7 @@ test('drawing snaps to a selected guide and the snap-suspension modifier release
     await window.mouse.down();
     await window.mouse.move(box.x + 250, box.y + 180, { steps: 5 });
     await window.mouse.up();
-    const guideX = parseNumber(await window.getByLabel('Guide x').inputValue());
+    const guideX = parseNumber(await guideField(window, 'Left').inputValue());
     await window.getByTestId('tool-rectangle').click();
     await window.mouse.move(box.x + 252, box.y + 200);
     await window.mouse.down();
@@ -244,7 +252,7 @@ test('a guide dragged from a ruler snaps to a corner, and Ctrl releases it (3.10
       await window.mouse.down();
       await window.mouse.move(box.x + 151, box.y + y, { steps: 5 });
       await window.mouse.up();
-      return parseNumber(await window.getByLabel('Guide y').inputValue());
+      return parseNumber(await guideField(window, 'Bottom').inputValue());
     };
     // Pressed a pixel off the panel's top-left corner: the guide takes the corner.
     // The fields show hundredths, and Y and Height are each rounded before they
@@ -270,16 +278,16 @@ test('the Guides tool drags a guide through two points, and Properties adds a pa
     await window.mouse.down();
     await window.mouse.move(box.x + 300, box.y + 200, { steps: 5 });
     await window.mouse.up();
-    await expect(window.getByLabel('Guide angle')).toHaveValue('45');
-    const y = parseNumber(await window.getByLabel('Guide y').inputValue());
-    const x = parseNumber(await window.getByLabel('Guide x').inputValue());
+    await expect(guideField(window, 'Angle')).toHaveValue('45');
+    const y = parseNumber(await guideField(window, 'Bottom').inputValue());
+    const x = parseNumber(await guideField(window, 'Left').inputValue());
 
-    await number(window, 'Parallel distance', 15);
+    await number(window, 'Distance', 15);
     await window.getByTestId('guide-parallel-above').click();
     await expect(window.locator('[data-testid^="guide-"][aria-pressed]')).toHaveCount(2);
-    await expect(window.getByLabel('Guide angle')).toHaveValue('45');
-    const movedX = parseNumber(await window.getByLabel('Guide x').inputValue()) - x;
-    const movedY = parseNumber(await window.getByLabel('Guide y').inputValue()) - y;
+    await expect(guideField(window, 'Angle')).toHaveValue('45');
+    const movedX = parseNumber(await guideField(window, 'Left').inputValue()) - x;
+    const movedY = parseNumber(await guideField(window, 'Bottom').inputValue()) - y;
     // Fifteen millimetres across a 45° guide, towards the top of the board, as
     // near as the fields' two decimals read.
     expect(movedY).toBeGreaterThan(0);

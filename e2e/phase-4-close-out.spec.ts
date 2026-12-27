@@ -11,6 +11,7 @@ import { exportPdf } from './exportDialog.js';
 import { launchApp, placeAt, positionField } from './launchApp.js';
 import { fromProjectMenu, renameProject } from './projectMenu.js';
 import { expectFeatures, expectPieces } from './counts.js';
+import { mirror } from './propertyFields.js';
 
 /**
  * Slice 4.13: one card holder, drafted the way a maker would, through every
@@ -183,7 +184,7 @@ test('a card holder, from the first outline to the printed page', async () => {
     await type(window, 'Width', 60);
     await type(window, 'Height', 3);
 
-    await panel.getByTestId('mirror-across-fold').click();
+    await mirror(window, 'across-fold');
     await expectFeatures(window, '6');
     await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
     await expect(problems).toContainText('Nothing to fix');

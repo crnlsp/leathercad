@@ -2123,9 +2123,10 @@ body {
   gap: 4px;
 }
 
-/* Draw as, then its choices in one sunken well: what can be pressed is in the
-   well, and the words that say what the well is for are not. A word gives way
-   whole or not at all (MS.7), so none wraps. */
+/* Draw as, then its choices, each a whole box of its own: every one looks like
+   what it is, a thing to press, and the words before them do not. Cut, stitch
+   and mark stand apart by the room between them. A word gives way whole or not
+   at all (MS.7), so none wraps. */
 .drawing-options {
   gap: var(--space-3);
   white-space: nowrap;
@@ -2138,39 +2139,20 @@ body {
 
 .draw-as-choices {
   display: flex;
+  gap: var(--space-4);
   align-items: center;
-  padding: 2px;
-  border-radius: var(--r-md);
-  background: var(--shell-900);
 }
 
 .draw-group {
   display: flex;
+  gap: 4px;
   align-items: center;
-  gap: 2px;
-}
-
-/* Cut, stitch and mark, told apart by a line: the words they were headed with
-   read as three more things to press. */
-.draw-group + .draw-group::before {
-  content: '';
-  width: 1px;
-  height: 14px;
-  margin: 0 4px;
-  background: var(--shell-line);
 }
 
 .draw-as-choices .chip {
   gap: 6px;
-  min-height: 24px;
-  padding: 0 8px 0 6px;
-  border-color: transparent;
-}
-
-/* Raised out of the well and outlined, as the tool in use is on the rail; its
-   mark in the colour the line has on the board. */
-.draw-as-choices .chip.active {
-  border-color: var(--tan);
+  min-height: var(--h-control);
+  padding: 0 var(--space-2);
 }
 
 /* The way to every key keeps the row's right (MS.5). */
@@ -3027,297 +3009,373 @@ body {
 }
 
 /* ——— Properties: a value, a reading, an action ————————————————————————————
-   Told apart before a word is read, by how they stand in the panel: what is
-   typed is sunk into it (a well), what is only read lies on it, and what is
-   pressed is raised from it. Two to a row where they are short, one where they
-   need the width; a field left alone takes the whole row. */
+   Two shapes, told apart before a word is read. Values stand together in one
+   joined grid, each its name over its value: dark where it is typed, level with
+   the panel where it is only read. Actions are tiles, a mark over a word, one
+   size to a row. Both fill their row whatever they hold, so nothing stands
+   beside a gap. */
 
-.panel.properties
-  :is(
-    .panel-group,
-    .panel-section,
-    .field-group,
-    .nested-fields,
-    .position-fields,
-    .guide-editor,
-    .guide-parallel
-  ) {
+.panel.properties {
+  gap: var(--space-4);
+}
+
+.panel-group {
   display: flex;
-  flex-flow: row wrap;
-  align-items: stretch;
+  flex-direction: column;
   gap: 6px;
 }
 
-.panel.properties
-  :is(
-    .panel-group,
-    .panel-section,
-    .field-group,
-    .nested-fields,
-    .position-fields,
-    .guide-editor,
-    .guide-parallel
-  )
-  > * {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-.panel.properties :is(.field, .field-with-action, .readout, .disclosure, .action-set) {
-  flex: 1 1 calc(50% - 3px);
-}
-
-.panel.properties
-  :is(.field:has(.select, .segmented), .readout.key, .readout.wide, .readout:has(.readout-words)) {
-  flex-basis: 100%;
-}
-
-/* Its own spacing says how far apart a heading, a line and a list stand. */
+/* The gap says how far apart a heading, a line and a list stand. */
 .panel.properties :is(h3, h4, p, ul, dl) {
   margin: 0;
 }
 
-.panel.properties .sheets-measure {
-  margin-top: auto;
-}
-
-/* Groups in the order of the work (R-05), each under a rule edge to edge. */
-.panel-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0 calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4) 0;
-  border-top: 1px solid var(--shell-line);
-}
-
-.panel-header + .panel-group {
-  padding-top: 0;
-  border-top: 0;
-}
-
 .panel.properties .panel-heading {
-  padding-bottom: 2px;
   font: var(--t-label);
 }
 
-/* A well: its name small at the top, its value under it, its unit at the end. */
-.panel.properties .field {
+.panel.properties :is(.panel-group, .guide-editor) > * + :is(.panel-heading, .panel-section) {
+  margin-top: 10px;
+}
+
+.panel.properties .panel-header {
+  margin-bottom: -4px;
+}
+
+/* The name alone is the heading: the button beside it is no part of what it says. */
+.panel-heading > h3 {
+  margin: 0;
+  font: inherit;
+}
+
+/* What a whole group offers besides its fields, at the end of its heading.
+   Its reach is 24 px; its row stays the heading's. */
+.heading-action {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 24px;
+  margin: -4px -4px -4px 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-dim);
+  font: var(--t-label);
+  font-weight: 400;
+  cursor: pointer;
+  transition: color var(--motion);
+}
+
+.panel-heading > .heading-action,
+.panel-heading > .tooltip-anchor:has(> .heading-action) {
+  margin-left: auto;
+}
+
+.heading-action:hover {
+  color: var(--text);
+}
+
+.heading-action:focus-visible {
+  outline: 2px solid var(--tan);
+}
+
+/* ——— Values ——— */
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--r-md);
+  background: var(--shell-line);
+}
+
+/* A group within the grid is for whoever hears it: its fields are cells of the same grid. */
+.cells :is(.field-group, .panel-section, .nested-fields, .field-pair) {
+  display: contents;
+}
+
+/* Two to a row; one left alone takes the whole row. */
+.cells > *,
+.cells :is(.field-group, .panel-section, .nested-fields, .field-pair) > * {
+  flex: 1 1 calc(50% - 1px);
+  min-width: 0;
+  background: var(--shell-700);
+}
+
+/* A select asks for the room its longest choice takes: half a row if that is
+   enough, or the row. */
+.cells .field:has(.select) {
+  flex-basis: auto;
+  min-width: calc(50% - 1px);
+}
+
+.cells
+  :is(
+    .field:has(.segmented),
+    .wide,
+    .panel-note,
+    .reason,
+    .spacing-line,
+    .seam-verdict,
+    .corner-map,
+    p,
+    li
+  ) {
+  flex-basis: 100%;
+}
+
+/* The unseen line that names a group must not hold a cell open. */
+.cells .visually-hidden {
+  flex: none;
+}
+
+.cells :is(.field, .readout, .disclosure) {
   position: relative;
   display: flex;
   flex-flow: column nowrap;
-  align-items: stretch;
   gap: 1px;
-  padding: 5px 7px 4px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  align-items: stretch;
+  justify-content: center;
+  min-height: 46px;
+  padding: 4px 10px;
+}
+
+.cells .readout {
+  justify-content: flex-start;
+  min-height: 42px;
+}
+
+.cells .field {
   background: var(--shell-900);
   cursor: text;
-  transition: border-color var(--motion);
 }
 
-.panel.properties .field:hover:not(:has(:disabled)) {
-  border-color: var(--shell-line);
+.cells .nested-fields > .field {
+  background: var(--shell-800);
 }
 
-.panel.properties .field:has(input:focus, .select:focus, .select[aria-expanded='true']) {
-  border-color: var(--tan);
+/* The whole cell is the field, so the whole cell is lit. */
+.cells
+  :is(
+    .field:has(input:focus, .select:focus, .select[aria-expanded='true']),
+    .disclosure:focus-visible
+  ) {
+  z-index: 1;
+  border-radius: var(--r-sm);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--tan);
 }
 
-.panel.properties .field:has([aria-invalid='true']) {
-  border-color: var(--error);
+/* Why a size is not taken hangs below its cell, across the card, as it does
+   below the tool row's field: no cell grows, and none moves under the pointer.
+   A press goes through it, and leaving the field takes it away. */
+.cells:has(.field-reason) {
+  position: relative;
+  overflow: visible;
+  anchor-scope: --unread;
 }
 
-.panel.properties .field-label {
+.panel.properties .cells .field:has([aria-invalid='true']) {
+  position: static;
+  z-index: 3;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--error);
+  anchor-name: --unread;
+}
+
+.panel.properties .cells .field-reason {
+  position: absolute;
+  inset: calc(anchor(bottom) + 4px) 0 auto;
+  padding: 6px 8px;
+  border: 1px solid var(--error);
+  border-radius: var(--r-sm);
+  background: var(--shell-900);
+  box-shadow: var(--elevation-raised);
+  color: var(--text);
+  pointer-events: none;
+  position-anchor: --unread;
+}
+
+.cells :is(.field-label, .readout > span:first-child, .disclosure-label) {
   display: flex;
   flex: none;
+  gap: 4px;
   align-items: center;
+  color: var(--text-dim);
   font: var(--t-micro);
   letter-spacing: var(--tracking-micro);
 }
 
-.panel.properties .field-input {
+/* A number and its unit are read as one: the field is as wide as its number. */
+.cells .field-input {
   flex: none;
   gap: 4px;
+  align-items: baseline;
 }
 
-.panel.properties .field input:not([type='checkbox'], [type='radio']) {
+.cells .field input:not([type='checkbox'], [type='radio']) {
   min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
-  text-overflow: ellipsis;
 }
 
-.panel.properties .field input::placeholder {
-  color: var(--text-dim);
+.cells .field-input:has(.field-prefix) {
+  gap: 1px;
+}
+
+.cells .field-input:has(.field-suffix, .field-prefix) input {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 1ch;
+  field-sizing: content;
+}
+
+.cells .field input::placeholder {
+  color: var(--text-mute);
   font-weight: 400;
 }
 
-.panel.properties .field-suffix {
+.cells .field-suffix {
   position: static;
   flex: none;
   width: auto;
 }
 
-/* The select's button is its value; the whole well opens it. */
-.panel.properties .field .select {
+/* "not set" is not a number of anything. */
+.cells input:placeholder-shown:not(:focus) ~ .field-suffix {
+  visibility: hidden;
+}
+
+.field-prefix {
+  flex: none;
+  color: var(--text-dim);
+  font: var(--t-num);
+  font-weight: 400;
+}
+
+/* The select's button is its value; the whole cell opens it. */
+.cells .field > .select,
+.cells .field-input > .select {
   position: static;
-  flex: 1;
+  flex: none;
   padding: 0;
   border: 0;
   background: none;
   font: var(--t-body);
 }
 
-.panel.properties .field .select::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
-.panel.properties .field:has(.select) {
-  cursor: pointer;
-}
-
-/* The (?) in a well's name is pressed for itself, not for the well. */
-.panel.properties .field .help-tip {
-  position: relative;
-  z-index: 1;
-}
-
-/* A yes or no: its box at the end of its name, and the whole well turns it. */
-.panel.properties .field-check {
-  flex-flow: row nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  cursor: pointer;
-}
-
-.panel.properties .field-check label::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
-/* The box over the label's reach: what it means is a tooltip on the box. */
-.panel.properties .field-check .tooltip-anchor {
-  position: relative;
-  z-index: 1;
-}
-
-/* A name longer than the well wraps in it. */
-.panel.properties .field-check .field-label {
+.cells .field-input > .select {
   flex: 1;
-  min-width: 0;
-  white-space: normal;
 }
 
-.field-check input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+.cells .field .select::after,
+.cells .field-check label::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cells .field:is(:has(.select), .field-check) {
+  cursor: pointer;
+}
+
+/* The (?) beside a name is pressed for itself, not for the cell. */
+.cells .field .help-tip {
+  position: relative;
+  z-index: 1;
+}
+
+/* A yes or no: its box and its word are the answer, and the whole cell turns it. */
+.cells .field-check .field-input {
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font: var(--t-body);
+}
+
+.cells .field-check .tooltip-anchor {
+  position: relative;
+  z-index: 1;
+}
+
+.cells .field-check input {
+  width: 14px;
+  height: 14px;
   margin: 0;
 }
 
-/* One of a few, all in sight: the chosen one raised out of the well. */
-.panel.properties .segmented {
-  gap: 2px;
-  margin: 1px -3px 0;
+.cells .field-check:hover input {
+  border-color: var(--text-mute);
 }
 
-.panel.properties .segment {
-  min-height: 24px;
+/* One of a few, all in sight. Where each is drawn it needs no name over it: the
+   choices are the cells. */
+.cells .segmented {
+  gap: 4px;
+  margin: 2px -4px 2px;
+}
+
+.cells .segment {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
   padding: 0 4px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
 }
 
-.panel.properties .segment:hover:not(:disabled) {
+.cells .segment:hover:not(:disabled) {
   color: var(--text);
 }
 
-.panel.properties .segment.active {
+.cells .segment.active {
   border: 1px solid var(--tan);
   background: var(--shell-600);
 }
 
-/* A group of fields with a name of its own: a seam's first side, its second. */
-.panel.properties .field-group > legend:not(.visually-hidden) {
-  padding: 4px 0 6px;
-  color: var(--text-dim);
-  font: var(--t-label);
+.paper-landscape {
+  display: inline-flex;
+  transform: rotate(90deg);
 }
 
-/* The way on and the way out, side by side. */
-/* Side by side while their words fit; a language with longer ones gets a second row. */
-.panel.properties .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.paper-portrait {
+  display: inline-flex;
 }
 
-.panel.properties .toolbar > :is(.tool, .tooltip-anchor),
-.panel.properties .toolbar > .tooltip-anchor > .tool {
-  flex: 1;
+/* A reading: the same two lines, level with the panel. */
+.cells .readout b,
+.cells .field-value {
+  color: var(--text);
+  font: var(--t-num);
 }
 
-.panel.properties .seam-verdict {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 0 8px;
-  font: var(--t-label);
-}
-
-/* Held, or following something else: the value stays, to be read, and its well goes. */
-.field-group:disabled,
-.panel.properties .field-group:disabled {
-  opacity: 1;
-}
-
-.panel.properties .field-group:disabled .field {
-  background: none;
-  cursor: default;
-}
-
-.panel.properties .field-group:disabled :is(input, .select) {
-  color: var(--text-dim);
-  cursor: default;
-}
-
-.panel.properties .field-group:disabled .select .icon {
-  visibility: hidden;
-}
-
-/* A reading: a well's two lines, without the well. */
-.panel.properties .readout {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 1px;
-  padding: 4px 8px 2px;
-  font: var(--t-micro);
-  letter-spacing: var(--tracking-micro);
-}
-
-.panel.properties .readout .readout-words {
+.cells .readout .readout-words {
   font: var(--t-body);
   text-align: start;
 }
 
-/* The scale is a field of the dialogs' paper (U.29), and a reading here. */
-.panel.properties .field:has(> .field-value),
-.panel.properties .field:has(> .field-value):hover {
-  border-color: transparent;
-  background: none;
-  cursor: default;
+.readout-line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
 }
 
-.panel.properties .field-value {
-  color: var(--text);
-  font: var(--t-num);
+.readout-ok {
+  display: inline-flex;
+  flex: none;
+  color: var(--ok);
 }
 
 .readout-unit {
@@ -3326,189 +3384,136 @@ body {
   font-weight: 400;
 }
 
-/* Spacing against the pitch: a glyph, then the words. */
-.spacing-line,
-.sheets-fit {
-  display: flex;
+/* The scale is a field of the dialogs' paper (U.29), and a reading here. */
+.cells .field:has(> .field-value) {
+  background: var(--shell-700);
+  cursor: default;
+}
+
+.field-value {
+  display: inline-flex;
   gap: 6px;
   align-items: center;
-  margin: 0;
+}
+
+.field-value .icon {
   color: var(--text-dim);
+}
+
+/* Held: the value stays, to be read, and the dark goes. */
+.panel.properties :is(.field-group, .cells):disabled {
+  opacity: 1;
+}
+
+:is(.field-group, .cells):disabled .field {
+  background: var(--shell-700);
+  cursor: default;
+}
+
+:is(.field-group, .cells):disabled :is(input, .select, .field-check) {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+:is(.field-group, .cells):disabled .select .icon {
+  visibility: hidden;
+}
+
+/* Words among the values: a note, a refusal, a reading that takes a sentence. */
+.cells :is(.panel-note, .reason, .spacing-line, .seam-verdict, p) {
+  max-width: none;
+  padding: 6px 10px;
+}
+
+/* A seam's verdict stands in a row of its own, and brings no margin to it. */
+.cells :is(p, b) .seam-verdict {
+  padding: 0;
+}
+
+.panel.properties .cells .readout .seam-verdict {
+  color: var(--text);
+}
+
+/* A piece and the stretch of it that is sewn: half a row, or the row it needs. */
+.seam-row .readout:not(.wide) {
+  flex-basis: auto;
+  min-width: calc(50% - 1px);
+}
+
+/* What is wrong is a card among the cards, its colour down one side, in the
+   size every other note is read in; what to do about it is its last row. */
+.panel.properties .panel-section:has(> .problem-row) {
+  gap: 6px;
+}
+
+.panel.properties .problem-row {
+  position: relative;
+  padding: 8px 10px 8px 12px;
+  border-color: var(--shell-line);
+  border-radius: var(--r-md);
+  overflow: hidden;
   font: var(--t-label);
   font-weight: 400;
 }
 
-.panel.properties :is(.spacing-line, .sheets-fit, .panel-note, .panel-empty, .reason) {
-  padding: 0 8px;
+.panel.properties .problem-mark {
+  position: absolute;
+  inset: 0 auto 0 0;
+  margin: 0;
 }
 
-.panel.properties .spacing-line > .icon,
-.panel.properties .sheets-fit > .icon {
-  color: var(--ok);
+/* Its actions fill the width of its words, as a tile fills its row. */
+.panel.properties .problem-action {
+  align-self: stretch;
 }
 
-/* An action: raised, with the mark of what it makes. */
-.panel.properties .tool {
+.panel.properties .problem-action > .tooltip-anchor {
+  display: flex;
+  flex: 1;
+}
+
+.panel.properties .problem-action .tool {
+  flex: 1;
   justify-content: center;
   border-color: transparent;
   background: var(--shell-600);
   color: var(--text);
 }
 
-.panel.properties .tool:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--text-mute);
-}
-
-/* A name too long for half the row takes a row, rather than its neighbour's edge. */
-.panel.properties :is(.panel-group, .panel-section) > .tooltip-anchor {
-  flex: 1 1 calc(50% - 3px);
-  min-width: fit-content;
-}
-
-.panel.properties :is(.panel-group, .panel-section) > .tooltip-anchor > .tool {
-  flex: 1;
-  justify-content: flex-start;
-  min-width: 0;
-  padding: 0 8px;
-}
-
-/* Asked for once in a while: only words until pointed at. */
-.panel.properties .tool.quiet {
-  background: transparent;
-  color: var(--text-dim);
-  text-align: start;
-  white-space: normal;
-}
-
-.panel.properties .tool.quiet:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: transparent;
-  background: var(--shell-600);
-  color: var(--text);
-}
-
-/* Refused, not disabled: it is still pointed at, and says why (ActionButton). */
-.tool[aria-disabled='true'] {
-  color: var(--text-mute);
-  cursor: not-allowed;
-}
-
-.panel.properties .tool[aria-disabled='true'] {
-  background: transparent;
-  color: var(--text-mute);
-}
-
-.panel.properties .tool[aria-disabled='true']:not(.quiet, .danger) {
-  border-color: var(--shell-line);
-}
-
-.tool[aria-disabled='true'] :is(.icon, .feature-mark),
-.tool[aria-disabled='true']:hover .icon {
-  color: inherit;
-  opacity: 0.6;
-}
-
-/* One thing several ways — Flip, Mirrored copy, Align — as one control with a
-   name: over its icons, or beside its words. */
-.action-set {
+/* Spacing against the pitch: a glyph, then the words. */
+.spacing-line,
+.panel.properties .seam-verdict {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.panel.properties .action-set > .field-label {
-  padding-left: 1px;
-  color: var(--text-dim);
-}
-
-.action-set-buttons {
-  display: flex;
-  gap: 2px;
-}
-
-.action-set-buttons > .tooltip-anchor {
-  flex: 1;
-}
-
-.panel.properties .action-set-buttons .tool {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-}
-
-.panel.properties .action-set.worded {
-  flex: 1 1 100%;
-  flex-direction: row;
+  gap: 6px;
   align-items: center;
-  gap: 8px;
+  color: var(--text-dim);
+  font: var(--t-label);
+  font-weight: 400;
 }
 
-/* Flip over Mirrored copy: their rows as close as each row's buttons. */
-.action-set.worded + .action-set.worded {
-  margin-top: -4px;
-}
-
-/* In line with the names in the wells above. */
-.panel.properties .action-set.worded > .field-label {
-  flex: 0 0 82px;
-  padding-left: 8px;
-}
-
-.action-set.worded > .action-set-buttons {
-  flex: 1;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.panel.properties .action-set.worded .tool {
-  min-height: 24px;
-}
-
-/* What is asked for less often waits behind a row, which says what it holds. */
+/* What is asked for less often waits behind a cell, which says what it holds. */
 .disclosure {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  min-height: var(--h-control);
-  padding: 0 20px 0 7px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  background: none;
+  padding-right: 26px;
+  border: 0;
   color: var(--text-dim);
   font: var(--t-label);
   text-align: start;
   cursor: pointer;
 }
 
-.disclosure .icon {
-  position: absolute;
-  right: 6px;
-  bottom: 8px;
-}
-
-.disclosure:hover {
-  border-color: var(--shell-line);
-  color: var(--text);
-}
-
-.disclosure:focus-visible {
-  border-color: var(--tan);
-  outline: none;
-}
-
-/* With an answer to show, it is a well like the ones beside it. */
-.disclosure:has(.disclosure-says) {
-  flex-flow: column nowrap;
-  align-items: stretch;
-  gap: 1px;
-  padding: 5px 20px 4px 7px;
+.cells > .disclosure,
+.cells .field-group > .disclosure {
   background: var(--shell-900);
 }
 
-.disclosure:has(.disclosure-says) .disclosure-label {
-  font: var(--t-micro);
-  letter-spacing: var(--tracking-micro);
+.disclosure .icon {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+}
+
+.disclosure:hover {
+  color: var(--text);
 }
 
 .disclosure-says {
@@ -3516,9 +3521,33 @@ body {
   font: var(--t-body);
 }
 
-.nested-fields {
-  padding-left: 7px;
-  border-left: 2px solid var(--shell-line);
+/* An action on the values themselves is the last row of their grid. */
+.cells .tool {
+  justify-content: center;
+  min-height: 32px;
+  border: 0;
+  background: var(--shell-600);
+  color: var(--text);
+}
+
+.cells .tool:disabled {
+  background: var(--shell-700);
+  color: var(--text-mute);
+  opacity: 1;
+}
+
+.cells > .tooltip-anchor > .tool,
+.cells .field-group > .tooltip-anchor > .tool {
+  flex: 1;
+}
+
+.cells .tool:focus-visible {
+  outline-offset: -2px;
+}
+
+.cells .tool[aria-pressed='true'] {
+  color: var(--tan);
+  box-shadow: inset 0 0 0 1px var(--tan);
 }
 
 /* A second question about the same value, at the end of its name. */
@@ -3535,7 +3564,8 @@ body {
 .field-with-action > .tooltip-anchor {
   position: absolute;
   top: 1px;
-  right: 1px;
+  right: 2px;
+  z-index: 2;
 }
 
 .field-action {
@@ -3568,12 +3598,17 @@ body {
 .corner-map {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 6px;
-  align-items: center;
+  gap: 1px;
+  align-items: stretch;
+  background: var(--shell-line);
 }
 
 .corner-map-shape {
   grid-area: 1 / 2 / 3 / 3;
+  align-self: stretch;
+  height: 100%;
+  padding: 0 6px;
+  background: var(--shell-700);
 }
 
 .corner-map-shape path {
@@ -3582,9 +3617,154 @@ body {
   stroke-width: 1.5;
 }
 
-/* The box around the two is not a field, so its fields keep their column. */
-.panel.properties .field-pair {
-  display: contents;
+/* A group of values with a name of its own: a seam's first side, its second. */
+.seam-side {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.seam-side > legend {
+  padding: 4px 0 6px;
+  color: var(--text-dim);
+  font: var(--t-label);
+}
+
+.seam-row,
+.guide-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ——— Actions ——— */
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Three to a row, two where there are two or four of them, and whatever is over
+   shares its row: a row is always full. A word too long for its share takes more. */
+.tiles > :is(.tooltip-anchor, .menu-anchor, .tool) {
+  display: flex;
+  flex: 1 1 calc((100% - 12px) / 3);
+  min-width: min-content;
+}
+
+.tiles:has(> :nth-child(4):last-child) > :is(.tooltip-anchor, .menu-anchor, .tool) {
+  flex-basis: calc(50% - 3px);
+}
+
+.tiles.dense > .tooltip-anchor.tooltip-anchor {
+  flex-basis: calc((100% - 18px) / 4);
+}
+
+.tiles :is(.menu-anchor > .tooltip-anchor, .tooltip-anchor > .tool, .menu-anchor > .tool) {
+  display: flex;
+  flex: 1;
+}
+
+.tool.tile {
+  position: relative;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 4px 2px;
+  border-color: transparent;
+  border-radius: var(--r-md);
+  background: var(--shell-600);
+  color: var(--text);
+  font: var(--t-micro);
+  letter-spacing: var(--tracking-micro);
+  text-align: center;
+  white-space: normal;
+}
+
+.tiles.dense .tool.tile {
+  min-height: 52px;
+}
+
+.tool.tile:hover:not([aria-disabled='true']),
+.tool.tile[aria-expanded='true'] {
+  border-color: var(--text-mute);
+}
+
+/* Its menu stays within the panel, which would clip it: a reason wraps. */
+.tiles .menu {
+  top: calc(100% + 4px);
+  min-width: 150px;
+  max-width: 230px;
+}
+
+/* It opens a menu: which way, or where to. */
+.tile-more {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  display: flex;
+}
+
+/* Refused, not disabled: it is still pointed at, and says why (ActionButton). */
+.tool[aria-disabled='true'] {
+  color: var(--text-mute);
+  cursor: not-allowed;
+}
+
+.panel.properties .tool[aria-disabled='true'] {
+  background: transparent;
+  color: var(--text-mute);
+}
+
+.panel.properties .tool.tile[aria-disabled='true'] {
+  border-color: var(--shell-line);
+}
+
+.tool[aria-disabled='true'] :is(.icon, .feature-mark),
+.tool[aria-disabled='true']:hover .icon {
+  color: inherit;
+  opacity: 0.6;
+}
+
+/* What it follows, in the line that says where it is: words until pointed at. */
+.trail-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Its words start where the line above does, on the row or wrapped under it. */
+.trail-field .select {
+  margin: -2px 0 -2px -5px;
+  padding: 1px 4px;
+  border-color: transparent;
+  background: none;
+}
+
+.trail-field .select:hover:not(:disabled) {
+  border-color: var(--shell-line);
+}
+
+.trail-field .select:is(:focus, [aria-expanded='true']) {
+  border-color: var(--tan);
+}
+
+.trail-field:disabled .select {
+  color: inherit;
+  cursor: default;
+}
+
+.trail-field:disabled .select .icon {
+  display: none;
 }
 
 .panel-footer {
@@ -3609,6 +3789,7 @@ body {
   flex: 1;
   justify-content: flex-start;
   padding: 0 7px;
+  border-color: transparent;
   background: transparent;
   color: var(--text-dim);
 }
@@ -3628,52 +3809,28 @@ body {
   color: currentColor;
 }
 
-/* The summary: four figures at a glance, then the cut list. */
-.production-head {
+/* The summary: four figures, each at a size to be read across the bench with
+   what it counts under it, then the cut list. */
+.cells > .tooltip-anchor:has(> .production-figure) {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.production-copy {
-  display: grid;
-  place-items: center;
-  width: var(--h-control);
-  height: var(--h-control);
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition:
-    background-color var(--motion),
-    color var(--motion);
-}
-
-.production-copy:hover {
-  background: var(--shell-700);
-  color: var(--text);
-}
-
-/* Two and two: each figure at a size to be read across the bench, with what it
-   counts beside it. */
-.production-figures {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2) 6px;
 }
 
 .production-figure {
   display: grid;
   flex: 1;
   grid-template-columns: 16px 1fr;
-  column-gap: var(--space-2);
+  gap: 1px 8px;
+  align-content: center;
   align-items: center;
   min-width: 0;
-  padding: 2px 0;
-  border-radius: var(--r-sm);
+  min-height: 56px;
+  padding: 4px 10px;
   color: var(--text-dim);
+}
+
+.production-figure:focus-visible {
+  outline: 2px solid var(--tan);
+  outline-offset: -2px;
 }
 
 .production-value {
@@ -3686,40 +3843,21 @@ body {
 .production-caption {
   grid-column: 2;
   font: var(--t-micro);
+  letter-spacing: var(--tracking-micro);
 }
 
+.production,
 .production-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--shell-line);
+  gap: 6px;
 }
 
-.production-list + .production-list {
-  padding-top: 0;
-  border-top: 0;
+.production-list {
+  padding-top: 10px;
 }
 
-.production-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--text-dim);
-}
-
-.production-list-head h4 {
-  margin: 0;
-  font: var(--t-label);
-}
-
-.production-list-head span {
-  font: var(--t-num-micro);
-}
-
-.production-list ul {
-  margin: 0;
-  padding: 0;
+.production ul {
   list-style: none;
 }
 
@@ -3727,7 +3865,8 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--row-height);
+  min-height: 32px;
+  padding: 4px 10px;
   color: var(--text);
   font: var(--t-body);
 }
@@ -4887,9 +5026,12 @@ button.problem-row[aria-current='true'] {
    keeps its lock and eye's room at rest (R-07), so a hole set's count never
    moves, and at 208 px "Stitch holes" four levels deep still wraps between
    its words, never inside one (F.6). */
+/* Its rows reach past the title's edge, as far as their fold's own margin, and
+   the name has the room: "Stitch holes 146" and "Card pocket ×2" on one line. */
 .parts-tree {
   display: flex;
   flex-direction: column;
+  margin: 0 -4px 0 -8px;
 }
 
 .tree-row {
@@ -5188,17 +5330,21 @@ button.problem-row[aria-current='true'] {
 
 /* The reminder that keeps the promise, at the panel's foot where the last thing
    to do is. */
-.sheets-measure {
+.panel.properties .sheets-measure {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: flex-start;
   margin-top: auto;
 }
 
+.sheets-measure .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
 .sheets-on {
-  margin-left: var(--space-2);
   color: var(--text-dim);
-  font: var(--t-label);
+  font-weight: 400;
 }
 
 /* On Sheets, the tool row's note: the way back to the drawing tools (U.33). */
@@ -6117,17 +6263,6 @@ button.problem-row,
 }
 
 /* Construction and arrangement controls share the Properties spacing. */
-.guide-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.panel.properties .guide-list button[aria-pressed='true'] {
-  border-color: var(--tan);
-  color: var(--tan);
-}
-
 /* The tight rail, where its own layout does not fit its height (`useRailFit`):
    the thirteenth tool still fits at the 600 px minimum height, under the tab
    strip (8.12) too. Less space between groups, and an expanded rail's
@@ -6158,7 +6293,8 @@ button.problem-row,
 /* Stitch-centre dimensions: paired labels and values stay legible in the narrow panel. */
 .pocket-dimensions {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
   color: var(--text-dim);
   font: var(--t-label);
@@ -6167,9 +6303,9 @@ button.problem-row,
 
 .pocket-dimensions > div {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 
 .pocket-dimensions dd {
@@ -6178,28 +6314,6 @@ button.problem-row,
   color: var(--text);
   font: var(--t-num);
   white-space: nowrap;
-}
-
-/* What a pocket holds (9.14b), under its reading. A field's input fills the
-   row; a checkbox stays a box. */
-.pocket-requirement {
-  margin-top: var(--space-2);
-}
-
-.pocket-requirement .field input[type='checkbox'] {
-  width: auto;
-}
-
-.pocket-summary .pocket-dimensions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.pocket-summary .pocket-dimensions > div {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  column-gap: var(--space-1);
-  row-gap: 0;
 }
 
 .selection-bar:has(.pocket-summary) {

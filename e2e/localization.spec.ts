@@ -576,7 +576,7 @@ for (const tag of TRANSLATED) {
     try {
       await window.getByTestId('tool-guide').click();
       await window.getByTestId('guide-add-horizontal').click();
-      const angle = window.getByLabel(words.guides.angle);
+      const angle = window.getByTestId('guide-editor').getByLabel(words.editor.tooth.angle);
       await angle.fill('45');
       await angle.press('Enter');
       await expect(angle).toHaveValue('45');

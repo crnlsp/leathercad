@@ -64,7 +64,7 @@ test('near the window’s foot, a tooltip opens above its control (R-10)', async
     await expect.poll(() => window.evaluate(() => innerHeight)).toBe(600);
     // The rail's own toggle sits at the window's foot, by the status bar.
     // (Properties' last control was Add stitch line, scrolled to the foot;
-    // since R-05 Arrange follows it and Delete's footer holds the foot.)
+    // since R-05 Position follows it and Delete's footer holds the foot.)
     const add = window.getByTestId('rail-toggle');
     await add.hover();
     const tip = window.getByRole('tooltip', { name: (await add.getAttribute('aria-label')) ?? '' });

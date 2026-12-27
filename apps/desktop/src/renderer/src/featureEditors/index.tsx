@@ -23,11 +23,9 @@ import {
   type Feature,
   type ParametricShape,
   type Project,
-  type Severity,
-  type StitchHoles,
 } from '@leathercad/domain';
 import type { Iron } from '@leathercad/platform';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { reading } from '../../../shared/lengths.js';
 import { diameterRefusal } from '../fastener.js';
@@ -38,10 +36,10 @@ import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
 import { ToolIcon } from '../icons/ToolIcon.js';
 import { useKeysInSentences } from '../keyCaps.js';
-import { ReasonedButton } from '../ReasonedButton.js';
+import { Tile } from '../Tiles.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
-import { HardwareReading } from './FastenerFields.js';
+import { FastenerFields, HardwareReading } from './FastenerFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { HardwareHoleEditor } from './HardwareHoleEditor.js';
@@ -69,20 +67,18 @@ import { TextLabelEditor } from './TextLabelEditor.js';
 export function FeatureEditor({
   store,
   feature,
-  holes,
   lineIsOpen = false,
-  spacingReported,
   irons,
+  length = null,
 }: {
   store: DocumentStore;
   feature: Feature;
-  holes: StitchHoles | undefined;
   /** Whether the line a hole set follows has ends (Q47). */
   lineIsOpen?: boolean;
   /** The maker's irons (U.13), for a hole set's Iron menu. */
   irons: readonly Iron[];
-  /** How Problems rates a hole set's spacing, when it reports it at all. */
-  spacingReported?: Severity | undefined;
+  /** What a line set in from an edge came out as, read beside its margin. */
+  length?: ReactNode;
 }) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
@@ -139,6 +135,13 @@ export function FeatureEditor({
           }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
+        {feature.kind === 'hardware-hole' && (
+          <FastenerFields
+            key={`fastener-${feature.id}`}
+            hole={feature}
+            onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+          />
+        )}
         <OpenedNote project={store.getState().document.project} feature={feature} />
       </>
     );
@@ -155,6 +158,7 @@ export function FeatureEditor({
           <StitchLineEditor
             key={feature.id}
             op={source.op}
+            length={length}
             onChange={change}
             canChooseRun={feature.kind === 'stitch-line'}
             anchors={offsetRunAnchors(store.getState().document.project, feature)}
@@ -165,21 +169,13 @@ export function FeatureEditor({
         );
       case 'stitch-holes':
         return (
-          <StitchHoleSetEditor
-            op={source.op}
-            holes={holes}
-            reported={spacingReported}
-            irons={irons}
-            open={lineIsOpen}
-            onChange={change}
-          />
+          <StitchHoleSetEditor op={source.op} irons={irons} open={lineIsOpen} onChange={change} />
         );
       case 'hole-row':
         return feature.kind === 'hole-row' ? (
           <HoleRowEditor
             feature={feature}
             op={source.op}
-            holes={holes}
             onChange={change}
             onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
           />
@@ -203,9 +199,12 @@ export function FeatureEditor({
   return (
     // Said in the maker's words, with the key the rail shows (3.9c): the
     // points are the parameters of a drawn path.
-    <p className="panel-note">
-      {t('editor.drawnByHandLabel')} <HelpTip text={t('editor.drawnByHand', keys)} />
-    </p>
+    <div className="readout">
+      <span>
+        {t('editor.tooth.holes')} <HelpTip text={t('editor.drawnByHand', keys)} />
+      </span>
+      <b className="readout-words">{t('editor.drawnByHandLabel')}</b>
+    </div>
   );
 }
 
@@ -243,9 +242,8 @@ function FittedNote({ panel, changeMm }: NonNullable<ReturnType<typeof fittedBy>
 }
 
 /**
- * The way out of a shape's parameters (3.12), offered after them because it is
- * what the maker gives up. Quiet, and what it gives and takes is its tooltip:
- * it is asked for once in a while, and one step of undo brings the shape back.
+ * The way out of a shape's parameters (3.12): points in place of sizes. What it
+ * gives and takes is its tooltip, and one step of undo brings the shape back.
  */
 export function ConvertToPath({
   store,
@@ -258,16 +256,15 @@ export function ConvertToPath({
 }) {
   const { t } = useI18n();
   return (
-    <ReasonedButton
+    <Tile
       testId="convert-to-path"
-      variant="quiet"
+      icon={<ToolIcon toolId="points" size={18} />}
       reason={convertToPathRefusal(store.getState().document.project, feature.id)}
       hint={t(`properties.convertToPathNote.${shape.type}`)}
       onClick={() => store.dispatch(convertToPath(feature.id))}
     >
-      <ToolIcon toolId="points" />
       {t('properties.convertToPath')}
-    </ReasonedButton>
+    </Tile>
   );
 }
 
@@ -309,7 +306,6 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
         <HardwareHoleEditor
           feature={feature}
           onType={(type) => store.dispatch(setHardwareType(feature.id, type))}
-          onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
         />
       );
     default:

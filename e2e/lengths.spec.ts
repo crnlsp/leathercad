@@ -43,6 +43,10 @@ test('text a size field cannot read stays, and says why, until Escape or leaving
     const width = panel.getByLabel('Width');
     const before = await width.inputValue();
 
+    const cell = panel.locator('.cells .field').first();
+    const below = panel.getByText('Turn', { exact: true });
+    const [atRest, belowAtRest] = [await cell.boundingBox(), await below.boundingBox()];
+
     // American 3½ inches is 3 mm less half an inch as a sum: refused, not guessed.
     await enter(width, '3-1/2"');
     await expect(width).toHaveValue('3-1/2"');
@@ -51,6 +55,12 @@ test('text a size field cannot read stays, and says why, until Escape or leaving
     await expect(width).toHaveAccessibleDescription(/3 1\/2in/);
     // The field keeps its own name while it says why.
     await expect(width).toHaveAccessibleName(/^Width/);
+
+    // Why hangs below the field: no cell grows, and none moves.
+    const reason = (await panel.locator('.field-reason').boundingBox())!;
+    expect(reason.y).toBeGreaterThanOrEqual(atRest!.y + atRest!.height);
+    expect(await cell.boundingBox()).toEqual(atRest);
+    expect(await below.boundingBox()).toEqual(belowAtRest);
 
     await expectNoViolations(window);
 

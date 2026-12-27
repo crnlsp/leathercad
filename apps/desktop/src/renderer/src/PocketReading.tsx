@@ -4,6 +4,7 @@ import type { Path } from '@leathercad/geometry';
 
 import { written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
+import { Quantity } from './Quantity.js';
 import { HelpTip } from './Tooltip.js';
 
 /**
@@ -29,36 +30,50 @@ export function PocketReading({
   const { t } = useI18n();
   const size = useMemo(() => (path === null ? null : pocketSize(path)), [path]);
   if (size === null && (compact || !stated)) return null;
-  const reading = size !== null && (
-    <dl className="pocket-dimensions">
-      <div>
-        <dt>{t('pocket.width')}</dt>
-        <dd data-testid="pocket-width">{t('pocket.value', { value: written(size.widthMm) })}</dd>
-      </div>
-      <div>
-        <dt>{t('pocket.depth')}</dt>
-        <dd data-testid="pocket-depth">{t('pocket.value', { value: written(size.depthMm) })}</dd>
-      </div>
-    </dl>
-  );
-  if (compact)
+  if (compact && size !== null)
     return (
       <div className="pocket-summary" data-testid="pocket-summary">
-        {reading}
+        <dl className="pocket-dimensions">
+          <div>
+            <dt>{t('pocket.width')}</dt>
+            <dd data-testid="pocket-width">
+              {t('pocket.value', { value: written(size.widthMm) })}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('pocket.depth')}</dt>
+            <dd data-testid="pocket-depth">
+              {t('pocket.value', { value: written(size.depthMm) })}
+            </dd>
+          </div>
+        </dl>
       </div>
     );
   return (
-    <section
-      className="panel-group pocket-reading"
-      data-testid="pocket-reading"
-      aria-label={t('pocket.title')}
-    >
+    <section className="panel-group" data-testid="pocket-reading" aria-label={t('pocket.title')}>
       <h3 className="panel-heading">
         {t('pocket.title')}
         {size !== null && <HelpTip text={t('pocket.note')} />}
       </h3>
-      {reading}
-      {children}
+      <div className="cells">
+        {size !== null && (
+          <>
+            <div className="readout">
+              <span>{t('pocket.across')}</span>
+              <b data-testid="pocket-width">
+                <Quantity of={t('pocket.value', { value: written(size.widthMm) })} />
+              </b>
+            </div>
+            <div className="readout">
+              <span>{t('pocket.down')}</span>
+              <b data-testid="pocket-depth">
+                <Quantity of={t('pocket.value', { value: written(size.depthMm) })} />
+              </b>
+            </div>
+          </>
+        )}
+        {children}
+      </div>
     </section>
   );
 }

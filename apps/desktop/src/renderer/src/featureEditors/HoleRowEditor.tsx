@@ -1,25 +1,18 @@
 import { quantise } from '@leathercad/core';
-import {
-  MIN_PITCH_MM,
-  type Derivation,
-  type Fastener,
-  type HoleRow,
-  type StitchHoles,
-} from '@leathercad/domain';
+import { MIN_PITCH_MM, type Derivation, type Fastener, type HoleRow } from '@leathercad/domain';
 
 import { TOOL_UNIT } from '../../../shared/lengths.js';
 import { diameterRefusal } from '../fastener.js';
 import { NumberField } from '../NumberField.js';
 import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
-import { SPACING_DECIMALS, formatSpacing } from '../spacing.js';
+import { SPACING_DECIMALS } from '../spacing.js';
 import { FastenerFields } from './FastenerFields.js';
 
 type RowOp = Extract<Derivation, { type: 'hole-row' }>;
 
 /**
- * A row of holes (4.14): what they are for (9.3a), how far apart, how big, and
- * what that came out as.
+ * A row of holes (4.14): how far apart and how big, then what they are for (9.3a).
  *
  * The diameter is asked for and the radius stored, as a hardware hole's is —
  * halved, then quantised, so the stored number lands on the storage grid.
@@ -28,13 +21,11 @@ type RowOp = Extract<Derivation, { type: 'hole-row' }>;
 export function HoleRowEditor({
   feature,
   op,
-  holes,
   onChange,
   onFastener,
 }: {
   feature: HoleRow;
   op: RowOp;
-  holes: StitchHoles | undefined;
   onChange: (op: RowOp) => void;
   onFastener: (fastener: Fastener | undefined) => void;
 }) {
@@ -42,7 +33,6 @@ export function HoleRowEditor({
   const keys = useKeysInSentences();
   return (
     <>
-      <FastenerFields key={feature.id} hole={feature} onChange={onFastener} />
       <NumberField
         label={t('editor.pitch')}
         value={op.pitchMm}
@@ -62,21 +52,7 @@ export function HoleRowEditor({
         }
         onCommit={(diameter) => onChange({ ...op, radiusMm: quantise(diameter / 2) })}
       />
-      {holes !== undefined && (
-        <>
-          <div className="readout">
-            <span>{t('editor.holeCount')}</span>
-            <b data-testid="hole-count">{holes.count}</b>
-          </div>
-          <div className="readout">
-            <span>{t('editor.spacing')}</span>
-            <b data-testid="achieved-spacing">
-              {formatSpacing(holes.achievedPitchMm)}{' '}
-              <span className="readout-unit">{TOOL_UNIT}</span>
-            </b>
-          </div>
-        </>
-      )}
+      <FastenerFields key={feature.id} hole={feature} onChange={onFastener} />
     </>
   );
 }

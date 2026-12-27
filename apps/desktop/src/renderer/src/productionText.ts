@@ -122,11 +122,15 @@ export function productionSheet(summary: ProductionSummary, i18n: I18n): Product
       },
       {
         id: 'leather',
+        // A wallet is a fraction of a square foot, which one decimal hides.
         value: squareFeet
-          ? // A wallet is a fraction of a square foot, which one decimal hides.
-            formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2)
-          : formatEditable(summary.leatherMm2 / MM2_PER_DM2, 1),
-        caption: t(squareFeet ? 'production.figureLeatherFeet' : 'production.figureLeatherUnit'),
+          ? t('production.figureLeatherFeet', {
+              area: formatEditable(summary.leatherMm2 / MM2_PER_FT2, 2),
+            })
+          : t('production.figureLeather', {
+              area: formatEditable(summary.leatherMm2 / MM2_PER_DM2, 1),
+            }),
+        caption: t('production.figureLeatherCaption'),
         tip: t('production.leatherNote'),
       },
     ],

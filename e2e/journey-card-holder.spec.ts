@@ -70,7 +70,7 @@ test('a card holder from blank to PDF: nudge, a guide and its seams, holes linin
     await window.getByTestId('tool-guide').click();
     const canvas = (await window.getByTestId('editor-canvas').boundingBox())!;
     await window.mouse.click(canvas.x + 100, canvas.y + canvas.height / 2);
-    await enter(window.getByTestId('guide-editor').getByLabel('Guide y'), '-10');
+    await enter(window.getByTestId('guide-editor').getByLabel('Bottom'), '-10');
     await window.getByTestId('tool-select').click();
     const board = await boardMap(window);
     // Its top is at −22.65: carried 12 mm up by its body, raw it would stop
@@ -151,7 +151,7 @@ test('a card holder from blank to PDF: nudge, a guide and its seams, holes linin
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('Escape');
     const summary = fields.getByTestId('production-summary');
-    await expect(summary.getByTestId('production-pieces')).toHaveText('3pieces');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('3to cut');
     await expect(summary.getByTestId('production-holes')).toHaveText('184holes');
 
     // ── The PDF, measured: each piece's size and holes, on its sheet ───────

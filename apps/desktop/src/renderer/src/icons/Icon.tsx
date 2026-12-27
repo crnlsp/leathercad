@@ -143,6 +143,21 @@ const distributed = (
 );
 const quarter = (glyph: ReactElement) => <g transform="rotate(-90 8 8)">{glyph}</g>;
 
+/** A guide: dashed, as the board draws it, with the node a click places it by. */
+const guideLine = (
+  <>
+    <path d="M.75 8h14.5" strokeDasharray="2.5 1.5" strokeLinecap="butt" />
+    {dot(8, 8, 2)}
+  </>
+);
+/** A guide, and another parallel to it: the new one dashed, to its left. */
+const guideBeside = (
+  <>
+    <path d="M11.5 1.5v13" />
+    <path d="M4.5 1.5v13" strokeDasharray="2.5 1.5" strokeLinecap="butt" />
+  </>
+);
+
 /**
  * LeatherCAD's icons (ADR 0021), each the inside of a 16-unit box drawn with
  * a 1.5 stroke in the current colour. The outline is the one people already
@@ -276,6 +291,21 @@ const GLYPHS = {
   'flip-ud': <g transform="rotate(90 8 8)">{flipped}</g>,
   // A mirror adds a counterpart: both drawn.
   'mirror-lr': mirrored,
+  'mirror-ud': <g transform="rotate(90 8 8)">{mirrored}</g>,
+  // A shape and its reflection across the fold: the mark Parts gives a counterpart.
+  'mirror-fold': (
+    <>
+      {axis}
+      <path d="M2.5 4.5 6 8l-3.5 3.5z" />
+      <path d="M13.5 4.5 10 8l3.5 3.5z" />
+    </>
+  ),
+  'guide-level': guideLine,
+  'guide-upright': quarter(guideLine),
+  'guide-left': guideBeside,
+  'guide-right': <g transform="rotate(180 8 8)">{guideBeside}</g>,
+  'guide-above': <g transform="rotate(90 8 8)">{guideBeside}</g>,
+  'guide-below': quarter(guideBeside),
   'align-left': alignLeft,
   'align-centre-x': alignCentre,
   'align-right': alignRight,

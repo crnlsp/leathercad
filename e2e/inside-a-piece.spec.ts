@@ -11,7 +11,7 @@ import { fromProjectMenu } from './projectMenu.js';
  * mirrored across the fold. The rivet is typed 3 mm up first, then dragged
  * back near the line by its rim where it starts, at 0°.
  *
- * Its centre is read from Arrange's Bottom and its diameter (QA U9): Bottom is
+ * Its centre is read from Position's Bottom and its diameter (QA U9): Bottom is
  * its box's lower edge, a radius below the centre.
  */
 

@@ -383,7 +383,7 @@ test('the paper button, the Sheets tab and the job totals count the same sheets 
     await expect(window.getByTestId('paper-summary')).toHaveText(
       /^\d+ sheets? · (.+ taped|nothing taped)$/,
     );
-    await expect(window.getByTestId('scale')).toHaveText('Scale100 % · locked');
+    await expect(window.getByTestId('scale')).toHaveText('Scale100 %Locked');
     await window.getByTestId('see-sheets').click();
     await expect(window.getByTestId('paper-popover')).toHaveCount(0);
     await expect(window.getByTestId('editor-canvas')).toHaveAttribute('data-view', 'sheets');

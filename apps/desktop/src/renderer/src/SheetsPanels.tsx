@@ -248,7 +248,9 @@ export function SheetsProperties({
       </header>
 
       <section className="panel-group" data-testid="sheets-paper-group">
-        <ProjectPaper project={project} store={store} testPrefix="sheets-" headed />
+        <div className="cells">
+          <ProjectPaper project={project} store={store} testPrefix="sheets-" headed />
+        </div>
       </section>
 
       {picked.length > 1 && (
@@ -285,15 +287,16 @@ function PieceOnSheets({ project, part, i18n }: { project: Project; part: Part; 
     <section className="panel-group" data-testid="sheets-piece">
       <h3 className="panel-heading">
         <PieceThumbnail project={project} part={part} />
-        {part.name}
-        <span className="sheets-on">{t('sheetsView.onTheSheets')}</span>
+        <span>
+          {part.name} <span className="sheets-on">{t('sheetsView.onTheSheets')}</span>
+        </span>
       </h3>
       {placed === null ? (
         <p className="panel-empty" data-testid="sheets-piece-not-printed">
           {t('print.notPrinted')}
         </p>
       ) : (
-        <>
+        <div className="cells">
           <Fact
             label={t('sheetsView.sheet', { count: placed.sheets.length })}
             testId="sheets-piece-sheet"
@@ -310,13 +313,22 @@ function PieceOnSheets({ project, part, i18n }: { project: Project; part: Part; 
                 ? t('sheetsView.turned')
                 : t('sheetsView.asDrawn')}
           </Fact>
-          <p className="sheets-fit" data-testid="sheets-piece-fit">
-            <Icon of="check" size={14} />{' '}
-            {placed.taped
-              ? describeTapedAcross(part.name, placed.sheets, i18n)
-              : t('sheetsView.fitsOne')}
-          </p>
-        </>
+          <div className="readout wide">
+            <span>{t('sheetsView.tape')}</span>
+            <span className="readout-line" data-testid="sheets-piece-fit">
+              {!placed.taped && (
+                <span className="readout-ok">
+                  <Icon of="check" size={14} />
+                </span>
+              )}
+              <b className="readout-words">
+                {placed.taped
+                  ? describeTapedAcross(part.name, placed.sheets, i18n)
+                  : t('sheetsView.fitsOne')}
+              </b>
+            </span>
+          </div>
+        </div>
       )}
     </section>
   );

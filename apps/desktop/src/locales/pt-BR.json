@@ -85,7 +85,9 @@
     "lock": "Bloquear",
     "save": "Salvar",
     "show": "Mostrar",
-    "unlock": "Desbloquear"
+    "unlock": "Desbloquear",
+    "yes": "Sim",
+    "no": "Não"
   },
   "keys": {
     "Middle-drag": "Arrastar com o botão do meio",
@@ -781,7 +783,6 @@
     "notPrintedHeading": "Não impressas",
     "onTheSheets": "nas folhas",
     "scale": "Escala",
-    "scaleLocked": "100 % · fixa",
     "sheet_one": "Folha",
     "sheet_other": "Folhas",
     "sheet_many": "Folhas",
@@ -790,11 +791,12 @@
     "asDrawn": "Como desenhada",
     "turned": "Giro de 90°",
     "taped": "Para emendar",
-    "fitsOne": "Cabe em uma folha, sem emenda",
+    "fitsOne": "Nenhuma, cabe em uma folha",
     "manySelected_one": "{{count}} peça selecionada. Escolha uma para ver onde ela é impressa.",
     "manySelected_other": "{{count}} peças selecionadas. Escolha uma para ver onde ela é impressa.",
     "manySelected_many": "{{count}} de peças selecionadas. Escolha uma para ver onde ela é impressa.",
-    "measure": "Depois de imprimir, meça o retângulo de 100 × 5 mm no pé de uma folha."
+    "measure": "Depois de imprimir, meça o retângulo de 100 × 5 mm no pé de uma folha.",
+    "tape": "Emenda"
   },
   "tapedAcross": {
     "list": "{{name}} ocupa as folhas {{numbers}}, que devem ser emendadas.",
@@ -1010,8 +1012,7 @@
       "note": "Salvo em {{tools}}, nas Configurações. Usado por Linha de costura + margem e pelos próximos passos de uma nova peça."
     },
     "area": "Área",
-    "arrange": "Organizar",
-    "convertToPath": "Converter em caminho desenhado",
+    "convertToPath": "Editar como caminho",
     "convertToPathNote": {
       "circle": "Deixa de ser um círculo: você não pode mais digitar o centro nem o diâmetro, mas pode esticá-lo até virar um oval e mover os pontos dele.",
       "arc": "Deixa de ser um arco: você não pode mais digitar o raio nem a abertura, mas pode esticá-lo de forma desigual e mover os pontos dele.",
@@ -1019,7 +1020,6 @@
     },
     "cut": "Cortar",
     "cutName": "Cortar, número de peças",
-    "cutSuffix": "un.",
     "mirroredPair": "Par espelhado",
     "mirroredPairNote": "Metade é cortada com o molde virado, para lados esquerdos e direitos. A folha impressa informa isso abaixo da peça.",
     "grain": "Sentido da fibra",
@@ -1027,8 +1027,7 @@
     "thicknessName": "Espessura do couro",
     "drawing": "Retângulo sendo desenhado",
     "flipLabel": "Virar",
-    "foldMirror": "Dobra",
-    "foldMirrorHint": "Uma contraparte do outro lado de {{fold}}, que volta a ser espelhada sempre que essa dobra se move",
+    "foldMirror": "Na linha de dobra",
     "follows": "Segue",
     "frozenNote": "Mantido a partir de {{source}}, que ele não segue mais.",
     "itsOriginal": "o original",
@@ -1056,23 +1055,14 @@
       "horizontal": "Horizontal",
       "vertical": "Vertical"
     },
-    "flipHint": {
-      "horizontal": "Virar da esquerda para a direita, no lugar. Nada fica vinculado.",
-      "vertical": "Virar de cima para baixo, no lugar. Nada fica vinculado."
-    },
+    "flipHint": "Virar no lugar. Nada fica vinculado.",
     "mirror": {
       "horizontal": "Direita",
       "vertical": "Abaixo"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "Uma contraparte vinculada à direita, espelhada na borda direita desta peça. Ela segue a forma desta peça; a linha de espelhamento não se move.",
-        "vertical": "Uma contraparte vinculada abaixo, espelhada na borda inferior desta peça. Ela segue a forma desta peça; a linha de espelhamento não se move."
-      },
-      "piece": {
-        "horizontal": "Uma cópia como nova peça, à direita, espelhada na borda direita desta peça. Ela segue a forma desta peça; a linha de espelhamento não se move.",
-        "vertical": "Uma cópia como nova peça, abaixo, espelhada na borda inferior desta peça. Ela segue a forma desta peça; a linha de espelhamento não se move."
-      }
+      "counterpart": "Uma contraparte vinculada na mesma peça. Ela segue a forma desta.",
+      "piece": "Uma cópia espelhada como nova peça. Ela segue a forma desta peça."
     },
     "job": {
       "scaleCheckOnly": "{{paper}}, {{orientation}}, somente verificação de escala"
@@ -1083,7 +1073,9 @@
     "add": "Adicionar",
     "skiveBand": "Faixa de chanfro",
     "overallSize": "Tamanho total",
-    "seamAllowance": "Margem de costura"
+    "seamAllowance": "Margem de costura",
+    "change": "Alterar",
+    "result": "Resultado"
   },
   "production": {
     "copied": "Copiado",
@@ -1091,15 +1083,12 @@
     "copyFailed": "Não foi possível copiar",
     "copySummary": "Copiar resumo",
     "cutList": "Lista de corte",
-    "cutListCount_one": "{{count}} peça",
-    "cutListCount_other": "{{count}} peças",
-    "cutListCount_many": "{{count}} de peças",
     "figureHoles_one": "furo",
     "figureHoles_other": "furos",
     "figureHoles_many": "de furos",
-    "figurePieces_one": "peça",
-    "figurePieces_other": "peças",
-    "figurePieces_many": "de peças",
+    "figurePieces_one": "para cortar",
+    "figurePieces_other": "para cortar",
+    "figurePieces_many": "para cortar",
     "figureThreadCaption": "fio",
     "hardware": "Ferragens",
     "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} furo que atravessa uma dobra",
@@ -1126,7 +1115,8 @@
     "thread": "Fio",
     "threadRule": "Uma estimativa: {{factor}} × {{stitching}} de costura, arredondado para cima até o próximo múltiplo de {{round}}.",
     "threadValue": "cerca de {{length}} m",
-    "threadValueYards": "cerca de {{length}} yd"
+    "threadValueYards": "cerca de {{length}} yd",
+    "figureLeatherCaption": "couro"
   },
   "legend": {
     "hide": "Ocultar a legenda",
@@ -1292,7 +1282,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Não há pontos para editar",
-      "description": "{{featureName}} não tem pontos próprios. Mude as medidas de uma forma em Propriedades ou converta-a ali em um caminho desenhado. Um elemento derivado segue aquilo de que foi feito."
+      "description": "{{featureName}} não tem pontos próprios. Mude as medidas de uma forma em Propriedades ou escolha ali “Editar como caminho”. Um elemento derivado segue aquilo de que foi feito."
     },
     "NOT_A_SHAPE": {
       "title": "Já está desenhado",
@@ -1337,11 +1327,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Viraria um oval",
-      "description": "Esticar um círculo ou arco de forma desigual criaria um oval, o que ele não pode ser. Redimensione por igual ou converta antes em um caminho desenhado, em Propriedades."
+      "description": "Esticar um círculo ou arco de forma desigual criaria um oval, o que ele não pode ser. Redimensione por igual ou escolha antes “Editar como caminho” em Propriedades."
     },
     "WOULD_SHEAR": {
       "title": "Ficaria inclinado",
-      "description": "Esticar um retângulo girado em uma só direção o deixaria inclinado, e os cantos deixariam de ser retos. Gire-o de volta para 0°, redimensione por igual ou converta antes em um caminho desenhado, em Propriedades."
+      "description": "Esticar um retângulo girado em uma só direção o deixaria inclinado, e os cantos deixariam de ser retos. Gire-o de volta para 0°, redimensione por igual ou escolha antes “Editar como caminho” em Propriedades."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Distorceria as letras",
@@ -1838,7 +1828,7 @@
     "change-hardware-type": "Mudar o tipo de ferragem",
     "change-marking-purpose": "Mudar a finalidade da marcação",
     "change-paper": "Mudar o papel",
-    "convert-to-path": "Converter em caminho desenhado",
+    "convert-to-path": "Editar como caminho",
     "delete": "Excluir {{what}}",
     "deleteKeepFrozen": "Excluir {{what}}, manter {{frozen}}",
     "deleteWithDependents_one": "Excluir {{what}} e {{count}} dependente",
@@ -1969,7 +1959,7 @@
     }
   },
   "pocket": {
-    "title": "Medidas da costura",
+    "title": "Espaço interno",
     "width": "Largura entre as linhas de costura",
     "depth": "Profundidade da costura",
     "note": "Medido entre os centros das linhas de costura. A profundidade é medida a partir da linha que une as pontas da linha de costura; a abertura pode ficar mais acima.",
@@ -1990,7 +1980,9 @@
       "down": "{{depth}} abaixo da borda de {{piece}}, {{rise}} acima das pontas da linha de costura; foram informados {{content}}.",
       "unbuilt": "Não verificado até que a linha de costura seja gerada.",
       "note": "Verifica só a costura, não a espessura do couro nem a tensão do fio: deixe uma folga na largura do bolso para isso. Com “Cabe inteiro”, o conteúdo precisa caber abaixo da abertura; sem essa opção, a profundidade é apenas mostrada."
-    }
+    },
+    "across": "Entre linhas",
+    "down": "Profundidade"
   },
   "fold": {
     "with": "Dobra-se com",
@@ -2205,9 +2197,6 @@
     "horizontal": "Guia horizontal",
     "vertical": "Guia vertical",
     "item": "Guia {{number}}",
-    "x": "x da guia",
-    "y": "y da guia",
-    "angle": "Ângulo da guia",
     "delete": "Excluir guia",
     "placeHint": "Clicar coloca uma guia horizontal",
     "verticalHint": "coloca uma guia vertical",
@@ -2215,7 +2204,7 @@
     "selected": "Guia selecionada",
     "parallel": {
       "title": "Guia paralela",
-      "distance": "Distância paralela",
+      "distance": "Distância",
       "above": "Adicionar acima",
       "below": "Adicionar abaixo",
       "left": "Adicionar à esquerda",
@@ -2238,7 +2227,7 @@
     "notMoved": "Voltou para onde estava."
   },
   "arrange": {
-    "title": "Alinhar e distribuir",
+    "title": "Alinhar",
     "help": "Alinha a seleção pelas bordas externas. Uma peça se move inteira. Espaços iguais mantêm os itens das extremidades no lugar.",
     "position": "Posição",
     "left": "Esquerda",
@@ -2272,6 +2261,20 @@
       "unresolved": "Parte da seleção não pôde ser gerada.",
       "linked": "Estes itens seguem uns aos outros. Organize peças independentes ou mova a origem deles.",
       "order": "Com estes tamanhos, não é possível ter espaços iguais sem mudar a ordem. Afaste os itens das extremidades."
+    },
+    "face": {
+      "x": {
+        "min": "Esquerda",
+        "centre": "Centro",
+        "max": "Direita",
+        "distribute": "Espaçar"
+      },
+      "y": {
+        "min": "Base",
+        "centre": "Meio",
+        "max": "Topo",
+        "distribute": "Espaçar"
+      }
     }
   },
   "seams": {
@@ -2310,10 +2313,10 @@
     "marksEvery": "A cada alguns pares…",
     "marksStep": "Marcar a cada",
     "marksStepSuffix": "pares",
-    "markedEnds": "Marcado no primeiro e no último par",
     "markedEvery_one": "Marcado em todos os pares",
     "markedEvery_other": "Marcado a cada {{count}} pares",
-    "markedEvery_many": "Marcado a cada {{count}} de pares"
+    "markedEvery_many": "Marcado a cada {{count}} de pares",
+    "sewTo": "Costurar a…"
   },
   "svgImport": {
     "openTitle": "Importar um molde SVG",

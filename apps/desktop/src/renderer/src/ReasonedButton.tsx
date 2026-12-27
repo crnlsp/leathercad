@@ -1,11 +1,11 @@
 import type { Problem } from '@leathercad/domain';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { useI18n } from './i18n.js';
 import { describeProblem } from './problemText.js';
 import { Tooltip } from './Tooltip.js';
 
-interface ActionProps {
+export interface ActionProps {
   readonly children: ReactNode;
   /** Its name, when its face has no words: an icon. */
   readonly label?: string | undefined;
@@ -15,7 +15,7 @@ interface ActionProps {
   /** Pointed at — hovered or focused — and left again: what previews a fix (9.17). */
   readonly onPoint?: ((pointing: boolean) => void) | undefined;
   readonly testId: string;
-  readonly variant?: 'secondary' | 'quiet' | 'destructive' | undefined;
+  readonly variant?: 'secondary' | 'tile' | 'destructive' | undefined;
 }
 
 export interface ReasonedButtonProps extends ActionProps {
@@ -23,7 +23,7 @@ export interface ReasonedButtonProps extends ActionProps {
   readonly reason: Problem | null;
 }
 
-const LOOK = { secondary: 'tool', quiet: 'tool quiet', destructive: 'tool danger' } as const;
+const LOOK = { secondary: 'tool', tile: 'tool tile', destructive: 'tool danger' } as const;
 
 /**
  * A button that, when it cannot act, **says why** the moment it is asked.
@@ -77,29 +77,4 @@ export function ActionButton({
 export function ReasonedButton({ reason, ...props }: ReasonedButtonProps) {
   const { t } = useI18n();
   return <ActionButton {...props} reason={reason === null ? null : describeProblem(reason, t)} />;
-}
-
-/**
- * Buttons that do one thing several ways — Flip, Mirrored copy, Align — as one
- * control with a name: over them where each is an icon, beside them where each
- * is a word that finishes it, *Flip · Left–right*.
- */
-export function ActionSet({
-  label,
-  worded = false,
-  children,
-}: {
-  label: string;
-  worded?: boolean;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className={worded ? 'action-set worded' : 'action-set'} role="group" aria-labelledby={id}>
-      <span className="field-label" id={id}>
-        {label}
-      </span>
-      <div className="action-set-buttons">{children}</div>
-    </div>
-  );
 }

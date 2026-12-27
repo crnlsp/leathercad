@@ -2479,13 +2479,14 @@ export function App({
                           selected={storeState.selection.features}
                           workflow={seamWorkflow}
                           draft={seamDraft}
-                          onSew={sewingIds.length > 0 ? startSewing : null}
                           onHighlight={setHighlightedSeam}
                         />
                       }
                       sewing={seamDraft !== null}
+                      onSew={sewingIds.length > 0 ? startSewing : null}
                       store={store}
                       project={storeState.document.project}
+                      name={shownName}
                       selected={storeState.selection.features}
                       selectedParts={storeState.selection.parts}
                       diagnostics={diagnostics}

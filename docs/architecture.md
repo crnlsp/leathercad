@@ -573,7 +573,7 @@ selected, and a rivet once joined the back while it was clicked on the front. Se
 
 **A picked part is a real selection everywhere** (Q29). It stands for every feature in it
 (`selectedFeatureIds`): the board highlights them, Parts counts it,
-Properties shows the part — its outline's size, its problems, its name and Cut, *Arrange*'s Flip and
+Properties shows the part — its outline's size, its problems, its name and Cut, where it is, *Flip* and
 *Delete part* — and the Delete key deletes the part whole. Rotate, Scale, Flip and the right-click
 menu take it as the piece, Scale keeping what in it is made to a size its size (Q31); Shift-click and
 Shift-box add to what it stands for rather than dropping it; Edit Points edits its outline.

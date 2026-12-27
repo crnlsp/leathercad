@@ -70,7 +70,7 @@ export function trailOf(project: Project, feature: Feature): readonly string[] {
 
 /**
  * What several selected things are, counted as Properties says it (U.24c,
- * X9): pieces when every one is a piece's outline — Arrange moves a piece
+ * X9): pieces when every one is a piece's outline — moving it moves the piece
  * whole — or the pieces were picked by their headings; features otherwise.
  */
 export function selectedCount(

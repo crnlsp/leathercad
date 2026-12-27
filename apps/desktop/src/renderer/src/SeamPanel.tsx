@@ -13,9 +13,9 @@ import { useCornerFocus } from './cornerFocus.js';
 import { written } from '../../shared/lengths.js';
 import { GussetFields } from './GussetFields.js';
 import { useI18n } from './i18n.js';
+import { Icon } from './icons/Icon.js';
 import { NumberField } from './NumberField.js';
 import { describeProblem } from './problemText.js';
-import { ReasonedButton } from './ReasonedButton.js';
 import { SeverityGlyph } from './SeverityGlyph.js';
 import {
   asPreviewed,
@@ -27,6 +27,7 @@ import {
   type SeamWorkflow,
 } from './seams.js';
 import { Select } from './Select.js';
+import { Tile, Tiles } from './Tiles.js';
 
 /** One reading shared by Properties, the live preview and the selection bar. */
 export function SeamReading({ project, seam }: { project: Project; seam: Seam }) {
@@ -57,7 +58,6 @@ export function SeamPanel({
   selected,
   workflow,
   draft,
-  onSew,
   onHighlight,
 }: {
   store: DocumentStore;
@@ -65,7 +65,6 @@ export function SeamPanel({
   selected: ReadonlySet<string>;
   workflow: SeamWorkflow;
   draft: ReturnType<SeamWorkflow['snapshot']>;
-  onSew: (() => void) | null;
   onHighlight: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -83,7 +82,7 @@ export function SeamPanel({
       selected.has(s.b.holeSetId) ||
       !sets.some((h) => h.feature.id === s.a.holeSetId || h.feature.id === s.b.holeSetId),
   );
-  if (draft === null && onSew === null && seams.length === 0) return null;
+  if (draft === null && seams.length === 0) return null;
   const name = (side: SeamSide) =>
     sets.find((h) => h.feature.id === side.holeSetId)?.part.name ?? t('seams.missing');
   // What the preview made of it: an edit can take the gusset off with its piece (9.1c).
@@ -114,95 +113,104 @@ export function SeamPanel({
               onChange={(side) => workflow.update({ ...draft.seam, [key]: side })}
             />
           ))}
-          <SeamMarksFields
-            marks={draft.seam.marks}
-            onChange={(marks) => {
-              const { marks: _, ...rest } = draft.seam;
-              workflow.update(marks === undefined ? rest : { ...rest, marks });
-            }}
-          />
-          <p aria-live="polite">
-            <SeamReading project={project} seam={asPreviewed(project, draft.seam)} />
-          </p>
-          {verdict?.ok === true && (
-            <p className="panel-note" data-testid="seam-lengths">
-              {t('seams.lengths', {
-                a: written(verdict.lengthA),
-                b: written(verdict.lengthB),
-                pair: verdict.worstPair ?? 0,
-              })}
+          <div className="cells">
+            <SeamMarksFields
+              marks={draft.seam.marks}
+              onChange={(marks) => {
+                const { marks: _, ...rest } = draft.seam;
+                workflow.update(marks === undefined ? rest : { ...rest, marks });
+              }}
+            />
+            <p aria-live="polite">
+              <SeamReading project={project} seam={asPreviewed(project, draft.seam)} />
             </p>
-          )}
-          <div className="toolbar">
-            <button
-              className="tool"
-              type="button"
-              data-testid="seam-commit"
-              disabled={verdict?.ok !== true}
+            {verdict?.ok === true && (
+              <p className="panel-note" data-testid="seam-lengths">
+                {t('seams.lengths', {
+                  a: written(verdict.lengthA),
+                  b: written(verdict.lengthB),
+                  pair: verdict.worstPair ?? 0,
+                })}
+              </p>
+            )}
+          </div>
+          <Tiles>
+            <Tile
+              testId="seam-commit"
+              icon={<Icon of="spool" size={18} />}
+              reason={verdict?.ok === false ? verdict.problem : null}
               onClick={() => workflow.commit()}
             >
               {t(draft.editing ? 'seams.save' : 'seams.sew')}
-            </button>
-            <button
-              className="tool"
-              type="button"
-              data-testid="seam-cancel"
+            </Tile>
+            <Tile
+              testId="seam-cancel"
+              icon={<Icon of="close" size={18} />}
               onClick={() => workflow.cancel()}
             >
               {t('seams.cancel')}
-            </button>
-          </div>
+            </Tile>
+          </Tiles>
         </>
       ) : (
         <>
-          {onSew !== null && (
-            <button className="tool" type="button" data-testid="sew-together" onClick={onSew}>
-              {t('seams.make')}
-            </button>
-          )}
           {seams.map((seam) => (
-            <div className="panel-section" key={seam.id} data-testid="seam-row">
-              <p>{t('seams.partners', { a: name(seam.a), b: name(seam.b) })}</p>
-              <p className="panel-note">
-                {seamStretchName(seam.a.stretch, t)} · {seamStretchName(seam.b.stretch, t)}
-              </p>
-              {seam.marks !== undefined && (
-                <p className="panel-note" data-testid="seam-marked">
-                  {seam.marks.kind === 'ends'
-                    ? t('seams.markedEnds')
-                    : t('seams.markedEvery', { count: seam.marks.n })}
-                </p>
-              )}
-              <p>
-                <SeamReading project={project} seam={seam} />
-              </p>
-              <GussetFields
-                project={project}
-                seam={seam}
-                names={{ a: name(seam.a), b: name(seam.b) }}
-                dispatch={(command) => store.dispatch(command)}
-              />
-              <div className="toolbar">
-                <button className="tool" type="button" onClick={() => onHighlight(seam.id)}>
+            <div className="seam-row" key={seam.id} data-testid="seam-row">
+              <div className="cells">
+                {/* Each piece by its name, over the stretch of it that is sewn. */}
+                {([seam.a, seam.b] as const).map((side, index) => (
+                  <div className="readout" key={index}>
+                    <span>{name(side)}</span>
+                    <b className="readout-words">{seamStretchName(side.stretch, t)}</b>
+                  </div>
+                ))}
+                <div className="readout wide">
+                  <span>{t('properties.result')}</span>
+                  <b className="readout-words">
+                    <SeamReading project={project} seam={seam} />
+                  </b>
+                </div>
+                {seam.marks !== undefined && (
+                  <div className="readout wide">
+                    <span>{t('seams.marks')}</span>
+                    <b className="readout-words" data-testid="seam-marked">
+                      {seam.marks.kind === 'ends'
+                        ? t('seams.marksEnds')
+                        : t('seams.markedEvery', { count: seam.marks.n })}
+                    </b>
+                  </div>
+                )}
+                <GussetFields
+                  project={project}
+                  seam={seam}
+                  names={{ a: name(seam.a), b: name(seam.b) }}
+                  dispatch={(command) => store.dispatch(command)}
+                />
+              </div>
+              <Tiles>
+                <Tile
+                  testId="seam-show"
+                  icon={<Icon of="visible" size={18} />}
+                  onClick={() => onHighlight(seam.id)}
+                >
                   {t('seams.show')}
-                </button>
-                <button
-                  className="tool"
-                  type="button"
-                  data-testid="seam-edit"
+                </Tile>
+                <Tile
+                  testId="seam-edit"
+                  icon={<Icon of="rename" size={18} />}
                   onClick={() => workflow.open(seam, true)}
                 >
                   {t('seams.edit')}
-                </button>
-                <ReasonedButton
+                </Tile>
+                <Tile
                   testId="seam-unsew"
-                  variant="destructive"
+                  icon={<Icon of="scissors" size={18} />}
                   reason={removeSeamRefusal(project, seam.id)}
                   onClick={() => store.dispatch(removeSeam(seam.id))}
                 >
                   {t('seams.unsew')}
-                </ReasonedButton>
-              </div>
+                </Tile>
+              </Tiles>
             </div>
           ))}
         </>
@@ -309,90 +317,92 @@ function SeamSideFields({
     </div>
   );
   return (
-    <fieldset className="field-group" data-testid="seam-side">
+    <fieldset className="seam-side" data-testid="seam-side">
       <legend>{label}</legend>
-      <div className="field">
-        <span className="field-label">{t('seams.holes')}</span>
-        <Select
-          testId="seam-holes"
-          label={t('seams.holes')}
-          value={side.holeSetId}
-          options={[
-            ...(sets.some((h) => h.feature.id === side.holeSetId)
-              ? []
-              : [{ value: side.holeSetId, label: t('seams.missing') }]),
-            ...sets.map(({ part, feature }) => ({
-              value: feature.id,
-              label: `${part.name} › ${feature.name}`,
-            })),
-          ]}
-          onChange={(holeSetId) => onChange({ ...side, ...defaultSide(project, holeSetId) })}
-        />
+      <div className="cells">
+        <div className="field">
+          <span className="field-label">{t('seams.holes')}</span>
+          <Select
+            testId="seam-holes"
+            label={t('seams.holes')}
+            value={side.holeSetId}
+            options={[
+              ...(sets.some((h) => h.feature.id === side.holeSetId)
+                ? []
+                : [{ value: side.holeSetId, label: t('seams.missing') }]),
+              ...sets.map(({ part, feature }) => ({
+                value: feature.id,
+                label: `${part.name} › ${feature.name}`,
+              })),
+            ]}
+            onChange={(holeSetId) => onChange({ ...side, ...defaultSide(project, holeSetId) })}
+          />
+        </div>
+        <div className="field">
+          <span className="field-label">{t('seams.where')}</span>
+          <Select
+            testId="seam-where"
+            label={t('seams.where')}
+            value={selected < 0 ? stretch.kind : String(selected)}
+            {...focus}
+            options={[
+              ...choices.map((choice, i) => ({
+                value: String(i),
+                label: t('seams.run', {
+                  name: seamStretchName(choice.stretch, t),
+                  length: written(choice.lengthMm ?? 0),
+                  count: choice.count ?? 0,
+                }),
+              })),
+              { value: 'between', label: t('seams.customBetween') },
+              { value: 'from', label: t('seams.customFrom'), disabled: !canFollow },
+            ]}
+            onChange={(value) => {
+              const first = anchors[0] ?? 'start';
+              const next =
+                value === 'from'
+                  ? ({ kind: 'from', anchor: first, toward: 'next' } as const)
+                  : value === 'between'
+                    ? ({
+                        kind: 'between',
+                        fromAnchor: first,
+                        toAnchor: anchors.at(-1) ?? 'end',
+                      } as const)
+                    : choices[Number(value)]?.stretch;
+              if (next !== undefined) onChange({ ...side, stretch: next });
+            }}
+          />
+        </div>
+        {stretch.kind === 'between' && (
+          <>
+            {anchorField(stretch.fromAnchor, t('seams.fromAnchor'), (anchor) =>
+              onChange({ ...side, stretch: { ...stretch, fromAnchor: anchor } }),
+            )}
+            {anchorField(stretch.toAnchor, t('seams.toAnchor'), (anchor) =>
+              onChange({ ...side, stretch: { ...stretch, toAnchor: anchor } }),
+            )}
+          </>
+        )}
+        {stretch.kind === 'from' && (
+          <>
+            {anchorField(stretch.anchor, t('seams.fromAnchor'), (anchor) =>
+              onChange({ ...side, stretch: { ...stretch, anchor } }),
+            )}
+            <div className="field">
+              <span className="field-label">{t('seams.direction')}</span>
+              <Select
+                label={t('seams.direction')}
+                value={stretch.toward}
+                options={[
+                  { value: 'next', label: t('seams.next') },
+                  { value: 'previous', label: t('seams.previous') },
+                ]}
+                onChange={(toward) => onChange({ ...side, stretch: { ...stretch, toward } })}
+              />
+            </div>
+          </>
+        )}
       </div>
-      <div className="field">
-        <span className="field-label">{t('seams.where')}</span>
-        <Select
-          testId="seam-where"
-          label={t('seams.where')}
-          value={selected < 0 ? stretch.kind : String(selected)}
-          {...focus}
-          options={[
-            ...choices.map((choice, i) => ({
-              value: String(i),
-              label: t('seams.run', {
-                name: seamStretchName(choice.stretch, t),
-                length: written(choice.lengthMm ?? 0),
-                count: choice.count ?? 0,
-              }),
-            })),
-            { value: 'between', label: t('seams.customBetween') },
-            { value: 'from', label: t('seams.customFrom'), disabled: !canFollow },
-          ]}
-          onChange={(value) => {
-            const first = anchors[0] ?? 'start';
-            const next =
-              value === 'from'
-                ? ({ kind: 'from', anchor: first, toward: 'next' } as const)
-                : value === 'between'
-                  ? ({
-                      kind: 'between',
-                      fromAnchor: first,
-                      toAnchor: anchors.at(-1) ?? 'end',
-                    } as const)
-                  : choices[Number(value)]?.stretch;
-            if (next !== undefined) onChange({ ...side, stretch: next });
-          }}
-        />
-      </div>
-      {stretch.kind === 'between' && (
-        <>
-          {anchorField(stretch.fromAnchor, t('seams.fromAnchor'), (anchor) =>
-            onChange({ ...side, stretch: { ...stretch, fromAnchor: anchor } }),
-          )}
-          {anchorField(stretch.toAnchor, t('seams.toAnchor'), (anchor) =>
-            onChange({ ...side, stretch: { ...stretch, toAnchor: anchor } }),
-          )}
-        </>
-      )}
-      {stretch.kind === 'from' && (
-        <>
-          {anchorField(stretch.anchor, t('seams.fromAnchor'), (anchor) =>
-            onChange({ ...side, stretch: { ...stretch, anchor } }),
-          )}
-          <div className="field">
-            <span className="field-label">{t('seams.direction')}</span>
-            <Select
-              label={t('seams.direction')}
-              value={stretch.toward}
-              options={[
-                { value: 'next', label: t('seams.next') },
-                { value: 'previous', label: t('seams.previous') },
-              ]}
-              onChange={(toward) => onChange({ ...side, stretch: { ...stretch, toward } })}
-            />
-          </div>
-        </>
-      )}
     </fieldset>
   );
 }

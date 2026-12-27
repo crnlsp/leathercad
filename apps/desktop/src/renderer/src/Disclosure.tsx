@@ -11,17 +11,20 @@ export function Disclosure({
   open,
   onOpen,
   testId,
+  heading = false,
 }: {
   label: string;
   says?: string;
   open: boolean;
   onOpen: (open: boolean) => void;
   testId: string;
+  /** At the end of a group's heading, for the whole group, rather than among its fields. */
+  heading?: boolean;
 }) {
   return (
     <button
       type="button"
-      className="disclosure"
+      className={heading ? 'heading-action' : 'disclosure'}
       data-testid={testId}
       aria-expanded={open}
       onClick={() => onOpen(!open)}

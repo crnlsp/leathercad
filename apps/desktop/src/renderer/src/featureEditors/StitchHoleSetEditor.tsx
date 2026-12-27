@@ -1,13 +1,5 @@
 import { formatEditable } from '@leathercad/core';
-import {
-  MIN_HOLES_IN_A_SET,
-  MIN_PITCH_MM,
-  toothOfStyle,
-  type Derivation,
-  type Severity,
-  type StitchHoles,
-  type Tooth,
-} from '@leathercad/domain';
+import { MIN_PITCH_MM, toothOfStyle, type Derivation, type Tooth } from '@leathercad/domain';
 import type { Iron } from '@leathercad/platform';
 import { useId, useState } from 'react';
 
@@ -17,17 +9,8 @@ import { NumberField } from '../NumberField.js';
 import { ironOf, shownTooth, slitRefusal, withIron, withTypedTooth } from '../irons.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { useI18n } from '../i18n.js';
-import { Icon } from '../icons/Icon.js';
 import { HelpTip } from '../Tooltip.js';
-import { SeverityGlyph } from '../SeverityGlyph.js';
-import {
-  SPACING_DECIMALS,
-  describeSpacing,
-  formatRuns,
-  formatSpacing,
-  spacingAgainstPitch,
-  spacingGlyph,
-} from '../spacing.js';
+import { SPACING_DECIMALS } from '../spacing.js';
 import { Select } from '../Select.js';
 
 type HolesOp = Extract<Derivation, { type: 'stitch-holes' }>;
@@ -37,17 +20,11 @@ const CUSTOM = '';
 const THEIRS = '\u0000theirs';
 
 /**
- * The iron, the policy, and what they actually produced.
- *
- * The readouts are the point of the panel as much as the inputs are. "How many
- * holes did that give me, and did the spacing come out near my iron" is a
- * question asked on every project, and answering it is the reason this is not
- * a vector editor.
+ * The iron and the policy: what the holes are punched with and how they are laid
+ * out. What that came out as is `HolesResult`'s, under it.
  */
 export function StitchHoleSetEditor({
   op,
-  holes,
-  reported,
   irons,
   open,
   onChange,
@@ -57,9 +34,6 @@ export function StitchHoleSetEditor({
   open: boolean;
   /** The maker's irons, from Settings › My tools (U.13): what the Iron menu offers. */
   irons: readonly Iron[];
-  holes: StitchHoles | undefined;
-  /** Problems' severity for this set's spacing, if it reports one. */
-  reported: Severity | undefined;
   onChange: (op: HolesOp) => void;
 }) {
   const { t } = useI18n();
@@ -145,40 +119,6 @@ export function StitchHoleSetEditor({
       </div>
 
       {open && <EndOffsets op={op} onChange={onChange} />}
-
-      {holes !== undefined && (
-        <>
-          {/* The two numbers this panel is for — what gets punched, and how
-              far apart it came out — at the size a number is read at, then
-              whether that is the iron's pitch (R-05). A third line, hole
-              matching or thread length, has room below when it comes. */}
-          <div className="readout">
-            <span>{t('editor.holeCount')}</span>
-            <b data-testid="hole-count">{holes.count}</b>
-          </div>
-          <div className="readout">
-            <span>{t('editor.spacing')}</span>
-            <b data-testid="achieved-spacing">
-              {formatSpacing(holes.achievedPitchMm)}{' '}
-              <span className="readout-unit">{TOOL_UNIT}</span>
-            </b>
-          </div>
-          {holes.runs.length > 1 && (
-            <div className="readout wide">
-              <span>{t('editor.runs')}</span>
-              <b data-testid="hole-runs">{formatRuns(holes.runs)}</b>
-            </div>
-          )}
-          {/* Fewer than two holes have no spacing; Problems says so. */}
-          {holes.count >= MIN_HOLES_IN_A_SET && (
-            <SpacingLine
-              spacingMm={holes.achievedPitchMm}
-              pitchMm={op.pitchMm}
-              reported={reported}
-            />
-          )}
-        </>
-      )}
     </>
   );
 }
@@ -332,44 +272,5 @@ function ToothFields({ op, onChange }: { op: HolesOp; onChange: (op: HolesOp) =>
         </div>
       )}
     </>
-  );
-}
-
-/**
- * Spacing against the pitch in one line, with its glyph — the shape says it as
- * well as the words (R-05): a check when it matches; which way it went when it
- * does not; the warning glyph only when Problems warns about this set too
- * (`spacingGlyph`).
- */
-function SpacingLine({
-  spacingMm,
-  pitchMm,
-  reported,
-}: {
-  spacingMm: number;
-  pitchMm: number;
-  reported: Severity | undefined;
-}) {
-  const { t } = useI18n();
-  const check = spacingAgainstPitch(spacingMm, pitchMm);
-  const glyph = spacingGlyph(check, reported);
-  return (
-    <p
-      className="spacing-line"
-      data-testid="spacing-line"
-      data-check={check.kind}
-      data-glyph={glyph}
-    >
-      {glyph === 'check' ? (
-        <Icon of="check" size={14} />
-      ) : glyph === 'stretched' ? (
-        <Icon of="stretched" size={14} />
-      ) : glyph === 'squeezed' ? (
-        <Icon of="squeezed" size={14} />
-      ) : (
-        <SeverityGlyph severity={glyph} />
-      )}
-      {describeSpacing(check, t)}
-    </p>
   );
 }

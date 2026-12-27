@@ -5,7 +5,7 @@ import { expectPieces } from './counts.js';
 import { openMoveBy, position, field, type } from './propertyFields.js';
 
 /**
- * 3.15: Properties › Arrange says where the selection is — its box's left and
+ * 3.15: Properties › Position says where the selection is — its box's left and
  * bottom, as the rulers read them — and takes a place or a distance typed, with
  * the sums and units every length field takes (smart-guides spec §4). Each is
  * one undo step.

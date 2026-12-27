@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ARRANGE_ICON, FLIP_ICON } from './arrange.js';
+import { ARRANGE_ICON, FLIP_ICON, MIRROR_ICON } from './arrange.js';
 import { Icon } from './Icon.js';
 import type { IconName } from './names.js';
 
@@ -17,15 +17,18 @@ const uprightAxis = 'd="M8 1.5v13"';
 const turned = 'transform="rotate(90 8 8)"';
 
 describe('the faces of Flip and Mirror', () => {
-  it('Flip ↔ is drawn about an upright axis, and ↕ about a level one', () => {
-    expect(markup(FLIP_ICON.horizontal)).toContain(uprightAxis);
-    expect(markup(FLIP_ICON.horizontal)).not.toContain(turned);
-    expect(markup(FLIP_ICON.vertical)).toContain(turned);
+  it.each([
+    ['Flip', FLIP_ICON],
+    ['Mirror', MIRROR_ICON],
+  ])('%s ↔ is drawn about an upright axis, and ↕ about a level one', (_, faces) => {
+    expect(markup(faces.horizontal)).toContain(uprightAxis);
+    expect(markup(faces.horizontal)).not.toContain(turned);
+    expect(markup(faces.vertical)).toContain(turned);
   });
 
   it('Flip fills the piece that moves; Mirror draws both, filling neither', () => {
     expect(markup(FLIP_ICON.horizontal)).toContain('fill="currentColor"');
-    expect(markup('mirror-lr')).not.toContain('fill="currentColor"');
+    expect(markup(MIRROR_ICON.horizontal)).not.toContain('fill="currentColor"');
   });
 });
 

@@ -154,7 +154,7 @@ test('860 px gives way in order', async () => {
 
     const row = await expectWorkRowFits(window, 'English at 860 px');
     expect(row).toMatchObject({ allKeys: true, chips: true, select: false });
-    // Told apart by a rule on screen, each group is named to a screen reader.
+    // Told apart by the space between them on screen, each group is named to a screen reader.
     for (const group of ['Cut', 'Stitch', 'Mark']) {
       await expect(window.getByRole('group', { name: group })).toBeVisible();
     }

@@ -158,8 +158,9 @@ resolved shape, instead of deleting it. For a counterpart whose fold is deleted,
 line the fold was on instead, so the counterpart still mirrors its source. Only ever the user's
 explicit choice.
 
-**Convert to drawn path** — Replacing a shape's parameters — a circle's radius, a rectangle's
-width and corners — with the path they drew, keeping the feature and everything that follows it.
+**Convert to drawn path** (*Edit as path* in Properties) — Replacing a shape's parameters — a
+circle's radius, a rectangle's width and corners — with the path they drew, keeping the feature and
+everything that follows it.
 Nothing moves; what can be typed does. The way past a transform a shape refuses (3.12).
 
 **Re-point** — Changing which feature a derived feature follows, keeping the relationship's
@@ -177,7 +178,7 @@ rounding, so the two differ.
 **Flip** — Reflecting selected geometry in place. Leaves no relationship behind. Flipping a piece's
 outline flips the whole piece; its labels move with it and still read forwards.
 
-**Mirror** (linked mirror; *Mirrored copy* in Properties) — A counterpart derived from its original
+**Mirror** (linked mirror; *Mirror copy* in Properties) — A counterpart derived from its original
 by a reflection. It follows the original, and has the same kind, role and hole count
 ([ADR 0012](adr/0012-mirror-is-a-derivation.md)).
 

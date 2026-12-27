@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { drawAPanel, expectNoViolations, withApp } from './launchApp.js';
 import { expectFeatures } from './counts.js';
+import { shownIn } from './select.js';
 
 /**
  * 4.14: a row of holes along a line that is not a stitch line. A marking line
@@ -36,7 +37,7 @@ test('a marking line takes a row of holes, edited in Properties and undone a ste
 
     await panel.getByTestId('add-hole-row').click();
     await expectFeatures(window, '3');
-    await expect(panel.getByTestId('property-trail')).toHaveText('Panel › Alignment');
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText('Panel › Alignment');
 
     // Five holes at 25 mm and a 4 mm punch to start with: a hole on each end
     // of the line and the rest evenly between, as many as the line holds.
@@ -67,7 +68,7 @@ test('a marking line takes a row of holes, edited in Properties and undone a ste
     await panel.getByTestId('fastener-name').fill('Rivet 9 mm');
     await panel.getByTestId('fastener-name').press('Enter');
     await set('Widest part', '9');
-    await expect(panel.getByTestId('property-trail')).toHaveText('Panel › Alignment');
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText('Panel › Alignment');
     await expect(window.getByTestId('parts-list')).toContainText('Row of holes (Rivet 9 mm)');
   });
 });
