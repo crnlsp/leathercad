@@ -13,7 +13,7 @@ import {
   type PartId,
   type Project,
 } from '@leathercad/domain';
-import { MatOps, PathOps, type Path, type Rect, type Vec2 } from '@leathercad/geometry';
+import { MatOps, PathOps, type Rect, type Vec2 } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -55,6 +55,7 @@ import {
 import { editPathPoint, pathPointRefusal } from './pathPoints.js';
 import { copyPieces, pastePieces } from './pieces.js';
 import { DocumentStore } from './store.js';
+import { pathOf, run } from '../test/reading.js';
 
 /**
  * A fold's allowance as a maker adds it, takes it off and deletes around it
@@ -66,9 +67,6 @@ const SHELL = 'shell' as PartId;
 const LINING = 'lining' as PartId;
 const FOLD = 'fold' as FeatureId;
 const CUT = 'shell-cut' as FeatureId;
-
-const run = (document: Document, ...steps: Command[]): Document =>
-  steps.reduce((d, step) => step.apply(d), document);
 
 /** The document without a piece, however it went. */
 const without = ({ project }: Document, id: PartId): Document => ({
@@ -114,14 +112,6 @@ const allowanceOf = (project: Project): number => {
   if (reading?.kind !== 'reading') throw new Error('no reading');
   return reading.allowanceMm;
 };
-
-function pathOf(project: Project, id: FeatureId): Path {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((each) => each.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not resolve: ${JSON.stringify(entry)}`);
-  return entry.path;
-}
 
 const boxOf = ({ project }: Document, id: FeatureId): Rect => PathOps.bbox(pathOf(project, id))!;
 const widthOf = (document: Document, id: FeatureId): number => {

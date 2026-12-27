@@ -13,8 +13,9 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 import { createPolylineTool } from './tools/polylineTool.js';
-import { ToolManager, type PointerInput, type Tool, type ToolContext } from './tool.js';
+import { ToolManager, type Tool, type ToolContext } from './tool.js';
 import { Viewport } from './viewport.js';
+import { board, pointer } from '../test/board.js';
 
 /**
  * A tool that records the millimetre positions it was handed.
@@ -42,20 +43,10 @@ function harness(scale = 4): {
   store: DocumentStore;
   viewport: Viewport;
 } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
+  const { store, viewport, ctx } = board();
   viewport.scale = scale;
-
   const tool = recorder();
-  const context: ToolContext = {
-    viewport,
-    store,
-    dispatch: (command) => store.dispatch(command),
-    invalidate: () => {},
-  };
-
-  return { manager: new ToolManager(context, tool, [tool]), tool, store, viewport };
+  return { manager: new ToolManager(ctx, tool, [tool]), tool, store, viewport };
 }
 
 /** A 20 mm square with a corner at the origin. */
@@ -63,18 +54,6 @@ function addSquare(store: DocumentStore, id = 'p1'): void {
   store.dispatch(
     addPart(rectanglePart(id as never, `${id}-f` as never, 'Panel', rectShape(vec(0, 0), 20, 20))),
   );
-}
-
-function pointer(at: Vec2, overrides: Partial<PointerInput> = {}): PointerInput {
-  return {
-    at,
-    atPx: vec(0, 0),
-    button: 0,
-    shiftKey: false,
-    altKey: false,
-    ctrlKey: false,
-    ...overrides,
-  };
 }
 
 describe('ToolManager snapping', () => {

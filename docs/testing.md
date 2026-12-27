@@ -658,6 +658,27 @@ The loop for a new geometry function:
 For UI work, the order relaxes: write the command and its test first, then wire the interface to it.
 The command is the part with a contract; the panel is not.
 
+### 10.1 What a test starts from
+
+A helper copied into a second file drifts from the first, so each package has one set, in `test/`
+beside `src/`. A test takes the drawing from there and writes only what is different about it.
+
+| Package | Where | What |
+|---|---|---|
+| `geometry` | `test/arbitraries.ts`, `test/extent.ts` | the generators (§3.1); how far a path reaches |
+| `domain` | `test/pieces.ts` | a panel, its stitch line and its holes; projects of one piece or several; what a feature resolved to |
+| `document` | `test/reading.ts` | running commands, and reading the features, paths and boxes they leave |
+| `editor` | `test/board.ts` | a board with a drawing on it; pointer, click and drag |
+| `render` | `test/view.ts` | a view of the board |
+| `export` | `test/scenes.ts` | scenes for the file writers |
+| `persist` | `test/cardHolder.ts` | the card holder, read from `fixtures/projects/` |
+| `apps/desktop` | `src/renderer/src/*.fixture.ts` | the kept projects, keyboard layouts |
+| `e2e` | beside the specs | launching, drawing, Properties' fields, reading a PDF |
+
+One package's tests do not import another's: the builders are not part of what a package exports.
+`tools/ci/test-duplicates.test.mjs` fails on a helper or a test of four lines or more that is
+written twice in one package, whatever its title or comments; shorter ones may repeat.
+
 ## 11. Golden fixtures
 
 Properties say what must hold of every answer. A golden says what the answer *was*, so that a change

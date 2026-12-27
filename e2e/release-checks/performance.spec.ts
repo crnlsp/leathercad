@@ -8,7 +8,8 @@ import { closeApp, crashApp } from '../closeApp.js';
 import { expectPieces } from '../counts.js';
 import { exportPdfTo, panel } from '../journeys.js';
 import { freshStateHome, openApp, recoveryCopies } from '../launchApp.js';
-import { gaugeOn, pageCount, render } from '../printTest.js';
+import { pageCount } from '../pdfInfo.js';
+import { gaugeOn, render } from '../printTest.js';
 import { record } from './record.js';
 
 /**

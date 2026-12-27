@@ -1,34 +1,12 @@
-import { DocumentStore, emptyDocument } from '@leathercad/document';
+import { type DocumentStore } from '@leathercad/document';
 import fc from 'fast-check';
-import type { Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
 import { createRectangleTool } from './rectangleTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, pointer, click } from '../../test/board.js';
 
 /** U.16, R-13: sizes typed while the rectangle is being drawn. */
-
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  return {
-    store,
-    ctx: { viewport, store, dispatch: (command) => store.dispatch(command), invalidate: () => {} },
-  };
-}
-
-function pointer(at: Vec2, shiftKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey, altKey: false, ctrlKey: false };
-}
-
-function click(tool: Tool, ctx: ToolContext, at: Vec2): void {
-  tool.onPointerDown?.(ctx, pointer(at));
-  tool.onPointerUp?.(ctx, pointer(at));
-}
 
 function firstRect(store: DocumentStore) {
   const source = store.getState().document.project.parts[0]?.features[0]?.source;
@@ -43,7 +21,7 @@ describe('rectangle tool, typed sizes', () => {
   it('draws no outline between the clicks until the second corner is somewhere else', () => {
     // A 0 × 0 rectangle is no shape: building it threw, and the tool manager
     // logged an error on every first click.
-    const { ctx } = harness();
+    const { ctx } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 10, y: 20 });
 
@@ -54,7 +32,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('has nothing to size until a corner is placed, or typing starts at the pointer', () => {
-    const { ctx } = harness();
+    const { ctx } = board();
     const tool = createRectangleTool(nextId);
     expect(tool.sizing?.()).toBeNull();
 
@@ -78,7 +56,7 @@ describe('rectangle tool, typed sizes', () => {
         fc.double({ min: -500, max: 500, noNaN: true }),
         fc.double({ min: -500, max: 500, noNaN: true }),
         (scale, panX, panY) => {
-          const { ctx } = harness();
+          const { ctx } = board();
           ctx.viewport.scale = scale;
           ctx.viewport.panByPx(panX, panY);
           const tool = createRectangleTool(nextId);
@@ -93,7 +71,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('105 × 75 with 8 mm corners, typed after the first click, is one outline and one undo step', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 10, y: 20 });
     tool.onPointerMove?.(ctx, pointer({ x: 60, y: 50 }));
@@ -121,7 +99,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('grows towards the pointer, on either side of the corner', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 100, y: 80 });
     tool.onPointerMove?.(ctx, pointer({ x: 90, y: 90 }));
@@ -136,7 +114,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('keeps a size that was typed while the pointer wanders, and a click makes what is typed', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 0, y: 0 });
     tool.setSize?.(ctx, 'width', 50);
@@ -147,7 +125,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('typing before any click starts the rectangle at the pointer', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     tool.onPointerMove?.(ctx, pointer({ x: 33, y: 44 }));
     expect(tool.beginSizing?.(ctx)).toBe(true);
@@ -158,7 +136,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('Enter makes the rectangle as shown, and is claimed so it opens no other outline', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     expect(tool.onKey?.(ctx, key('Enter'))).toBeFalsy();
     click(tool, ctx, { x: 10, y: 20 });
@@ -168,7 +146,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('Escape drops what was typed and writes nothing', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 10, y: 20 });
     tool.setSize?.(ctx, 'width', 99);
@@ -178,7 +156,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('makes nothing while a side is still nothing, and stays open for it to be typed', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 10, y: 20 });
     tool.setSize?.(ctx, 'width', 40);
@@ -191,7 +169,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('refuses to make a typed corner the pointer has since left no room for, and stays open', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 0, y: 0 });
     tool.onPointerMove?.(ctx, pointer({ x: 60, y: 40 }));
@@ -228,7 +206,7 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('makes the typed corner once the pointer gives it room again', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 0, y: 0 });
     tool.setSize?.(ctx, 'corner', 15);
@@ -241,16 +219,16 @@ describe('rectangle tool, typed sizes', () => {
   });
 
   it('Shift still squares a drag, and a drag still ends in a rectangle', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createRectangleTool(nextId);
-    tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }, true));
-    tool.onPointerMove?.(ctx, pointer({ x: 100, y: 30 }, true));
-    tool.onPointerUp?.(ctx, pointer({ x: 100, y: 30 }, true));
+    tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }, { shiftKey: true }));
+    tool.onPointerMove?.(ctx, pointer({ x: 100, y: 30 }, { shiftKey: true }));
+    tool.onPointerUp?.(ctx, pointer({ x: 100, y: 30 }, { shiftKey: true }));
     expect(firstRect(store)).toMatchObject({ width: 100, height: 100 });
   });
 
   it('draws the typed corner in the preview', () => {
-    const { ctx } = harness();
+    const { ctx } = board();
     const tool = createRectangleTool(nextId);
     click(tool, ctx, { x: 0, y: 0 });
     tool.onPointerMove?.(ctx, pointer({ x: 40, y: 30 }));

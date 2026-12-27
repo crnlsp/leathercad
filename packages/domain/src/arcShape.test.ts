@@ -3,8 +3,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { evaluate, resolvedFeatures } from './evaluate.js';
-import type { Feature, MarkingLine, Part, Project } from './feature.js';
-import { DEFAULT_SETTINGS } from './feature.js';
+import type { Feature, MarkingLine } from './feature.js';
+import { project as projectWith } from '../test/pieces.js';
 
 function arcFeature(
   centre: { x: number; y: number },
@@ -23,13 +23,8 @@ function arcFeature(
   };
 }
 
-function projectWith(features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
 function pathOf(feature: Feature): Path {
-  const [resolved] = [...resolvedFeatures(evaluate(projectWith([feature])))];
+  const [resolved] = [...resolvedFeatures(evaluate(projectWith(feature)))];
   expect(resolved).toBeDefined();
   return resolved!.path;
 }

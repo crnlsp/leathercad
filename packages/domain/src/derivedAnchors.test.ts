@@ -1,38 +1,13 @@
-import { PathOps, SegmentOps, offsetPathTraced, uniformRadii } from '@leathercad/geometry';
+import { PathOps, SegmentOps, offsetPathTraced } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { mapAnchorsThroughOffset } from './derivedAnchors.js';
-import { evaluate, evaluationErrors, type ResolvedFeature } from './evaluate.js';
-import {
-  DEFAULT_SETTINGS,
-  type CutContour,
-  type Feature,
-  type Part,
-  type Project,
-  type Run,
-} from './feature.js';
+import { evaluate, evaluationErrors } from './evaluate.js';
+import { type Feature, type Project, type Run } from './feature.js';
+import { base, entryOf as resolvedOf, project, rectOutline } from '../test/pieces.js';
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-function panel(width = 100, height = 60, radius = 10): CutContour {
-  return {
-    ...base('cut-1', 'Outline'),
-    kind: 'cut-contour',
-    role: 'outer',
-    source: {
-      kind: 'shape',
-      shape: {
-        type: 'rect',
-        origin: { x: 0, y: 0 },
-        width,
-        height,
-        radii: uniformRadii(radius),
-        rotation: 0,
-      },
-    },
-  };
-}
+const panel = (width = 100, height = 60, radius = 10) => rectOutline(width, height, radius);
 
 const inset = (
   id: string,
@@ -87,16 +62,6 @@ const allowance = (id: string, from: string, distanceMm = 4): Feature => ({
     op: { type: 'offset', distanceMm, side: 'outward', run: { kind: 'whole' } },
   },
 });
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
-const resolvedOf = (p: Project, id: string): ResolvedFeature =>
-  evaluate(p)
-    .parts.flatMap((part) => part.features)
-    .find((entry) => entry.feature.id === id)!;
 
 const anchorsOfFeature = (p: Project, id: string): readonly (number | null)[] => {
   const entry = resolvedOf(p, id);

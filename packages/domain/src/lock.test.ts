@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './feature.js';
+import { type Feature } from './feature.js';
 import { lockRefusal, lockedAmong } from './lock.js';
+import { project } from '../test/pieces.js';
 
 const base = (id: string, name: string, locked = false) => ({
   id,
@@ -26,11 +27,6 @@ const stitchLine = (locked = false): Feature => ({
     op: { type: 'offset', distanceMm: 3.5, side: 'inward', run: { kind: 'whole' } },
   },
 });
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
 
 describe('lockRefusal', () => {
   it('refuses a locked feature, naming it', () => {

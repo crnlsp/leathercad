@@ -13,6 +13,7 @@ import {
   type ValueChipsInput,
 } from './valueChips.js';
 import { worldToCss, type ViewportView } from './view.js';
+import { view } from '../test/view.js';
 
 type RectShape = Extract<ParametricShape, { type: 'rect' }>;
 
@@ -37,15 +38,6 @@ const SIZES: Readonly<Record<ValueChip, ChipBox>> = {
   corner: { width: 44, height: 20 },
   margin: { width: 72, height: 20 },
 };
-
-/** 800 × 600 CSS px, 2 CSS px to the millimetre, the rectangle's centre in the middle. */
-const view = (centre: Vec2 = { x: 50, y: 25 }, cssPxPerMm = 2, dpr = 1): ViewportView => ({
-  centreMm: centre,
-  scale: cssPxPerMm * dpr,
-  widthPx: 800 * dpr,
-  heightPx: 600 * dpr,
-  dpr,
-});
 
 const input = (shape: RectShape, extra: Partial<ValueChipsInput> = {}): ValueChipsInput => ({
   rect: shape,

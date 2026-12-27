@@ -4,12 +4,12 @@ import { resolve } from 'node:path';
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
 import { exportPdf } from './exportDialog.js';
+import { pageCount } from './pdfInfo.js';
 import {
   INK,
   PX_PER_MM,
   gaugeOn,
   horizontalStrokes,
-  pageCount,
   render,
   verticalStrokes,
   type Gray,

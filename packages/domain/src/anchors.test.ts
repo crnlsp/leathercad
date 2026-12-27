@@ -12,13 +12,8 @@ import { describe, expect, it } from 'vitest';
 
 import { anchorsOf, cornerDistances } from './anchors.js';
 import { evaluate, resolvedFeatures } from './evaluate.js';
-import {
-  DEFAULT_SETTINGS,
-  type Feature,
-  type ParametricShape,
-  type Part,
-  type Project,
-} from './feature.js';
+import { type Feature, type ParametricShape } from './feature.js';
+import { project } from '../test/pieces.js';
 
 const rectShape = (radius: number, width = 100, height = 60) =>
   ({
@@ -62,13 +57,8 @@ function run(fromAnchor: number, toAnchor: number): Feature {
   };
 }
 
-function project(features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
-
 const runLength = (radius: number, from: number, to: number): number => {
-  const found = [...resolvedFeatures(evaluate(project([panel(radius), run(from, to)])))].find(
+  const found = [...resolvedFeatures(evaluate(project(panel(radius), run(from, to))))].find(
     (f) => f.feature.id === 'stitch-1',
   );
   if (found === undefined) throw new Error('run did not resolve');
@@ -264,7 +254,7 @@ describe('a partial run', () => {
   });
 
   it('refuses an anchor that is not there', () => {
-    const errors = evaluate(project([panel(0), run(0, 9)]))
+    const errors = evaluate(project(panel(0), run(0, 9)))
       .parts.flatMap((p) => p.features)
       .filter((f) => !f.ok);
 
@@ -287,7 +277,7 @@ describe('a partial run', () => {
       source: { kind: 'shape', shape: { type: 'circle', centre: { x: 0, y: 0 }, radius: 30 } },
     };
 
-    const errors = evaluate(project([circle, run(0, 1)]))
+    const errors = evaluate(project(circle, run(0, 1)))
       .parts.flatMap((p) => p.features)
       .filter((f) => !f.ok);
 
@@ -326,7 +316,7 @@ function pathOf(shape: ParametricShape) {
     source: { kind: 'shape', shape },
   };
 
-  const found = [...resolvedFeatures(evaluate(project([feature])))][0];
+  const found = [...resolvedFeatures(evaluate(project(feature)))][0];
   if (found === undefined) throw new Error('shape did not resolve');
   return found.path;
 }

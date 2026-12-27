@@ -14,15 +14,12 @@ import {
   slitsFor,
 } from './leather.js';
 import { CANVAS, NOMINAL_IRON, ROLE_STYLES } from './theme/index.js';
+import { point } from '../test/view.js';
 
 const DETAIL = CANVAS.bands.detailFromPxPerMm;
 const OVERVIEW = CANVAS.bands.overviewBelowPxPerMm;
 
 const angle = fc.double({ min: -Math.PI, max: Math.PI, noNaN: true });
-const point = fc.record({
-  x: fc.double({ min: -500, max: 500, noNaN: true }),
-  y: fc.double({ min: -500, max: 500, noNaN: true }),
-});
 // The editor's range for a pitch: from its 0.5 mm floor to a very coarse iron.
 const pitch = fc.double({ min: 0.5, max: 10, noNaN: true });
 // Every band a slit is drawn in; below the overview threshold a set is a line.

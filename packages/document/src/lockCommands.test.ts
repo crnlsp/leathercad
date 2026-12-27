@@ -1,4 +1,4 @@
-import { lockRefusal, type FeatureId, type Project } from '@leathercad/domain';
+import { lockRefusal, type FeatureId } from '@leathercad/domain';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -23,6 +23,7 @@ import {
   addMarkingLine,
 } from './commands.js';
 import type { Command, Document } from './document.js';
+import { featureIn } from '../test/reading.js';
 
 const PART = 'part-1' as never;
 const CUT = 'cut-1' as never;
@@ -56,9 +57,6 @@ function chain(): Document {
 
 const lock = (document: Document, id: string): Document =>
   setFeatureLocked([id as FeatureId], true).apply(document);
-
-const featureIn = (project: Project, id: string) =>
-  project.parts.flatMap((p) => p.features).find((f) => f.id === id);
 
 describe('a locked feature changes only by being unlocked (S7)', () => {
   /**

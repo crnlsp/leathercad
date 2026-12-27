@@ -1,39 +1,19 @@
-import { DocumentStore, addPart, emptyDocument, rectShape, shapePart } from '@leathercad/document';
+import { type DocumentStore, addPart, rectShape, shapePart } from '@leathercad/document';
 import type { Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, Tool, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
 import { createRotateTool } from './rotateTool.js';
 import { createScaleTool } from './scaleTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, drag, pointer, type Board } from '../../test/board.js';
 
 /** A 100 x 50 panel with its centre at (50, 25). */
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  store.dispatch(
+function harness(): Board {
+  const made = board([
     addPart(shapePart('part-1', 'feat-1', 'Panel', rectShape({ x: 0, y: 0 }, 100, 50))),
-  );
-  store.select(['feat-1']);
-
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-
-  return {
-    store,
-    ctx: { viewport, store, dispatch: (c) => store.dispatch(c), invalidate: () => {} },
-  };
-}
-
-function pointer(at: Vec2, shiftKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey, altKey: false, ctrlKey: false };
-}
-
-function drag(tool: Tool, ctx: ToolContext, from: Vec2, to: Vec2, shiftKey = false): void {
-  tool.onPointerDown?.(ctx, pointer(from, shiftKey));
-  tool.onPointerMove?.(ctx, pointer(to, shiftKey));
-  tool.onPointerUp?.(ctx, pointer(to, shiftKey));
+  ]);
+  made.store.select(['feat-1']);
+  return made;
 }
 
 function rectIn(store: DocumentStore): {
@@ -81,7 +61,7 @@ describe('rotate tool', () => {
       x: 50 + Math.cos(angle) * 100,
       y: 25 + Math.sin(angle) * 100,
     };
-    drag(tool, ctx, start, end, true);
+    drag(tool, ctx, start, end, { shiftKey: true });
 
     expect(rectIn(store).rotation).toBeCloseTo(Math.PI / 12, 6);
   });
@@ -140,7 +120,7 @@ describe('scale tool', () => {
     const { ctx, store } = harness();
     const tool = createScaleTool();
 
-    drag(tool, ctx, { x: 100, y: 25 }, { x: 150, y: 25 }, true);
+    drag(tool, ctx, { x: 100, y: 25 }, { x: 150, y: 25 }, { shiftKey: true });
 
     const rect = rectIn(store);
     expect(rect.width).toBeCloseTo(200, 6);
@@ -189,7 +169,7 @@ describe('scale tool', () => {
     store.select(['feat-2']);
     const tool = createScaleTool();
 
-    drag(tool, ctx, { x: 10, y: 0 }, { x: 20, y: 0 }, true);
+    drag(tool, ctx, { x: 10, y: 0 }, { x: 20, y: 0 }, { shiftKey: true });
 
     const source = store.getState().document.project.parts[1]?.features[0]?.source;
     expect(
@@ -213,7 +193,10 @@ describe('scale tool', () => {
     const tool = createScaleTool();
 
     // Releasing exactly on the centre is a zero scale.
-    drag(tool, ctx, { x: 100, y: 25 }, { x: 50, y: 25 });
+    // In one jump: through the middle, it would keep the last size that is a shape.
+    tool.onPointerDown?.(ctx, pointer({ x: 100, y: 25 }));
+    tool.onPointerMove?.(ctx, pointer({ x: 50, y: 25 }));
+    tool.onPointerUp?.(ctx, pointer({ x: 50, y: 25 }));
 
     expect(rectIn(store).width).toBe(100);
   });

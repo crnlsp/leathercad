@@ -1,15 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import type { Feature, Project } from '@leathercad/domain';
+import type { Feature } from '@leathercad/domain';
 import { describe, expect, it } from 'vitest';
 
-import { InvalidProjectFileError, loadProject } from './lcp.js';
+import { InvalidProjectFileError } from './lcp.js';
 import { readFeatures, readPieces, writeFeatures, writePieces } from './pieces.js';
-
-const cardHolder = (): Project =>
-  loadProject(
-    readFileSync(resolve(import.meta.dirname, '../../../fixtures/projects/card-holder.lcp')),
-  ).project;
+import { cardHolder } from '../test/cardHolder.js';
 
 describe('readPieces', () => {
   it('reads back what was written: the parts and the seams between them', () => {

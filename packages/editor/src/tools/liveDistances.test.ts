@@ -1,9 +1,8 @@
 import {
-  DocumentStore,
+  type DocumentStore,
   addFoldLine,
   addHardwareHole,
   addPart,
-  emptyDocument,
   mirrorAcrossFold,
   rectShape,
   rectanglePart,
@@ -15,9 +14,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { Clearance, MoveReadout } from '../distances.js';
-import { ToolManager, type KeyInput, type PointerInput, type ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import { ToolManager, type KeyInput } from '../tool.js';
 import { createSelectTool } from './selectTool.js';
+import { board, pointer } from '../../test/board.js';
 
 /**
  * 3.17: a move says how far it went and how near the edges it is
@@ -26,40 +25,28 @@ import { createSelectTool } from './selectTool.js';
  * across the fold. At 4 px/mm.
  */
 function keyFob(at: Vec2 = { x: 30, y: 13 }, extra: Command[] = []) {
-  const store = new DocumentStore(emptyDocument('proj'));
-  for (const command of [
-    addPart(rectanglePart('strap', 'strap-cut', 'Strap', rectShape({ x: 0, y: 0 }, 140, 26, 13))),
-    addFoldLine('strap', 'fold', {
-      kind: 'path',
-      path: polyline([
-        { x: 70, y: 0 },
-        { x: 70, y: 26 },
-      ]),
-    }),
-    addHardwareHole('strap', 'rivet', at, 2),
-    mirrorAcrossFold(['rivet'], ['rivet-b'], 'fold'),
-    ...extra,
-  ]) {
-    store.dispatch(command);
-  }
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
   const moved: MoveReadout[] = [];
-  const ctx: ToolContext = {
-    viewport,
-    store,
-    dispatch: (c) => store.dispatch(c),
-    invalidate: () => {},
-    distanceWords: (mm) => `${mm.toFixed(1)} mm`,
-    moved: (readout) => moved.push(readout),
-  };
+  const { store, ctx } = board(
+    [
+      addPart(rectanglePart('strap', 'strap-cut', 'Strap', rectShape({ x: 0, y: 0 }, 140, 26, 13))),
+      addFoldLine('strap', 'fold', {
+        kind: 'path',
+        path: polyline([
+          { x: 70, y: 0 },
+          { x: 70, y: 26 },
+        ]),
+      }),
+      addHardwareHole('strap', 'rivet', at, 2),
+      mirrorAcrossFold(['rivet'], ['rivet-b'], 'fold'),
+      ...extra,
+    ],
+    {
+      distanceWords: (mm) => `${mm.toFixed(1)} mm`,
+      moved: (readout) => moved.push(readout),
+    },
+  );
   const tool = createSelectTool();
   return { store, manager: new ToolManager(ctx, tool, [tool]), moved };
-}
-
-function pointer(at: Vec2, ctrlKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey: false, altKey: false, ctrlKey };
 }
 
 /** Pressed on the rivet's rim at 0°, then carried by `by` with Ctrl held: exactly that far. */
@@ -68,9 +55,10 @@ function carry(manager: ToolManager, rivet: Vec2, by: Vec2, release = true): voi
   manager.pointerDown(pointer(from));
   for (let step = 1; step <= 4; step++) {
     const t = step / 4;
-    manager.pointerMove(pointer({ x: from.x + by.x * t, y: from.y + by.y * t }, true));
+    manager.pointerMove(pointer({ x: from.x + by.x * t, y: from.y + by.y * t }, { ctrlKey: true }));
   }
-  if (release) manager.pointerUp(pointer({ x: from.x + by.x, y: from.y + by.y }, true));
+  if (release)
+    manager.pointerUp(pointer({ x: from.x + by.x, y: from.y + by.y }, { ctrlKey: true }));
 }
 
 /** What Problems lists of the rivet and its counterpart, in a clearance's words. */
@@ -97,7 +85,7 @@ describe('live distances and clearance (3.17)', () => {
           const { store, manager, moved } = keyFob();
           carry(manager, { x: 30, y: 13 }, { x: dx, y: dy }, false);
           const live = manager.readout();
-          manager.pointerUp(pointer({ x: 32 + dx, y: 13 + dy }, true));
+          manager.pointerUp(pointer({ x: 32 + dx, y: 13 + dy }, { ctrlKey: true }));
 
           expect(live?.clearance?.verdict).toBe(listed(store));
           expect(moved).toEqual([live]);
@@ -149,7 +137,7 @@ describe('live distances and clearance (3.17)', () => {
   it('reads a whole piece moved by how far it went alone', () => {
     const { manager } = keyFob();
     manager.pointerDown(pointer({ x: 100, y: 5 }));
-    manager.pointerMove(pointer({ x: 110, y: 5 }, true));
+    manager.pointerMove(pointer({ x: 110, y: 5 }, { ctrlKey: true }));
 
     expect(manager.readout()).toEqual({ deltaMm: { x: 10, y: 0 }, rays: [], clearance: null });
   });
@@ -159,7 +147,7 @@ describe('live distances and clearance (3.17)', () => {
     const { manager, moved } = keyFob();
     carry(manager, { x: 110, y: 13 }, { x: 5, y: 0 }, false);
     expect(manager.readout()).toBeNull();
-    manager.pointerUp(pointer({ x: 117, y: 13 }, true));
+    manager.pointerUp(pointer({ x: 117, y: 13 }, { ctrlKey: true }));
     expect(moved).toEqual([]);
   });
   it('says a nudge kept, with the clearance it left', () => {

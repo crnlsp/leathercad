@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import {
   DocumentStore,
   addAllowancePart,
@@ -20,15 +17,15 @@ import {
   type Command,
   type Selection,
 } from '@leathercad/document';
-import { diagnose, type Feature, type Project } from '@leathercad/domain';
+import { diagnose, type Project } from '@leathercad/domain';
 import { PathOps } from '@leathercad/geometry';
-import { loadProject } from '@leathercad/persist';
 import { STARTER_IRONS } from '@leathercad/platform';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { MakerTools } from './irons.js';
 import { nextSteps, runStep, stepRefusal, stitchChain, type StitchChain } from './nextSteps.js';
+import { sample, feature } from './projects.fixture.js';
 
 /**
  * The selection bar's second line (R-14, U.17): which piece's stitching a
@@ -38,8 +35,6 @@ import { nextSteps, runStep, stepRefusal, stitchChain, type StitchChain } from '
  * follows its stitch line, reads the right way round.
  */
 
-const SAMPLE = resolve(import.meta.dirname, '../../../../../fixtures/projects/bifold-wallet.lcp');
-
 const TOOLS: MakerTools = {
   irons: STARTER_IRONS,
   defaultIronId: 'crimson-3.0',
@@ -47,11 +42,6 @@ const TOOLS: MakerTools = {
   leatherThicknessMm: null,
   pocketEaseMm: null,
 };
-
-function sample(...commands: Command[]): Project {
-  const { project } = loadProject(new Uint8Array(readFileSync(SAMPLE)));
-  return commands.reduce((document, command) => command.apply(document), { project }).project;
-}
 
 function build(...commands: Command[]): Project {
   return commands.reduce((document, command) => command.apply(document), emptyDocument('test'))
@@ -76,12 +66,6 @@ const done = (project: Project, chain: StitchChain | null) =>
 /** A new outline, as Draw as › Outline makes one: a piece with nothing on it yet. */
 const newOutline = (w = 80, h = 50) =>
   addPart(shapePart('p', 'o', 'Pocket', rectShape({ x: 0, y: 0 }, w, h)));
-
-function feature(project: Project, id: string): Feature {
-  const found = project.parts.flatMap((part) => part.features).find((f) => f.id === id);
-  if (found === undefined) throw new Error(`No feature ${id}.`);
-  return found;
-}
 
 describe('stitchChain', () => {
   it('reads the outer’s stitching from its outline, its stitch line, its holes, or its heading', () => {

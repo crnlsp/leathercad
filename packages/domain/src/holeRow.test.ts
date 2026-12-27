@@ -1,5 +1,5 @@
 import { EPS_LENGTH, EPS_POINT, QUANTUM_MM } from '@leathercad/core';
-import { PathOps, Shapes, arc, uniformRadii, type Path, type Vec2 } from '@leathercad/geometry';
+import { PathOps, Shapes, arc, type Path, type Vec2 } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type Feature, type Project } from './feature.js';
 import { derivationRefusal } from './graph.js';
 import { MIN_PITCH_MM, rowOfHoles } from './stitch.js';
 import { MIN_HOLE_EDGE_CLEARANCE_MM, validate } from './validate.js';
+import { base, rectOutline } from '../test/pieces.js';
 
 /**
  * A row of holes along a line that is not a stitch line (4.14): belt
@@ -18,26 +19,7 @@ import { MIN_HOLE_EDGE_CLEARANCE_MM, validate } from './validate.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-function panel(width = 200, height = 40): Feature {
-  return {
-    ...base('cut-1', 'Outline'),
-    kind: 'cut-contour',
-    role: 'outer',
-    source: {
-      kind: 'shape',
-      shape: {
-        type: 'rect',
-        origin: { x: 0, y: 0 },
-        width,
-        height,
-        radii: uniformRadii(0),
-        rotation: 0,
-      },
-    },
-  };
-}
+const panel = (width = 200, height = 40) => rectOutline(width, height);
 
 function marking(path: Path, id = 'mark-1'): Feature {
   return {

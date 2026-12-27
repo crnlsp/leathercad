@@ -2,7 +2,8 @@ import { polyline, uniformRadii } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
 import { diagnose } from './diagnose.js';
-import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './feature.js';
+import { type Feature, type Project } from './feature.js';
+import { base, holeSet, insetStitch as stitchLine, project, rectOutline } from '../test/pieces.js';
 
 /**
  * A diagnostic is never left over from geometry that has since changed.
@@ -18,44 +19,7 @@ import { DEFAULT_SETTINGS, type Feature, type Part, type Project } from './featu
  * first time, and never updated again.
  */
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-const panel = (width = 105, height = 75): Feature => ({
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width,
-      height,
-      radii: uniformRadii(0),
-      rotation: 0,
-    },
-  },
-});
-
-const stitchLine = (insetMm: number): Feature => ({
-  ...base('stitch-1', 'Stitch line'),
-  kind: 'stitch-line',
-  source: {
-    kind: 'derived',
-    sourceId: 'cut-1',
-    op: { type: 'offset', distanceMm: insetMm, side: 'inward', run: { kind: 'whole' } },
-  },
-});
-
-const holeSet = (): Feature => ({
-  ...base('holes-1', 'Stitch holes'),
-  kind: 'stitch-hole-set',
-  source: {
-    kind: 'derived',
-    sourceId: 'stitch-1',
-    op: { type: 'stitch-holes', pitchMm: 3.85, mode: 'fit-whole', corners: 'continuous' },
-  },
-});
+const panel = (width = 105, height = 75) => rectOutline(width, height);
 
 /** A rivet, placed where the caller says. */
 const rivet = (x: number, y: number): Feature => ({
@@ -132,11 +96,6 @@ const dimension = (a: number, b: number): Feature => ({
     precision: 1,
   },
 });
-
-function project(...features: Feature[]): Project {
-  const part: Part = { id: 'part-1', name: 'Panel', quantity: 1, features };
-  return { id: 'p', name: 'Test', settings: DEFAULT_SETTINGS, parts: [part] };
-}
 
 const codes = (p: Project): string[] => diagnose(p).map((d) => d.problem.code);
 

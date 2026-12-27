@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, evaluate, type Feature, type Project } from '@leathercad/domain';
-import { MatOps, PathOps, RectOps, uniformRadii, type Rect, type Vec2 } from '@leathercad/geometry';
+import { MatOps, PathOps, RectOps, uniformRadii, type Rect } from '@leathercad/geometry';
 import { FONT } from '@leathercad/typography';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -14,17 +14,9 @@ import type { DisplayItem } from './displayList.js';
 import { CANVAS } from './theme/index.js';
 import type { ChipBox, CssBox } from './valueChips.js';
 import { worldToCss, type ViewportView } from './view.js';
+import { view } from '../test/view.js';
 
 const BAR: ChipBox = { width: 320, height: 56 };
-
-/** 800 × 600 CSS px, `cssPxPerMm` CSS px to the millimetre, `centre` in the middle. */
-const view = (centre: Vec2 = { x: 50, y: 25 }, cssPxPerMm = 2, dpr = 1): ViewportView => ({
-  centreMm: centre,
-  scale: cssPxPerMm * dpr,
-  widthPx: 800 * dpr,
-  heightPx: 600 * dpr,
-  dpr,
-});
 
 /** A piece from (x, y) to (x + w, y + h), in millimetres. */
 const piece = (x: number, y: number, w: number, h: number): Rect => ({

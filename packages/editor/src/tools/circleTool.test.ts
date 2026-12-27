@@ -1,32 +1,9 @@
-import { DocumentStore, emptyDocument } from '@leathercad/document';
-import type { Vec2 } from '@leathercad/geometry';
+import { type DocumentStore } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
 import { createCircleTool } from './circleTool.js';
 import { keyInput } from './keys.fixture.js';
-
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-
-  return {
-    store,
-    ctx: {
-      viewport,
-      store,
-      dispatch: (command) => store.dispatch(command),
-      invalidate: () => {},
-    },
-  };
-}
-
-function pointer(at: Vec2): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey: false, altKey: false, ctrlKey: false };
-}
+import { board, pointer } from '../../test/board.js';
 
 function shapeIn(store: DocumentStore): unknown {
   const source = store.getState().document.project.parts[0]?.features[0]?.source;
@@ -35,7 +12,7 @@ function shapeIn(store: DocumentStore): unknown {
 
 describe('circle tool', () => {
   it('drags from the centre outwards, not corner to corner', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => `id-${Math.random()}`);
 
     tool.onPointerDown?.(ctx, pointer({ x: 20, y: 20 }));
@@ -48,7 +25,7 @@ describe('circle tool', () => {
   });
 
   it('takes two clicks as well as a drag: the centre, then the rim (F.1)', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => `id-${Math.random()}`);
 
     tool.onPointerDown?.(ctx, pointer({ x: 20, y: 20 }));
@@ -62,7 +39,7 @@ describe('circle tool', () => {
   });
 
   it('files the circle as a cut contour on a new part', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => `id-${Math.random()}`);
 
     tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }));
@@ -74,7 +51,7 @@ describe('circle tool', () => {
   });
 
   it('creates nothing from a click without a drag', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => 'id');
 
     tool.onPointerDown?.(ctx, pointer({ x: 5, y: 5 }));
@@ -84,7 +61,7 @@ describe('circle tool', () => {
   });
 
   it('creates nothing from two clicks on one spot, which is a circle of no size', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => 'id');
 
     for (let click = 0; click < 2; click++) {
@@ -96,7 +73,7 @@ describe('circle tool', () => {
   });
 
   it('abandons on Escape, leaving the document alone', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => 'id');
 
     tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }));
@@ -108,7 +85,7 @@ describe('circle tool', () => {
   });
 
   it('selects what it just drew, so the panel can edit it', () => {
-    const { ctx, store } = harness();
+    const { ctx, store } = board();
     const tool = createCircleTool(() => 'the-circle');
 
     tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }));

@@ -1,13 +1,12 @@
-import { DocumentStore, emptyDocument } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
 import { ToolManager, type PointerInput, type Tool, type ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
 import { createArcTool } from './arcTool.js';
 import { createCircleTool } from './circleTool.js';
 import { createLineTool, createPolylineTool } from './polylineTool.js';
 import { createRectangleTool } from './rectangleTool.js';
 import { keyInput } from './keys.fixture.js';
+import { board, pointer as pointerAt } from '../../test/board.js';
 
 /**
  * U.11 (R-11): the work bar's hints depend on whether a shape is under way,
@@ -15,28 +14,9 @@ import { keyInput } from './keys.fixture.js';
  * ends it — so what the bar offers (Esc cancels) is true.
  */
 
-function harness(): ToolContext {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  return {
-    store,
-    viewport,
-    dispatch: (command) => store.dispatch(command),
-    invalidate: () => {},
-    drawAs: () => 'outline',
-  };
-}
+const harness = (): ToolContext => board([], { drawAs: () => 'outline' }).ctx;
 
-const pointer = (x: number, y: number): PointerInput => ({
-  at: { x, y },
-  atPx: { x: 0, y: 0 },
-  button: 0,
-  shiftKey: false,
-  altKey: false,
-  ctrlKey: false,
-});
+const pointer = (x: number, y: number): PointerInput => pointerAt({ x, y });
 
 const click = (tool: Tool, ctx: ToolContext, x: number, y: number): void => {
   tool.onPointerDown?.(ctx, pointer(x, y));

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { diagnose, type Feature, type PocketRequirement, type Project } from '@leathercad/domain';
 import fc from 'fast-check';
 import { strFromU8, unzipSync } from 'fflate';
@@ -9,13 +7,9 @@ import { InvalidProjectFileError, loadProject, saveProject, writeUnchecked } fro
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 // Frozen verbatim from leathercad-v1.6.0:packages/persist/src/schema.ts.
 import { ProjectSchema as ReleasedSchema } from './test/schema-v1.6.0.js';
+import { cardHolder } from '../test/cardHolder.js';
 
 const options = { applicationVersion: '1.7.0', now: () => new Date('2026-11-12T00:00:00.000Z') };
-const cardHolder = (): Project =>
-  loadProject(
-    readFileSync(resolve(import.meta.dirname, '../../../fixtures/projects/card-holder.lcp')),
-  ).project;
-
 /** The card holder, its pocket's stitching saying what it holds. */
 function holding(holds: unknown): Project {
   const p = cardHolder();

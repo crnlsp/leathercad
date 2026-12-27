@@ -1,7 +1,6 @@
 import { EPS_LENGTH, QUANTUM_MM, approxEq } from '@leathercad/core';
 import {
   diagnose,
-  evaluate,
   findFeature,
   gussetReading,
   projectAsDrawn,
@@ -10,11 +9,10 @@ import {
   type GussetJoint,
   type Part,
   type PartId,
-  type Project,
   type Seam,
   type SeamSide,
 } from '@leathercad/domain';
-import { MatOps, PathOps, type Path, type Rect } from '@leathercad/geometry';
+import { MatOps, PathOps, type Rect } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -53,6 +51,7 @@ import { editPathPoint, pathPointRefusal } from './pathPoints.js';
 import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
 import { addSeam, removeSeam, removeSeamRefusal, setSeam } from './seams.js';
 import { DocumentStore } from './store.js';
+import { pathOf, run } from '../test/reading.js';
 
 /**
  * A gusset fitted to its seam as a maker does it, takes it off and deletes
@@ -64,9 +63,6 @@ const FRONT = 'front' as PartId;
 const STRIP = 'strip' as PartId;
 const CUT = 'strip-cut' as FeatureId;
 const SEAM = 'seam';
-
-const run = (document: Document, ...steps: Command[]): Document =>
-  steps.reduce((d, step) => step.apply(d), document);
 
 const WHOLE_LINE: SeamSide['stretch'] = { kind: 'between', fromAnchor: 'start', toAnchor: 'end' };
 
@@ -126,14 +122,6 @@ const readingOf = ({ project }: Document) => {
   if (reading?.kind !== 'reading') throw new Error(`no reading: ${reading?.why}`);
   return reading;
 };
-
-function pathOf(project: Project, id: FeatureId): Path {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((each) => each.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not resolve: ${JSON.stringify(entry)}`);
-  return entry.path;
-}
 
 const boxOf = ({ project }: Document, id: FeatureId): Rect => PathOps.bbox(pathOf(project, id))!;
 const widthOf = (document: Document, id: FeatureId): number => {

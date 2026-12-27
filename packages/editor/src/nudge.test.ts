@@ -1,14 +1,12 @@
 import { QUANTUM_MM } from '@leathercad/core';
 import {
-  DocumentStore,
+  type DocumentStore,
   addPart,
   addStitchLine,
-  emptyDocument,
   rectShape,
   rectanglePart,
   setFeatureLocked,
   setFeatureVisible,
-  type Command,
   type Document,
 } from '@leathercad/document';
 import { evaluate, type Project } from '@leathercad/domain';
@@ -20,7 +18,7 @@ import { ToolManager, type KeyInput, type PointerInput, type ToolKey } from './t
 import { createEditPointsTool } from './tools/editPointsTool.js';
 import { createRectangleTool } from './tools/rectangleTool.js';
 import { createSelectTool } from './tools/selectTool.js';
-import { Viewport } from './viewport.js';
+import { board, pointer as pointerAt } from '../test/board.js';
 
 /**
  * 3.14: the arrow keys move what is picked, and one key picks every piece
@@ -28,23 +26,17 @@ import { Viewport } from './viewport.js';
  * that follows it, and a 40 × 30 pocket beside it.
  */
 function harness(): { manager: ToolManager; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const commands: Command[] = [
+  const { store, ctx } = board([
     addPart(rectanglePart('p', 'outline', 'Outer', rectShape({ x: 0, y: 0 }, 100, 60))),
     addStitchLine('p', 'stitch', 'outline', 3),
     addPart(rectanglePart('q', 'pocket', 'Pocket', rectShape({ x: 200, y: 0 }, 40, 30))),
-  ];
-  for (const command of commands) store.dispatch(command);
-
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
+  ]);
   const select = createSelectTool();
-  const manager = new ToolManager(
-    { viewport, store, dispatch: (c) => store.dispatch(c), invalidate: () => {} },
+  const manager = new ToolManager(ctx, select, [
     select,
-    [select, createRectangleTool(() => 'drawn'), createEditPointsTool()],
-  );
+    createRectangleTool(() => 'drawn'),
+    createEditPointsTool(),
+  ]);
   return { manager, store };
 }
 
@@ -60,16 +52,7 @@ function tap(manager: ToolManager, code: string, ...means: ToolKey[]): boolean {
   return claimed;
 }
 
-function pointer(x: number, y: number): PointerInput {
-  return {
-    at: { x, y },
-    atPx: { x: 0, y: 0 },
-    button: 0,
-    shiftKey: false,
-    altKey: false,
-    ctrlKey: false,
-  };
-}
+const pointer = (x: number, y: number): PointerInput => pointerAt({ x, y });
 
 function boxOf(project: Project, id: string): Rect {
   const entry = evaluate(project)

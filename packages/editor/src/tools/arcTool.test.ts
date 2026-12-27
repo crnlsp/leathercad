@@ -1,78 +1,12 @@
-import {
-  DocumentStore,
-  addPart,
-  emptyDocument,
-  rectShape,
-  rectanglePart,
-} from '@leathercad/document';
+import { type DocumentStore } from '@leathercad/document';
 import type { ParametricShape } from '@leathercad/domain';
 import type { Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { ToolContext } from '../tool.js';
 import { createArcTool } from './arcTool.js';
-import type { DrawMode } from './commitDrawn.js';
 import { keyInput } from './keys.fixture.js';
-
-/**
- * An arc has two ends, so **Marking** is the mode it can actually be drawn in:
- * since §3.8 an open shape in Outline mode is refused rather than quietly
- * filed as a marking line. The mechanics below are the tool's, not the mode's.
- */
-function harness(drawAs: DrawMode = 'marking'): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-
-  return {
-    store,
-    ctx: {
-      viewport,
-      store,
-      dispatch: (c) => store.dispatch(c),
-      invalidate: () => {},
-      drawAs: () => drawAs,
-    },
-  };
-}
-
-/** The feature the tool just made: the last one, not the first. */
-function drawnFeature(store: DocumentStore) {
-  const features = store.getState().document.project.parts.flatMap((part) => part.features);
-  return features[features.length - 1];
-}
-
-/**
- * A part for a drawn feature to join.
- *
- * Every mode but *Outline* puts what it draws on the selected part, so these
- * tests need one to exist and be selected. *Outline* makes its own and never
- * reads the selection.
- */
-function withPart(drawAs: DrawMode): { ctx: ToolContext; store: DocumentStore } {
-  const made = harness(drawAs);
-  if (drawAs !== 'outline') {
-    const featureId = 'panel-cut';
-    made.store.dispatch(
-      addPart(
-        rectanglePart(
-          'panel' as never,
-          featureId as never,
-          'Panel',
-          rectShape({ x: -50, y: -50 }, 200, 200),
-        ),
-      ),
-    );
-    made.store.select([featureId as never]);
-  }
-  return made;
-}
-
-function pointer(at: Vec2, shiftKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey, altKey: false, ctrlKey: false };
-}
+import { pointer, drawnFeature, withPart } from '../../test/board.js';
 
 /** Start, end, then the bulge — the order the user clicks. */
 function place(
@@ -82,8 +16,8 @@ function place(
   shiftKey = false,
 ): void {
   for (const point of points) {
-    tool.onPointerMove?.(ctx, pointer(point, shiftKey));
-    tool.onPointerDown?.(ctx, pointer(point, shiftKey));
+    tool.onPointerMove?.(ctx, pointer(point, { shiftKey }));
+    tool.onPointerDown?.(ctx, pointer(point, { shiftKey }));
   }
 }
 
@@ -92,6 +26,9 @@ function shapeIn(store: DocumentStore): ParametricShape | null {
   return source?.kind === 'shape' ? source.shape : null;
 }
 
+// An arc has two ends, so **Marking** is the mode it can actually be drawn in:
+// since §3.8 an open shape in Outline mode is refused rather than quietly filed
+// as a marking line. The mechanics below are the tool's, not the mode's.
 describe('arc tool', () => {
   it('bends through the third point, not towards it', () => {
     const { ctx, store } = withPart('marking');
@@ -220,8 +157,8 @@ describe('arc tool', () => {
     // arc lands on y = 0 rather than y = 1.
     tool.onPointerMove?.(ctx, pointer({ x: 0, y: 0 }));
     tool.onPointerDown?.(ctx, pointer({ x: 0, y: 0 }));
-    tool.onPointerMove?.(ctx, pointer({ x: 10, y: 1 }, true));
-    tool.onPointerDown?.(ctx, pointer({ x: 10, y: 1 }, true));
+    tool.onPointerMove?.(ctx, pointer({ x: 10, y: 1 }, { shiftKey: true }));
+    tool.onPointerDown?.(ctx, pointer({ x: 10, y: 1 }, { shiftKey: true }));
     tool.onPointerMove?.(ctx, pointer({ x: 5, y: 5 }));
     tool.onPointerDown?.(ctx, pointer({ x: 5, y: 5 }));
 

@@ -2,13 +2,7 @@ import { PathOps, uniformRadii } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEFAULT_SETTINGS,
-  type Feature,
-  type MirrorAxis,
-  type Project,
-  type Run,
-} from './feature.js';
+import { type Feature, type MirrorAxis, type Project, type Run } from './feature.js';
 import {
   crossPartRefusal,
   dependentsOf,
@@ -18,10 +12,9 @@ import {
   graphProblems,
 } from './graph.js';
 import { mirrorChain } from './workloads.js';
+import { base, projectOf as project } from '../test/pieces.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
 
 const square = (closed: boolean) =>
   PathOps.polyline(
@@ -104,20 +97,6 @@ function fold(id: string): Feature {
     kind: 'fold-line',
     direction: 'valley',
     source: { kind: 'path', path: square(false) },
-  };
-}
-
-function project(...parts: Feature[][]): Project {
-  return {
-    id: 'proj',
-    name: 'Test',
-    settings: DEFAULT_SETTINGS,
-    parts: parts.map((features, i) => ({
-      id: `part-${i}`,
-      name: `Part ${i}`,
-      quantity: 1,
-      features,
-    })),
   };
 }
 

@@ -1,30 +1,26 @@
 import {
-  DocumentStore,
   addCutOut,
   addFoldLine,
   addPart,
-  emptyDocument,
   rectShape,
   rectanglePart,
   setFeatureLocked,
-  type Command,
 } from '@leathercad/document';
 import { evaluate, type Project } from '@leathercad/domain';
 import { PathOps, type Rect, type Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
-import type { PointerInput, ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
+import type { ToolContext } from '../tool.js';
 import { createSelectTool } from './selectTool.js';
+import { board, drag as dragTool, pointer, type Board } from '../../test/board.js';
 
 /**
  * 3.13: a click on a piece's body takes the piece (smart-guides spec §3). A
  * 100 × 60 outer at the origin, folded at x = 50, with a slot near its left
  * edge, and a 40 × 30 pocket beside it.
  */
-function harness(): { ctx: ToolContext; store: DocumentStore } {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const commands: Command[] = [
+const harness = (): Board =>
+  board([
     addPart(rectanglePart('p', 'outline', 'Outer', rectShape({ x: 0, y: 0 }, 100, 60))),
     addCutOut('p', 'slot', { kind: 'shape', shape: rectShape({ x: 10, y: 20 }, 20, 6) }),
     addFoldLine('p', 'fold', {
@@ -35,34 +31,16 @@ function harness(): { ctx: ToolContext; store: DocumentStore } {
       ]),
     }),
     addPart(rectanglePart('q', 'pocket', 'Pocket', rectShape({ x: 200, y: 0 }, 40, 30))),
-  ];
-  for (const command of commands) store.dispatch(command);
-
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-  viewport.scale = 4;
-  return {
-    store,
-    ctx: { viewport, store, dispatch: (c) => store.dispatch(c), invalidate: () => {} },
-  };
-}
-
-function pointer(at: Vec2, shiftKey = false): PointerInput {
-  return { at, atPx: { x: 0, y: 0 }, button: 0, shiftKey, altKey: false, ctrlKey: false };
-}
+  ]);
 
 function click(ctx: ToolContext, at: Vec2, shiftKey = false): void {
   const tool = createSelectTool();
-  tool.onPointerDown?.(ctx, pointer(at, shiftKey));
-  tool.onPointerUp?.(ctx, pointer(at, shiftKey));
+  tool.onPointerDown?.(ctx, pointer(at, { shiftKey }));
+  tool.onPointerUp?.(ctx, pointer(at, { shiftKey }));
 }
 
-function drag(ctx: ToolContext, from: Vec2, to: Vec2): void {
-  const tool = createSelectTool();
-  tool.onPointerDown?.(ctx, pointer(from));
-  tool.onPointerMove?.(ctx, pointer(to));
-  tool.onPointerUp?.(ctx, pointer(to));
-}
+const drag = (ctx: ToolContext, from: Vec2, to: Vec2): void =>
+  dragTool(createSelectTool(), ctx, from, to);
 
 function boxOf(project: Project, id: string): Rect {
   const entry = evaluate(project)

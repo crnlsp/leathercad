@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { drawAPanel, expectNoViolations, withApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { position, field, type } from './propertyFields.js';
 
 /**
  * 3.15: Properties › Arrange says where the selection is — its box's left and
@@ -11,19 +12,10 @@ import { expectPieces } from './counts.js';
  */
 
 const panel = (window: Page) => window.getByTestId('property-panel');
-const position = (window: Page) => panel(window).getByTestId('position-fields');
-const field = (window: Page, name: string) => position(window).getByLabel(name);
-
 /** Picks the first piece in Parts: its outline, which Properties shows. */
 async function pickThePiece(window: Page): Promise<void> {
   await window.locator('[data-testid^="feature-row-"]').first().click();
   await expect(position(window)).toBeVisible();
-}
-
-async function type(window: Page, name: string, text: string): Promise<void> {
-  const input = field(window, name);
-  await input.fill(text);
-  await input.press('Enter');
 }
 
 test("typing Left puts the piece's left edge there, a sum and a unit read, one undo each (3.15)", async () => {

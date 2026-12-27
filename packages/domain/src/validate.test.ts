@@ -19,73 +19,23 @@ import type { Diagnostic } from './problems/index.js';
 import type { RunReport, StitchHoles } from './stitch.js';
 import { materialOf } from './material.js';
 import { MIN_HOLE_EDGE_CLEARANCE_MM, edgeClearance, validate } from './validate.js';
+import {
+  base,
+  holeSet,
+  insetStitch as stitchLine,
+  projectOf as project,
+  rectOutline,
+} from '../test/pieces.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-function panel(width = 105, height = 75, radius = 8): Feature {
-  return {
-    ...base('cut-1', 'Outline'),
-    kind: 'cut-contour',
-    role: 'outer',
-    source: {
-      kind: 'shape',
-      shape: {
-        type: 'rect',
-        origin: { x: 0, y: 0 },
-        width,
-        height,
-        radii: uniformRadii(radius),
-        rotation: 0,
-      },
-    },
-  };
-}
-
-function stitchLine(inset = 3.5): Feature {
-  return {
-    ...base('stitch-1', 'Stitch line'),
-    kind: 'stitch-line',
-    source: {
-      kind: 'derived',
-      sourceId: 'cut-1',
-      op: { type: 'offset', distanceMm: inset, side: 'inward', run: { kind: 'whole' } },
-    },
-  };
-}
-
-function holeSet(from = 'stitch-1', pitchMm = 3.85): Feature {
-  return {
-    ...base('holes-1', 'Stitch holes'),
-    kind: 'stitch-hole-set',
-    source: {
-      kind: 'derived',
-      sourceId: from,
-      op: { type: 'stitch-holes', pitchMm, mode: 'fit-whole', corners: 'continuous' },
-    },
-  };
-}
+const panel = (width = 105, height = 75, radius = 8) => rectOutline(width, height, radius);
 
 function drawn(kind: 'cut-contour' | 'stitch-line', points: Vec2[], closed: boolean): Feature {
   const source = { kind: 'path' as const, path: PathOps.polyline(points, closed) };
   return kind === 'cut-contour'
     ? { ...base('cut-1', 'Outline'), kind, role: 'outer', source }
     : { ...base('stitch-1', 'Stitch line'), kind, source };
-}
-
-function project(...parts: Feature[][]): Project {
-  return {
-    id: 'proj',
-    name: 'Test',
-    settings: DEFAULT_SETTINGS,
-    parts: parts.map((features, i) => ({
-      id: `part-${i}`,
-      name: `Part ${i}`,
-      quantity: 1,
-      features,
-    })),
-  };
 }
 
 /** A figure of eight: the first and third sides cross at (25, 25). */

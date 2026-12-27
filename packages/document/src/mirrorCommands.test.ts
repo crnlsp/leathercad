@@ -27,6 +27,7 @@ import {
   translateFeatures,
 } from './commands.js';
 import type { Document } from './document.js';
+import { boxOf, featureIn, pathOf } from '../test/reading.js';
 
 const PART = 'part-1' as PartId;
 const CUT = 'cut-1' as FeatureId;
@@ -47,25 +48,6 @@ function pair(): Document {
     MIRRORED_PART,
   ]).apply(document);
 }
-
-const boxOf = (project: Project, id: string) => {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not resolve`);
-  return PathOps.bbox(entry.path)!;
-};
-
-const pathOf = (project: Project, id: string) => {
-  const entry = evaluate(project)
-    .parts.flatMap((part) => part.features)
-    .find((e) => e.feature.id === id);
-  if (entry?.ok !== true) throw new Error(`${id} did not resolve`);
-  return entry.path;
-};
-
-const featureIn = (project: Project, id: string) =>
-  project.parts.flatMap((p) => p.features).find((f) => f.id === id);
 
 describe('mirroring a feature', () => {
   it('puts a mirrored outline beside the original, as a new piece', () => {

@@ -1,19 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-import {
-  emptyDocument,
-  mirrorAxisFor,
-  mirrorFeatures,
-  setPartVisible,
-  type Command,
-} from '@leathercad/document';
-import type { Feature, Project } from '@leathercad/domain';
-import { loadProject } from '@leathercad/persist';
+import { emptyDocument, mirrorAxisFor, mirrorFeatures, setPartVisible } from '@leathercad/document';
 import { describe, expect, it } from 'vitest';
 
 import { jobTotals, selectedCount, trailOf } from './propertyFacts.js';
 import { sheetPlanFor } from './sheets.js';
+import { sample, feature } from './projects.fixture.js';
 
 /**
  * What Properties says about the project with nothing selected (R-05, the
@@ -21,20 +11,6 @@ import { sheetPlanFor } from './sheets.js';
  * the trail under a feature's name: "Outer · Cut ×1 › Stitch line › Stitch
  * holes".
  */
-
-const SAMPLE = resolve(import.meta.dirname, '../../../../../fixtures/projects/bifold-wallet.lcp');
-
-/** The sample wallet, as Help opens it: Outer, Lining, and a Card pocket cut twice. */
-function sample(...commands: Command[]): Project {
-  const { project } = loadProject(new Uint8Array(readFileSync(SAMPLE)));
-  return commands.reduce((document, command) => command.apply(document), { project }).project;
-}
-
-function feature(project: Project, id: string): Feature {
-  const found = project.parts.flatMap((part) => part.features).find((f) => f.id === id);
-  if (found === undefined) throw new Error(`No feature ${id}.`);
-  return found;
-}
 
 describe('jobTotals', () => {
   it('reads the sample as mockup 01 does: 2 sheets of A4, portrait', () => {

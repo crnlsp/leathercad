@@ -1,49 +1,19 @@
-import { PathOps, uniformRadii } from '@leathercad/geometry';
+import { PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { diagnose } from './diagnose.js';
-import { DEFAULT_SETTINGS, type Feature, type Project } from './feature.js';
+import { type Feature } from './feature.js';
 import { PROBLEM_CODES } from './problems/index.js';
+import {
+  base,
+  holeSet,
+  insetStitch as stitchLine,
+  projectOf as project,
+  rectOutline,
+} from '../test/pieces.js';
 
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
-
-const panel = (): Feature => ({
-  ...base('cut-1', 'Outline'),
-  kind: 'cut-contour',
-  role: 'outer',
-  source: {
-    kind: 'shape',
-    shape: {
-      type: 'rect',
-      origin: { x: 0, y: 0 },
-      width: 105,
-      height: 75,
-      radii: uniformRadii(8),
-      rotation: 0,
-    },
-  },
-});
-
-const stitchLine = (inset: number): Feature => ({
-  ...base('stitch-1', 'Stitch line'),
-  kind: 'stitch-line',
-  source: {
-    kind: 'derived',
-    sourceId: 'cut-1',
-    op: { type: 'offset', distanceMm: inset, side: 'inward', run: { kind: 'whole' } },
-  },
-});
-
-const holeSet = (): Feature => ({
-  ...base('holes-1', 'Stitch holes'),
-  kind: 'stitch-hole-set',
-  source: {
-    kind: 'derived',
-    sourceId: 'stitch-1',
-    op: { type: 'stitch-holes', pitchMm: 3.85, mode: 'fit-whole', corners: 'continuous' },
-  },
-});
+const panel = () => rectOutline(105, 75, 8);
 
 const crossedOutline = (): Feature => ({
   ...base('cut-2', 'Crossed'),
@@ -62,20 +32,6 @@ const crossedOutline = (): Feature => ({
     ),
   },
 });
-
-function project(...parts: Feature[][]): Project {
-  return {
-    id: 'proj',
-    name: 'Test',
-    settings: DEFAULT_SETTINGS,
-    parts: parts.map((features, i) => ({
-      id: `part-${i}`,
-      name: `Part ${i}`,
-      quantity: 1,
-      features,
-    })),
-  };
-}
 
 describe('diagnose', () => {
   it('lists an inset too deep for its outline once, at its root (E3)', () => {

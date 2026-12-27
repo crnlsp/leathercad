@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +8,7 @@ import { closeApp } from './closeApp.js';
 import { ONE_PRINTER, fakeCups } from './fakeCups.js';
 import { expectNoViolations, launchApp, type Refusal } from './launchApp.js';
 import { inkOn, measurePrintTest, openPrintTest } from './printTest.js';
+import { pagesOf } from './pdfInfo.js';
 
 /**
  * 7.5: calibrating a printer from the Print Preview (docs/printing.md §8.2).
@@ -21,14 +21,6 @@ import { inkOn, measurePrintTest, openPrintTest } from './printTest.js';
  */
 
 test.skip(process.platform === 'win32', 'no CUPS on Windows: the preview saves a PDF instead');
-
-/** Each page as poppler reads it: its size in points, and its /Rotate. */
-function pagesOf(pdf: string): string[] {
-  const info = execFileSync('pdfinfo', ['-f', '1', '-l', '999', pdf], { encoding: 'utf8' });
-  const sizes = [...info.matchAll(/^Page\s+\d+ size:\s+(\S+ x \S+)/gm)].map((m) => m[1]!);
-  const turns = [...info.matchAll(/^Page\s+\d+ rot:\s+(\d+)/gm)].map((m) => m[1]!);
-  return sizes.map((size, i) => `${size} pt, rotated ${turns[i] ?? '?'}`);
-}
 
 test('a printer calibrated in the preview prints corrected, and says so, until the correction is removed', async () => {
   const cups = fakeCups(ONE_PRINTER);

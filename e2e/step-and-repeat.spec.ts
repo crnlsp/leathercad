@@ -2,22 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { drawAPanel, withApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
+import { position, field, type } from './propertyFields.js';
 
 /**
  * Slice 8.8b-3: Ctrl+D right after a duplicate that was then moved repeats
  * that move on the new copy — pieces stepped 15 mm down, each 15 mm further
  * than the last.
  */
-
-const position = (window: Page) =>
-  window.getByTestId('property-panel').getByTestId('position-fields');
-const field = (window: Page, name: string) => position(window).getByLabel(name);
-
-async function type(window: Page, name: string, text: string): Promise<void> {
-  const input = field(window, name);
-  await input.fill(text);
-  await input.press('Enter');
-}
 
 /** Ctrl+D with the pointer over the board, where the key belongs. */
 async function duplicate(window: Page): Promise<void> {

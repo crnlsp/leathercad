@@ -1,5 +1,5 @@
 import { evaluate, type FeatureId, type PartId, type Project } from '@leathercad/domain';
-import { PathOps, polyline } from '@leathercad/geometry';
+import { polyline } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -20,6 +20,7 @@ import {
 } from './commands.js';
 import type { Document } from './document.js';
 import { DocumentStore } from './store.js';
+import { boxOf, featureIn } from '../test/reading.js';
 
 const PART = 'part-1' as PartId;
 const STITCH = 'stitch-1' as FeatureId;
@@ -43,15 +44,6 @@ const entryOf = (project: Project, id: string) => {
   if (found === undefined) throw new Error(`${id} is not there`);
   return found;
 };
-
-const boxOf = (project: Project, id: string) => {
-  const entry = entryOf(project, id);
-  if (!entry.ok) throw new Error(`${id}: ${entry.problem.code}`);
-  return PathOps.bbox(entry.path)!;
-};
-
-const featureIn = (project: Project, id: string) =>
-  project.parts.flatMap((p) => p.features).find((f) => f.id === id);
 
 describe('Stitch + allowance makes a part from the opening out', () => {
   it('is one part: the stitch line drawn, the edge derived from it', () => {

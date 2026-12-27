@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { approxEq } from '@leathercad/core';
 import { emptyDocument, partSelectionOf, selectionOf } from '@leathercad/document';
 import { evaluate, type Project, type ResolvedFeature } from '@leathercad/domain';
 import { PathOps } from '@leathercad/geometry';
-import { InvalidProjectFileError, loadProject } from '@leathercad/persist';
+import { InvalidProjectFileError } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
 
 import { createI18n } from '../../shared/i18n.js';
@@ -17,13 +14,9 @@ import {
   pasteClipboard,
   pasteCommand,
 } from './piecesClipboard.js';
+import { fixture } from './projects.fixture.js';
 
 const english = createI18n('en');
-
-function fixture(name: string): Project {
-  const file = resolve(import.meta.dirname, `../../../../../fixtures/projects/${name}.lcp`);
-  return loadProject(new Uint8Array(readFileSync(file))).project;
-}
 
 /** Ids no project already holds. */
 function ids(): () => string {

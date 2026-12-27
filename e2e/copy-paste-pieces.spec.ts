@@ -2,16 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { openSample, withApp } from './launchApp.js';
 import { expectFeatures, expectPieces, expectSelected } from './counts.js';
+import { rightClick } from './boardMap.js';
 
 /** Slice 8.8b-1: whole pieces copied in one project and pasted into another. */
 
 const tabs = (window: Page) => window.getByTestId('tab-strip').getByRole('tab');
-
-/** Right-clicks the board at a point on it. */
-async function rightClick(window: Page, x: number, y: number): Promise<void> {
-  const box = (await window.getByTestId('editor-canvas').boundingBox())!;
-  await window.mouse.click(box.x + x, box.y + y, { button: 'right' });
-}
 
 test('the card pocket copied from the wallet pastes into a new project, one undo step each (8.8b)', async () => {
   await withApp(async (window) => {

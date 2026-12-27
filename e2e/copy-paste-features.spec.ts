@@ -8,6 +8,7 @@ import {
   featureCount,
   expectNothingSelected,
 } from './counts.js';
+import { position, field, type } from './propertyFields.js';
 
 /**
  * Slice 8.8b-4: features copied into a piece, and duplicated and stepped
@@ -15,19 +16,9 @@ import {
  * feature `lining-slot`, and its mirror across the lining's fold.
  */
 
-const position = (window: Page) =>
-  window.getByTestId('property-panel').getByTestId('position-fields');
-const field = (window: Page, name: string) => position(window).getByLabel(name);
-
 /** The selection's bottom edge, as Properties shows it — with a typographic minus. */
 const bottom = async (window: Page): Promise<number> =>
   Number((await field(window, 'Bottom').inputValue()).replace('\u2212', '-'));
-
-async function type(window: Page, name: string, text: string): Promise<void> {
-  const input = field(window, name);
-  await input.fill(text);
-  await input.press('Enter');
-}
 
 /** A board key, with the pointer over the board, where the key belongs. */
 async function boardKey(window: Page, key: string): Promise<void> {

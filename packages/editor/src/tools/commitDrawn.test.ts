@@ -1,16 +1,9 @@
-import {
-  addPart,
-  DocumentStore,
-  emptyDocument,
-  rectanglePart,
-  rectShape,
-} from '@leathercad/document';
+import { addPart, type DocumentStore, rectanglePart, rectShape } from '@leathercad/document';
 import { findFeature } from '@leathercad/domain';
 import { PathOps, vec } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
 import type { ToolContext } from '../tool.js';
-import { Viewport } from '../viewport.js';
 import {
   createDrawCommit,
   drawRefusal,
@@ -21,6 +14,7 @@ import {
 } from './commitDrawn.js';
 import { createHardwareTool } from './hardwareTool.js';
 import { createTextTool } from './textTool.js';
+import { board, type Board } from '../../test/board.js';
 
 let counter = 0;
 const nextId = (): string => `id-${(counter += 1)}`;
@@ -28,26 +22,13 @@ const nextId = (): string => `id-${(counter += 1)}`;
 function harness(
   drawAs: DrawMode = 'outline',
   makerDefaults?: ToolContext['makerDefaults'],
-): {
-  ctx: ToolContext;
-  store: DocumentStore;
-  draw: DrawCommit;
-} {
-  const store = new DocumentStore(emptyDocument('proj'));
-  const viewport = new Viewport();
-  viewport.resize(800, 600, 1);
-
+): Board & { draw: DrawCommit } {
   return {
-    store,
-    draw: createDrawCommit(),
-    ctx: {
-      viewport,
-      store,
-      dispatch: (command) => store.dispatch(command),
-      invalidate: () => {},
+    ...board([], {
       drawAs: () => drawAs,
       ...(makerDefaults === undefined ? {} : { makerDefaults }),
-    },
+    }),
+    draw: createDrawCommit(),
   };
 }
 

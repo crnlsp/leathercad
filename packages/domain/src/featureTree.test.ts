@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { featureTree, type FeatureNode } from './featureTree.js';
 import type { Feature, Part } from './feature.js';
 import { mirrorChain } from './workloads.js';
-
-const base = (id: string, name: string) => ({ id, name, visible: true, locked: false });
+import { base } from '../test/pieces.js';
 
 const outline = (id = 'cut-1'): Feature => ({
   ...base(id, 'Outline'),

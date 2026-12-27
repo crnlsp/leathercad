@@ -5,7 +5,7 @@
     "rootDir": ".",
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts"],
   "references": [
     {
       "path": "../core"

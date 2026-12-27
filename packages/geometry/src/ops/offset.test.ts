@@ -252,11 +252,6 @@ describe('offsetPath', () => {
       expect(box!.maxY - box!.minY).toBeCloseTo(68, 9);
       expect(inset!.segments).toHaveLength(4);
     });
-
-    it('still collapses when the inset genuinely exceeds the shape', () => {
-      // Unchanged behaviour: 100 x 60 inset by 31 has nowhere to go.
-      expect(offsetPath(roundedRect(vec(0, 0), 100, 60, 10), 31, ROUND)).toEqual([]);
-    });
   });
 
   describe('concave paths', () => {
