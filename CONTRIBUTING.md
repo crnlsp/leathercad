@@ -125,7 +125,7 @@ git switch develop && git pull
 git switch -c fix/stitch-spacing-rounding
 # … commit …
 git push -u origin HEAD                 # the pre-push hook runs pnpm check
-gh pr create --base develop --fill
+gh pr create --base develop             # fill in the template it offers; --fill skips it
 ```
 
 The `pre-push` hook refuses a push to `main` and runs `pnpm check` on every other push.

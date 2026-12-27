@@ -27,7 +27,8 @@ slice ends with the repo broken, and no slice is "just the model layer, UI next 
 - For UI work, write the command and its test first, then wire the interface to it. The command has
   a contract; the panel does not.
 - Keep the slice to roughly 200–600 lines of production code. Larger means it was two slices.
-- Resist finishing adjacent work you notice. Note it; it is a different slice.
+- Fix the bugs and clear gaps you find in the area you are changing. Other work you notice is a
+  different slice: note it.
 
 ## Before calling it done
 
