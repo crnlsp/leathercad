@@ -161,7 +161,11 @@ describe('scale tool', () => {
     store.select(['feat-2']);
     const tool = createScaleTool();
 
-    drag(tool, ctx, { x: 10, y: 0 }, { x: 30, y: 0 });
+    tool.onPointerDown?.(ctx, pointer({ x: 10, y: 0 }));
+    tool.onPointerMove?.(ctx, pointer({ x: 30, y: 0 }));
+    // Said during the drag, while the maker can still do something about it.
+    expect(tool.notice?.(ctx)).toMatchObject({ code: 'WOULD_BECOME_ELLIPSE' });
+    tool.onPointerUp?.(ctx, pointer({ x: 30, y: 0 }));
 
     const source = store.getState().document.project.parts[1]?.features[0]?.source;
     expect(source?.kind === 'shape' && source.shape).toEqual({

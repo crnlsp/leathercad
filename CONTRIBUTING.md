@@ -67,7 +67,8 @@ while you work: `e2e/virtualScreen.ts`, the configs' global setup, starts an Xvf
 own (2560 x 1600, 24-bit, larger than any window a test asks for), points the run at it in
 place of your X11 or Wayland session, and lowers the run's priority to niceness 10. It needs Xvfb: `xorg-server-xvfb` on Arch, `xvfb` on Debian and
 Ubuntu, `xorg-x11-server-Xvfb` on Fedora. Windows and macOS have no such screen and show their
-windows as before; GitHub Actions brings its own `xvfb-run`.
+windows as before, one at a time. Off screen, up to three apps run at once, each on a virtual screen
+of its own.
 
 To watch a test, or step through it:
 
@@ -209,7 +210,7 @@ tool, write the trailer by hand and remove any co-author line it adds. Older com
 
 ## When a check fails
 
-`pnpm check` runs what CI's *Static checks* and *Tests and coverage* run, so most failures reproduce
+`pnpm check` runs what CI's *Static checks* and *Tests* run, so most failures reproduce
 on your own machine. The rest, and what each one wants:
 
 | What failed | What to do |
@@ -219,7 +220,7 @@ on your own machine. The rest, and what each one wants:
 | *Dead code* | Delete what `pnpm knip` names, or list it in `knip.jsonc` with the reason it stays |
 | A golden fixture (`packages/geometry/__golden__/`) | The stitch lines or holes the engine makes have moved. If that is meant, `pnpm test golden -u`, read every changed file, and say in the commit message what moved and why ([`docs/testing.md`](docs/testing.md) §11). If it is not, the diff shows the bug |
 | A property test | `CI=1` reproduces CI's cases exactly. Commit the shrunk counterexample as a named regression test ([`docs/testing.md`](docs/testing.md) §3.3) |
-| *Tests and coverage*, green locally | Usually poppler: CI runs the print checks that skip without it |
+| *Tests*, green locally | Usually poppler: CI runs the print checks that skip without it |
 | *Unit tests on windows-latest* or *macos-latest* | A pull request into `develop` runs on Linux only: these run for one into `main`, and every night on `develop`, where a failure is an issue labelled `nightly-…`. To have them before a merge, start *Nightly* by hand on the branch. Usually a path or a line ending. Make the test pass on every platform; never skip it on one. A job `cancelled` as *not acquired by Runner* tested nothing: GitHub had no machine, so run it again |
 | *Pixel diffs* | Look at the run's `visual-diffs` artifact. If the change is meant, `pnpm build`, then `pnpm test:visual --update-snapshots`, and look at every image before committing it |
 | *Known vulnerabilities* | It runs on a pull request that changes the lockfile or what shapes it, and every night on `develop`, where a failure is an issue labelled `nightly-vulnerabilities`. osv-scanner names the advisory. Raise the version in `pnpm-workspace.yaml`'s `overrides`, with the advisory and why, and remove the entry when the dependency catches up. Only when no fixed release exists inside the range the dependent asks for, ignore the advisory in `osv-scanner.toml` for at most 14 days, with its reason and an issue that removes it |

@@ -9,8 +9,13 @@
   "workspaces": {
     ".": {
       // Run by tools/visual.mjs and tools/media.mjs, which knip cannot follow
-      // into a container.
-      "entry": ["playwright.visual.config.ts", "playwright.media.config.ts", "tools/*.mjs"],
+      // into a container. The reporter is named by playwright.config.ts on CI only.
+      "entry": [
+        "playwright.visual.config.ts",
+        "playwright.media.config.ts",
+        "e2e/flakyReporter.ts",
+        "tools/*.mjs",
+      ],
     },
     "apps/desktop": {
       // Passed to electron-builder with --config.

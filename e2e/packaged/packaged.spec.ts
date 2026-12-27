@@ -82,7 +82,6 @@ test('starts, and reports the packaged version through the bridge', async () => 
   await expect(window).toHaveTitle('LeatherCAD');
   await window.getByTestId('start-new').click();
   await expect(window).toHaveTitle('Untitled — LeatherCAD');
-  await expect(window.getByTestId('bridge-error')).toHaveCount(0);
   await window.getByTestId('help-menu').click();
   await window.getByTestId('help-about').click();
   await expect(window.getByTestId('about-version')).toContainText(VERSION);

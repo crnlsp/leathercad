@@ -26,4 +26,8 @@ export default defineConfig({
   globalSetup: [...[base.globalSetup ?? []].flat(), './e2e/packagedApp.ts'],
   // Packaged launches are slower to start than the development build's.
   timeout: 90_000,
+  // One at a time: off Linux the packaged app has one folder whoever starts it,
+  // and this is a release's record, where minutes matter less than one reading.
+  fullyParallel: false,
+  workers: 1,
 });

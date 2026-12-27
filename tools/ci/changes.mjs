@@ -93,7 +93,7 @@ const JUDGES = [
   /^e2e\/visual\/__screenshots__\//,
   /^packages\/render\/src\/svg\/__snapshots__\//,
   /^packages\/[^/]+\/bench\/[^/]+\.json$/,
-  /^(packages\/[^/]+\/)?vitest\.config\.ts$/,
+  /^(packages\/[^/]+\/)?vitest(\.coverage)?\.config\.ts$/,
   /^eslint\.config\.js$/,
   /^\.dependency-cruiser\.cjs$/,
   /^knip\.jsonc$/,

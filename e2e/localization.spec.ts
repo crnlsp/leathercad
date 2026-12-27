@@ -1,9 +1,9 @@
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { loadProject } from '../packages/persist/src/index.js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
 import de from '../apps/desktop/src/locales/de.json' with { type: 'json' };
 import en from '../apps/desktop/src/locales/en.json' with { type: 'json' };
@@ -21,6 +21,7 @@ import {
   freshStateHome,
   openApp,
   recoveryCopies,
+  type LaunchOptions,
 } from './launchApp.js';
 import { closeActiveTab } from './projectMenu.js';
 import { resizeWindow } from './windowSize.js';
@@ -42,6 +43,11 @@ const isPreview = (tag: (typeof TRANSLATED)[number]): boolean =>
 
 /** The regional tag a system speaking the language has: `de-DE`, `pt-BR`. */
 const regional = (tag: string): string => (tag.includes('-') ? tag : `${tag}-${tag.toUpperCase()}`);
+/** The environment of a Linux system speaking the language. */
+function system(tag: string): Record<string, string> {
+  const locale = regional(tag).replace('-', '_');
+  return { LANGUAGE: locale, LC_ALL: `${locale}.UTF-8`, LANG: `${locale}.UTF-8` };
+}
 const ENGLISH_SYSTEM = { LANGUAGE: 'en_GB', LC_ALL: 'en_GB.UTF-8', LANG: 'en_GB.UTF-8' };
 
 async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promise<void> {
@@ -54,6 +60,40 @@ async function switchLanguage(window: Page, tag: keyof typeof CATALOGUES): Promi
     CATALOGUES[tag].settings.language.name,
   );
   await window.getByTestId('settings-dialog-x').click();
+}
+
+/**
+ * Opens the app already in a language, as a maker who chose it before finds it.
+ * That Settings changes it is the first test's; the rest start there.
+ */
+async function openIn(
+  tag: keyof typeof CATALOGUES,
+  options: LaunchOptions & { readonly size?: readonly [number, number] } = {},
+): Promise<{ app: ElectronApplication; window: Page }> {
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
+  mkdirSync(join(config, 'leathercad'));
+  writeFileSync(
+    join(config, 'leathercad', 'preferences.json'),
+    JSON.stringify({ version: 2, language: tag }),
+  );
+  const opened = await openApp({
+    ...options,
+    env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config, ...options.env },
+  });
+  await expect(opened.window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
+  return opened;
+}
+
+/**
+ * axe over a screen in this language. A screen walked at more than one width
+ * passes it, and is scanned at every width in German, whose words are longest,
+ * and at the smallest in the others: what a language changes for axe is what no
+ * longer fits — a pane that scrolls, a label over another.
+ */
+const SMALLEST = 860;
+async function scan(window: Page, tag: string, what: string, width?: number): Promise<void> {
+  if (width !== undefined && width > SMALLEST && tag !== 'de') return;
+  await expectNoViolations(window, `${tag} ${what} ${width ?? ''}`);
 }
 
 async function capture(window: Page, name: string): Promise<void> {
@@ -167,9 +207,8 @@ test('a European Portuguese system gets the Portuguese there is, not English', a
 const DRAW_MODES = ['outline', 'cut-out', 'stitch', 'stitch-allowance', 'fold', 'marking'] as const;
 
 test('fits Draw as in German at 1024 px', async () => {
-  const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
+  const { app, window } = await openIn('de');
   try {
-    await switchLanguage(window, 'de');
     await window.getByTestId('tool-line').click();
     await resizeWindow(app, window, 1024, 768);
     const row = await expectWorkRowFits(window, 'de at 1024 px');
@@ -181,9 +220,8 @@ test('fits Draw as in German at 1024 px', async () => {
 
 for (const tag of LANGUAGES) {
   test(`${tag} drawing controls fit the tool row at every width`, async () => {
-    const { app, window } = await openApp({ env: ENGLISH_SYSTEM });
+    const { app, window } = await openIn(tag);
     try {
-      await switchLanguage(window, tag);
       // What gives way is measured, in this language, at this width (MS.7).
       for (const width of [860, 1024, 1280, 1440]) {
         await resizeWindow(app, window, width, 840);
@@ -203,7 +241,7 @@ for (const tag of LANGUAGES) {
           }
         }
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} drawing controls at ${width} px`);
+        await scan(window, tag, 'drawing controls', width);
         await capture(window, `${tag}-drawing-controls-${width}`);
       }
     } finally {
@@ -256,9 +294,8 @@ async function toolNamesOutside(window: Page): Promise<string[]> {
 
 for (const tag of LANGUAGES) {
   test(`${tag} tool names and keys fit the rail wherever it shows them`, async () => {
-    const { app, window } = await openApp({ size: [1920, 1080], env: ENGLISH_SYSTEM });
+    const { app, window } = await openIn(tag, { size: [1920, 1080] });
     try {
-      await switchLanguage(window, tag);
       const rail = window.getByTestId('tool-rail');
       const tools = rail.locator('button[data-testid^="tool-"]');
       // The rail shows names from 1280 px; below, only when the maker opens it
@@ -294,75 +331,66 @@ for (const tag of LANGUAGES) {
   });
 }
 
+test('a language chosen is kept over a restart, whatever the system speaks', async () => {
+  const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
+  const stored = join(config, 'leathercad', 'preferences.json');
+  const first = await openApp({ env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config } });
+  try {
+    await switchLanguage(first.window, 'pl');
+    await expect
+      .poll(() => (JSON.parse(readFileSync(stored, 'utf8')) as { language?: string }).language)
+      .toBe('pl');
+  } finally {
+    await closeApp(first.app);
+  }
+  const second = await openApp({ env: { ...system('de'), XDG_CONFIG_HOME: config } });
+  try {
+    await expect(second.window.locator('html')).toHaveAttribute('lang', /^pl/);
+    await openSettings(second.window);
+    await second.window.getByTestId('settings-tab-language').click();
+    await expectChosen(second.window.getByTestId('setting-language'), 'pl');
+  } finally {
+    await closeApp(second.app);
+  }
+});
+
 for (const tag of TRANSLATED) {
-  test(`${tag} survives a restart and system detection resolves it`, async () => {
-    const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-'));
-    const first = await openApp({ env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config } });
+  test(`a ${tag} system is followed, and Settings › Language fits saying so`, async () => {
+    test.skip(process.platform !== 'linux', 'the system language is set through the environment');
+    const { app, window } = await openApp({ env: system(tag), size: [860, 600] });
     try {
-      await switchLanguage(first.window, tag);
-      const stored = join(config, 'leathercad', 'preferences.json');
-      await expect
-        .poll(() =>
-          existsSync(stored) ? JSON.parse(readFileSync(stored, 'utf8')).language : undefined,
-        )
-        .toBe(tag);
-    } finally {
-      await closeApp(first.app);
-    }
-    const system = regional(tag).replace('-', '_');
-    const second = await openApp({
-      env: {
-        XDG_CONFIG_HOME: config,
-        LANGUAGE: system,
-        LC_ALL: `${system}.UTF-8`,
-        LANG: `${system}.UTF-8`,
-      },
-    });
-    try {
-      await expect(second.window.locator('html')).toHaveAttribute('lang', new RegExp(`^${tag}`));
-      await openSettings(second.window);
-      await second.window.getByTestId('settings-tab-language').click();
-      await expectChosen(second.window.getByTestId('setting-language'), tag);
-      await choose(second.window.getByTestId('setting-language'), 'system');
+      await expect(window.locator('html')).toHaveAttribute('lang', regional(tag));
+      await openSettings(window);
+      await window.getByTestId('settings-tab-language').click();
+      await expectChosen(window.getByTestId('setting-language'), 'system');
       // Following the system onto an unfinished language, the page says so.
       // Either way it fits at the smallest window (U.31).
-      if (process.platform === 'linux') {
-        await resizeWindow(second.app, second.window, 860, 600);
-        await expect(second.window.getByTestId('language-followed-preview')).toHaveCount(
-          isPreview(tag) ? 1 : 0,
-        );
-        expect(
-          await second.window
-            .getByTestId('settings-pane-language')
-            .evaluate((pane) => pane.scrollHeight <= pane.clientHeight),
-        ).toBe(true);
-        await expectNoViolations(second.window, `${tag} followed from the system`);
-        await capture(second.window, `${tag}-followed`);
-      }
-      if (process.platform === 'linux') {
-        await expect(second.window.locator('html')).toHaveAttribute('lang', regional(tag));
-      }
+      await expect(window.getByTestId('language-followed-preview')).toHaveCount(
+        isPreview(tag) ? 1 : 0,
+      );
+      expect(
+        await window
+          .getByTestId('settings-pane-language')
+          .evaluate((pane) => pane.scrollHeight <= pane.clientHeight),
+      ).toBe(true);
+      await scan(window, tag, 'followed from the system');
+      await capture(window, `${tag}-followed`);
     } finally {
-      await closeApp(second.app);
+      await closeApp(app);
     }
   });
 
-  test(`${tag} keeps project data unchanged and fits representative screens at minimum and desktop sizes`, async () => {
-    test.setTimeout(180_000);
+  test(`${tag} fits representative screens at minimum and desktop sizes`, async () => {
+    test.setTimeout(90_000);
     const cups = fakeCups(ONE_PRINTER);
-    const directory = mkdtempSync(join(tmpdir(), 'leathercad-locale-project-'));
-    const project = join(directory, 'unchanged.lcp');
-    copyFileSync(resolve('fixtures/projects/print-test.lcp'), project);
-    const original = readFileSync(project);
-    const { app, window } = await openApp({
-      env:
-        process.platform === 'win32'
-          ? ENGLISH_SYSTEM
-          : { ...ENGLISH_SYSTEM, PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` },
-    });
+    const { app, window } = await openIn(
+      tag,
+      process.platform === 'win32'
+        ? {}
+        : { env: { PATH: `${cups.bin}:${process.env['PATH'] ?? ''}` } },
+    );
     const words = CATALOGUES[tag];
     try {
-      await switchLanguage(window, tag);
       await closeActiveTab(window);
       for (const [width, height] of [
         [1440, 900],
@@ -379,7 +407,7 @@ for (const tag of TRANSLATED) {
           .toEqual([width, height]);
         await expect(window.getByTestId('start-screen')).toContainText(words.start.lede);
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} start ${width}`);
+        await scan(window, tag, 'start', width);
         await capture(window, `${tag}-start-${width}`);
         await window.getByTestId('start-template').click();
         await expect(window.getByTestId('template-builtin:bifold-wallet')).toContainText(
@@ -392,19 +420,15 @@ for (const tag of TRANSLATED) {
           words.templates.sortChosen.replace('{{sort}}', words.templates.sort.name),
         );
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} templates ${width}`);
+        await scan(window, tag, 'templates', width);
         await capture(window, `${tag}-templates-${width}`);
         await window.keyboard.press('Escape');
       }
       await app.evaluate(({ dialog }, path) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
-        dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
-      }, project);
+      }, resolve('fixtures/projects/print-test.lcp'));
       await window.getByTestId('start-open').click();
       await expectPieces(window, '3');
-      await window.keyboard.press('ControlOrMeta+Shift+s');
-      await expect(window.getByTestId('announce-save')).toContainText(words.projectBar.saved);
-      expect(loadProject(readFileSync(project)).project).toEqual(loadProject(original).project);
 
       // Open starts in Select (Q41); inspect drawing controls with a drawing tool.
       await window.getByTestId('tool-rectangle').click();
@@ -443,7 +467,7 @@ for (const tag of TRANSLATED) {
         ]) {
           await window.getByTestId(`settings-tab-${section}`).click();
           await noHorizontalOverflow(window);
-          await expectNoViolations(window, `${tag} settings ${section} ${width}`);
+          await scan(window, tag, `settings ${section}`, width);
           await capture(window, `${tag}-settings-${section}-${width}`);
         }
         await window.getByTestId('settings-dialog-x').click();
@@ -453,7 +477,7 @@ for (const tag of TRANSLATED) {
           words.exportDialog.intents['laser-cut'].name,
         );
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} export ${width}`);
+        await scan(window, tag, 'export', width);
         await capture(window, `${tag}-export-${width}`);
         await window.keyboard.press('Escape');
         await window.getByTestId('print').click();
@@ -461,7 +485,7 @@ for (const tag of TRANSLATED) {
         await expect(preview.locator('canvas').first()).toBeVisible();
         await expect(preview).toContainText(words.printPreview.measure);
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} print ${width}`);
+        await scan(window, tag, 'print', width);
         await capture(window, `${tag}-print-${width}`);
         if (process.platform === 'win32') {
           // No CUPS on Windows (main/printing.ts): the preview says so and
@@ -490,19 +514,15 @@ for (const tag of TRANSLATED) {
         await expect(calibration.getByTestId('calibration-result')).toContainText('+0,50');
         await expect(calibration.getByTestId('calibration-result')).toContainText('-0,12');
         await noHorizontalOverflow(window);
-        await expectNoViolations(window, `${tag} calibration ${width}`);
+        await scan(window, tag, 'calibration', width);
         await capture(window, `${tag}-calibration-${width}`);
-        await calibration.getByTestId('calibration-save').click();
-        await expect(preview.getByTestId('print-corrected')).toContainText('+0,50');
-        await expect(preview.getByTestId('print-corrected')).toContainText('-0,12');
-        await expect(preview.getByTestId('print-calibrate')).toBeFocused();
-        await preview.getByTestId('print-calibrate').click();
+        // Saving it, and where the focus goes, is calibration.spec.ts's.
         await window.keyboard.press('Escape');
-        await expect(preview.getByTestId('print-calibrate')).toBeFocused();
+        await expect(calibration).toHaveCount(0);
         await window.keyboard.press('Escape');
         await expect(preview).toHaveCount(0);
       }
-      // A real edit asks the localized destructive-action question; cancel retains the work.
+      // A real edit asks the localized destructive-action question.
       await drawAPanel(window);
       await openSettings(window);
       await window.getByTestId('setting-keep-unsaved').uncheck();
@@ -511,23 +531,19 @@ for (const tag of TRANSLATED) {
       await expect(window.getByTestId('unsaved-dialog')).toContainText(
         words.unsaved.consequence.close,
       );
-      await expectNoViolations(window, `${tag} unsaved changes`);
+      await scan(window, tag, 'unsaved changes');
       await capture(window, `${tag}-unsaved`);
-      await window.getByTestId('unsaved-cancel').click();
-      expect(loadProject(readFileSync(project)).project).toEqual(loadProject(original).project);
     } finally {
       await closeApp(app);
     }
   });
 
   test(`${tag} keeps a seam's buttons and the import dialog's in view and apart`, async () => {
-    const { app, window } = await openApp({
+    const { app, window } = await openIn(tag, {
       args: [resolve('fixtures/projects/card-holder.lcp')],
       size: [1440, 900],
-      env: ENGLISH_SYSTEM,
     });
     try {
-      await switchLanguage(window, tag);
       await window.getByTestId('feature-row-pocket-holes').click();
       // Unsew was past the panel's edge in five languages (Q51).
       const unsew = window.getByTestId('seam-unsew').first();
@@ -555,17 +571,16 @@ for (const tag of TRANSLATED) {
   });
 
   test(`${tag} explains guides, alignment and an actual geometry diagnostic`, async () => {
-    const { app, window } = await openApp({ size: [1440, 900], env: ENGLISH_SYSTEM });
+    const { app, window } = await openIn(tag, { size: [1440, 900] });
     const words = CATALOGUES[tag];
     try {
-      await switchLanguage(window, tag);
       await window.getByTestId('tool-guide').click();
       await window.getByTestId('guide-add-horizontal').click();
       const angle = window.getByLabel(words.guides.angle);
       await angle.fill('45');
       await angle.press('Enter');
       await expect(angle).toHaveValue('45');
-      await expectNoViolations(window, `${tag} guides`);
+      await scan(window, tag, 'guides');
       await capture(window, `${tag}-guides`);
       for (const left of [60, 240, 420]) await drawAPanel(window, { left });
       const box = await window.getByTestId('editor-canvas').boundingBox();
@@ -593,7 +608,7 @@ for (const tag of TRANSLATED) {
       await expect(window.getByTestId('problems-panel')).toContainText(
         words.problems.OFFSET_COLLAPSED.title,
       );
-      await expectNoViolations(window, `${tag} diagnostic`);
+      await scan(window, tag, 'diagnostic');
       await capture(window, `${tag}-diagnostic`);
       await resizeWindow(app, window, 860, 600);
       await noHorizontalOverflow(window);
@@ -602,41 +617,63 @@ for (const tag of TRANSLATED) {
       await closeApp(app);
     }
   });
+}
 
-  test(`${tag} offers crash recovery in the saved interface language`, async () => {
-    const config = mkdtempSync(join(tmpdir(), 'leathercad-locale-recovery-'));
+test('a project saved in another language is the same project', async () => {
+  const project = resolve('fixtures/projects/print-test.lcp');
+  const copy = join(mkdtempSync(join(tmpdir(), 'leathercad-locale-project-')), 'copy.lcp');
+  const { app, window } = await openIn('pl', { args: [project] });
+  try {
+    await expectPieces(window, '3');
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+    }, copy);
+    await window.keyboard.press('ControlOrMeta+Shift+s');
+    await expect.poll(() => existsSync(copy)).toBe(true);
+    await expect(window.getByTestId('announce-save')).toContainText(pl.projectBar.saved);
+    expect(loadProject(readFileSync(copy)).project).toEqual(
+      loadProject(readFileSync(project)).project,
+    );
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('the recovery offer is in the language chosen, and fits in each', async () => {
+  test.setTimeout(120_000);
+  // One crash, and its copy offered in every language: how a copy is made and
+  // brought back is recovery.spec.ts's.
+  const crashed = freshStateHome();
+  const first = await openApp({
+    state: crashed,
+    env: { ...ENGLISH_SYSTEM, LEATHERCAD_RECOVERY_INTERVAL_MS: '250' },
+  });
+  try {
+    await drawAPanel(first.window);
+    await expect.poll(() => recoveryCopies(crashed).length).toBe(1);
+    await crashApp(first.app);
+  } finally {
+    await closeApp(first.app);
+  }
+  for (const tag of TRANSLATED) {
     const state = freshStateHome();
-    const options = {
-      state,
-      env: { ...ENGLISH_SYSTEM, XDG_CONFIG_HOME: config, LEATHERCAD_RECOVERY_INTERVAL_MS: '250' },
-    };
-    const first = await openApp(options);
+    cpSync(crashed, state, { recursive: true });
+    const { app, window } = await openIn(tag, { state });
     try {
-      await switchLanguage(first.window, tag);
-      await drawAPanel(first.window);
-      await expect.poll(() => recoveryCopies(state).length).toBe(1);
-      await crashApp(first.app);
-    } finally {
-      await closeApp(first.app);
-    }
-    const second = await openApp(options);
-    try {
-      await expect(second.window.getByTestId('recovery-dialog')).toContainText(
+      await expect(window.getByTestId('recovery-dialog')).toContainText(
         CATALOGUES[tag].recovery.title,
       );
       for (const [width, height] of [
         [1440, 900],
         [860, 600],
       ] as const) {
-        await resizeWindow(second.app, second.window, width, height);
-        await noHorizontalOverflow(second.window);
-        await expectNoViolations(second.window, `${tag} recovery ${width}`);
-        await capture(second.window, `${tag}-recovery-${width}`);
+        await resizeWindow(app, window, width, height);
+        await noHorizontalOverflow(window);
+        await scan(window, tag, 'recovery', width);
+        await capture(window, `${tag}-recovery-${width}`);
       }
-      await second.window.getByTestId('recovery-recover').click();
-      await expectPieces(second.window, '1');
     } finally {
-      await closeApp(second.app);
+      await closeApp(app);
     }
-  });
-}
+  }
+});

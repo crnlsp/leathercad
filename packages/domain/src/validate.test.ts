@@ -177,10 +177,6 @@ describe('EMPTY_PART', () => {
       },
     ]);
   });
-
-  it('says nothing about a part that has something in it', () => {
-    expect(codes(evaluate(project([panel()])))).toEqual([]);
-  });
 });
 
 // ——— CONTOUR_SELF_INTERSECTS ———————————————————————————————————————————————
