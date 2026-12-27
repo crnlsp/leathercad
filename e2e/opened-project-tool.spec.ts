@@ -128,7 +128,7 @@ test('a dropped project starts in Select (Q41)', async () => {
     await input.evaluate((element: HTMLInputElement) => {
       const transfer = new DataTransfer();
       for (const file of element.files ?? []) transfer.items.add(file);
-      window.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }));
+      globalThis.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }));
       element.remove();
     });
     await expectFirstClickSelects(window);

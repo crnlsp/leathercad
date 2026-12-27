@@ -56,7 +56,7 @@ async function countCommandKeys(window: Page, key: string): Promise<() => Promis
   await window.evaluate((watched) => {
     const seen = { count: 0 };
     (globalThis as { commandKeys?: typeof seen }).commandKeys = seen;
-    window.addEventListener(
+    globalThis.addEventListener(
       'keydown',
       (event) => {
         if (event.metaKey && event.key.toLowerCase() === watched) seen.count += 1;

@@ -39,6 +39,9 @@
     },
     {
       "path": "./tests/smart-features"
+    },
+    {
+      "path": "./e2e"
     }
   ]
 }

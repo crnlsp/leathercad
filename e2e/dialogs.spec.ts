@@ -87,7 +87,7 @@ async function expectFrame(window: Page, name: string, kind: Kind, opened: Opene
     // As tall as what it holds, or the window's room, where its body scrolls.
     return body === null
       ? false
-      : body.scrollHeight <= body.clientHeight + 1 || shown >= window.innerHeight - 65;
+      : body.scrollHeight <= body.clientHeight + 1 || shown >= globalThis.innerHeight - 65;
   });
   expect(fits, `${name}: no taller than its content, or its body scrolls`).toBe(true);
   const colours = await dialog
@@ -319,7 +319,7 @@ for (const [width, height] of [
       await window.getByTestId('project-menu').click();
       await window.getByTestId('menu-settings').click();
       await window.evaluate(() =>
-        window.dispatchEvent(new CustomEvent('leathercad:fail-render', { detail: 'settings' })),
+        globalThis.dispatchEvent(new CustomEvent('leathercad:fail-render', { detail: 'settings' })),
       );
       await expectFrame(window, 'A dialog that failed', 'tells', {
         dialog: 'failure-settings',

@@ -81,9 +81,8 @@ test('a drifting seam offers its fix: previewed while pointed at, one undo step 
     const saved = loadProject(readFileSync(file)).project;
     const pocket = saved.parts.find((part) => part.id === 'pocket')!;
     const line = pocket.features.find((f) => f.id === 'pocket-stitch')!;
-    expect(line.source.kind === 'path' && line.source.path.segments[0]?.a).toEqual({
-      x: 3,
-      y: -19.6053,
+    expect(line.source.kind === 'path' && line.source.path.segments[0]).toMatchObject({
+      a: { x: 3, y: -19.6053 },
     });
     expect(pocket.features.find((f) => f.id === 'pocket-outline')).toEqual(
       p.parts.find((part) => part.id === 'pocket')!.features.find((f) => f.id === 'pocket-outline'),
@@ -101,7 +100,10 @@ test('stitching too near the edge is offered the margin that clears it (9.17)', 
     parts: p.parts.map((part) => ({
       ...part,
       features: part.features.map((f) =>
-        f.id === 'outer-stitch' && f.source.kind === 'derived' && f.source.op.type === 'offset'
+        f.id === 'outer-stitch' &&
+        f.kind === 'stitch-line' &&
+        f.source.kind === 'derived' &&
+        f.source.op.type === 'offset'
           ? { ...f, source: { ...f.source, op: { ...f.source.op, distanceMm: 1 } } }
           : f,
       ),

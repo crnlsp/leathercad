@@ -17,8 +17,8 @@ async function densityEmulator(window: Page): Promise<(dpr: number) => Promise<v
   const session = await window.context().newCDPSession(window);
   const queries = await window.evaluateHandle(() => {
     const queries = new Set<MediaQueryList>();
-    const matchMedia = window.matchMedia.bind(window);
-    window.matchMedia = (query) => {
+    const matchMedia = globalThis.matchMedia.bind(globalThis);
+    globalThis.matchMedia = (query) => {
       const list = matchMedia(query);
       if (query.startsWith('(resolution:')) queries.add(list);
       return list;
@@ -76,8 +76,12 @@ test('DPI-only changes resize both board cameras without moving millimetres or z
 
     for (const dpr of [1, 2, 1.25, 2, 1]) {
       await emulateDensity(dpr);
-      await expect.poll(() => canvas.evaluate((c) => c.width)).toBe(Math.round(box.width * dpr));
-      await expect.poll(() => canvas.evaluate((c) => c.height)).toBe(Math.round(box.height * dpr));
+      await expect
+        .poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width))
+        .toBe(Math.round(box.width * dpr));
+      await expect
+        .poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.height))
+        .toBe(Math.round(box.height * dpr));
       expect(await canvas.boundingBox()).toEqual(box);
       await expect(window.getByTestId('zoom-level')).toHaveText('100 %');
       const next = coordinates(await readoutAt(window, point.x, point.y));
@@ -92,7 +96,7 @@ test('DPI-only changes resize both board cameras without moving millimetres or z
       await expect(window.getByTestId('zoom-level')).toHaveText(sheetsZoom ?? '');
       await window.getByTestId('view-design').click();
       const hash = createHash('sha256')
-        .update(await canvas.evaluate((c) => c.toDataURL()))
+        .update(await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL()))
         .digest('hex');
       const previous = pixels.get(dpr);
       if (previous === undefined) pixels.set(dpr, hash);
@@ -120,7 +124,9 @@ test('DPI-only changes redraw the PDF preview at the new density', async () => {
     await expect(page).toBeVisible();
     for (const dpr of [2, 1, 1.25, 2, 1]) {
       await emulateDensity(dpr);
-      await expect.poll(() => page.evaluate((c) => c.width)).toBe(Math.round(520 * dpr));
+      await expect
+        .poll(() => page.evaluate((c: HTMLCanvasElement) => c.width))
+        .toBe(Math.round(520 * dpr));
       await expect.poll(() => page.evaluate(inkOn)).toBeGreaterThan(1000);
     }
     await window

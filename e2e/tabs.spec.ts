@@ -523,7 +523,7 @@ test('more tabs than the strip shows: a list of them all (8.12)', async () => {
       await all.click();
       // The list lies inside the window, whole (X27).
       const items = await window.getByTestId('all-tabs-items').boundingBox();
-      const size = { width: await window.evaluate(() => window.innerWidth) };
+      const size = { width: await window.evaluate(() => globalThis.innerWidth) };
       expect(items).not.toBeNull();
       expect(items!.x).toBeGreaterThanOrEqual(0);
       expect(items!.x + items!.width).toBeLessThanOrEqual(size.width);

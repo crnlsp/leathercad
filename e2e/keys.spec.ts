@@ -186,7 +186,7 @@ test('a key is shown as the maker’s keyboard prints it (U.3)', async () => {
         configurable: true,
         value: { getLayoutMap: () => Promise.resolve(german) },
       });
-      window.dispatchEvent(new Event('focus'));
+      globalThis.dispatchEvent(new Event('focus'));
     });
     await openSettings(window);
     await window.getByTestId('settings-tab-shortcuts').click();

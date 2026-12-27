@@ -98,7 +98,7 @@ test('no feature name in Parts breaks inside a word, at any window width (Q5)', 
       await app.evaluate(({ BrowserWindow }, size) => {
         BrowserWindow.getAllWindows()[0]?.setContentSize(size, 640);
       }, width);
-      await expect.poll(() => window.evaluate(() => window.innerWidth)).toBe(width);
+      await expect.poll(() => window.evaluate(() => globalThis.innerWidth)).toBe(width);
       if (width < 900) {
         await window.getByTestId('toggle-parts').click();
         await expect(window.getByTestId('parts-list')).toBeVisible();

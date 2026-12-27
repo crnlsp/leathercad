@@ -22,7 +22,7 @@ for (const [id, name] of [
   ['bag', 'Bag with a gusset'],
   ['key-fob', 'Key fob'],
   ['coaster', 'Coaster'],
-]) {
+] as const) {
   test(`${name} opens clean and untitled, saves a copy and exports a PDF (8.14b)`, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'leathercad-template-build-'));
     const project = join(dir, id + '.lcp');

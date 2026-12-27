@@ -452,7 +452,11 @@ function panelOn(image: Gray): PrintTestMeasurements['panel'] {
 }
 
 /** The centres of the two runs of ink on a row nearest two places along it. */
-function sidesAcross(image: Gray, rowMm: number, nearMm: readonly number[]): number[] {
+function sidesAcross(
+  image: Gray,
+  rowMm: number,
+  nearMm: readonly [number, number],
+): [number, number] {
   const y = Math.round(rowMm * PX_PER_MM);
   const runs: number[] = [];
   let start = -1;
@@ -464,11 +468,12 @@ function sidesAcross(image: Gray, rowMm: number, nearMm: readonly number[]): num
       start = -1;
     }
   }
-  return nearMm.map((near) => {
+  const nearestTo = (near: number): number => {
     const nearest = runs.reduce((a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a));
     expect(Math.abs(nearest - near), 'a side where the edge ends').toBeLessThan(1);
     return nearest;
-  });
+  };
+  return [nearestTo(nearMm[0]), nearestTo(nearMm[1])];
 }
 
 /**
