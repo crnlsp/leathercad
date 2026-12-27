@@ -150,9 +150,8 @@ body {
      min-content and drags every other row out with it, which is how one
      stubborn header pushed the properties panel past the window edge. */
   grid-template-columns: minmax(0, 1fr);
-  /* The project tabs (8.12), project bar, work bar, the workspace, the status
-     bar (F.8). */
-  grid-template-rows: auto auto auto 1fr auto;
+  /* The project tabs (8.12), project bar, the workspace, the status bar (F.8). */
+  grid-template-rows: auto auto 1fr auto;
   height: 100%;
 }
 
@@ -164,8 +163,11 @@ body {
 /*
  * The frame (UI Foundations §7.1, the requirements' §5):
  *
- *   rail | parts | tool options · canvas · problems drawer | properties
+ *   rail | parts | tool options
+ *        |       | canvas · problems drawer | properties
  *
+ * The tool options start where Parts ends, docked, folded or hidden, so the
+ * tools and Parts take the height beside them and nothing stands empty above.
  * Each panel has a column of its own, so none competes with another for
  * height — the tool rail above the parts tree is how the tree used to shrink
  * to nothing (audit §3.3). Which width each column takes is `layoutFor`'s
@@ -182,26 +184,36 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: var(--rail-w) var(--parts-w) minmax(0, 1fr) var(--properties-w);
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
 }
 
 /* Each in its own column, so an empty one stays empty rather than taking the
    board. A panel's slot is only its place in the DOM, not a box. */
 .workspace > .rail {
+  grid-row: 1 / -1;
   grid-column: 1;
 }
 
 .workspace .panel.parts,
 .panel-strip.parts {
+  grid-row: 1 / -1;
   grid-column: 2;
 }
 
+.workspace > .work-bar {
+  grid-row: 1;
+  grid-column: 3 / -1;
+}
+
 .workspace > .canvas-column {
+  grid-row: 2;
   grid-column: 3;
 }
 
 .workspace .panel.properties,
 .panel-strip.properties {
+  grid-row: 2;
   grid-column: 4;
 }
 
@@ -240,15 +252,16 @@ body {
 }
 
 /* A panel that is not docked keeps its place in the DOM and is shown on
-   request, over the board beside its strip, above the zoom control and the
-   legend, with the one elevation a floating surface gets. */
+   request, over the board beside its strip, under the tool options, above the
+   zoom control and the legend, with the one elevation a floating surface
+   gets. */
 .workspace:is(.parts-strip, .parts-hidden) .panel.parts,
 .workspace:is(.properties-strip, .properties-hidden) .panel.properties {
   position: absolute;
-  top: 0;
+  top: var(--work-bar-h);
   bottom: 0;
   z-index: 8;
-  grid-column: auto;
+  grid-area: auto;
   display: none;
   box-shadow: var(--elevation-raised);
 }
@@ -4682,7 +4695,7 @@ button.problem-row[aria-current='true'] {
   font: var(--t-body);
 }
 
-/* Where the rail's head is on Design: the way back to the drawing tools (U.33). */
+/* On Sheets, the tool row's note: the way back to the drawing tools (U.33). */
 .design-note {
   margin: 0;
   color: var(--text-dim);

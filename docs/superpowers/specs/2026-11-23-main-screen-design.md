@@ -21,14 +21,15 @@ numbers, check the sheets, print at 1:1. Each row now answers one question of th
 |---|---|---|---|
 | 1 | 34 px | The document | ☰ project menu · Undo · Redo · the project tabs · + |
 | 2 | 40 px | What you look at, and where it goes | Design · Sheets (view tabs) ··· Paper · Export PDF ▾ · Print |
-| 3 | 36 px | The active tool | the rail's head cell (the tool) · Draw as: Cut · Stitch · Mark ··· ? all keys |
+| 3 | 36 px, from where Parts ends | The active tool | the tool's options, such as Draw as: Cut · Stitch · Mark ··· ? all keys |
 
 The status bar (28 px, the app's `--status-bar-h`) holds the panel keys, the tool's hint, the cursor, and **?** (Help) at the
 far right.
 
-Every row's first glyph starts 12 px from the window's left edge, as the rail's icons do. Every
-button is 28 px high; every Draw as choice is 24 px. Groups are separated by space (16 px), not
-by lines; the only boxes are the Draw as groups and the field-style paper control.
+Every row's first glyph starts 12 px from its left edge, as the rail's icons do: the window's for
+rows 1 and 2, the board's for row 3. Every button is 28 px high; every Draw as choice is 24 px.
+Groups are separated by space (16 px), not by lines; the only boxes are the Draw as groups and the
+field-style paper control.
 
 ### Row 1 — the document
 
@@ -69,10 +70,16 @@ by lines; the only boxes are the Draw as groups and the field-style paper contro
 
 ### Row 3 — the tool
 
-- The row starts with the active tool's options, in line with the rail's icons. It does not name the
-  tool: the rail below highlights it. (Until 1.8 a first cell as wide as the rail repeated its icon,
-  name and key, which read as the tool listed twice.) A tool with no options leaves the row empty, at
-  its fixed height, so the board never moves.
+- **The row starts where Parts ends** and runs to the window's right edge. The rail and Parts stand
+  beside it, up to row 2. It follows Parts: docked, folded to its strip, or hidden, when it starts
+  at the rail; and on Sheets it starts where the *Sheets* panel ends. The board is where it was, and
+  a panel opened over the board opens under the row. By keyboard it comes after Parts, before the
+  board, as it stands. It keeps the width above Properties, because the board's own is too little:
+  640 px at 1280, where English's choices alone need 714.
+- It does not name the tool: the rail highlights it. (Until 1.8 a first cell as wide as the rail
+  repeated its icon, name and key, which read as the tool listed twice. With the cell gone the row
+  still spanned the window, an empty band over the rail and Parts, so in 1.9 it moved.) A tool with
+  no options leaves the row empty, at its fixed height, so the board never moves.
 - **Draw as** leads the options, then three boxed groups with a quiet name before each:
   **Cut** (Outline, Cut-out) · **Stitch** (Stitch line, Stitch line + allowance) · **Mark** (Fold,
   Marking). The groups follow the workshop. Each choice shows a line sample — the app's
@@ -107,16 +114,23 @@ say (`panelLayout.ts`). Below 900 px the paper's field keeps "2 × A4", and "Pap
 seen but still names it. Row 3's steps go by measure, not by width: `fitWorkRow` (`workRow.ts`)
 takes each part's width as drawn, in the language shown, and the room the row has. A step is taken
 only when the ones before it were not enough, and is never undone by the room it frees. Measured
-in the build, less the 60 px the row's first cell took until 1.8:
+in the build on 2026-12-27, in CSS pixels:
 
-| Row 3 needs | English | German | French |
-|---|---|---|---|
-| Everything | 881 px | 964 px | 1160 px |
-| Without "? all keys" | 817 px | 849 px | 1036 px |
-| Without the group names too | 714 px | 746 px | 933 px |
+| Row 3 needs | English | Polish | German | Spanish | Portuguese | Russian | French |
+|---|---|---|---|---|---|---|---|
+| Everything | 881 | 1020 | 1013 | 1051 | 1107 | 1160 | 1228 |
+| Without "? all keys" | 817 | 907 | 898 | 943 | 995 | 1010 | 1104 |
+| Without the group names too | 714 | 751 | 746 | 789 | 845 | 864 | 933 |
 
-So at 1024 px English and German keep everything, and French lets "? all keys" and the group names
-go. At 860 px English and German let only "? all keys" go, and French takes the select.
+The room it has is the window's less the rail and Parts, as each is at that width. Where Parts is
+docked, folding it gives the row 168 or 184 px more.
+
+| Window | Room | Everything | Without "? all keys" | Without the names too | The select |
+|---|---|---|---|---|---|
+| 1440 | 1064 | English, Polish, German, Spanish | Portuguese, Russian | French | — |
+| 1280 | 904 | English | German | Polish, Spanish, Portuguese, Russian | French |
+| 1024 | 760 | — | — | English, Polish, German | Spanish, Portuguese, Russian, French |
+| 860 | 804 | — | — | English, Polish, German, Spanish | Portuguese, Russian, French |
 
 ## Words
 

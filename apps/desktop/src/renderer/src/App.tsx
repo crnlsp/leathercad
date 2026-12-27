@@ -2233,38 +2233,6 @@ export function App({
               onPrint={() => setPrinting(true)}
             />
 
-            {/* The work bar (F.8): the active tool — its name above the rail, its
-          options, and the way to every key (MS.5). The project and its output
-          are the bar above's; nothing here is about files. */}
-            <div
-              ref={workBar}
-              className="work-bar"
-              data-testid="work-bar"
-              role="region"
-              aria-label={t('work.region')}
-            >
-              {view === 'design' ? (
-                <ToolOptions
-                  toolId={toolId}
-                  drawAs={drawAs}
-                  onDrawAs={setDrawAs}
-                  hardware={hardware}
-                  onHardware={setHardware}
-                  points={pointOptions}
-                  onPoints={setPointOptions}
-                  fit={workFit}
-                />
-              ) : (
-                /* The plan in words, for a screen reader: the sheet count, what is taped and
-                  what is left off now sit in Parts and Properties. */
-                <>
-                  <DesignNote />
-                  <SheetsSummary project={storeState.document.project} />
-                </>
-              )}
-              <OptionHints hints={ALL_KEYS} testId="all-keys" shown={workFit.allKeys} />
-            </div>
-
             <div
               className={[
                 'workspace',
@@ -2360,6 +2328,38 @@ export function App({
                     />
                   )}
                 </AreaBoundary>
+              </div>
+              {/* The work bar (F.8): the active tool's options, and the way to every key
+              (MS.5), from where Parts ends — over what they act on, and after Parts
+              in the order of the keys, as it stands. The project and its output are
+              the bar above's; nothing here is about files. */}
+              <div
+                ref={workBar}
+                className="work-bar"
+                data-testid="work-bar"
+                role="region"
+                aria-label={t('work.region')}
+              >
+                {view === 'design' ? (
+                  <ToolOptions
+                    toolId={toolId}
+                    drawAs={drawAs}
+                    onDrawAs={setDrawAs}
+                    hardware={hardware}
+                    onHardware={setHardware}
+                    points={pointOptions}
+                    onPoints={setPointOptions}
+                    fit={workFit}
+                  />
+                ) : (
+                  /* The plan in words, for a screen reader: the sheet count, what is taped and
+                    what is left off now sit in Parts and Properties. */
+                  <>
+                    <DesignNote />
+                    <SheetsSummary project={storeState.document.project} />
+                  </>
+                )}
+                <OptionHints hints={ALL_KEYS} testId="all-keys" shown={workFit.allKeys} />
               </div>
               {/* The drawing is what the window is for: its main landmark. A press
               on it closes a panel open over it. */}
