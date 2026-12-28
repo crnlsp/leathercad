@@ -1,9 +1,11 @@
 import {
+  COORDINATE_LIMIT_MM,
   EPS_ANGLE,
   EPS_LENGTH,
+  QUANTUM_MM,
   approxZero,
+  asFiled,
   assertFinite,
-  quantise,
   type Mm,
 } from '@leathercad/core';
 import {
@@ -62,13 +64,15 @@ export function placeFromEdge(contour: CutEdge, op: FromEdge): Vec2 | EdgePlacem
   assertFinite(op.insetMm, 'inset');
   assertFinite(along.from === 'middle' ? along.offsetMm : along.insetMm, 'distance along the edge');
   const side = sideOf(walkOf(contour), op.edge);
-  if (typeof side === 'string') return side;
+  return typeof side === 'string' ? side : placeOn(side, op);
+}
 
+function placeOn(side: Side, { insetMm, along }: FromEdge): Vec2 | EdgePlacementRefusal {
   if (along.from === 'middle') {
     const middle = middleOf(side);
     if (middle === null) return 'no-corner';
     const foot = Vec2Ops.add(middle, Vec2Ops.scale(side.way, along.offsetMm));
-    return Vec2Ops.add(foot, Vec2Ops.scale(side.into, op.insetMm));
+    return Vec2Ops.add(foot, Vec2Ops.scale(side.into, insetMm));
   }
 
   const end = side[along.side];
@@ -77,42 +81,159 @@ export function placeFromEdge(contour: CutEdge, op: FromEdge): Vec2 | EdgePlacem
   const [a, b] = [side.into, end.beside];
   const det = Vec2Ops.cross(a, b);
   return Vec2Ops.add(end.corner, {
-    x: (op.insetMm * b.y - along.insetMm * a.y) / det,
-    y: (along.insetMm * a.x - op.insetMm * b.x) / det,
+    x: (insetMm * b.y - along.insetMm * a.y) / det,
+    y: (along.insetMm * a.x - insetMm * b.x) / det,
   });
 }
 
+/** What a place along a side is measured from: its middle, or the edge beside it at one end. */
+export type AlongFrom = 'middle' | 'before' | 'after';
+
+/** The order they are tried in: a middle is what a maker measures from first. */
+const ALONG: readonly AlongFrom[] = ['middle', 'before', 'after'];
+
+/** What lies beside a side at one end, which a hole can be measured in from as well. */
+export interface EdgeBeside {
+  /** The edge it is part of: a curve further on, it can be the same one at both ends. */
+  readonly edge: number;
+  /** Into the leather from it, a unit vector. */
+  readonly into: Vec2;
+}
+
+/** A side a hole can be placed from, where it is drawn: to choose it, and to light it up. */
+export interface StraightEdge {
+  readonly edge: number;
+  /** Its straight part, between the roundings, the way the contour runs. */
+  readonly from: Vec2;
+  readonly to: Vec2;
+  /** Into the leather from it, a unit vector. */
+  readonly into: Vec2;
+  /** What is beside it at each end, where a hole can be measured in from that too. */
+  readonly beside: { readonly before: EdgeBeside | null; readonly after: EdgeBeside | null };
+}
+
 /**
- * The op that puts a hole where it already is, within a quantum: measured from
- * the nearest straight side, and from that side's middle. Null where no side has
- * one, as on a circle.
+ * The sides of a contour a hole can be placed from, in their order. Not a
+ * curve, and not one between two half-round ends, which has no corner for any
+ * distance along it to start at.
+ */
+export function straightEdges(contour: CutEdge): readonly StraightEdge[] {
+  const n = contour.anchors.length;
+  const beside = (end: SideEnd | null, edge: number): EdgeBeside | null =>
+    end === null || end.beside === null ? null : { edge: edge % n, into: end.beside };
+  return sidesOf(walkOf(contour)).map(({ edge, side }) => ({
+    edge,
+    from: side.from,
+    to: side.to,
+    into: side.into,
+    beside: { before: beside(side.before, edge - 1 + n), after: beside(side.after, edge + 1) },
+  }));
+}
+
+/** The side nearest a place, and how far from it that is; null where no side is straight. */
+export function nearestEdge(
+  contour: CutEdge,
+  at: Vec2,
+): { readonly edge: number; readonly distanceMm: Mm } | null {
+  Vec2Ops.assertFiniteVec(at, 'place');
+  let nearest: { edge: number; distanceMm: Mm } | null = null;
+  for (const { edge, side } of sidesOf(walkOf(contour))) {
+    const from = side.before?.corner ?? side.from;
+    const to = side.after?.corner ?? side.to;
+    const distanceMm = Vec2Ops.dist(at, Vec2Ops.closestPointOnSegment(at, from, to));
+    // Of two as near, the first: a hole on a diagonal is measured from one edge.
+    if (nearest !== null && distanceMm >= nearest.distanceMm - EPS_LENGTH) continue;
+    nearest = { edge, distanceMm };
+  }
+  return nearest;
+}
+
+/**
+ * The op that puts a hole where it already is: measured from the nearest
+ * straight side unless another is said, and from that side's middle, or the end
+ * of it that has an edge beside it where it has no middle. Null where no side is
+ * straight, as on a circle.
  *
  * @throws RangeError for a place or a radius that is not finite.
  */
-export function measureFromEdge(contour: CutEdge, at: Vec2, radiusMm: Mm): FromEdge | null {
+export function measureFromEdge(
+  contour: CutEdge,
+  at: Vec2,
+  radiusMm: Mm,
+  edge = nearestEdge(contour, at)?.edge,
+): FromEdge | null {
+  assertFinite(radiusMm, 'radius');
+  if (edge === undefined) return null;
+  for (const from of ALONG) {
+    const op = measureOnEdge(contour, edge, from, at, radiusMm);
+    if (op !== null) return op;
+  }
+  return null;
+}
+
+/**
+ * The op that puts a hole where it already is, measured from this side and this
+ * part of it; null where nothing can be, or no file could hold it. Kept as a file keeps it and not on the
+ * storage grid, which would move the hole by up to a quantum each time what it
+ * is measured from is changed.
+ *
+ * @throws RangeError for a place or a radius that is not finite.
+ */
+export function measureOnEdge(
+  contour: CutEdge,
+  edge: number,
+  from: AlongFrom,
+  at: Vec2,
+  radiusMm: Mm,
+): FromEdge | null {
   Vec2Ops.assertFiniteVec(at, 'place');
   assertFinite(radiusMm, 'radius');
-  const walk = walkOf(contour);
-  let nearest: FromEdge | null = null;
-  let least = Number.POSITIVE_INFINITY;
-  for (let edge = 0; edge < contour.anchors.length; edge++) {
-    const side = sideOf(walk, edge);
-    if (typeof side === 'string' || side.before === null || side.after === null) continue;
-    const [from, to] = [side.before.corner, side.after.corner];
-    const distance = Vec2Ops.dist(at, Vec2Ops.closestPointOnSegment(at, from, to));
-    // Of two as near, the first: a hole on a diagonal is measured from one edge.
-    if (distance >= least - EPS_LENGTH) continue;
-    least = distance;
-    const off = Vec2Ops.sub(at, Vec2Ops.midpoint(from, to));
-    nearest = {
-      type: 'from-edge',
-      radiusMm: quantise(radiusMm),
-      edge,
-      insetMm: quantise(Vec2Ops.dot(off, side.into)),
-      along: { from: 'middle', offsetMm: quantise(Vec2Ops.dot(off, side.way)) },
-    };
-  }
-  return nearest;
+  const side = sideOf(walkOf(contour), edge);
+  if (typeof side === 'string') return null;
+  const along = alongOf(side, from);
+  if (along === null) return null;
+  const off = Vec2Ops.sub(at, along.origin);
+  const distance = asFiled(Vec2Ops.dot(off, along.way));
+  const op: FromEdge = {
+    type: 'from-edge',
+    radiusMm: asFiled(radiusMm),
+    edge,
+    insetMm: asFiled(Vec2Ops.dot(off, side.into)),
+    along:
+      from === 'middle'
+        ? { from, offsetMm: distance }
+        : { from: 'side', side: from, insetMm: distance },
+  };
+  // Two edges all but parallel can meet, and an edge have its middle, farther
+  // off than a file holds.
+  if (Math.max(Math.abs(op.insetMm), Math.abs(distance)) > COORDINATE_LIMIT_MM) return null;
+  // From an edge all but in line with this one, two distances hardly tell one
+  // place from the next.
+  const back = placeOn(side, op);
+  return typeof back !== 'string' && Vec2Ops.dist(back, at) < QUANTUM_MM ? op : null;
+}
+
+/**
+ * The op for a hole moved by `delta`: from the same side, and from the same part
+ * of it. Null where it has no place to be moved from.
+ *
+ * @throws RangeError for a distance that is not finite.
+ */
+export function moveOnEdge(contour: CutEdge, op: FromEdge, delta: Vec2): FromEdge | null {
+  Vec2Ops.assertFiniteVec(delta, 'delta');
+  const side = sideOf(walkOf(contour), op.edge);
+  if (typeof side === 'string') return null;
+  const along = alongOf(side, op.along.from === 'middle' ? 'middle' : op.along.side);
+  if (along === null) return null;
+  const further = Vec2Ops.dot(delta, along.way);
+  return {
+    ...op,
+    insetMm: asFiled(op.insetMm + Vec2Ops.dot(delta, side.into)),
+    along:
+      op.along.from === 'middle'
+        ? { ...op.along, offsetMm: asFiled(op.along.offsetMm + further) }
+        : { ...op.along, insetMm: asFiled(op.along.insetMm + further) },
+  };
 }
 
 /** One end of a side. */
@@ -125,6 +246,9 @@ interface SideEnd {
 
 /** A straight side: its two directions, unit vectors, and its ends, null where it has no corner. */
 interface Side {
+  /** Where its straight part starts and stops. */
+  readonly from: Vec2;
+  readonly to: Vec2;
   /** The way the contour runs along it. */
   readonly way: Vec2;
   readonly into: Vec2;
@@ -134,6 +258,29 @@ interface Side {
 
 const middleOf = ({ before, after }: Side): Vec2 | null =>
   before === null || after === null ? null : Vec2Ops.midpoint(before.corner, after.corner);
+
+/** What a distance along a side starts at and which way it grows, as `placeOn` reads it. */
+function alongOf(
+  side: Side,
+  from: AlongFrom,
+): { readonly origin: Vec2; readonly way: Vec2 } | null {
+  if (from === 'middle') {
+    const origin = middleOf(side);
+    return origin === null ? null : { origin, way: side.way };
+  }
+  const end = side[from];
+  return end === null || end.beside === null ? null : { origin: end.corner, way: end.beside };
+}
+
+/** Every side that is straight and has somewhere for a distance along it to start. */
+function sidesOf(walk: Walk): readonly { readonly edge: number; readonly side: Side }[] {
+  return walk.anchors.flatMap((_, edge) => {
+    const side = sideOf(walk, edge);
+    if (typeof side === 'string') return [];
+    const isMeasured = ALONG.some((from) => alongOf(side, from) !== null);
+    return isMeasured ? [{ edge, side }] : [];
+  });
+}
 
 /** A contour ready to be walked: how far along it each segment starts, and which way in is. */
 interface Walk {
@@ -194,6 +341,8 @@ function sideOf(walk: Walk, edge: number): Side | EdgePlacementRefusal {
 
   const way = Vec2Ops.normalise(Vec2Ops.sub(last.b, first.a));
   return {
+    from: first.a,
+    to: last.b,
     way,
     into: inwards(way),
     before: endOf(walk, start, 'before'),
@@ -209,22 +358,30 @@ interface Corner {
   readonly rounding: Segment | null;
 }
 
+/**
+ * The segment a distance along the contour is on, by halving: every corner is
+ * looked up, and a traced outline has a thousand, on as many segments.
+ */
+function segmentAt(starts: readonly Mm[], at: Mm): number {
+  let [low, high] = [0, starts.length];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (starts[middle]! <= at) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
 function cornerAt({ segments, starts, lengthMm }: Walk, at: Mm): Corner {
   const n = segments.length;
-  // At a point, where one segment starts and the one before it ends; the first
-  // point is the last corner, at the contour's full length.
-  let point = 0;
-  let away = Math.abs(at - lengthMm);
-  for (const [i, start] of starts.entries()) {
-    if (Math.abs(at - start) >= away) continue;
-    [point, away] = [i, Math.abs(at - start)];
-  }
+  const on = segmentAt(starts, at);
+  // At a point, where one segment starts and the one before it ends: the nearer
+  // end of the one it is on. The first point is the last corner, at the
+  // contour's full length.
+  const [since, until] = [Math.abs(at - starts[on]!), Math.abs(at - (starts[on + 1] ?? lengthMm))];
+  const [point, away] = since <= until ? [on, since] : [(on + 1) % n, until];
   // Or in the middle of its rounding, whichever is nearer: the two are told
   // apart even where the rounding is hardly longer than nothing.
-  const on = Math.max(
-    0,
-    starts.findLastIndex((start) => start <= at),
-  );
   const middle = starts[on]! + SegmentOps.length(segments[on]!) / 2;
   if (approxZero(away, EPS_LENGTH) && away <= Math.abs(at - middle)) {
     return { incoming: (point - 1 + n) % n, outgoing: point, rounding: null };

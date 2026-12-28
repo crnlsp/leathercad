@@ -191,6 +191,8 @@ export type HistoryAction =
   | 'change-fastener'
   | 'count-with-another'
   | 'count-by-itself'
+  | 'place-from-edge'
+  | 'place-freely'
   | 'move-point'
   | 'add-point'
   | 'remove-point'

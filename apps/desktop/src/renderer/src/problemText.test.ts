@@ -92,6 +92,8 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   NOT_A_DRAWN_PATH: named,
   NOT_A_SHAPE: named,
   HOLE_STAYS_ROUND: named,
+  NO_STRAIGHT_EDGE: named,
+  PLACED_BY_ORIGINAL: { ...named, sourceName: 'Snap' },
   POINT_EDIT_DEGENERATE: named,
   ROUNDING_DOES_NOT_FIT: { ...named, radiusMm: 60 },
   NOT_A_ROUNDED_CORNER: named,
@@ -476,17 +478,17 @@ describe('the message catalogue, in English', () => {
       // The last edge runs from the last corner back to the first.
       problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 3, corners: 4, why: 'not-straight' }),
       'Snap is placed from the edge between corners 4 and 1 of Flap, which is not straight, so it has no place. ' +
-        'Make that edge as it was, or delete the hole and place it again.',
+        'Choose another edge for it in Properties, or make that edge as it was.',
     ],
     [
       problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 1, corners: 6, why: 'no-corner' }),
       'Snap is placed along the edge between corners 2 and 3 of Flap, measured from an end where no two straight edges meet, so it has no place. ' +
-        'Make that edge as it was, or delete the hole and place it again.',
+        'Choose another edge for it in Properties, or make that edge as it was.',
     ],
     [
       problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 1, corners: 0, why: 'missing' }),
       'Snap is placed from an edge of Flap that is no longer there, so it has no place. ' +
-        'Make that edge as it was, or delete the hole and place it again.',
+        'Choose another edge for it in Properties, or make that edge as it was.',
     ],
     [
       problem('HOLE_SPACING_DEVIATION', { ...named, achievedMm: 5, pitchMm: 3.85 }),

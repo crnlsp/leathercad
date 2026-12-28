@@ -10,11 +10,14 @@
  * line and 468 holes — with a vertical guide at x = 150 mm and a diagonal one through the
  * origin, saved. The window is 1600 × 1000, zoomed to about 100 % on the outline's left edge.
  *
- * Two drags with the Select tool, each three runs of 20 moves of 4 px, undone after each run:
+ * Four drags with the Select tool, each three runs of 20 moves of 4 px, undone after each run:
  *
  *   piece   the outline pressed 1 mm outside its leftmost point and carried right; the piece
  *           moves whole, and every path in the project is new on every move
  *   guide   the vertical guide pressed at y = 300 mm and carried right; no path changes
+ *   hole    a 4 mm hole punched 50 mm inside the outline and carried right, Properties open on it;
+ *           only the hole changes (9.24b)
+ *   kept    the same hole, kept from the nearest edge first
  *
  * Each move waits for two animation callbacks before the next, as the audit's did. A move's
  * latency runs from the pointer event to the end of the first animation callback after it that
@@ -169,6 +172,16 @@ async function drag(name, fromMm) {
 
 await drag('piece', { x: 9, y: 300 });
 await drag('guide', { x: 150, y: 300 });
+const centre = toWindow({ x: 60, y: 300 });
+// A hole is punched in the piece that is picked.
+await window.getByTestId('feature-row-cut-1').click();
+await window.getByTestId('tool-hardware').click();
+await window.mouse.click(centre.x, centre.y);
+await window.getByTestId('tool-select').click();
+const rim = { x: 62, y: 300 };
+await drag('hole', rim);
+await window.getByTestId('keep-from-edge').click();
+await drag('kept', rim);
 // Destroyed first, as perf-pdf.mjs does: a window left to close itself can keep the app, and this,
 // from ending.
 await app.evaluate(({ BrowserWindow }) => {

@@ -37,7 +37,9 @@ const TYPING_PAUSE_MS = 500;
  * change the tool and Escape does not close the dialog under it.
  *
  * `onChange` hears only a change. `onFocus` and `onBlur` take the button and
- * its list as one control. The value chosen is in `data-value`.
+ * its list as one control, and `onPoint` hears each option on the way to
+ * choosing one, for what is shown elsewhere of it. The value chosen is in
+ * `data-value`.
  */
 export function Select<V extends string>({
   label,
@@ -48,6 +50,7 @@ export function Select<V extends string>({
   testId,
   onFocus,
   onBlur,
+  onPoint,
 }: {
   /** The accessible name: the same words as the label the maker sees. */
   label: string;
@@ -59,6 +62,8 @@ export function Select<V extends string>({
   testId?: string;
   onFocus?: () => void;
   onBlur?: () => void;
+  /** The option pointed at, by the pointer or the keys; null once the list is closed. */
+  onPoint?: ((value: V | null) => void) | undefined;
 }) {
   const listId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -134,6 +139,7 @@ export function Select<V extends string>({
           options={options}
           value={value}
           opening={opening}
+          onPoint={onPoint}
           onChoose={(chosen) => {
             button.current?.focus();
             setOpening(null);
@@ -166,6 +172,7 @@ function SelectList<V extends string>({
   options,
   value,
   opening,
+  onPoint,
   onChoose,
   onDismiss,
   onLeave,
@@ -177,6 +184,7 @@ function SelectList<V extends string>({
   options: readonly SelectOption<V>[];
   value: V;
   opening: Opening;
+  onPoint: ((value: V | null) => void) | undefined;
   onChoose: (value: V) => void;
   onDismiss: () => void;
   /** Focus left the list, for `to`, or for nothing. */
@@ -189,6 +197,10 @@ function SelectList<V extends string>({
   const dismiss = useRef(onDismiss);
   useLayoutEffect(() => {
     dismiss.current = onDismiss;
+  });
+  const point = useRef(onPoint);
+  useLayoutEffect(() => {
+    point.current = onPoint;
   });
   const items = (): HTMLElement[] => [
     ...(ref.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []),
@@ -235,6 +247,7 @@ function SelectList<V extends string>({
       document.removeEventListener('keydown', escape, true);
       document.removeEventListener('scroll', scrolled, true);
       window.removeEventListener('resize', resized);
+      point.current?.(null);
     };
     // Once, as it opens: afterwards the focus is the maker's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -306,6 +319,8 @@ function SelectList<V extends string>({
           aria-selected={option.value === value}
           aria-disabled={option.disabled === true || undefined}
           onClick={() => choose(option)}
+          onFocus={() => point.current?.(option.value)}
+          onPointerEnter={() => point.current?.(option.value)}
         >
           <span className="select-check">
             {option.value === value && <Icon of="check" size={12} />}

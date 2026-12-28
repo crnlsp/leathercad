@@ -132,6 +132,8 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   NOT_A_DRAWN_PATH: (f, t) => t('problems.NOT_A_DRAWN_PATH.description', f),
   NOT_A_SHAPE: (f, t) => t('problems.NOT_A_SHAPE.description', f),
   HOLE_STAYS_ROUND: (f, t) => t('problems.HOLE_STAYS_ROUND.description', f),
+  NO_STRAIGHT_EDGE: (f, t) => t('problems.NO_STRAIGHT_EDGE.description', f),
+  PLACED_BY_ORIGINAL: (f, t) => t('problems.PLACED_BY_ORIGINAL.description', f),
   POINT_EDIT_DEGENERATE: (f, t) => t('problems.POINT_EDIT_DEGENERATE.description', f),
   ROUNDING_DOES_NOT_FIT: (f, t) =>
     t('problems.ROUNDING_DOES_NOT_FIT.description', {

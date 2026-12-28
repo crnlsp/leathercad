@@ -94,6 +94,10 @@ This does three useful things at once:
 3. Aligns with Clipper2's integer coordinate space (§6), where 1 integer unit = 1e-4 mm gives a
    ±214 000 mm range in `int32` and effectively unlimited range in `int64`.
 
+One thing stored is not on the grid: the distances of a hole kept from an edge, where they were **measured**
+and not typed (9.24b). On an edge at an angle the grid would move the hole by up to a step each time what it is
+measured from is chosen, so they keep the six decimals a file writes (`asFiled` in `core/src/quantise.ts`).
+
 Quantisation applies to *source* geometry only. Intermediate computation runs at full double
 precision.
 

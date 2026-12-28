@@ -44,6 +44,7 @@ export {
   QUANTUM_MM,
   FILE_DECIMALS,
   FILE_STEP,
+  asFiled,
   quantise,
   quantiseAtLeast,
   quantiseAtMost,

@@ -71,7 +71,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 37) {
+  switch (step.kind % 40) {
     case 0:
     case 1:
       return D.addPart(
@@ -275,6 +275,17 @@ function commandFor(
       };
       return D.pastePieces(pieces, ids, null, at(step.x, step.y));
     }
+    // A hole kept from an edge, measured from another, and put by hand again (9.24b).
+    case 37:
+      return feature && D.placeHardwareFromEdge(feature.id);
+    case 38: {
+      if (feature === undefined || !D.isFromEdge(feature)) return null;
+      const ways = (['middle', 'before', 'after'] as const).slice(step.c % 3);
+      const op = D.distancesFrom(project, feature, step.a % 5, ways);
+      return op && D.setDerivation(feature.id, op);
+    }
+    case 39:
+      return feature && D.placeHardwareFreely(feature.id);
     default:
       return part && D.setPartQuantity(part.id, 1 + (step.c % 3));
   }

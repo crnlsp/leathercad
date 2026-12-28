@@ -7,6 +7,7 @@ import {
   FILE_DECIMALS,
   FILE_STEP,
   QUANTUM_MM,
+  asFiled,
   quantise,
   quantiseAtLeast,
   quantiseAtMost,
@@ -24,6 +25,21 @@ describe('what a file’s decimals keep', () => {
         expect(Number(quantise(value).toFixed(FILE_DECIMALS))).toBe(quantise(value));
       }),
     );
+  });
+
+  it('is what `asFiled` gives, which then stays as it is', () => {
+    fc.assert(
+      fc.property(inRange, (value) => {
+        const filed = asFiled(value);
+        expect(filed).toBe(Number(value.toFixed(FILE_DECIMALS)) + 0);
+        expect(asFiled(filed)).toBe(filed);
+      }),
+    );
+    // What floating point leaves behind goes, and nought has no sign.
+    expect(asFiled(11.999999999999998)).toBe(12);
+    expect(asFiled(-1e-9)).toBe(0);
+    expect(asFiled(30.00005)).toBe(30.00005);
+    expect(() => asFiled(Number.NaN)).toThrow(RangeError);
   });
 });
 

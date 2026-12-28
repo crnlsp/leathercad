@@ -74,6 +74,7 @@ export {
   planDelete,
   takesNothingElse,
   setSource,
+  setSourceRefusal,
   setFoldDirection,
   setFoldHardware,
   setFoldNesting,
@@ -135,6 +136,17 @@ export {
   pieceStep,
 } from './pieces.js';
 
+export type { HoleFromEdge } from './fromEdge.js';
+export {
+  distancesFrom,
+  edgesToKeepFrom,
+  isFromEdge,
+  placeFreelyRefusal,
+  placeFromEdgeRefusal,
+  placeHardwareFreely,
+  placeHardwareFromEdge,
+  wayAlong,
+} from './fromEdge.js';
 export {
   addFoldAllowance,
   addFoldAllowanceRefusal,

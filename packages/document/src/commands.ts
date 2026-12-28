@@ -62,6 +62,7 @@ import {
   pathForShape,
   problem,
   punchRadius,
+  referencesOf,
   transformShape,
   transformTextSource,
   withoutHardware,
@@ -86,8 +87,10 @@ import { MIRRORED, ROW_NAME, holeName, withHardwareNames } from './hardwareNames
 import { withEdgesTurnedOver } from './edgesTurnedOver.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
+import { followingAnother, holeLanded, isFromEdge, type HoleLanded } from './fromEdge.js';
 import { frozenAs, isFreezable, withCornersShown } from './frozen.js';
 import { keptCentred } from './keptCentred.js';
+import { resolvedIn, withFeature } from './outlineKept.js';
 import { cornersShown, renumberCorners } from './pathPoints.js';
 
 export function emptyProject(id: Ulid, name = 'Untitled'): Project {
@@ -442,7 +445,7 @@ function outlineResize(project: Project, id: FeatureId, shape: ParametricShape):
  * all of them one matrix but a piece's scale, which keeps what is made to a
  * size its size (Q31).
  */
-type Moves = ReadonlyMap<FeatureId, Mat2x3>;
+export type Moves = ReadonlyMap<FeatureId, Mat2x3>;
 
 /** One matrix for every feature named. */
 function alike(ids: Iterable<FeatureId>, matrix: Mat2x3): Moves {
@@ -450,7 +453,7 @@ function alike(ids: Iterable<FeatureId>, matrix: Mat2x3): Moves {
 }
 
 /** `transformFeatures`, with a matrix of its own for each feature. */
-function transformEach(document: Document, moves: Moves): Document {
+export function transformEach(document: Document, moves: Moves): Document {
   if (moves.size === 0) return document;
   // A mixed selection is refused whole (S7). Moving the free half would
   // leave the drawing somewhere the user did not ask for and cannot see at
@@ -458,39 +461,102 @@ function transformEach(document: Document, moves: Moves): Document {
   // cannot take the transform (Q30): a stretched piece once left its rivet
   // and its labels where they were, and said so only while the mouse was
   // down.
-  if (movesRefusal(document.project, moves) !== null) return document;
-
-  const next = {
-    project: {
-      ...document.project,
-      parts: document.project.parts.map((part) => ({
-        ...part,
-        ...grainMovedWith(part, moves),
-        features: part.features.map((feature) => {
-          const matrix = moves.get(feature.id);
-          return matrix === undefined
-            ? feature
-            : transformFeature(
-                feature,
-                matrix,
-                feature.kind !== 'text-label' &&
-                  feature.source.kind === 'derived' &&
-                  moves.has(feature.source.sourceId),
-              );
-        }),
-      })),
-    },
-  };
+  if (lockRefusal(document.project, [...moves.keys()]) !== null) return document;
+  let carried: Project | null = null;
+  const carriedOnce = () => (carried ??= carriedOut(document.project, moves));
+  const holes = holesLanded(document.project, moves, carriedOnce);
+  if (refusedEach(document.project, moves, holes).length > 0) return document;
 
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
-  const kept = cornersKept(document.project, next.project, moves);
-  const project = withFitsTurnedOver(
-    document.project,
-    withEdgesTurnedOver(document.project, kept, moves),
-    moves,
-  );
+  let project = carriedOnce();
+  for (const landed of holes.values()) {
+    if ('hole' in landed) project = withFeature(project, landed.hole);
+  }
   return movedAnything(document.project, project) ? { project } : document;
+}
+
+/** The project once a gesture has moved everything with a place of its own, and what follows has followed. */
+function carriedOut(project: Project, moves: Moves): Project {
+  const next: Project = {
+    ...project,
+    parts: project.parts.map((part) => ({
+      ...part,
+      ...grainMovedWith(part, moves),
+      features: part.features.map((feature) => {
+        const matrix = moves.get(feature.id);
+        return matrix === undefined
+          ? feature
+          : transformFeature(
+              feature,
+              matrix,
+              feature.kind !== 'text-label' &&
+                feature.source.kind === 'derived' &&
+                moves.has(feature.source.sourceId),
+            );
+      }),
+    })),
+  };
+  const kept = cornersKept(project, next, moves);
+  return withFitsTurnedOver(project, withEdgesTurnedOver(project, kept, moves), moves);
+}
+
+/**
+ * Each hole kept from an edge that a gesture gives other distances, as it then
+ * is, or why it cannot be had there (9.24b).
+ *
+ * One rule, whatever carries its outline — a piece, a fold it is mirrored
+ * across, the stitching it grows from, any chain of them: **it lands where a
+ * free hole there would**, measured on its outline as the gesture leaves it. So
+ * it is never carried and moved as well, and one that goes with its outline has
+ * the distances it had. The exception is a gesture that resizes what its outline
+ * is drawn from: a distance is kept through a size (D10), and the hole follows.
+ */
+function holesLanded(
+  project: Project,
+  moves: Moves,
+  carried: () => Project,
+): ReadonlyMap<FeatureId, HoleLanded> {
+  const features = project.parts.flatMap((part) => part.features);
+  const holes = features.filter(isFromEdge).filter(({ id }) => moves.has(id));
+  if (holes.length === 0) return new Map();
+
+  const byId = new Map(features.map((feature) => [feature.id, feature] as const));
+  const was = resolvedIn(project);
+  const isRigid = [...moves.values()].every((matrix) => MatOps.isIsometry(matrix));
+  let is: ReturnType<typeof resolvedIn> | null = null;
+
+  const landed = new Map<FeatureId, HoleLanded>();
+  for (const hole of holes) {
+    const matrix = moves.get(hole.id)!;
+    const carriers = [...upstreamOf(byId, hole)];
+    const isCarried = carriers.some((id) => moves.has(id));
+    if (!isRigid && moves.has(rootOf(byId, hole).id)) continue;
+    // Where all its outline is made of goes one way with it, as in a piece dragged
+    // whole, so does its outline: it is not evaluated only to find that out.
+    if (isCarried && isRigid && carriers.every((id) => moves.get(id) === matrix)) continue;
+    // One that is nowhere has nowhere to land, and does not hold up what it follows.
+    if (isCarried && was.get(hole.id)?.ok !== true) continue;
+    const after = () => (isRigid && !isCarried ? was : (is ??= resolvedIn(carried())));
+    landed.set(hole.id, holeLanded(was, hole, matrix, after));
+  }
+  return landed;
+}
+
+/** Everything a feature is made of, however far up: what it follows, and what places that. */
+export function upstreamOf(
+  byId: ReadonlyMap<FeatureId, Feature>,
+  feature: Feature,
+): ReadonlySet<FeatureId> {
+  const found = new Set<FeatureId>();
+  const wanted = [...referencesOf(feature)];
+  for (let id = wanted.pop(); id !== undefined; id = wanted.pop()) {
+    const above = byId.get(id);
+    if (above === undefined || found.has(id)) continue;
+    found.add(id);
+    wanted.push(...referencesOf(above));
+  }
+  return found;
 }
 
 /**
@@ -871,7 +937,7 @@ export function transformRefusal(
 }
 
 /** `transformRefusal`, with a matrix of its own for each feature. */
-function movesRefusal(project: Project, moves: Moves): Problem | null {
+export function movesRefusal(project: Project, moves: Moves): Problem | null {
   return lockRefusal(project, [...moves.keys()]) ?? refusedEach(project, moves)[0]?.problem ?? null;
 }
 
@@ -884,7 +950,11 @@ export function refusedTransforms(
 }
 
 /** `refusedTransforms`, with a matrix of its own for each feature. */
-function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
+function refusedEach(
+  project: Project,
+  moves: Moves,
+  holes = holesLanded(project, moves, () => carriedOut(project, moves)),
+): RefusedTransform[] {
   const targets: ReadonlySet<FeatureId> = new Set(moves.keys());
   const refused: RefusedTransform[] = [];
 
@@ -897,6 +967,15 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
     for (const feature of part.features) {
       const matrix = moves.get(feature.id);
       if (matrix === undefined) continue;
+
+      // A hole kept from an edge has distances for a gesture to land in.
+      if (isFromEdge(feature)) {
+        const landed = holes.get(feature.id);
+        if (landed !== undefined && 'problem' in landed) {
+          refused.push({ featureId: feature.id, problem: landed.problem });
+        }
+        continue;
+      }
 
       if (feature.kind !== 'text-label' && feature.source.kind === 'derived') {
         // A mirror has a placement of its own, so it moves, turns and flips.
@@ -3226,8 +3305,10 @@ function counterpartOf(
 /**
  * Makes a derived feature follow a different source, keeping its parameters.
  *
- * How an outline is replaced without losing the stitching that followed it.
- * Refuses — changing nothing — whatever `followRefusal` refuses.
+ * How an outline is replaced without losing the stitching that followed it. A
+ * hole kept from an edge stays where it is instead, and its distances are what
+ * they are from the new one (9.24b): the same numbers would move it.
+ * Changes nothing where `setSourceRefusal` says why.
  */
 export function setSource(id: FeatureId, sourceId: FeatureId): Command {
   return {
@@ -3241,18 +3322,40 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
         : { action: 'follow', name: source.name };
     },
     apply: (document) => {
-      if (followRefusal(document.project, id, sourceId) !== null) return document;
-      const project = mapFeature(document.project, id, (feature) =>
-        feature.kind !== 'text-label' &&
-        feature.kind !== 'measurement' &&
-        feature.source.kind === 'derived'
+      if (setSourceRefusal(document.project, id, sourceId) !== null) return document;
+      const project = mapFeature(document.project, id, (feature) => {
+        if (isFromEdge(feature)) {
+          const placed = followingAnother(document.project, feature, sourceId);
+          return 'hole' in placed ? placed.hole : feature;
+        }
+        return feature.kind !== 'text-label' &&
+          feature.kind !== 'measurement' &&
+          feature.source.kind === 'derived'
           ? { ...feature, source: { ...feature.source, sourceId } }
-          : feature,
-      );
+          : feature;
+      });
       // A hole mirroring another one is now for what that one is for.
       return { project: withHardwareNames(document.project, project) };
     },
   };
+}
+
+/**
+ * Why `setSource` changes nothing, or null: what the graph would not allow, or
+ * an outline with no straight edge for a hole to be kept from. *Follows* offers
+ * what this does not refuse.
+ */
+export function setSourceRefusal(
+  project: Project,
+  id: FeatureId,
+  sourceId: FeatureId,
+): Problem | null {
+  const refused = followRefusal(project, id, sourceId);
+  if (refused !== null) return refused;
+  const feature = findFeature(project, id)?.feature;
+  if (feature === undefined || !isFromEdge(feature)) return null;
+  const placed = followingAnother(project, feature, sourceId);
+  return 'problem' in placed ? placed.problem : null;
 }
 
 interface DeleteOutcome {

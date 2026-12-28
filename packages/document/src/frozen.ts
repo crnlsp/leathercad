@@ -33,7 +33,7 @@ export function frozenAs(
  * A hole placed from an edge is a free hole there (9.24a), a circle with a size
  * to type, as one put on the board is.
  */
-function drawnWhereItIs(op: Derivation, path: Path): GeometrySource {
+export function drawnWhereItIs(op: Derivation, path: Path): GeometrySource {
   const [round] = path.segments;
   return op.type === 'from-edge' && round?.kind === 'arc'
     ? { kind: 'shape', shape: { type: 'circle', centre: round.centre, radius: round.radius } }

@@ -355,8 +355,22 @@ What it decided (`edgePlacement.ts`):
   it is gone, it is not straight, or it is measured from an end where no two straight edges meet.
 - **A hole of its own when it has to be**: its outline deleted and the hole kept (§4.5), or the hole copied
   without it, it is a `circle` shape where it was, to move and size as any other.
-- `measureFromEdge` is the way back: the numbers that put a hole where it already is, within the storage
-  quantum, from the middle of its nearest straight edge. The fields and dragging are 9.24b's.
+- **It is kept by hand, too** (9.24b, `document/src/fromEdge.ts`). *Keep from an edge* measures the hole from
+  the nearest straight edge of its piece, the outline's or a cut-out's, and *Place freely* makes it a circle
+  again. A hidden outline or cut-out is left out, as *Measure* and the guides leave it out: its edges are not on
+  the board. A locked one is offered, for it is only kept from changing. Neither command moves the hole, and
+  neither does choosing another edge, the middle or a side: the distances are what they are from there. They are
+  stored as precisely as the file writes them (`asFiled`) and not on the 0.1 µm grid that typed values are, or
+  each choice could move the hole by a step of it.
+- **A hole that is moved lands where a free one there would**, whatever is moved with it: by a drag, a nudge,
+  *Move by*, a typed place, *Line up*, *Rotate* or *Flip*. Its distances are read off its outline as the move
+  leaves it, along the edge it already has. So they stand where the outline goes the same way, and change
+  where it stays, or goes another: the mirror of a window goes 6 mm when its fold is dragged 3. It never lets
+  go, whether it is past the end of its edge or off the leather, and a move that leaves its outline undrawn is
+  refused. A new *size* is the exception: when what the outline is drawn from is scaled, the distances stand
+  (§4.7).
+- **It says so when it cannot be**: `NO_STRAIGHT_EDGE` where the piece has none with a corner, and
+  `PLACED_BY_ORIGINAL` for the mirrored one of a pair, whose place is its original's.
 
 The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).
@@ -809,8 +823,9 @@ nothing missing comes back on a corner or an edge nobody chose.
 - A mirror keeps kind and role. Mirroring a part mirrors every feature in it, so the counterpart's
   hole count equals the original's by construction.
 - **Gestures on derived features are never silently ignored** (X3). A mirror-derived feature moves
-  and rotates through its axis and glide, and refuses to scale. An offset-derived feature or a hole
-  set refuses to move on its own ("it follows its outline").
+  and rotates through its axis and glide, and refuses to scale. A hole kept from an edge moves through
+  its distances (§3.6). An offset-derived feature or a hole set refuses to move on its own ("it
+  follows its outline").
 - **Flip is built** (3.7b, [design](superpowers/specs/2026-09-16-reflections-design.md)).
   `transformShape` reflects a rectangle by re-expressing it about its centre: a mirror flips one of
   its own axes to restore handedness and the corner radii travel with it, so a mirrored panel lands
@@ -1323,6 +1338,8 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `NOT_A_DRAWN_PATH` | interaction | X1 | Point-editing commands |
 | `NOT_A_SHAPE` | interaction | X1 | *Edit as path* (3.12) |
 | `HOLE_STAYS_ROUND` | interaction | X1 | *Edit as path* (3.12) |
+| `NO_STRAIGHT_EDGE` | interaction | X1 | *Keep from an edge*; *Follows*, for a hole kept from one (9.24b) |
+| `PLACED_BY_ORIGINAL` | interaction | X1 | *Keep from an edge*, on a mirrored hole (9.24b) |
 | `FOLD_ALLOWANCE_REFUSED` | interaction | X1 | *Add allowance* (9.1b) |
 | `FOLD_ALLOWANCE_APPLIED` | interaction | X1 | Point-editing commands; Scale (9.1b) |
 | `GUSSET_FIT_REFUSED` | interaction | X1 | *Fit gusset* (9.1c) |

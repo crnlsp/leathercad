@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { acceptance, markAccepted } from './accepted.js';
 import { diagnose } from './diagnose.js';
+import { nearestEdge, straightEdges } from './edgePlacement.js';
 import { evaluate, resolvedFeatures, type ResolvedFeature } from './evaluate.js';
 import { hardwareThrough } from './foldedTogether.js';
 import { hardwareWidths } from './hardware.js';
@@ -401,5 +402,27 @@ describe('what accepted warnings cost every edit (9.16)', () => {
         expect(all.filter((d) => d.accepted === true)).toHaveLength(200);
       }
     }
+  });
+});
+
+describe('what placing a hole from an edge costs a traced outline (9.24b)', () => {
+  it('looks each corner up among the segments, and does not go through them all for it', () => {
+    // A work bound, not a timing: each segment's end told from a corner is a
+    // difference, and its size. A thousand corners at the two ends of a
+    // thousand edges, each measured against a thousand segments, was 2 million.
+    const [part] = evaluate(tracedOutline(1000)).parts;
+    const cut = part?.features[0];
+    if (cut?.ok !== true) throw new Error('the traced outline is not drawn');
+    const contour = { path: cut.path, anchors: cut.anchors, role: 'outer' } as const;
+
+    const abs = vi.spyOn(Math, 'abs');
+    const edges = straightEdges(contour);
+    const nearest = nearestEdge(contour, { x: 300, y: 12 });
+    const measured = abs.mock.calls.length;
+    abs.mockRestore();
+
+    expect(edges).toHaveLength(1000);
+    expect(nearest).not.toBeNull();
+    expect(measured).toBeLessThan(100 * 1000);
   });
 });

@@ -378,6 +378,10 @@ not cut through both: move them apart, or *Export anyway*.
   the board shows how much room it takes. It is never printed or cut. A mirrored hole follows its original.
   With the width said, Problems also warns when the cap would hang over an edge, or sit on the stitching, a
   fold or another hole.
+- **Keep a hole where it belongs:** with a hardware hole selected, **Keep from an edge** under **Position**
+  holds it that far in from the nearest straight edge when you change the piece's size. **Edge** and **Measured
+  from** say which edge, and whether along it from the middle or in from a side; choosing them does not move
+  the hole. Drag it or type its distances to move it, and **Place freely** lets go.
 - **Count a snap once:** a snap or rivet through two pieces has a hole in each. Tick **Counted with another
   hole** on one of the two, and the **Hardware** list buys one, not two. Two holes mirrored across a fold
   already count once; if each half has hardware of its own, as a strap riveted at both ends and creased in
