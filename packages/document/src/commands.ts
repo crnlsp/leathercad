@@ -704,9 +704,9 @@ export function flipRefusal(
   const locked = lockRefusal(project, [...targets, ...labels]);
   if (locked !== null) return locked;
 
-  const centre = centreOf(project, about);
-  if (centre === null) return null;
-
+  // What cannot be drawn has no middle, and is refused for what it is all the
+  // same: a line that follows another is not flipped by itself wherever it is.
+  const centre = centreOf(project, about) ?? { x: 0, y: 0 };
   return refusedTransforms(project, targets, mirrorAbout(centre, axis))[0]?.problem ?? null;
 }
 

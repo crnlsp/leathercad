@@ -374,6 +374,17 @@ describe('flipFeatures', () => {
     expect(store.getState().document).toBe(before);
   });
 
+  it('explains one that draws nothing too, rather than offering a flip that does nothing', () => {
+    const store = storeWithPanel();
+    // Deeper than the panel is: the line cannot be drawn, and has no middle to flip about.
+    store.dispatch(addStitchLine(PANEL, 'stitch-1' as Ulid, 'feat-0' as Ulid, 60));
+    const project = store.getState().document.project;
+
+    expect(flipRefusal(project, ['stitch-1' as Ulid], 'horizontal')?.code).toBe(
+      'DERIVED_MOVED_ALONE',
+    );
+  });
+
   it('flips a group about the group’s centre, not each piece’s own', () => {
     const store = storeWithPanel();
     store.dispatch({
