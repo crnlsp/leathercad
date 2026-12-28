@@ -513,8 +513,9 @@ runners' screens start at 1024 × 768, and Windows and macOS fit a window into i
 job sets them to 1920 × 1080 first (`tools/ci/full-hd-display.swift` on macOS). Each job
 reports to an issue of its own (labels `nightly-property`, `nightly-vulnerabilities`, and
 `nightly-unit-`, `nightly-e2e-` and `nightly-installer-` with the platform): a failure opens it, or
-comments on the open one, and the first run that passes closes it. A job GitHub had no runner for is
-`cancelled` there, and says nothing about the code. Weekly (`weekly.yml`): mutation testing of `geometry` and
+comments on the open one, and the first run that passes closes it. A job GitHub had no runner for
+says nothing about the code, so it touches no issue: the run's summary names it, and a second
+schedule the same night tries it again. Weekly (`weekly.yml`): mutation testing of `geometry` and
 `domain`, reporting a failure as an issue too. CodeQL runs on every pull request and push, and
 OpenSSF Scorecard on `main`; both skipped themselves while the repository was private.
 
@@ -523,8 +524,9 @@ release, while the code is being written on `develop`. The two schedules handle 
 
 - **The nightly schedule starts `nightly.yml` again on `develop`** and does nothing else, so the
   night runs `develop`'s copy of the file at `develop`'s commit, and a change to it takes effect the
-  night after it merges. Only a run on `develop` opens or closes issues; a run started by hand on
-  another branch (*Actions* → *Nightly* → *Run workflow*) is watched by whoever started it.
+  night after it merges — except to the schedule's own times, which wait for a release. Only a run
+  on `develop` opens or closes issues; a run started by hand on another branch (*Actions* →
+  *Nightly* → *Run workflow*) is watched by whoever started it.
 - **The weekly job checks out `develop` itself.** A change to `weekly.yml` takes effect on schedule
   once it reaches `main`, with the next release. Until then, run it by hand on `develop`, which uses
   `develop`'s copy of the file.
