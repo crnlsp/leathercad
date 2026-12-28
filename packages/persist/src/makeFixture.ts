@@ -1,4 +1,10 @@
-import { DEFAULT_SETTINGS, type Part, type Project, type Tooth } from '@leathercad/domain';
+import {
+  DEFAULT_SETTINGS,
+  type FromEdge,
+  type Part,
+  type Project,
+  type Tooth,
+} from '@leathercad/domain';
 import { polyline, uniformRadii, type CornerRadii, type Vec2 } from '@leathercad/geometry';
 
 /**
@@ -1148,6 +1154,111 @@ export function fixtureProjectV21(): Project {
               kind: 'shape',
               shape: { type: 'circle', centre: { x: 45, y: 620 }, radius: 1.5 },
             },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Version 22 — holes placed from an edge (9.24a).
+ *
+ * A flap with a snap in the middle of its rounded end and one in from two edges
+ * that meet at a corner, and a cut-out with a rivet beside it, measured out into
+ * the leather. One of the snaps says its hardware.
+ */
+export function fixtureProjectV22(): Project {
+  const previous = fixtureProjectV21();
+  const base = { visible: true, locked: false } as const;
+  const placed = (sourceId: string, op: FromEdge) =>
+    ({ kind: 'hardware-hole', source: { kind: 'derived', sourceId, op } }) as const;
+  return {
+    ...previous,
+    id: 'fixture-v22',
+    name: 'Format baseline v22',
+    parts: [
+      ...previous.parts,
+      {
+        id: 'part-flap',
+        name: 'Flap',
+        quantity: 1,
+        features: [
+          {
+            ...base,
+            id: 'flap-cut',
+            kind: 'cut-contour',
+            role: 'outer',
+            name: 'Outline',
+            source: {
+              kind: 'shape',
+              shape: {
+                type: 'rect',
+                origin: { x: 0, y: 700 },
+                width: 120,
+                height: 60,
+                radii: { bottomLeft: 0, bottomRight: 20, topRight: 12, topLeft: 0 },
+                rotation: 0,
+              },
+            },
+          },
+          {
+            ...base,
+            id: 'flap-window',
+            kind: 'cut-contour',
+            role: 'inner',
+            name: 'Cut-out',
+            source: {
+              kind: 'shape',
+              shape: {
+                type: 'rect',
+                origin: { x: 30, y: 720 },
+                width: 30,
+                height: 20,
+                radii: uniformRadii(0),
+                rotation: 0,
+              },
+            },
+          },
+          {
+            ...base,
+            id: 'flap-snap',
+            hardwareType: 'snap',
+            name: 'Line 24 snap',
+            fastener: { name: 'Line 24 snap', widthMm: 14.3 },
+            ...placed('flap-cut', {
+              type: 'from-edge',
+              radiusMm: 2,
+              edge: 0,
+              insetMm: 12,
+              along: { from: 'middle', offsetMm: 0 },
+            }),
+          },
+          {
+            ...base,
+            id: 'flap-corner-snap',
+            hardwareType: 'snap',
+            name: 'Snap 4 mm',
+            ...placed('flap-cut', {
+              type: 'from-edge',
+              radiusMm: 2,
+              edge: 1,
+              insetMm: 10,
+              along: { from: 'side', side: 'after', insetMm: 15 },
+            }),
+          },
+          {
+            ...base,
+            id: 'flap-rivet',
+            hardwareType: 'rivet',
+            name: 'Rivet 3 mm',
+            ...placed('flap-window', {
+              type: 'from-edge',
+              radiusMm: 1.5,
+              edge: 0,
+              insetMm: 6,
+              along: { from: 'middle', offsetMm: -4 },
+            }),
           },
         ],
       },

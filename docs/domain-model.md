@@ -239,7 +239,8 @@ interface Fastener {
 }
 ```
 
-**The hole's position and size are its `source`**, as a `circle` shape, not fields of its own. Slice
+**The hole's position and size are its `source`**, as a `circle` shape or as a place from an edge
+(below), not fields of its own. Slice
 4.7 corrected the earlier sketch: separate `centre` and `diameterMm` fields would have made it the
 only feature whose position is not in `source`, so transforms, hit-testing, rendering and mirroring
 would each need a case for it. The record holds a radius; the panel and the tool ask for a diameter
@@ -293,7 +294,35 @@ hole, a counterpart's from its original.
   sometimes be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to
   buy.
 
-**Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
+**A place measured from an edge** (9.24a, D10) is a derivation, so the hole stays 12 mm in as the piece
+changes size:
+
+```ts
+{ type: 'from-edge'; radiusMm: Mm;
+  edge: number;                       // from this corner to the next one (§4.6)
+  insetMm: Mm;                        // square to that edge, into the leather
+  along:
+    | { from: 'middle'; offsetMm: Mm }                         // so far along it from its middle
+    | { from: 'side'; side: 'before' | 'after'; insetMm: Mm } } // or so far in from the edge beside it
+```
+
+What it decided (`edgePlacement.ts`):
+
+- **A straight edge of an outline or a cut-out**, and nothing else (§4.2). An edge is named by the corner it
+  starts at, and never by a segment (S9). *Straight* is the whole stretch between its two corners: a point
+  added on it, or a strip a fold's allowance put in it, leaves it straight.
+- **A rounding does not move it.** An edge runs between the points its edges would meet at, so its middle
+  is its middle with a different rounding at each end, and *20 mm in* from the edge beside it is 20 mm.
+- **Into the leather** is inside an outline and outside a cut-out (§4.3), whichever way each was drawn. A
+  distance is square to its edge, and may be below zero: past the edge, where DR2 says so.
+- **It fails by name, `HOLE_NOT_PLACED`, and is never measured from another edge**: the edge or a corner of
+  it is gone, it is not straight, or it is measured from an end where no two straight edges meet.
+- **A hole of its own when it has to be**: its outline deleted and the hole kept (§4.5), or the hole copied
+  without it, it is a `circle` shape where it was, to move and size as any other.
+- `measureFromEdge` is the way back: the numbers that put a hole where it already is, within the storage
+  quantum, from the middle of its nearest straight edge. The fields and dragging are 9.24b's.
+
+The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).
 
 ### 3.6a `HoleRow` — built, 4.14
@@ -467,6 +496,7 @@ type Derivation =
   | { type: 'offset'; distanceMm: Mm; side: 'inward' | 'outward'; run: Run }          // built
   | { type: 'stitch-holes'; pitchMm: Mm; mode: …; corners: …; … }                     // built
   | { type: 'hole-row'; pitchMm: Mm; radiusMm: Mm }                                     // built 4.14
+  | { type: 'from-edge'; radiusMm: Mm; edge: number; insetMm: Mm; along: … }          // built 9.24a, §3.6
   | { type: 'mirror'; axis: { origin: Vec2; angleRad: Radians }; glideMm: Mm };       // built 4.8a
 
 type Run =
@@ -484,8 +514,7 @@ geometry-source kind each. The code has one `derived` kind carrying a typed op, 
 arrive as ops (the stitch derivation design, §2). **One source per derivation.** A genuinely
 two-input derivation, such as a boolean, would be a new variant when it is needed.
 
-**Later:** `ellipse` and `polygon` shapes; boolean derivations (roadmap 9.5). Two more ops are in
-view: a skive band inset from an edge (9.21) and a hardware hole placed from an edge (9.24).
+**Later:** `ellipse` and `polygon` shapes; boolean derivations (roadmap 9.5).
 
 ### 4.1 Why parametric shapes live here and not in `geometry`
 
@@ -515,6 +544,7 @@ reason, and the loader refuses files that break them, naming the feature:
 | Outer cut contour | offset, outward | Stitch line | Source closed; whole run only — built 4.9 |
 | Stitch hole set | stitch holes | Stitch line | |
 | Row of holes | hole row | Marking line | — built 4.14 |
+| Hardware hole | from an edge | Cut contour (outer or cut-out) | — built 9.24a |
 | Skive band (a marking, purpose *skive*) | skive band: offset inward at its width | Cut contour (outer or cut-out) | Whole run or partial run — built 9.21 |
 | The same kind | mirror | The same kind | A cut contour keeps its role — built 4.8a |
 | Outer cut contour | opened at a fold, by its allowance | Fold line | Both drawn, in the same part; one fold an outline — built 9.1b |
@@ -655,7 +685,7 @@ the user did not name without first showing them, and never leaves a reference d
   part and chain, and chooses:
   - **delete them too**;
   - **keep them, frozen**: each direct derived dependent keeps its last geometry as drawn geometry
-    and records `frozenFrom`;
+    and records `frozenFrom` — a hole placed from an edge as a free hole where it was (§3.6);
   - **cancel**.
 
   Dependents with no drawn form — references, stitch hole sets and rows of holes — are listed as
@@ -707,6 +737,12 @@ geometry was built. A partial run keeps only the anchors it covers.
 **An anchor with no image is missing** (E4): it keeps its index and is `null` — dropping it would
 renumber every anchor after it, which is a run silently moving to a different edge — and anything
 that names it fails with `ANCHOR_MISSING`.
+
+**An edge is named by the corner it starts at**, and runs to the next (9.24a). What renumbers the corners
+renumbers it in the same step, and an edit that would take one of its corners away is refused
+(`CORNER_IN_USE`), or put a new corner in the middle of it (`EDGE_IN_USE`), rather than leave a hole at
+another edge. A rectangle turned over is walked the same way round as before, so its left edge takes its
+right one's number: what is placed from one is given the new number, and is measured from its other end.
 
 ### 4.7 Duplicate, flip and mirror — flip built 3.7b; duplicate built 4.3b; mirror built 4.8a
 
@@ -762,7 +798,7 @@ that names it fails with `ANCHOR_MISSING`.
 
   | Kind | Under a piece's scale | Why |
   |---|---|---|
-  | Hardware hole | Keeps its diameter | A 4 mm punch makes a 4 mm hole; a drawn or frozen one too |
+  | Hardware hole | Keeps its diameter; one placed from an edge keeps its distances too | A 4 mm punch makes a 4 mm hole; a drawn or frozen one too |
   | Text label | Keeps its text size; its box's centre moves | It prints at the size it was set |
   | Marking with purpose *logo* | Keeps its size; its centre moves | It locates a stamp of a fixed size |
   | Cut-out typed as a shape (rectangle, circle) | Keeps its width, height, corners or radius | Made for something — a card slot for an 86 × 54 card, a hole for a snap's post |
@@ -869,8 +905,8 @@ output. Nothing is drawn differently, and nothing is detached (X3):
 - except where a rounding uses up a side: a rectangle rounded to a circle or a strap, or across a
   whole side, still has four corners (§4.6), but the drawn path has only those its path shows. Each
   corner is followed to the drawn corner at the same distance along the same path and renumbered,
-  and a run or dimension on one the path does not show refuses the conversion (`CORNER_IN_USE`),
-  as a point edit that takes a corner away does;
+  and a run, dimension or hole placed from an edge on one the path does not show refuses the
+  conversion (`CORNER_IN_USE`), as a point edit that takes a corner away does;
 - every dependent resolves exactly as it did, holes and failures alike.
 
 What goes is the parameters: the panel offers points rather than a radius or a width, and the
@@ -1094,7 +1130,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | E1 | Every feature resolves or fails with a typed failure | built, 4.12a |
 | E2 | Nothing is silently dropped from what is drawn or printed: not a piece of a split offset, not an unrenderable character | 4.12a for offsets; text 4.11 |
 | E3 | A failure is reported once, at its root; dependents report `SOURCE_FAILED` | built, typed 4.12a |
-| E4 | A missing anchor fails; it never re-targets | built for runs, 4.12a; through derivations 4.4b |
+| E4 | A missing anchor fails; it never re-targets | built for runs, 4.12a; through derivations 4.4b; edges 9.24a |
 
 ### 8.4 Design rules
 
@@ -1243,6 +1279,7 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `NOT_A_ROUNDED_CORNER` | interaction | X1 | Point-editing commands |
 | `FIX_NO_LONGER_APPLIES` | interaction | X1 | A fix offered for a problem (9.17) |
 | `CORNER_IN_USE` | interaction | X3 | Point-editing commands |
+| `EDGE_IN_USE` | interaction | X3 | Point-editing commands (9.24a) |
 | `DERIVED_MOVED_ALONE` | interaction | X3 | Commands |
 | `MIRROR_WOULD_SCALE` | interaction | X3 | Commands |
 | `MIRROR_PLACED_BY_FOLD` | interaction | X3 | Commands |
@@ -1277,6 +1314,7 @@ The diagnostics themselves:
 | `FOLD_ALLOWANCE_NOT_APPLIED` | error | outcome | E1 | built 9.1b — an outline its fold's allowance cannot open, with the reason |
 | `GUSSET_NOT_FITTED` | error | outcome | E1 | built 9.1c — a gusset's outline its seam's length cannot fit, with the reason |
 | `ANCHOR_MISSING` | error | outcome | E4 | built 4.12a for runs; through derivations 4.4b |
+| `HOLE_NOT_PLACED` | error | outcome | E4 | built 9.24a — a hole placed from an edge that is gone or not straight, with the reason |
 | `TEXT_GLYPH_MISSING` | warning | outcome | E2 | built 4.11a for part names; labels 4.11b |
 | `CONTOUR_SELF_INTERSECTS` | error | rule | DR3 | built 4.12a |
 | `CONTOUR_HAS_NO_AREA` | error (a cut outline no wider than 1e-7 mm on average, twice its area over its length, and not crossing itself) | rule | DR3 | built QA4 — a piece scaled to nothing, or flattened onto a line |

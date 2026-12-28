@@ -39,6 +39,7 @@ import {
   fixtureProjectV19,
   fixtureProjectV20,
   fixtureProjectV21,
+  fixtureProjectV22,
 } from './makeFixture.js';
 import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
@@ -67,6 +68,7 @@ const FIXTURE_V18 = resolve(import.meta.dirname, '../../../fixtures/format/v18.l
 const FIXTURE_V19 = resolve(import.meta.dirname, '../../../fixtures/format/v19.lcp');
 const FIXTURE_V20 = resolve(import.meta.dirname, '../../../fixtures/format/v20.lcp');
 const FIXTURE_V21 = resolve(import.meta.dirname, '../../../fixtures/format/v21.lcp');
+const FIXTURE_V22 = resolve(import.meta.dirname, '../../../fixtures/format/v22.lcp');
 
 // Fixed, so regenerating an unchanged fixture produces no diff and a real
 // change to the format is visible in review.
@@ -93,9 +95,9 @@ describe('the format baseline fixture', () => {
       // Only the *current* version's fixture is ever regenerated. v1 to v4 are
       // real old files, and rewriting any of them would delete the only proof
       // that a file from that version still opens.
-      mkdirSync(dirname(FIXTURE_V21), { recursive: true });
-      writeFileSync(FIXTURE_V21, saveProject(fixtureProjectV21(), OPTIONS));
-      expect(existsSync(FIXTURE_V21)).toBe(true);
+      mkdirSync(dirname(FIXTURE_V22), { recursive: true });
+      writeFileSync(FIXTURE_V22, saveProject(fixtureProjectV22(), OPTIONS));
+      expect(existsSync(FIXTURE_V22)).toBe(true);
     });
   }
 
@@ -669,7 +671,10 @@ it('fits a gusset to its seam in the version 20 fixture, and stores it only as d
 });
 
 it('says what a hole is for in the version 21 fixture, once for a mirrored pair', () => {
-  expect(readManifest(readFileSync(FIXTURE_V21)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  // v21 stopped being current when a hole could be placed from an edge (9.24a).
+  // Never regenerated: it is the proof a file from before that opens.
+  expect(readManifest(readFileSync(FIXTURE_V21)).formatVersion).toBe(21);
+  expect(CURRENT_FORMAT_VERSION).toBeGreaterThan(21);
   const { project, notes } = loadProject(readFileSync(FIXTURE_V21));
   expect(project).toEqual(fixtureProjectV21());
   expect(notes).toEqual([]);
@@ -693,6 +698,37 @@ it('says what a hole is for in the version 21 fixture, once for a mirrored pair'
   // Values and no list's id, held by the original alone; nothing worked out.
   expect(raw.match(/"fastener"/g)).toHaveLength(2);
   expect(raw).not.toMatch(/fastenerId|hardwareId|hardwareRefId/);
+});
+
+it('places holes from an edge in the version 22 fixture, and stores only which and how far', () => {
+  expect(readManifest(readFileSync(FIXTURE_V22)).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+  const { project, notes } = loadProject(readFileSync(FIXTURE_V22));
+  expect(project).toEqual(fixtureProjectV22());
+  expect(notes).toEqual([]);
+
+  const flap = evaluate(project).parts.find((part) => part.part.id === 'part-flap');
+  const boxes = (flap?.features ?? []).flatMap((entry) =>
+    entry.ok && entry.feature.kind === 'hardware-hole'
+      ? [[entry.feature.id, PathOps.bbox(entry.path)] as const]
+      : [],
+  );
+  const centres = boxes.map(([id, box]) => {
+    if (box === null) throw new Error(`${id} draws nothing`);
+    return [id, [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]];
+  });
+  // Measured to the corners the edges would meet at, whatever their roundings;
+  // from the cut-out, out into the leather.
+  expect(Object.fromEntries(centres)).toEqual({
+    'flap-snap': [108, 730],
+    'flap-corner-snap': [15, 750],
+    'flap-rivet': [66, 726],
+  });
+
+  const raw = strFromU8(unzipSync(new Uint8Array(readFileSync(FIXTURE_V22)))['document.json']!);
+  expect(raw.match(/"from-edge"/g)).toHaveLength(3);
+  const saved = JSON.parse(raw) as Project;
+  const snap = saved.parts.flatMap((part) => part.features).find((f) => f.id === 'flap-snap');
+  expect(Object.keys(snap?.source ?? {}).sort()).toEqual(['kind', 'op', 'sourceId']);
 });
 
 it('moves a version 17 file’s fold thicknesses to its pieces, and says where two disagreed', () => {

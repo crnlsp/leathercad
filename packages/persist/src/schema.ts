@@ -166,6 +166,24 @@ const derivation = z.discriminatedUnion('type', [
     pitchMm: nonNegativeMm,
     radiusMm: nonNegativeMm,
   }),
+  // Version 22 (9.24a): a hardware hole placed from an edge. Which edge and how
+  // far, never where that puts it. A distance is signed: past the edge is a
+  // place too, which the drawing then warns of. Whether the outline has such an
+  // edge is evaluation's to say, as it is of a run's corners.
+  z.looseObject({
+    type: z.literal('from-edge'),
+    radiusMm: nonNegativeMm,
+    edge: z.number().int().nonnegative(),
+    insetMm: mm,
+    along: z.discriminatedUnion('from', [
+      z.looseObject({ from: z.literal('middle'), offsetMm: mm }),
+      z.looseObject({
+        from: z.literal('side'),
+        side: z.enum(['before', 'after']),
+        insetMm: mm,
+      }),
+    ]),
+  }),
   // A counterpart's placement, and the only thing it owns (ADR 0012). The
   // glide is signed — it slides either way along the axis — so it is a plain
   // millimetre rather than a non-negative one.

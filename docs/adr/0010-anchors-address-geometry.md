@@ -85,6 +85,14 @@ accepted edit to leaving every dimension end on the same place of the drawing.
 across two parts edited in separate steps (v1.2), or a reference from outside the document. Neither
 exists yet.
 
+## Amendment — edges, 2026-12-28 (slice 9.24a)
+
+A hole placed from an edge names the edge by the anchor it starts at, so it keeps to this decision:
+nothing new is addressed, and no segment is. `renumberCorners` renumbers it with every run and
+dimension. An edge needs one thing more than a corner does: that its two corners are still next to each
+other. An edit that puts a new corner between them is refused (`EDGE_IN_USE`), because the hole would
+otherwise be measured from one half of its edge with nothing to say so.
+
 ## Alternatives rejected
 
 - **Segment indices** (`domain-model.md` §3.7). They move silently when a radius changes.

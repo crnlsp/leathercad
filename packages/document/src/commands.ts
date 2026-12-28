@@ -85,6 +85,7 @@ import {
 
 import { command, type Command, type Document, type HistoryLabel } from './document.js';
 import { MIRRORED, ROW_NAME, holeName, withHardwareNames } from './hardwareNames.js';
+import { withEdgesTurnedOver } from './edgesTurnedOver.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
 import { keptCentred } from './keptCentred.js';
@@ -489,9 +490,10 @@ function transformEach(document: Document, moves: Moves): Document {
 
   // Everything refused is everything unchanged, and a no-op earns no
   // history: "Undo Move" with nothing behind it is worse than no entry.
+  const kept = cornersKept(document.project, next.project, moves);
   const project = withFitsTurnedOver(
     document.project,
-    cornersKept(document.project, next.project, moves),
+    withEdgesTurnedOver(document.project, kept, moves),
     moves,
   );
   return movedAnything(document.project, project) ? { project } : document;
@@ -1439,7 +1441,10 @@ export function addSkiveBand(
   });
 }
 
-/** Changes what a derived feature does — the inset, the pitch, the run. */
+/**
+ * Changes what a derived feature does — the inset, the pitch, the run. A hole
+ * the app named is named again with its size (H9).
+ */
 export function setDerivation(id: FeatureId, op: Derivation): Command {
   return command({ action: 'edit-derivation' }, (document) => {
     const feature = findFeature(document.project, id)?.feature;
@@ -1452,8 +1457,11 @@ export function setDerivation(id: FeatureId, op: Derivation): Command {
       return document;
     const candidate: Feature = { ...feature, source: { ...feature.source, op } };
     if (derivationRefusal(document.project, candidate) !== null) return document;
-    if (op.type === 'hole-row' && outgrows(feature, op.radiusMm)) return document;
-    const project = mapFeature(document.project, id, () => candidate);
+    if ('radiusMm' in op && outgrows(feature, op.radiusMm)) return document;
+    const project = withHardwareNames(
+      document.project,
+      mapFeature(document.project, id, () => candidate),
+    );
     const opened =
       feature.source.op.type === 'offset' &&
       feature.source.op.run.kind === 'whole' &&
@@ -3310,7 +3318,7 @@ function keepDependents(
       const followed = byId.get(feature.source.sourceId);
       frozen.set(feature.id, {
         ...withOwnHardware(project, feature),
-        source: { kind: 'path', path: entry.path },
+        source: drawnWhereItIs(feature.source.op, entry.path),
         frozenFrom: followed?.name ?? 'a deleted feature',
       });
     } else {
@@ -3324,6 +3332,18 @@ function keepDependents(
   for (const id of dependentsOf(afterFreeze, gone)) gone.add(id);
 
   return { gone, frozen };
+}
+
+/**
+ * What a derived feature is drawn as once it follows nothing: its last geometry
+ * (ADR 0009). A hole placed from an edge is a free hole there (9.24a), a circle
+ * with a size to type, as one put on the board is.
+ */
+export function drawnWhereItIs(op: Derivation, path: Path): GeometrySource {
+  const [round] = path.segments;
+  return op.type === 'from-edge' && round?.kind === 'arc'
+    ? { kind: 'shape', shape: circleShape(round.centre, round.radius) }
+    : { kind: 'path', path };
 }
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */

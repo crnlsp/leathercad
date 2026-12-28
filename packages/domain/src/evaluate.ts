@@ -66,6 +66,7 @@ import {
 import { checkProjectSize } from './resourceSize.js';
 import { anchorsOf } from './anchors.js';
 import { mapAnchorsThroughOffset } from './derivedAnchors.js';
+import { placeFromEdge, type FromEdge } from './edgePlacement.js';
 import { keepLargestPiece } from './offsetPieces.js';
 import { squareTurnOf } from './squareTurn.js';
 import { MIN_PITCH_MM, distributeHoles, rowOfHoles, type StitchHoles } from './stitch.js';
@@ -980,6 +981,19 @@ function build(
         };
       }
 
+      if (source.op.type === 'from-edge') {
+        return {
+          from,
+          refsFrom,
+          path: holeFromEdge(feature, resolvedSource!, source.op),
+          holes: undefined,
+          text: undefined,
+          // A round hole has no corners, wherever it was measured from.
+          anchors: [],
+          notes: undefined,
+        };
+      }
+
       // A skive band's inner edge is the inset a stitch line at its width
       // would take (E6): the same run, the same Tier-1 offset, refused by the
       // same name where that cannot be made.
@@ -1241,6 +1255,33 @@ function applyDerivation(
 }
 
 /**
+ * The hole a place measured from an edge makes (9.24a). A side that is gone or
+ * straight no longer fails it by name, pointing at the side, and never finds
+ * another edge nearby (E4).
+ */
+function holeFromEdge(feature: Feature, followed: Resolved, op: FromEdge): Path {
+  const { path, anchors, feature: contour } = followed;
+  // The compatibility table lets a place follow a cut contour alone (S4).
+  const role = contour.kind === 'cut-contour' ? contour.role : 'outer';
+  const centre = placeFromEdge({ path, anchors, role }, op);
+  if (typeof centre !== 'string') return Shapes.circle(centre, op.radiusMm);
+
+  const from = anchors[op.edge] ?? null;
+  const to = anchors[(op.edge + 1) % anchors.length] ?? null;
+  const side = from === null || to === null ? path : subPath(path, from, to);
+  throw new Failure(
+    problem('HOLE_NOT_PLACED', {
+      ...about(feature),
+      sourceName: contour.name,
+      edge: op.edge,
+      corners: anchors.length,
+      why: centre,
+    }),
+    { kind: 'path', path: side },
+  );
+}
+
+/**
  * The source's anchors as they land on the offset.
  *
  * A whole run keeps them all. A partial run keeps the ones it actually covers,
@@ -1398,6 +1439,15 @@ function parameterProblem(feature: Feature): Problem | null {
         checks.push(
           ['pitch', op.pitchMm, { atLeast: MIN_PITCH_MM }],
           ['radius', op.radiusMm, 'positive'],
+        );
+      } else if (op.type === 'from-edge') {
+        // A distance may be below zero: past the edge, where DR2 says so.
+        checks.push(
+          ['radius', op.radiusMm, 'positive'],
+          ['inset', op.insetMm, 'finite'],
+          op.along.from === 'middle'
+            ? ['position', op.along.offsetMm, 'finite']
+            : ['inset', op.along.insetMm, 'finite'],
         );
       } else {
         // The editor's floor, not merely "more than zero": distribution places

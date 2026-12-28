@@ -95,7 +95,9 @@ export function punchRadius(feature: PunchedFeature): Mm | null {
       return only?.kind === 'arc' ? only.radius : null;
     }
     case 'derived':
-      return source.op.type === 'hole-row' ? source.op.radiusMm : null;
+      return source.op.type === 'hole-row' || source.op.type === 'from-edge'
+        ? source.op.radiusMm
+        : null;
     default:
       return null;
   }

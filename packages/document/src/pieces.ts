@@ -22,6 +22,7 @@ import {
   capturedLineOf,
   cutOut,
   drawnStitchLine,
+  drawnWhereItIs,
   foldLine,
   markingLine,
   moveClear,
@@ -210,7 +211,7 @@ function resolveOut(
       ) {
         kept.set(feature.id, {
           ...withOwnHardware(project, feature),
-          source: { kind: 'path', path: entry.path },
+          source: drawnWhereItIs(feature.source.op, entry.path),
           frozenFrom: original.get(feature.source.sourceId)?.name ?? feature.name,
         });
         frozen.push(loss(feature));

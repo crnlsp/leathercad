@@ -205,6 +205,35 @@ export type Derivation =
     }
   | {
       /**
+       * A hardware hole's place, measured from an edge of its piece (9.24a,
+       * D10): in from one straight edge of an outline or a cut-out, and along it
+       * from its middle or in from the edge at either end of it. `placeFromEdge`
+       * says what each number is measured between.
+       *
+       * Every distance is **into the leather**, away from a cut-out's edge, and
+       * may be below zero: past the edge, where a rule says so.
+       */
+      readonly type: 'from-edge';
+      readonly radiusMm: Mm;
+      /**
+       * The straight side after this anchor, as a run names one (ADR 0010). One
+       * that is gone, or straight no longer, fails the hole by name: it is never
+       * found again nearby.
+       */
+      readonly edge: number;
+      readonly insetMm: Mm;
+      readonly along:
+        /** Signed, the way the outline runs. */
+        | { readonly from: 'middle'; readonly offsetMm: Mm }
+        /** In from the edge this one follows, or the one that follows it. */
+        | {
+            readonly from: 'side';
+            readonly side: 'before' | 'after';
+            readonly insetMm: Mm;
+          };
+    }
+  | {
+      /**
        * A counterpart that stays matched: the source, reflected and placed.
        *
        * The axis and the glide are the **only** things the counterpart owns —
@@ -565,9 +594,8 @@ export interface MarkingLine extends FeatureBase {
  * predates `GeometrySource`, and following it would make this the only feature
  * whose position is not in `source` — so `transformFeatures`, `translateFeatures`,
  * hit-testing, rendering and the mirror arriving in 4.8 would each need a case
- * for it. As a circle it inherits all of them, and the derived placement this
- * will eventually want ("12 mm in from that edge") is a new `Derivation` on the
- * same feature rather than a migration.
+ * for it. As a circle it inherits all of them, and a place measured from an edge
+ * (9.24a) is a `Derivation` that makes the same circle.
  *
  * The record holds the circle's **radius**; the panel asks for a diameter,
  * because that is the number stamped on the punch. One number, one spelling.

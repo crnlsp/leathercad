@@ -305,6 +305,13 @@ function compatibilityRefusal(
       if (source.kind !== 'cut-contour') return 'skive-needs-outline';
       return null;
 
+    case 'from-edge':
+      // One hole, in from an edge of the leather (9.24a): an outline's or a
+      // cut-out's. Not a stitch line's, which is no edge.
+      if (target.kind !== 'hardware-hole') return 'place-needs-hardware-hole';
+      if (source.kind !== 'cut-contour') return 'place-needs-outline';
+      return null;
+
     case 'offset':
       if (op.side === 'inward') {
         if (target.kind !== 'stitch-line') return 'inset-needs-stitch-line';

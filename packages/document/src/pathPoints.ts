@@ -1,5 +1,6 @@
 import { QUANTUM_MM, approxZero, quantise } from '@leathercad/core';
 import {
+  cornerDistances,
   cornersThroughEdit,
   evaluate,
   findFeature,
@@ -203,11 +204,12 @@ function plan(project: Project, edit: PathPointEdit): Plan {
  * to its corners renumbered in the same step: `corners[k]` is the new index of
  * what was corner `k`, or `null` when the change takes that corner away.
  *
- * An attachment is a stitch run between two corners or a dimension to one, on
- * the feature or on anything derived from it, which carries its corners under
- * its own numbers (ADR 0010, amended). The first attachment that would lose
- * its corner refuses the whole change, rather than letting it slide to a
- * neighbour.
+ * An attachment is a stitch run between two corners, a dimension to one or a
+ * hole placed from the edge between two (9.24a), on the feature or on anything
+ * derived from it, which carries its corners under its own numbers (ADR 0010,
+ * amended). The first attachment that would lose its corner — or its edge, to a
+ * corner new in the middle of it — refuses the whole change, rather than
+ * letting it slide to a neighbour.
  */
 export function renumberCorners(
   project: Project,
@@ -221,7 +223,10 @@ export function renumberCorners(
   // corner, which refuses the whole edit.
   // A holder rather than a `let`: it is set inside the callbacks below, which
   // the compiler's narrowing does not follow.
-  const lost: { owner: { readonly name: string } | null } = { owner: null };
+  const lost: { owner: { readonly name: string } | null; edgeOf: Feature | null } = {
+    owner: null,
+    edgeOf: null,
+  };
   const renumber = (k: number, owner: { readonly name: string }): number => {
     // An index already past the corners is already missing (E4), and stays
     // exactly as missing: giving it a number would attach it to whatever
@@ -233,6 +238,16 @@ export function renumberCorners(
       return k;
     }
     return next;
+  };
+  // How many corners it has now; no change that numbers them leaves a shape.
+  const count = feature.source.kind === 'path' ? cornerDistances(feature.source.path).length : 0;
+  const renumberEdge = (edge: number, owner: Feature): number => {
+    if (edge < 0 || edge >= corners.length) return edge;
+    const from = renumber(edge, owner);
+    const to = renumber((edge + 1) % corners.length, owner);
+    // The corners at its ends, with another now between them: two edges.
+    if (lost.owner === null && to !== (from + 1) % count) lost.edgeOf ??= owner;
+    return from;
   };
   // An extent is the box the outline fills, which no corner change detaches.
   const renumberRef = (ref: MeasureRef, owner: Feature): MeasureRef => {
@@ -275,6 +290,15 @@ export function renumberCorners(
           },
         } as Feature;
       }
+      if (
+        source.kind === 'derived' &&
+        source.op.type === 'from-edge' &&
+        family.has(source.sourceId)
+      ) {
+        const edge = renumberEdge(source.op.edge, f);
+        if (edge === source.op.edge) return f;
+        return { ...f, source: { ...source, op: { ...source.op, edge } } } as Feature;
+      }
       return f;
     });
     return features.every((f, i) => f === part.features[i]) ? part : { ...part, features };
@@ -305,6 +329,9 @@ export function renumberCorners(
 
   if (lost.owner !== null) {
     return { problem: problem('CORNER_IN_USE', { ...about, usedByName: lost.owner.name }) };
+  }
+  if (lost.edgeOf !== null) {
+    return { problem: problem('EDGE_IN_USE', { ...about, usedByName: lost.edgeOf.name }) };
   }
   return {
     project: {
@@ -345,7 +372,7 @@ function applyEdit(path: Path, edit: PathPointEdit): PathEdit | null {
  * offset maps them, a mirror reflects them, a hole set exposes its line's — so
  * an attachment to any of them names a corner of the path (ADR 0010, 3).
  */
-function carriesCornersOf(project: Project, rootId: FeatureId): ReadonlySet<FeatureId> {
+export function carriesCornersOf(project: Project, rootId: FeatureId): ReadonlySet<FeatureId> {
   const family = new Set<FeatureId>([rootId]);
   const features = project.parts.flatMap((part) => part.features);
   let grew = true;

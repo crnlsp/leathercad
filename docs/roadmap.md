@@ -86,7 +86,7 @@ pull request, ticked by the pull request that finishes it.
 - ☐ **9.3b My hardware** — the maker's own snaps and rivets in *My tools*, starting from a few common sizes;
   one choice sets the hole and the cap.
 - ✅ **9.23b What a cap hits** — the same warnings for the cap, and one for hanging over an edge.
-- ☐ **9.24a A place measured from an edge** — "12 mm in, in the middle", kept as the piece changes: the rule
+- ✅ **9.24a A place measured from an edge** — "12 mm in, in the middle", kept as the piece changes: the rule
   and the file.
 - ☐ **9.24b Placing from an edge** — its fields, dragging, and *Place freely*.
 - ✅ **9.38 A list to buy from** — one snap through two pieces counts once, and rivets in a row are counted.

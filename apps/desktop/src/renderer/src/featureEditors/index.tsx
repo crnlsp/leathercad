@@ -189,6 +189,18 @@ export function FeatureEditor({
             onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
           />
         ) : null;
+      case 'from-edge':
+        // What it is for, as for any hole. Its place is said by the edge it follows.
+        return feature.kind === 'hardware-hole' ? (
+          <>
+            {own}
+            <FastenerFields
+              key={feature.id}
+              hole={feature}
+              onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+            />
+          </>
+        ) : null;
       case 'skive-band':
         return <SkiveBandEditor op={source.op} onChange={change} />;
       case 'mirror':

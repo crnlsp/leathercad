@@ -63,7 +63,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 33) {
+  switch (step.kind % 34) {
     case 0:
     case 1:
       return D.addPart(
@@ -208,6 +208,38 @@ function commandFor(
       return part && feature && D.addHoleRow(part.id, fresh(), feature.id);
     case 32:
       return feature && D.setCountedElsewhere(feature.id, step.c % 3 !== 0);
+    // A hole placed from an edge (9.24a), as a file holds one.
+    case 33:
+      return (
+        part &&
+        feature &&
+        D.addFeature(part.id, {
+          id: fresh(),
+          name: 'Snap 4 mm',
+          visible: true,
+          locked: false,
+          kind: 'hardware-hole',
+          hardwareType: 'snap',
+          source: {
+            kind: 'derived',
+            sourceId: feature.id,
+            op: {
+              type: 'from-edge',
+              radiusMm: 2,
+              edge: step.a % 5,
+              insetMm: step.x / 10,
+              along:
+                step.c % 2 === 0
+                  ? { from: 'middle', offsetMm: step.y / 10 }
+                  : {
+                      from: 'side',
+                      side: step.c % 4 === 1 ? 'before' : 'after',
+                      insetMm: step.y / 10,
+                    },
+            },
+          },
+        })
+      );
     default:
       return part && D.setPartQuantity(part.id, 1 + (step.c % 3));
   }
