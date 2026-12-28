@@ -279,8 +279,9 @@ hole, a counterpart's from its original.
 **The list to buy from** (9.38) is `productionSummary`'s `hardware`, computed and never stored:
 
 - **One line for each name and width.** Two widths under one name are two things to buy. The punch and the
-  type do not split a name, because a snap's two halves may take two punches. A hole that names no hardware
-  is listed by its type and its diameter, as before 9.3a.
+  type do not split a name, because a snap's two halves may take two punches, and neither does what cannot
+  be seen: spaces to spare, or how an accent is encoded. A hole that names no hardware is listed by its type
+  and its diameter, as before 9.3a.
 - **Every piece cut counts**, and every hole of a row once the row says its hardware. Without it a row is a
   row of holes, as a belt's are, and nothing is bought for it.
 - **One piece of hardware through two holes counts once** in two cases: a hole and a counterpart that a

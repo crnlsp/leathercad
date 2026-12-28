@@ -575,6 +575,28 @@ describe('the production summary (9.12)', () => {
           ),
         ),
       ).toEqual([{ ...LINE_24, holes: 4, pieces: 4 }]);
+
+      // Two that look the same are one, shown as one of them was typed.
+      const both = (...names: string[]) =>
+        listOf(
+          piece('Panel', 1, cut('panel'), ...names.map((name, i) => named(name, i, says(name)))),
+        ).map((line) => [line.name, line.pieces]);
+      expect(both('Line  24 snap', 'Line 24 snap')).toEqual([['Line 24 snap', 2]]);
+      expect(both('Cafe\u0301', 'Caf\u00e9')).toEqual([['Caf\u00e9', 2]]);
+      expect(both('Line  24 snap')).toEqual([['Line  24 snap', 1]]);
+      expect(both('Snap', 'snap')).toHaveLength(2);
+      // At two widths they are two things of one name, so each line can say its width.
+      expect(
+        listOf(
+          piece(
+            'Panel',
+            1,
+            cut('panel'),
+            named('a', 10, { name: 'Line  24 snap', widthMm: 9 }),
+            named('b', 30, LINE_24),
+          ),
+        ).map((line) => line.name),
+      ).toEqual(['Line 24 snap', 'Line 24 snap']);
     });
 
     it('lists what has a name first, 7 before 12, then the rest by type and hole', () => {
@@ -605,7 +627,7 @@ describe('the production summary (9.12)', () => {
       const holeArb = fc.record({
         fastener: fc.option(
           fc.record({
-            name: fc.constantFrom('Line 24 snap', 'Rivet', ' Rivet'),
+            name: fc.constantFrom('Line 24 snap', 'Line  24 snap', 'Rivet', ' Rivet'),
             widthMm: fc.constantFrom(9, 14.3),
           }),
           { nil: undefined },

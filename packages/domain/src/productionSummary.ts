@@ -84,6 +84,8 @@ export interface ProductionSummary {
 export function productionSummary(resolved: ResolvedProject): ProductionSummary {
   const pieces: ProductionPiece[] = [];
   const hardware = new Map<string, HardwareLine>();
+  /** Each name by its look, as one of its holes has it typed. */
+  const typed = new Map<string, string>();
   const sets = new Map<FeatureId, StitchedSet>();
   const originalOf = hardwareOriginals(resolved.project);
 
@@ -117,7 +119,14 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
 
     const folds = foldsOf(part);
     for (const { original, kind, features } of punched.values()) {
-      const key = JSON.stringify(kind);
+      const look = kind.name === null ? null : lookOf(kind.name);
+      const key = JSON.stringify({ ...kind, name: look });
+      if (kind.name !== null && look !== null) {
+        // The last in code order, whichever hole is read first: of two that
+        // differ in spaces, the one with fewer.
+        const other = typed.get(look) ?? '';
+        typed.set(look, kind.name > other ? kind.name : other);
+      }
       const known = hardware.get(key) ?? { ...kind, holes: 0, pieces: 0 };
       const toBuy = isCountedElsewhere(original) ? 0 : hardwareThrough(features, folds);
       hardware.set(key, {
@@ -147,7 +156,11 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
     pieces,
     toCut: sum(pieces, (p) => p.quantity),
     holes: sum(pieces, (p) => p.holes * p.quantity),
-    hardware: [...hardware.values()].sort(inListOrder),
+    hardware: [...hardware.values()]
+      .map((line) =>
+        line.name === null ? line : { ...line, name: typed.get(lookOf(line.name)) ?? line.name },
+      )
+      .sort(inListOrder),
     stitchingMm,
     threadMm:
       stitchingMm <= EPS_LENGTH
@@ -215,6 +228,14 @@ function hardwareKind(original: PunchedFeature, path: Path): HardwareKind | null
   if (original.kind === 'hole-row' || box === null) return null;
   const { hardwareType } = original;
   return { name: null, hardwareType, diameterMm: quantise(box.maxX - box.minX) };
+}
+
+/**
+ * A name as it looks, to tell names apart by: two that differ only in how many
+ * spaces part their words, or in how an accent is encoded, are one to a reader.
+ */
+function lookOf(name: string): string {
+  return name.normalize('NFC').replace(/\s+/gu, ' ');
 }
 
 /** Numbers in a name are read as numbers; the language is fixed, so one project has one order. */
