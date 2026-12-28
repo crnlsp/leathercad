@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from 'react';
 import {
   arrangeFeatures,
   arrangementRefusal,
+  isFromEdge,
   moveFeaturesBy,
   moveRefusal,
   placeFeatures,
@@ -11,10 +12,11 @@ import {
   type ArrangeAxis,
   type ArrangeMode,
 } from '@leathercad/document';
-import type { Project } from '@leathercad/domain';
+import type { HardwareHole, Project } from '@leathercad/domain';
 
 import { beyondLimitRefusal, farthestMove } from './fieldText.js';
 import { written } from '../../shared/lengths.js';
+import { EdgeAction, EdgeFields } from './EdgeFields.js';
 import { useI18n } from './i18n.js';
 import { ARRANGE_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
@@ -137,16 +139,22 @@ export function ArrangePanel({
  *
  * What cannot be moved shows where it is, to be read, and says what to move
  * instead; there is no Move by to offer it.
+ *
+ * A hole for hardware can be kept at its distances from an edge instead, which
+ * are then its place too and stand first (9.24b).
  */
 export function PositionFields({
   store,
   project,
   ids,
+  hole = null,
   reasonSaid = false,
 }: {
   store: DocumentStore;
   project: Project;
   ids: readonly string[];
+  /** The hole for hardware this is the place of, which can be kept from an edge (9.24b). */
+  hole?: HardwareHole | null;
   /** The panel already says why it cannot move, so only a screen reader hears it again. */
   reasonSaid?: boolean;
 }) {
@@ -159,7 +167,22 @@ export function PositionFields({
   const [by, setBy] = useState({ x: 0, y: 0 });
   const [moving, setMoving] = useState(false);
   const box = selectionBox(project, ids);
-  if (box === null) return null;
+  const kept = hole !== null && isFromEdge(hole) ? hole : null;
+  if (box === null) {
+    // It has no place to type, and is given one by choosing another edge.
+    return (
+      kept !== null && (
+        <section className="panel-group" data-testid="position-fields">
+          <h3 className="panel-heading">{t('arrange.position')}</h3>
+          <fieldset className="cells" disabled={kept.locked}>
+            <legend className="visually-hidden">{t('arrange.position')}</legend>
+            <EdgeFields key={kept.id} store={store} project={project} hole={kept} />
+            <EdgeAction store={store} project={project} hole={kept} />
+          </fieldset>
+        </section>
+      )
+    );
+  }
   const refusal = moveRefusal(project, ids);
   const describedBy = refusal === null ? undefined : reasonId;
   const words = { t, enter: keys['enter'] ?? '' };
@@ -193,6 +216,7 @@ export function PositionFields({
       </div>
       <fieldset className="cells" disabled={refusal !== null} aria-describedby={describedBy}>
         <legend className="visually-hidden">{t('arrange.position')}</legend>
+        {kept !== null && <EdgeFields key={kept.id} store={store} project={project} hole={kept} />}
         <NumberField
           label={t('arrange.left')}
           value={box.minX}
@@ -205,6 +229,7 @@ export function PositionFields({
           refuse={refusePlace('y')}
           onCommit={(y) => store.dispatch(placeFeatures(ids, 'y', y))}
         />
+        {hole !== null && <EdgeAction store={store} project={project} hole={hole} />}
       </fieldset>
       {refusal !== null && (
         <p

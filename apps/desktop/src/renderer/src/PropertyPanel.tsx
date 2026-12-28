@@ -8,6 +8,7 @@ import {
   flipFeatures,
   flipRefusal,
   foldMirrorRefusal,
+  isFromEdge,
   mirrorAcrossFold,
   mirrorAxisFor,
   mirrorFeatures,
@@ -16,6 +17,7 @@ import {
   renameFeature,
   setFeatureLocked,
   setSource,
+  setSourceRefusal,
   setPartName,
   setPartGrain,
   setPartThickness,
@@ -27,7 +29,7 @@ import type { Diagnostic, Feature, Part, Problem, Project } from '@leathercad/do
 import type { MirrorDirection } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import { PathOps } from '@leathercad/geometry';
-import { followRefusal, isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
+import { isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
 import { dimensionNumber } from '@leathercad/render';
 import { useId, type ReactNode } from 'react';
 
@@ -227,7 +229,8 @@ export function PropertyPanel({
     <Measured project={project} feature={feature} resolved={resolved} />
   );
   // What follows something else is where that puts it: its position is not a
-  // question to ask here, and the line under its name says what to move.
+  // question to ask here, and the line under its name says what to move. A hole
+  // kept from an edge has a place of its own, said by its distances (9.24b).
   const followsAlong = feature.source.kind === 'derived' && !feature.locked;
 
   /*
@@ -363,11 +366,12 @@ export function PropertyPanel({
         </PocketReading>
       )}
 
-      {(!followsAlong || moveRefusal(project, [feature.id]) === null) && (
+      {(!followsAlong || isFromEdge(feature) || moveRefusal(project, [feature.id]) === null) && (
         <PositionFields
           store={store}
           project={project}
           ids={[feature.id]}
+          hole={feature.kind === 'hardware-hole' ? feature : null}
           reasonSaid={feature.locked}
         />
       )}
@@ -895,8 +899,8 @@ function findSelected(
  * Which feature a derived feature follows, and what it could follow instead.
  *
  * Re-pointing is how a relationship survives replacing its source (ADR 0009).
- * Only sources the graph would accept are offered — the same `followRefusal`
- * the command enforces — so the list never promises what the command refuses.
+ * Only sources the command would accept are offered — the same `setSourceRefusal`
+ * it enforces — so the list never promises what the command refuses.
  */
 function FollowsField({
   store,
@@ -917,7 +921,7 @@ function FollowsField({
         (candidate) =>
           candidate.id === current ||
           (candidate.id !== feature.id &&
-            followRefusal(project, feature.id, candidate.id) === null),
+            setSourceRefusal(project, feature.id, candidate.id) === null),
       )
       .map((candidate) => ({ id: candidate.id, label: `${part.name} › ${candidate.name}` })),
   );

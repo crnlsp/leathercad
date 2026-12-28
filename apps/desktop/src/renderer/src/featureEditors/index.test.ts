@@ -46,6 +46,7 @@ function shown(store: DocumentStore, id: string) {
   return {
     fields: [...html.matchAll(/data-testid="([^"]*)"/g)].map((match) => match[1]),
     ticked: /<input[^>]*type="checkbox"[^>]*checked/.test(html),
+    diameter: />Diameter<.*?<input[^>]* value="([^"]*)"/.exec(html)?.[1],
   };
 }
 
@@ -67,6 +68,8 @@ describe('what Properties asks of a hole’s hardware', () => {
       store.dispatch(setCountedElsewhere(id, true));
       expect(shown(store, id).ticked, id).toBe(true);
     }
+    // How big it is as well, which its circle asks of the free one.
+    expect(shown(store, 'placed').diameter).toBe('4');
     // A mirrored one reads its original's.
     for (const field of asked) expect(shown(store, 'pair').fields).not.toContain(field);
     expect(shown(store, 'pair').fields).toContain('hardware-reading-counted');

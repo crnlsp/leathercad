@@ -763,6 +763,28 @@
       "svgShapeTests": "shape comparisons sorting an SVG drawing into pieces"
     }
   },
+  "edge": {
+    "choose": "Choose an edge",
+    "corners": "Corners {{from}}–{{to}}",
+    "free": "Place freely",
+    "freeHint": "Lets go of the edge. The hole stays where it is.",
+    "fromEdge": "From the edge",
+    "fromMiddle": "From the middle",
+    "fromSide": "From the side",
+    "keep": "Keep from an edge",
+    "keepHint": "Keeps the hole this far from the nearest edge when the piece changes size. It stays where it is now.",
+    "label": "Edge",
+    "measuredFrom": "Measured from",
+    "middle": "Middle",
+    "side": {
+      "bottom": "Bottom",
+      "left": "Left",
+      "right": "Right",
+      "top": "Top"
+    },
+    "toTheRight": "From its middle, a plus is to the right and a minus to the left.",
+    "upwards": "From its middle, a plus is up and a minus is down."
+  },
   "hardware": {
     "eyelet": "Eyelet",
     "other": "Other",

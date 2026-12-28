@@ -43,6 +43,7 @@ import { useKeysInSentences } from '../keyCaps.js';
 import { Tile } from '../Tiles.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
+import { DiameterField } from './DiameterField.js';
 import { FastenerFields, HardwareReading } from './FastenerFields.js';
 import { FoldHardwareFields, FoldHardwareReading, LeatherThere } from './FoldHardwareFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
@@ -193,14 +194,22 @@ export function FeatureEditor({
             onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
           />
         ) : null;
-      case 'from-edge':
-        // What it is for, as for any hole. Its place is said by the edge it follows.
-        return (
+      case 'from-edge': {
+        // As any hole is said: what it is for and how big. Its distances are
+        // where it is, so *Position* asks for them (9.24b).
+        const { op } = source;
+        return feature.kind === 'hardware-hole' ? (
           <>
             {own}
+            <DiameterField
+              radiusMm={op.radiusMm}
+              fastener={feature.fastener}
+              onRadius={(radiusMm) => change({ ...op, radiusMm })}
+            />
             {hardware}
           </>
-        );
+        ) : null;
+      }
       case 'skive-band':
         return <SkiveBandEditor op={source.op} onChange={change} />;
       case 'mirror':

@@ -104,6 +104,8 @@ export type { PlacedSelectionBar, SelectionBarInput } from './selectionBar.js';
 export { placeSelectionBar } from './selectionBar.js';
 
 export { cornerNumbers } from './cornerNumbers.js';
+export type { EdgeOf } from './edgeLight.js';
+export { edgeLight } from './edgeLight.js';
 export { seamOverlay } from './seamOverlay.js';
 export { alignmentTick } from './alignmentTick.js';
 export { grainArrow } from './grainArrow.js';

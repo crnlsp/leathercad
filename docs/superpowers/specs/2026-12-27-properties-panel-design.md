@@ -30,8 +30,8 @@ number and quieter than it.
   another — becomes one.
 - **Typed, and not taken:** the cell is red, and why hangs below it across the card, as it does below
   the tool row's field. No cell grows and none moves.
-- **An action on the values themselves** — *Move*, *Remove hardware*, *Remove fit* — is the card's last
-  row.
+- **An action on the values themselves** — *Move*, *Remove hardware*, *Remove fit*, *Keep from an edge* —
+  is the card's last row.
 
 **An action is a tile** (`Tiles.tsx`): an icon over a word, every tile of a row the same size, and the
 row always full — three to a row, or two, or one across. *Line up*'s eight stand four to a row.
@@ -73,7 +73,11 @@ One order, whatever is selected; a group that has nothing to say is not there.
 5. **Seams**, for stitch holes: each piece over the stretch of it that is sewn, then how the holes
    meet. While one is being made it comes first, and with two hole sets selected it is all there is.
 6. **Room inside**, for a pocket's stitching.
-7. **Position.** What follows another line has none: where it is, is not a question to ask here.
+7. **Position.** What follows another line has none: where it is, is not a question to ask here. A hole
+   kept from an edge has: its edge and its distances come first, then *Left* and *Bottom*, and the last
+   row is *Keep from an edge* or *Place freely*, one button (9.24b). An edge is called by the side of the
+   piece it is, or by its corners where it is no one side, which the board then numbers. The edge a field
+   measures from is lit on the board while the field has focus or the edge is pointed at in the list.
 8. **Piece**, for an outline: how many to cut, a mirrored pair, thickness and grain.
 9. **Add**: what can be made from it, each with the mark of the line it makes.
 10. **Change**: *Mirror copy*, *Flip*, *Edit as path*, *Sew to…*.

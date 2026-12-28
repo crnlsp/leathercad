@@ -45,6 +45,7 @@ import {
   clearCanvas,
   renderDisplayList,
   cornerNumbers,
+  edgeLight,
   seamOverlay,
   renderGrid,
   guideDisplayList,
@@ -88,6 +89,7 @@ import { ValueChips, type DrawnChips, type ValueChipsHandle } from './ValueChips
 import { SelectionBar, type SelectionBarHandle } from './SelectionBar.js';
 import type { MakerTools } from './irons.js';
 import { cornerFocus } from './cornerFocus.js';
+import { edgeFocus } from './edgeFocus.js';
 import { PointerValue, usePointerValue } from './pointerValue.js';
 import { guideFromRuler, guideLandsOnBoard } from './rulerDrag.js';
 
@@ -427,6 +429,25 @@ export function CanvasHost({
       follow();
     };
   }, [store, seamLocale, invalidate]);
+  /** The edge a focused field measures from, lit (9.24b). */
+  const edgeLightRef = useRef<ReturnType<typeof edgeLight>>({ items: [] });
+  useEffect(() => {
+    const update = () => {
+      const edge = edgeFocus.get();
+      edgeLightRef.current =
+        edge === null ? { items: [] } : edgeLight(store.getState().document.project, edge);
+      invalidate();
+    };
+    update();
+    const leave = edgeFocus.subscribe(update);
+    const follow = store.subscribe(() => {
+      if (edgeFocus.get() !== null) update();
+    });
+    return () => {
+      leave();
+      follow();
+    };
+  }, [store, invalidate]);
   const hoveredPartPropRef = useRef<string | null>(hoveredPart);
   const onHoverPartRef = useRef(onHoverPart);
   useEffect(() => {
@@ -846,6 +867,7 @@ export function CanvasHost({
     );
     // The tool overlay is ephemeral feedback and never touches the document.
     renderDisplayList(context, seamOverlayRef.current, view);
+    renderDisplayList(context, edgeLightRef.current, view);
     renderDisplayList(context, cornerNumbersRef.current, view);
     renderDisplayList(context, managerRef.current?.overlay() ?? { items: [] }, view);
     // A tool builds a fresh problem on every pointer move. Keeping the old one
