@@ -65,7 +65,10 @@ export const shortOf = (mm: number, neededMm: number): Length => ({
   under: neededMm,
 });
 
-/** A length past a limit, however little: never written as none. */
+/**
+ * A length past a limit: where it would read as none it is given more digits,
+ * four places of a millimetre or five of an inch. Under those it reads as none.
+ */
 export const pastBy = (mm: number): Length => ({ ...reading(mm), under: 0 });
 
 /**
