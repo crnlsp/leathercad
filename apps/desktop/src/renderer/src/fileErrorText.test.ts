@@ -69,6 +69,7 @@ describe('every refusal is worded in the app', () => {
     ['no permission', overIpc("EACCES: permission denied, open '/p/a.lcp'")],
     ['not permitted', overIpc("EPERM: operation not permitted, open '/p/a.lcp'")],
     ['a full disk', overIpc('ENOSPC: no space left on device, write')],
+    ['a used-up quota', overIpc('EDQUOT: disk quota exceeded, write')],
     ['a read-only disk', overIpc("EROFS: read-only file system, open '/p/a.lcp'")],
     ['a folder', overIpc(REFUSAL.folder)],
     ['a file larger than a project may be', overIpc(REFUSAL.tooLarge)],
@@ -81,6 +82,12 @@ describe('every refusal is worded in the app', () => {
 
   it.each(cases)('%s, in another language, is that language’s', (_name, error) => {
     expect(fileErrorText(error, expanded)).toMatch(/^\[.*\]$/);
+  });
+
+  it('says of a used-up quota what it says of a full disk', () => {
+    expect(fileErrorText(overIpc('EDQUOT: disk quota exceeded, write'), english)).toBe(
+      english('file.system.full'),
+    );
   });
 
   it('keeps an unexpected error’s own detail, inside the app’s words', () => {

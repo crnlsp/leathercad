@@ -49,16 +49,24 @@ describe('the files a maker asked for that were not opened, in words', () => {
     expect(said[2]!.said).toContain('Drop it again');
   });
 
-  it('names a long list’s first, and says how many more there are', () => {
-    const [few] = unopenedWords(several(NAMES_SHOWN + 1, REFUSAL.tooManyDropped), t);
+  it.each([GONE, REFUSAL.tooManyDropped, REFUSAL.noPlace, REFUSAL.tooLarge])(
+    'names every project there is, however many are refused with %s',
+    (refusal) => {
+      const [words] = unopenedWords(several(140, refusal), t);
+      expect(words!.names).toHaveLength(140);
+      expect(words!.more).toBe(0);
+    },
+  );
+
+  it('names the first of many files that are no projects, and counts the rest', () => {
+    const [few] = unopenedWords(several(NAMES_SHOWN + 1, REFUSAL.otherKind), t);
     // Never “and 1 more” where its name would take no more room.
     expect(few!.names).toHaveLength(NAMES_SHOWN + 1);
     expect(few!.more).toBe(0);
-    const [many] = unopenedWords(several(40, REFUSAL.tooManyDropped), t);
+    const [many] = unopenedWords(several(40, REFUSAL.otherKind), t);
     expect(many!.names).toHaveLength(NAMES_SHOWN);
     expect(many!.names[0]).toBe('1.lcp');
     expect(many!.more).toBe(40 - NAMES_SHOWN);
-    expect(many!.said).toContain('Drop them again');
   });
 
   it('tells two files of one name apart by their folders', () => {
@@ -71,6 +79,30 @@ describe('the files a maker asked for that were not opened, in words', () => {
       t,
     );
     expect(said!.names).toEqual(['Belts/Pattern.lcp', 'Bags/Pattern.lcp', 'Other.lcp']);
+  });
+
+  it.each([
+    [
+      ['/m/2025/Belts/P.lcp', '/m/2026/Belts/P.lcp', '/m/2026/Bags/P.lcp'],
+      ['2025/Belts/P.lcp', '2026/Belts/P.lcp', 'Bags/P.lcp'],
+    ],
+    [
+      ['C:\\2025\\Belts\\P.lcp', 'D:\\2025\\Belts\\P.lcp'],
+      ['C:/2025/Belts/P.lcp', 'D:/2025/Belts/P.lcp'],
+    ],
+    [
+      ['/P.lcp', '/a/P.lcp', 'P.lcp'],
+      ['/P.lcp', 'a/P.lcp', 'P.lcp'],
+    ],
+  ])('goes as far up as it takes to tell %j apart', (paths, names) => {
+    const files = paths.map((path) => refused(path, GONE));
+    expect(unopenedWords(files, t)[0]!.names).toEqual(names);
+  });
+
+  it('says of one that may not be read what to do, not to save it elsewhere', () => {
+    const [denied] = unopenedWords([refused('/p/A.lcp', 'EACCES: permission denied, open')], t);
+    expect(denied!.said).toContain('isn’t allowed to read this file');
+    expect(denied!.said).not.toContain('choose another place');
   });
 
   it.each([

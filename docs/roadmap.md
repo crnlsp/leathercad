@@ -314,6 +314,12 @@ suggests their order.
   not fit in the copy, in the loop in `copyPieces` (`packages/document/src/pieces.ts`), drew it at its
   original's length in the one case tried. And a seam that goes because its hole set was left out is not
   named in that notice, only the holes are.
+- **A file handed over when no window can take it** (found reviewing Q55, 2026-12-28; older than it). One
+  opened from the file manager in the instant the last window closes, while the app waits for its last
+  writes, goes to an app that is ending and is not opened. One opened while the window's page has crashed,
+  or never loads, waits for the next window: macOS has one, Linux and Windows quit with the last. And one
+  opened after the interface itself failed (QA2) goes to a page that no longer listens. Nothing says so in
+  any of them, and no work is lost.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

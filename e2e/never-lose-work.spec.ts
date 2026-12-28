@@ -370,6 +370,33 @@ test('a kept copy that is damaged is said once, set aside and never deleted, and
   rmSync(state, { recursive: true, force: true });
 });
 
+test('a kept copy that is damaged, of a project whose own file is too: neither is said to be open', async () => {
+  const [config, state] = [folder(), freshStateHome()];
+  const file = join(folder(), 'Belt.lcp');
+  copyFileSync(sample, file);
+  const copy = await keepWork(config, state, file);
+  for (const each of [copy, file]) writeFileSync(each, readFileSync(each).subarray(0, 300));
+
+  const { app, window } = await openApp({
+    state,
+    env: { XDG_CONFIG_HOME: config },
+    startScreen: true,
+  });
+  try {
+    const told = window.getByTestId('left-out');
+    await expect(told).toContainText(
+      'The unsaved work kept for “Belt” can’t be read, and the project itself wasn’t opened either.',
+    );
+    await expect(told).toContainText(`${shown(config, copy)}.corrupt`);
+    await window.keyboard.press('Escape');
+    // And then why the project was not.
+    await expect(window.getByTestId('unopened').getByRole('listitem')).toHaveText(['Belt.lcp']);
+  } finally {
+    await closeApp(app);
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
 test('a kept copy the disk refuses once is left as it is, and opens at the next start as its project’s work', async () => {
   const [config, state] = [folder(), freshStateHome()];
   const file = join(folder(), 'Belt.lcp');

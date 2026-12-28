@@ -282,18 +282,20 @@ export interface PlatformHost {
   readNotices(): Promise<string | null>;
 
   /**
-   * Listens for a project the operating system side asks the app to open —
-   * one of the recent projects (8.2, 8.7), or a file macOS hands over. The path is already one the app may read and
-   * write; the renderer asks about unsaved work first, as for *Open*. Returns
-   * the way to stop listening.
+   * Listens for a file the operating system side asks the app to open — one of
+   * the recent projects (8.2, 8.7), or a file a second launch or macOS hands
+   * over. A project is already one the app may read and write, and opens in a
+   * tab. A file of any other kind is not, and is for the renderer to name as
+   * not opened (Q55). Returns the way to stop listening.
    */
   onOpenFile(listener: (path: string) => void): () => void;
 
   /**
-   * The projects this launch was asked to open — `.lcp`s double-clicked in
-   * the file manager (slice 8.5) — once, in order, with any the system handed
-   * over before this was asked; empty after that, and when there were none.
-   * Already paths the app may read and write. Asked for by the renderer when
+   * The files this launch was asked to open — `.lcp`s double-clicked in the
+   * file manager (slice 8.5) — once, with any the system handed over before
+   * this was asked; empty after that, and when there were none. The projects
+   * among them, and no other file, are ones the app may read and write, as for
+   * `onOpenFile`. Asked for by the renderer when
    * it is ready, so the answer cannot arrive before anything is listening for
    * it; a project the system hands over later (a second launch, macOS's
    * *open-file*) comes through `onOpenFile`.

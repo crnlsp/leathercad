@@ -161,5 +161,13 @@ test('what is refused is said, not only shown: in the status bar, and in a notic
     await expect(window.getByTestId('unopened')).toHaveAccessibleDescription(
       /^not-a-project\.lcp This file can’t be opened/,
     );
+    // One handed over while it is open, as macOS and Windows do with several.
+    await app.evaluate(
+      ({ app: running }, path) => running.emit('open-file', { preventDefault() {} }, path),
+      join(test.info().outputDir, 'Moved.lcp'),
+    );
+    const told = window.getByTestId('unopened').locator('[aria-live="polite"]');
+    await expect(told).toContainText('Moved.lcp');
+    expect((await heard()).filter((each) => each.includes('Moved.lcp'))).toHaveLength(1);
   });
 });

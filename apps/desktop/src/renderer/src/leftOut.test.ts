@@ -9,7 +9,12 @@ const { t } = createI18n('en');
 const busy = new Error('EBUSY: resource busy or locked, read');
 const damaged = new InvalidProjectFileError('no', { kind: 'not-an-archive' });
 const at = '/config/unsaved/a.lcp.corrupt';
-const belt: LeftOut = { of: 'kept', project: '/p/Belt.lcp', fate: 'next-start', error: busy };
+const belt: LeftOut = {
+  of: 'kept',
+  project: { path: '/p/Belt.lcp', open: true },
+  fate: 'next-start',
+  error: busy,
+};
 
 describe('what to do with a copy that did not open', () => {
   const asked: string[] = [];
@@ -40,9 +45,18 @@ describe('what was not opened, in words', () => {
     const { said, at } = leftOutWords(belt, t);
     expect(said).toHaveLength(3);
     expect(said[0]).toContain('“Belt”');
+    expect(said[0]).toContain('open as it was last saved');
     expect(said[1]).toContain('EBUSY');
     expect(said[2]).toBe(t('leftOut.nextStart'));
     expect(at).toBeNull();
+  });
+
+  it('does not say that a project is open whose own file was refused too', () => {
+    const shut: LeftOut = { ...belt, project: { path: '/p/Belt.lcp', open: false } };
+    const [what] = leftOutWords(shut, t).said;
+    expect(what).toContain('“Belt”');
+    expect(what).toContain('wasn’t opened');
+    expect(what).not.toContain('last saved');
   });
 
   it('says where a damaged copy is, and what to do with it', () => {

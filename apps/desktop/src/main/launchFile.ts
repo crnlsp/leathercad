@@ -34,10 +34,45 @@ export function projectPathsFromArgs(
 ): string[] {
   return args
     .filter((arg) => !arg.startsWith('-') && path.extname(arg).toLowerCase() === '.lcp')
-    .map((arg) => {
-      const file = localPath(arg, path);
-      return path.isAbsolute(file) ? path.resolve(file) : path.resolve(cwd, file);
-    });
+    .map((arg) => absolute(arg, cwd, path));
+}
+
+/**
+ * The files of another kind on a launch's line — *Open with* on a drawing —
+ * for the window to say they were not opened (Q55).
+ *
+ * Only what is certainly the maker's: a file that is there, after the program
+ * and, in development, after the app's own folder (`appFolder`; null when
+ * packaged), where Electron's arguments and a test's end. A switch is never
+ * one, nor a word that names nothing on disk.
+ */
+export function otherFilesFromArgs(
+  line: readonly string[],
+  cwd: string,
+  known: {
+    readonly appFolder: string | null;
+    readonly isFile: (path: string) => boolean;
+  },
+  path: PathRules = { extname, isAbsolute, resolve, sep },
+): string[] {
+  const start =
+    known.appFolder === null
+      ? 0
+      : line.findIndex(
+          (arg, i) => i > 0 && !arg.startsWith('-') && absolute(arg, cwd, path) === known.appFolder,
+        );
+  if (start === -1) return [];
+  return line
+    .slice(start + 1)
+    .filter((arg) => !arg.startsWith('-') && path.extname(arg).toLowerCase() !== '.lcp')
+    .map((arg) => absolute(arg, cwd, path))
+    .filter(known.isFile);
+}
+
+/** The path an argument names, from the directory the launch came from. */
+function absolute(arg: string, cwd: string, path: PathRules): string {
+  const file = localPath(arg, path);
+  return path.isAbsolute(file) ? path.resolve(file) : path.resolve(cwd, file);
 }
 
 /**

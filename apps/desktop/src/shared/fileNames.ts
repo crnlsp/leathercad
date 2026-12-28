@@ -38,6 +38,16 @@ export function fileName(path: string): string {
   return path.slice(nameStart(path));
 }
 
+/** Whether a file's name is a project's. */
+export function namesProject(path: string): boolean {
+  return /[^/\\]\.lcp$/i.test(path);
+}
+
+/** The folders of a path, and the name at its end. */
+export function pathParts(path: string): string[] {
+  return path.split(path.startsWith('/') ? '/' : /[\\/]/);
+}
+
 /**
  * `name` in the folder `path` is in: where a dialog about an open project
  * starts. The name alone, and so wherever the system last was, for a project

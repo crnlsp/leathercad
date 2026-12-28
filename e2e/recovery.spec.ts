@@ -535,6 +535,56 @@ test('a file handed over while the window is still loading is opened, not lost',
   }
 });
 
+test('every one of many projects refused is named, in a list the keys scroll', async () => {
+  const { app, window } = await openApp({ state, startScreen: true });
+  try {
+    await expect(window.getByTestId('start-screen')).toBeVisible();
+    const names = Array.from({ length: 40 }, (_, i) => `Pattern ${String(i + 1)}.lcp`);
+    const dir = folder();
+    await launchedAgainWith(
+      app,
+      names.map((name) => badFile(name, dir)),
+    );
+    const told = window.getByTestId('unopened');
+    await expect(told).toContainText('40 files weren’t opened');
+    await expect(told.getByRole('listitem')).toHaveText(names);
+    // Why is in sight with the list at its start, and the last name at its end.
+    await expect(told.getByText('The same for each')).toBeInViewport({ ratio: 1 });
+    await window.screenshot({ path: test.info().outputPath('many.png') });
+    await expectNoViolations(window, 'many files not opened');
+    const last = told.getByRole('listitem').last();
+    await expect(last).not.toBeInViewport();
+    await window.keyboard.press('Shift+Tab');
+    await expect(told.getByRole('region')).toBeFocused();
+    await window.keyboard.press('End');
+    await expect(last).toBeInViewport();
+    await window.keyboard.press('Escape');
+    await expect(told).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a project opened from Finder with no window open gets one (macOS)', async () => {
+  const { app } = await openApp({ state, startScreen: true });
+  try {
+    await app.evaluate(({ app: running, BrowserWindow }) => {
+      // As on macOS, whatever this runs on: the app outlives its window.
+      running.removeAllListeners('window-all-closed');
+      running.on('window-all-closed', () => undefined);
+      for (const window of BrowserWindow.getAllWindows()) window.destroy();
+    });
+    await expect.poll(() => app.windows().length).toBe(0);
+    const opened = app.waitForEvent('window');
+    // Two at once: one window, with both.
+    await openedFromFinder(app, [goodFile('One.lcp'), goodFile('Two.lcp')]);
+    await expect(tabCount(await opened)).toHaveCount(2);
+    expect(app.windows()).toHaveLength(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('of 25 projects dropped together 20 open and five are named, and dropped again they open', async () => {
   const dir = folder();
   const files = Array.from({ length: 25 }, (_, i) =>

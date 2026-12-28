@@ -359,7 +359,8 @@ Since 8.11–8.14, on each platform, with the packaged app.
 6. With two tabs holding unsaved work, force-quit LeatherCAD (Task Manager, Activity Monitor,
    `kill -9`). Start it again: both projects are offered, one after the other, each into a tab.
 7. Close the window with unsaved tabs: one question names them all; *Cancel* keeps the window.
-   Save them, close, and start again: the tabs come back, the one in front in front.
+   Save them, close, and start again: the tabs come back, the one in front in front. Then quit with
+   the key (Ctrl+Q, ⌘Q) a few seconds after a start, with nothing unsaved: LeatherCAD starts again.
 8. On macOS, ⌘W closes the tab, not the window, and the Window menu has no *Close* on ⌘W.
 9. Rename a saved project, then Undo: the project and its file both have the old name again.
 10. Open a saved project, and change its file in another program (copy another `.lcp` over it):
@@ -368,7 +369,9 @@ Since 8.11–8.14, on each platform, with the packaged app.
 11. With two projects unsaved, close the window: one question names both; *Cancel* keeps them.
 12. Drag a tab along the strip; drop a `.lcp` from the file manager on the window: it opens in a
     tab. Quit, select two projects and a text file renamed to `.lcp`, and open the three together
-    from the file manager: both projects open, and a dialog names the third. Close a saved project, then Ctrl+Shift+T: it opens again.
+    from the file manager: both projects open, and a dialog names the third. On macOS, close the
+    window and leave LeatherCAD running, then open a project from Finder: a window opens with it.
+    Close a saved project, then Ctrl+Shift+T: it opens again.
 13. Turn on Settings › General › *Keep unsaved projects when closing*, make an untitled project
     with a drawing, and close the window: nothing is asked. Start again: it is back, unsaved, and
     each tab is on its view and zoom.

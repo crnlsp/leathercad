@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -25,15 +25,15 @@ import { APP_USER_MODEL_ID } from './appUserModelId.js';
 import { startDiagnostics, stateDirectory, watchWindow } from './diagnostics.js';
 import { mayOpenExternally } from './externalLinks.js';
 import { FilesToOpen } from './filesToOpen.js';
-import { projectPathsFromArgs } from './launchFile.js';
+import { otherFilesFromArgs, projectPathsFromArgs } from './launchFile.js';
 import { applyBindings } from '../renderer/src/keymap.js';
 import { macMenuTemplate, windowKeyFor } from './menu.js';
-import { PathGrants } from './pathGrants.js';
+import { PathGrants, realPath } from './pathGrants.js';
 import { registerPlatformHandlers } from './platformHandlers.js';
 import { registerReportHandlers } from './reportHandlers.js';
 import { KeptCopies } from './keptCopies.js';
 import { Templates } from './templates.js';
-import { PreferencesStore, tabOfCopy } from './preferences.js';
+import { PreferencesStore, isProjectPath, tabOfCopy } from './preferences.js';
 import { ProjectWatch } from './projectWatch.js';
 import { RecoveryStore } from './recovery.js';
 import { isGone } from './setAside.js';
@@ -175,28 +175,42 @@ const projectWatch = new ProjectWatch((path, change) => {
 app.on('will-quit', () => projectWatch.close());
 
 /**
- * The projects the operating system asked this launch to open (8.5): `.lcp`s
- * double-clicked on Linux or Windows arrive on the command line, ones opened
- * before the app was ready on macOS arrive as *open-file*. Granted — the
- * maker chose them in their file manager, which is a dialog of its own — and
- * held, by their real paths, until the renderer asks for them.
+ * A file the operating system asks the app to open, by its real path — so a
+ * project already open, by another path, is found in its tab (R17). A project
+ * is granted: the maker chose it in their file manager, which is a dialog of
+ * its own. Any other kind of file is not, and the window only names it (Q55).
  */
-const filesToOpen = new FilesToOpen(
-  projectPathsFromArgs(process.argv.slice(1), process.cwd())
-    .map((path) => grants.grant(path))
-    .filter((path) => path !== null),
-  (path) => mainWindow?.webContents.send(IPC.openFile, path),
-);
+function handedOver(path: string): string {
+  const real = realPath(path);
+  if (isProjectPath(real)) grants.grant(real);
+  return real;
+}
+
+/** The files a launch's command line names (8.5), this one's or a second one's (8.11). */
+function handedOverBy(line: readonly string[], cwd: string): string[] {
+  const appFolder = app.isPackaged ? null : app.getAppPath();
+  return [
+    ...projectPathsFromArgs(line, cwd),
+    ...otherFilesFromArgs(line, cwd, { appFolder, isFile }),
+  ].map(handedOver);
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
 
 /**
- * A project the operating system handed to the running app: granted, as the
- * launch file is, and named by its real path — so one already open, by
- * another path, is found in its tab (R17).
+ * What the operating system asked this launch to open: `.lcp`s double-clicked
+ * on Linux or Windows arrive on the command line, ones opened before the app
+ * was ready on macOS arrive as *open-file*. Held until the renderer asks.
  */
-function openFromSystem(path: string): void {
-  const granted = grants.grant(path);
-  if (granted !== null) filesToOpen.add(granted);
-}
+const filesToOpen = new FilesToOpen(handedOverBy(process.argv, process.cwd()), (path) =>
+  mainWindow?.webContents.send(IPC.openFile, path),
+);
 
 /** The window to the front, out of the Dock or the taskbar if it was minimised. */
 function bringForward(): void {
@@ -211,7 +225,7 @@ function bringForward(): void {
 app.on('open-file', (event, path) => {
   event.preventDefault();
   bringForward();
-  openFromSystem(path);
+  filesToOpen.add(handedOver(path));
 });
 
 // Linux and Windows start another process, which hands over its command line
@@ -220,7 +234,7 @@ app.on('open-file', (event, path) => {
 // LeatherCAD" — and then opens what the line names, as a first launch would.
 app.on('second-instance', (_event, argv, workingDirectory) => {
   bringForward();
-  for (const path of projectPathsFromArgs(argv, workingDirectory)) openFromSystem(path);
+  for (const path of handedOverBy(argv, workingDirectory)) filesToOpen.add(path);
 });
 
 function createWindow(): void {
@@ -284,6 +298,7 @@ function createWindow(): void {
   // may delete the copy that is the only way back to that work.
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     if (details.reason !== 'clean-exit') recovery.rendererGone();
+    filesToOpen.pageGone();
   });
 
   // Avoid the white flash while the renderer boots.
@@ -293,7 +308,7 @@ function createWindow(): void {
     // On macOS the app lives on: the next window opens what this one kept,
     // and with none handed over it would keep an empty session over it (QA3).
     sessionTaken = false;
-    filesToOpen.windowClosed();
+    filesToOpen.pageGone();
   });
 
   // Nothing in this app should ever open a new window or navigate away. A
@@ -512,9 +527,14 @@ app.whenReady().then(() => {
 
   createWindow();
 
-  app.on('activate', () => {
+  // macOS, where the app lives on with no window: one for a click in the Dock,
+  // and for a project opened in Finder, which activates nothing and was held
+  // for a window that never came (Q55).
+  const openWindowIfNone = (): void => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  };
+  app.on('activate', openWindowIfNone);
+  app.on('open-file', openWindowIfNone);
 });
 
 // A clean exit. What the window asked for lands first — a preference or the

@@ -29,10 +29,10 @@ describe('projects the system asks the app to open', () => {
     expect(files.take()).toEqual([]);
   });
 
-  it('wait again once the window has closed, for the next (macOS)', () => {
+  it('wait again once the window has closed or its page crashed, for the next (macOS)', () => {
     const { sent, files } = setup();
     files.take();
-    files.windowClosed();
+    files.pageGone();
     files.add('/p/Later.lcp');
     expect(sent).toEqual([]);
     expect(files.take()).toEqual(['/p/Later.lcp']);

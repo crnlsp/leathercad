@@ -53,9 +53,10 @@ import {
   type MoveReadout,
 } from '@leathercad/editor';
 
-import { fileName } from '../../shared/fileNames.js';
+import { fileName, namesProject } from '../../shared/fileNames.js';
 import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
+import { REFUSAL } from '../../shared/refusals.js';
 import { encodeProject } from './lcpEncoder.js';
 import { AboutDialog } from './AboutDialog.js';
 import { AppContexts } from './AppContexts.js';
@@ -536,8 +537,8 @@ export function App({
     selectedSeams[0] ??
     null;
 
-  // What went wrong opening a project from the start screen, where no tab is
-  // there to say it (8.12).
+  // What went wrong with no tab open to say it in (8.12): a template that
+  // would not open, or the system's own *Open* dialog.
   const [startError, setStartError] = useState<unknown>(null);
   // A project new in a tab — Ctrl+N, + › New, the Project menu, a template,
   // Open, a recent one, the start screen — takes the keys to its board from
@@ -1183,6 +1184,14 @@ export function App({
   // effect (React's development double run) waits on the first.
   // `openPath` is stable.
   const openPath = file.openPath;
+  // What the system hands over may be any file: *Open with* on a drawing.
+  const openHandedOver = useCallback(
+    async (path: string): Promise<void> => {
+      if (namesProject(path)) await openPath(path);
+      else tellUnopened([{ path, error: new Error(REFUSAL.otherKind) }]);
+    },
+    [openPath, tellUnopened],
+  );
   const starting = useRef<Promise<void> | null>(null);
   const [started, setStarted] = useState(false);
   useEffect(() => {
@@ -1194,20 +1203,10 @@ export function App({
         // Each tab as it was left: its file, or the work kept for it, on its
         // view and at its place and zoom; then the one in front, in front.
         const opened: (string | undefined)[] = [];
-        const unread = session.unread.map(({ project, fate, refusal }): LeftOut => ({
-          of: 'kept',
-          project,
-          fate,
-          error: new Error(refusal),
-        }));
-        if (session.unlisted !== null) {
-          unread.push({
-            of: 'kept',
-            project: null,
-            fate: null,
-            error: new Error(session.unlisted),
-          });
-        }
+        const unread = session.unread.map(({ project, fate, refusal }) => {
+          const error: unknown = new Error(refusal);
+          return { project, fate, error };
+        });
         for (const entry of session.tabs) {
           const restore = { view: entry.view, camera: entry.camera };
           if (entry.data !== null && entry.kept !== null) {
@@ -1222,7 +1221,7 @@ export function App({
                 aside: () => host.setKeptAside(copy.id),
                 leave: () => host.leaveKept(copy.id),
               });
-              unread.push({ of: 'kept', project: entry.path, fate, error });
+              unread.push({ project: entry.path, fate, error });
             }
           }
           if (entry.path === null) opened.push(undefined);
@@ -1233,18 +1232,27 @@ export function App({
         }
         const front = session.active === null ? undefined : opened[session.active];
         if (front !== undefined) tabs.activate(front);
-        if (unread.length > 0) tellLeftOut(unread);
+        // Worded now, when it is known whether each one's own file opened.
+        const left = unread.map(({ project: path, fate, error }): LeftOut => {
+          const project = path === null ? null : { path, open: tabs.byPath(path) !== undefined };
+          return { of: 'kept', project, fate, error };
+        });
+        if (session.unlisted !== null) {
+          const error = new Error(session.unlisted);
+          left.push({ of: 'kept', project: null, fate: null, error });
+        }
+        if (left.length > 0) tellLeftOut(left);
       } catch {
         // A start without its tabs is better than a start that fails over them.
       }
       try {
-        for (const path of await host.takeLaunchFiles()) await openPath(path);
+        for (const path of await host.takeLaunchFiles()) await openHandedOver(path);
       } catch {
         // As above: the window opens all the same.
       }
     })();
     void starting.current.then(() => setStarted(true));
-  }, [file, openPath, tabs, tellLeftOut]);
+  }, [file, openHandedOver, openPath, tabs, tellLeftOut]);
 
   /**
    * The open tabs, as the next start should find them (8.12): each with a
@@ -1366,10 +1374,10 @@ export function App({
   const openInTurn = useCallback(
     (paths: readonly string[]) => {
       handedOver.current = Promise.all([starting.current, handedOver.current]).then(async () => {
-        for (const path of paths) await openPath(path);
+        for (const path of paths) await openHandedOver(path);
       });
     },
-    [openPath],
+    [openHandedOver],
   );
   useEffect(() => getPlatformHost().onOpenFile((path) => openInTurn([path])), [openInTurn]);
 

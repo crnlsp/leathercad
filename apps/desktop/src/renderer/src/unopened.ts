@@ -1,7 +1,7 @@
-import { fileName } from '../../shared/fileNames.js';
+import { fileName, namesProject, pathParts } from '../../shared/fileNames.js';
 import type { Translate } from '../../shared/i18n.js';
 import { DROP_LIMIT, REFUSAL } from '../../shared/refusals.js';
-import { codeOf, fileErrorText } from './fileErrorText.js';
+import { codeOf, fileErrorText, readErrorText } from './fileErrorText.js';
 import { refusalOf } from './platformBridge.js';
 
 /**
@@ -21,7 +21,11 @@ export interface UnopenedWords {
   readonly said: string;
 }
 
-/** How many names of one reason are shown, so that a long list stays a notice. */
+/**
+ * How many names stand in the notice as they are: a longer list scrolls in a
+ * box of its own. Of files that are no projects — a folder of photographs —
+ * no more than these are named, and the rest are counted.
+ */
 export const NAMES_SHOWN = 10;
 
 /**
@@ -36,7 +40,7 @@ export function droppedPaths<F extends { readonly name: string }>(
   return files.flatMap((file) => {
     const path = pathOf(file);
     if (path !== '') return [path];
-    return file.name.toLowerCase().endsWith('.lcp') ? [file.name] : [];
+    return namesProject(file.name) ? [file.name] : [];
   });
 }
 
@@ -56,17 +60,18 @@ export function unopenedWords(files: readonly Unopened[], t: Translate): readonl
     const why = fileErrorText(file.error, t);
     groups.set(why, [...(groups.get(why) ?? []), file]);
   }
-  const names = files.map(({ path }) => fileName(path));
-  const shared = new Set(names.filter((name, i) => names.indexOf(name) !== i));
+  const named = new Map<string, string[]>();
+  for (const { path } of files) {
+    const name = fileName(path);
+    named.set(name, [...(named.get(name) ?? []), path]);
+  }
   return [...groups.values()].map((group) => {
     const count = group.length;
+    const counted = codeOf(refusalOf(group[0]!.error)) === REFUSAL.otherKind;
     // Not “and 1 more”, where the name itself takes no more room.
-    const shown = count <= NAMES_SHOWN + 1 ? count : NAMES_SHOWN;
+    const shown = counted && count > NAMES_SHOWN + 1 ? NAMES_SHOWN : count;
     return {
-      names: group.slice(0, shown).map(({ path }) => {
-        const name = fileName(path);
-        return shared.has(name) ? inFolder(path, name) : name;
-      }),
+      names: group.slice(0, shown).map(({ path }) => apart(path, named.get(fileName(path)) ?? [])),
       more: count - shown,
       said: reason(group[0]!.error, count, t),
     };
@@ -83,14 +88,21 @@ function reason(error: unknown, count: number, t: Translate): string {
     case REFUSAL.tooManyDropped:
       return t('unopened.tooMany', { count, limit: DROP_LIMIT });
     default: {
-      const said = fileErrorText(error, t);
+      const said = readErrorText(error, t);
       return count === 1 ? said : t('unopened.each', { reason: said });
     }
   }
 }
 
-/** `Belts/Pattern.lcp`: enough to tell two files of one name apart, and no more of the path. */
-function inFolder(path: string, name: string): string {
-  const folder = path.slice(0, -name.length - 1);
-  return folder === '' ? name : `${fileName(folder)}/${name}`;
+/**
+ * A file's name, with as many of its folders as tell it from the others of
+ * that name and no more of its path: `Belts/Pattern.lcp`.
+ */
+function apart(path: string, ofThatName: readonly string[]): string {
+  const parts = pathParts(path);
+  const others = ofThatName.filter((other) => other !== path).map(pathParts);
+  let from = parts.length - 1;
+  const end = (of: readonly string[]): string => of.slice(from - parts.length).join('/');
+  while (from > 0 && others.some((other) => end(other) === end(parts))) from -= 1;
+  return end(parts);
 }

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -116,6 +116,29 @@ test('the same project by another path — through a linked folder — goes to i
     // The tab is named for the project in the file, the sample's.
     await expect(window.getByTestId('already-open')).toHaveText('Bifold wallet is open already');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a launch and a second one name a file that is no project, and nothing else on their lines (Q55)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leathercad-e2e-'));
+  const [drawing, photo] = [join(dir, 'Drawing.svg'), join(dir, 'Photo 1.jpg')];
+  for (const file of [drawing, photo]) writeFileSync(file, 'no project');
+  const { app, window } = await openApp({
+    args: [drawing],
+    env: { XDG_CONFIG_HOME: dir },
+    startScreen: true,
+  });
+  try {
+    const told = window.getByTestId('unopened');
+    await expect(told.getByRole('listitem')).toHaveText(['Drawing.svg']);
+    await expect(told).toContainText('It isn’t a LeatherCAD project');
+    await window.keyboard.press('Escape');
+
+    expectEndedCleanly(await launchAgain([photo, aProject()], dir, freshStateHome()));
+    await expectPieces(window, '3');
+    await expect(told.getByRole('listitem')).toHaveText(['Photo 1.jpg']);
   } finally {
     await closeApp(app);
   }

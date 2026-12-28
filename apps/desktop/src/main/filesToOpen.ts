@@ -1,6 +1,6 @@
 /**
- * The projects the operating system asks the app to open (8.5, 8.11), granted
- * already: those the launch named, then each one handed over later. They wait
+ * The files the operating system asks the app to open (8.5, 8.11), its
+ * projects granted already: those the launch named, then each one handed over later. They wait
  * until the window asks for them, and only then are sent to it, since a page
  * still loading hears nothing: Windows starts the app once for each file opened
  * together, and all but the first arrived before the window could listen.
@@ -29,8 +29,11 @@ export class FilesToOpen {
     return files;
   }
 
-  /** Until the next window asks: on macOS the app lives on without one. */
-  windowClosed(): void {
+  /**
+   * The page that asked is gone, with its window or crashed: they wait for the
+   * next to ask. On macOS the app lives on, and opens another window.
+   */
+  pageGone(): void {
     this.asked = false;
   }
 }

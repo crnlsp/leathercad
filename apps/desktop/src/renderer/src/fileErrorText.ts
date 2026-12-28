@@ -57,6 +57,14 @@ export function fileErrorText(error: unknown, t: Translate): string {
   return systemText(said, t) ?? t('file.unexpected', { reason: said });
 }
 
+/** As `fileErrorText`, of a file to read, for which *choose another place* is no advice. */
+export function readErrorText(error: unknown, t: Translate): string {
+  const code = codeOf(refusalOf(error));
+  return code === 'EACCES' || code === 'EPERM'
+    ? t('file.system.unreadable')
+    : fileErrorText(error, t);
+}
+
 const tooMuch = ({ resource, limit }: ResourceLimitError, t: Translate) => ({
   resource: t(`file.resources.${resource}`),
   limit,
@@ -125,6 +133,7 @@ function systemText(said: string, t: Translate): string | null {
     case 'EPERM':
       return t('file.system.denied');
     case 'ENOSPC':
+    case 'EDQUOT':
       return t('file.system.full');
     case 'EROFS':
       return t('file.system.readOnly');
