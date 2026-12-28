@@ -530,15 +530,22 @@ app.on('will-quit', (event) => {
     return;
   }
   event.preventDefault();
-  void Promise.all([
-    // The file before it is still whole: the write is atomic.
-    preferences.settled().catch((error: unknown) => {
-      log.error('preferences not kept as the app quit:', error);
-    }),
-    recovery.settled(),
-  ]).then(() => {
-    settled = true;
-    app.quit();
+  // The next turn of the loop, never this one. Electron is still inside the
+  // first quit until this handler has returned and ignores a second meanwhile;
+  // promises with nothing to wait for settle within the handler. The app then
+  // stayed with no window, holding the lock, and every later launch handed its
+  // file to it and opened nothing.
+  setImmediate(() => {
+    void Promise.all([
+      // The file before it is still whole: the write is atomic.
+      preferences.settled().catch((error: unknown) => {
+        log.error('preferences not kept as the app quit:', error);
+      }),
+      recovery.settled(),
+    ]).then(() => {
+      settled = true;
+      app.quit();
+    });
   });
 });
 

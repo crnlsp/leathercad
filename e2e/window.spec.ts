@@ -1,6 +1,10 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
 import { expect, test, type ElectronApplication } from '@playwright/test';
 
-import { closeApp } from './closeApp.js';
+import { closeApp, crashApp, isRunning } from './closeApp.js';
 import { readoutAt } from './cursorReadout.js';
 import { drawAPanel, openApp } from './launchApp.js';
 import { fromProjectMenu } from './projectMenu.js';
@@ -58,6 +62,71 @@ test('Ctrl+Q asks about unsaved work before it quits (8.7)', async () => {
     await expectPieces(window, '1');
   } finally {
     await closeApp(app);
+  }
+});
+
+const WALLET = resolve(import.meta.dirname, '../fixtures/projects/bifold-wallet.lcp');
+
+/** *Quit* as the maker asks for it: the key, or on macOS the app menu's, which is the app's own. */
+const quit = (app: ElectronApplication): Promise<void> =>
+  process.platform === 'darwin'
+    ? app.evaluate(({ app: running }) => running.quit())
+    : pressInWindow(app, 'Q', ['control']);
+
+/** Quits with `how`, and waits for the app's process to end: one that stays is killed, for the next test. */
+async function expectToEnd(app: ElectronApplication, how = () => quit(app)): Promise<void> {
+  const pid = await app.evaluate(() => process.pid);
+  // The app may be gone before it has answered.
+  await how().catch(() => undefined);
+  try {
+    await expect.poll(() => isRunning(pid), 'the app is still running').toBe(false);
+  } finally {
+    if (isRunning(pid)) await crashApp(app);
+  }
+}
+
+const ownConfig = () => ({ XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'leathercad-e2e-')) });
+
+// With nothing left to write, the app stayed: no window, and the lock still
+// held, so every later launch handed its file to it and opened nothing.
+for (const [from, options] of [
+  ['the start screen', { startScreen: true }],
+  ['a saved project', { args: [WALLET] }],
+] as const) {
+  test(`Quit from ${from} ends the app, and the next launch opens its project`, async () => {
+    const env = ownConfig();
+    const first = await openApp({ ...options, env });
+    // Until what the start wrote is on disk, which nothing shows: the fault
+    // was only there with nothing left to write.
+    await first.window.waitForTimeout(1_000);
+    await expectToEnd(first.app);
+    const next = await openApp({ env, args: [WALLET] });
+    try {
+      await expectPieces(next.window, '3');
+    } finally {
+      await closeApp(next.app);
+    }
+  });
+}
+
+test('Quit, and *Don’t save*, ends the app', async () => {
+  const { app, window } = await openApp();
+  await drawAPanel(window, { parts: '1' });
+  await quit(app);
+  await expectToEnd(app, () => window.getByTestId('unsaved-discard').click());
+});
+
+test('what is changed just before Quit is kept', async () => {
+  const env = ownConfig();
+  const first = await openApp({ env });
+  await first.window.getByTestId('rail-toggle').click();
+  await expect(first.window.getByTestId('tool-rail')).toHaveClass(/collapsed/);
+  await expectToEnd(first.app);
+  const next = await openApp({ env });
+  try {
+    await expect(next.window.getByTestId('tool-rail')).toHaveClass(/collapsed/);
+  } finally {
+    await closeApp(next.app);
   }
 });
 
