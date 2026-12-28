@@ -664,7 +664,7 @@
       "freezable": "will be deleted, unless you keep it as it is",
       "holes": "will be deleted: holes need their line",
       "indirect": "will be deleted, unless you keep what it follows",
-      "seamGone": "will be deleted: a seam needs the holes on both sides",
+      "seamGone": "will be deleted: a seam needs its holes, and the corners it runs between, on both sides",
       "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows",
       "allowance": "will go back to the size it was drawn, without this fold’s allowance",
