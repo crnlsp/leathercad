@@ -154,6 +154,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
     t('problems.TEXT_WOULD_DISTORT.description', { shift: t('keys.Shift') }),
   DIMENSION_NOT_MIRRORED: (f, t) => t('problems.DIMENSION_NOT_MIRRORED.description', f),
   TEXT_WOULD_READ_BACKWARDS: (_, t) => t('problems.TEXT_WOULD_READ_BACKWARDS.description'),
+  HARDWARE_NOT_SIZED: (f, t) => t('problems.HARDWARE_NOT_SIZED.description', f),
   NO_TARGET_PART: (f, t) => t(`problems.NO_TARGET_PART.${f.what}`),
   TARGET_SPANS_PARTS: (_, t) => t('problems.TARGET_SPANS_PARTS.description'),
 

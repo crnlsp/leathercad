@@ -18,6 +18,7 @@ const iron = (id: string, name: string, pitchMm: number) => ({ id, name, pitchMm
 const tools = (irons: MakerTools['irons'], defaultIronId: string | null): MakerTools => ({
   irons,
   defaultIronId,
+  hardware: [],
   stitchMarginMm: 3.5,
   leatherThicknessMm: null,
   pocketEaseMm: null,

@@ -1,6 +1,6 @@
 import { quantise } from '@leathercad/core';
 import { addHardwareHole } from '@leathercad/document';
-import type { HardwareHole } from '@leathercad/domain';
+import { problem, type Fastener, type HardwareHole } from '@leathercad/domain';
 import { Shapes, type Vec2 } from '@leathercad/geometry';
 import { pathItem, type DisplayList } from '@leathercad/render';
 
@@ -9,12 +9,20 @@ import type { Tool } from '../tool.js';
 import { drawTargetNotice, pieceUnder, targetPart } from './commitDrawn.js';
 
 /** What the panel asks for and the tool places. */
-export interface HardwareOptions {
-  readonly diameterMm: number;
-  readonly hardwareType: HardwareHole['hardwareType'];
-}
+export type HardwareOptions =
+  | {
+      readonly diameterMm: number;
+      readonly hardwareType: HardwareHole['hardwareType'];
+      /** The hardware the hole is for, picked from the maker's list (9.3b); absent for just a hole. */
+      readonly fastener?: Fastener;
+    }
+  /** Hardware whose hole or width the maker has not typed yet, by name: it places nothing, and says so. */
+  | { readonly unsized: string };
 
-export const DEFAULT_HARDWARE: HardwareOptions = { diameterMm: 4, hardwareType: 'rivet' };
+export const DEFAULT_HARDWARE: Exclude<HardwareOptions, { unsized: string }> = {
+  diameterMm: 4,
+  hardwareType: 'rivet',
+};
 
 /**
  * Places one hole for one piece of hardware.
@@ -48,17 +56,31 @@ export function createHardwareTool(
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;
 
+      const chosen = options();
+      if ('unsized' in chosen) return;
       const partId = pieceUnder(ctx, [event.at]);
       if (partId === null) return;
 
       const featureId = nextId() as FeatureId;
       ctx.dispatch(
-        addHardwareHole(partId, featureId, event.at, radiusOf(options()), options().hardwareType),
+        addHardwareHole(
+          partId,
+          featureId,
+          event.at,
+          radiusOf(chosen.diameterMm),
+          chosen.hardwareType,
+          chosen.fastener,
+        ),
       );
       ctx.store.select([featureId]);
     },
 
-    notice: drawTargetNotice,
+    notice(ctx) {
+      const chosen = options();
+      return 'unsized' in chosen
+        ? problem('HARDWARE_NOT_SIZED', { name: chosen.unsized })
+        : drawTargetNotice(ctx);
+    },
 
     onKey(ctx) {
       hoverMm = null;
@@ -66,13 +88,22 @@ export function createHardwareTool(
     },
 
     buildOverlay(ctx): DisplayList {
-      if (hoverMm === null || targetPart(ctx) === null) return { items: [] };
+      const chosen = options();
+      if (hoverMm === null || 'unsized' in chosen || targetPart(ctx) === null) return { items: [] };
 
       // At true diameter, so what is previewed is what lands. A preview drawn
       // at a fixed pixel size would look the same for a 2 mm eyelet and a 6 mm
-      // rivet, which are not remotely the same hole.
+      // rivet, which are not remotely the same hole. The hardware's own width
+      // goes round it, so an edge it would hang over is seen before the click.
+      const radii = [
+        radiusOf(chosen.diameterMm),
+        ...(chosen.fastener === undefined ? [] : [quantise(chosen.fastener.widthMm / 2)]),
+      ];
+      const at = hoverMm;
       return {
-        items: [pathItem('hardware', Shapes.circle(hoverMm, radiusOf(options())), { widthPx: 1 })],
+        items: radii.map((radius) =>
+          pathItem('hardware', Shapes.circle(at, radius), { widthPx: 1 }),
+        ),
       };
     },
 
@@ -91,6 +122,6 @@ export function createHardwareTool(
  * puts the radius on a 5e-5 grid whenever the last digit is odd — off the
  * quantum, in violation of CLAUDE.md invariant 8.
  */
-function radiusOf(options: HardwareOptions): number {
-  return quantise(options.diameterMm / 2);
+function radiusOf(diameterMm: number): number {
+  return quantise(diameterMm / 2);
 }

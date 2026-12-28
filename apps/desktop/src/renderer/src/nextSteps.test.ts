@@ -38,6 +38,7 @@ import { sample, feature } from './projects.fixture.js';
 const TOOLS: MakerTools = {
   irons: STARTER_IRONS,
   defaultIronId: 'crimson-3.0',
+  hardware: [],
   stitchMarginMm: 4,
   leatherThicknessMm: null,
   pocketEaseMm: null,

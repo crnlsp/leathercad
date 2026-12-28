@@ -4,7 +4,7 @@ import type * as FsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 
-import { DEFAULT_PREFERENCES, STARTER_IRONS } from '@leathercad/platform';
+import { DEFAULT_PREFERENCES, STARTER_HARDWARE, STARTER_IRONS } from '@leathercad/platform';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -340,6 +340,57 @@ describe('My tools (U.13)', () => {
     await store.update({ irons: [iron('b', 'Diamond 2.7', 2.7)] });
     expect(store.preferences.defaultIronId).toBe('b');
     expect(new PreferencesStore(file).preferences.irons).toEqual([iron('b', 'Diamond 2.7', 2.7)]);
+  });
+});
+
+describe('My hardware (9.3b)', () => {
+  const rivet = { id: 'a', name: 'Rivet 9 mm', type: 'rivet', holeMm: 3, widthMm: 9 };
+  const read = (hardware: unknown, lastHardwareId: unknown = null) =>
+    parsePreferences(JSON.stringify({ hardware, lastHardwareId }));
+
+  it('lists the starter hardware for a file written before it, on just a hole, and keeps an emptied list', () => {
+    const before = parsePreferences(JSON.stringify({ legendOpen: true }));
+    expect(before.hardware).toEqual(STARTER_HARDWARE);
+    expect(before.lastHardwareId).toBeNull();
+    expect(read([], 'a')).toMatchObject({ hardware: [], lastHardwareId: null });
+  });
+
+  it('keeps every usable entry of a damaged list, tidied, and what was last chosen', () => {
+    const { hardware, lastHardwareId } = read(
+      [
+        { ...rivet, name: '  Rivet 9 mm ', holeMm: 3.000_04 },
+        { ...rivet, name: 'Same id again' },
+        { ...rivet, id: 'b', name: '   ' },
+        { ...rivet, id: 'c', type: 'from a later version' },
+        'no hardware',
+        null,
+      ],
+      'c',
+    );
+    expect(hardware).toEqual([rivet, { ...rivet, id: 'c', type: 'other' }]);
+    expect(lastHardwareId).toBe('c');
+  });
+
+  it('leaves a size it cannot use to be typed, and keeps the rest of the entry', () => {
+    for (const bad of [0, -3, 'wide', null, undefined, 1e305]) {
+      expect(read([{ ...rivet, holeMm: bad }]).hardware).toEqual([{ ...rivet, holeMm: null }]);
+      expect(read([{ ...rivet, widthMm: bad }]).hardware).toEqual([{ ...rivet, widthMm: null }]);
+    }
+    // A hole wider than its hardware: which of the two is wrong is the maker's to say.
+    expect(read([{ ...rivet, holeMm: 10 }]).hardware).toEqual([{ ...rivet, holeMm: null }]);
+    expect(read([{ ...rivet, holeMm: 9 }]).hardware).toEqual([{ ...rivet, holeMm: 9 }]);
+  });
+
+  it('takes the same from the renderer, and goes back to just a hole when the chosen one is deleted', async () => {
+    expect(validChanges({ hardware: 'all', lastHardwareId: 4 })).toEqual({});
+    const store = new PreferencesStore(file);
+    await store.update({ hardware: [rivet], lastHardwareId: 'a' });
+    expect(new PreferencesStore(file).preferences).toMatchObject({
+      hardware: [rivet],
+      lastHardwareId: 'a',
+    });
+    await store.update({ hardware: [] });
+    expect(store.preferences.lastHardwareId).toBeNull();
   });
 });
 

@@ -764,7 +764,12 @@ none, and `null` only with none. `stitchMarginMm` is a positive length (3.5 when
 `leatherThicknessMm` is a positive length or `null`, which is the default — a thickness is a
 measurement of the maker's leather, and none is invented. `pocketEaseMm` (9.14b) is the same: a
 positive length or `null`, copied into a new pocket requirement as its ease, which is 0 when none
-is set. **Nothing here reaches evaluation**: the
+is set. `hardware` (9.3b) is the maker's snaps, rivets and screws, each with an `id`, a `name`, a `type` (a
+hardware hole's, `other` when it is not one), and a `holeMm` and a `widthMm` that are positive lengths or `null`,
+not said yet. An entry without a name or an id of its own is dropped; a size that is no length, or a hole its
+hardware would fall through, becomes `null`. A file from before it starts from a few common ones, and a list the
+maker emptied stays empty. `lastHardwareId` is what the Hardware tool places next: one of them, or `null` for just
+a hole. **Nothing here reaches evaluation**: the
 app passes these values to the command that makes a stitch line, a hole set, a seam allowance or a
 piece, and that stores its own copy (a hole set its pitch and the iron's name, a piece its thickness), so a project
 evaluates the same on a machine with other tools. A project's own `settings.defaultStitchInsetMm`

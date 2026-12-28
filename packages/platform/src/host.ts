@@ -706,6 +706,14 @@ export interface Preferences {
   /** The iron a new hole set takes: one of `irons`, or `null` when there are none. */
   readonly defaultIronId: string | null;
   /**
+   * The snaps, rivets and screws the maker owns, in their order (9.3b): what
+   * the Hardware tool and a hole's Properties offer. A hole stores the name and
+   * the sizes, never a reference to this list, as a hole set does an iron's.
+   */
+  readonly hardware: readonly HardwareItem[];
+  /** What the Hardware tool places next: one of `hardware`, or `null` for just a hole. */
+  readonly lastHardwareId: string | null;
+  /**
    * How far in from the edge the app starts a new stitch line, and how far out
    * it grows a new seam allowance — one margin, as the project's own setting
    * is (`settings.defaultStitchInsetMm`), which it is passed in place of.
@@ -817,6 +825,37 @@ export const STARTER_IRONS: readonly Iron[] = [
   { id: 'amy-roke-2.7', name: 'Amy Roke 2.7 mm', pitchMm: 2.7 },
 ];
 
+/**
+ * A snap, rivet or screw, by the name the maker gives it: the hole it needs and
+ * how wide its widest part is. `null` is not said yet: makes differ, and a size
+ * nobody measured is not invented.
+ */
+export interface HardwareItem {
+  readonly id: string;
+  readonly name: string;
+  /** The domain's `hardwareType`, restated here because the platform sits below the domain. */
+  readonly type: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'stud' | 'other';
+  /** The punch's diameter. */
+  readonly holeMm: number | null;
+  readonly widthMm: number | null;
+}
+
+/**
+ * The hardware a first launch lists, every entry the maker's to change or
+ * delete. Where published guides agree on the hole it is filled in; where they
+ * do not — a Line 20 snap's is 2 to 4.8 mm, by whom you ask — it is left for
+ * the maker to type. The sources are in the 1.9 plan, D4.
+ */
+export const STARTER_HARDWARE: readonly HardwareItem[] = [
+  { id: 'rivet-6', name: 'Rivet 6 mm', type: 'rivet', holeMm: 2.5, widthMm: 6 },
+  { id: 'rivet-7', name: 'Rivet 7 mm', type: 'rivet', holeMm: 2.5, widthMm: 7 },
+  { id: 'rivet-9', name: 'Rivet 9 mm', type: 'rivet', holeMm: 3, widthMm: 9 },
+  { id: 'snap-line-20', name: 'Line 20 snap', type: 'snap', holeMm: null, widthMm: 12.7 },
+  { id: 'snap-line-24', name: 'Line 24 snap', type: 'snap', holeMm: null, widthMm: 15 },
+  { id: 'press-stud-12.5', name: 'Press stud 12.5 mm', type: 'snap', holeMm: null, widthMm: 12.5 },
+  { id: 'chicago-screw', name: 'Chicago screw', type: 'screw', holeMm: 5, widthMm: 11 },
+];
+
 /** What a first launch starts with, and what a damaged file falls back to. */
 export const DEFAULT_PREFERENCES: Preferences = {
   legendOpen: true,
@@ -839,6 +878,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   newProjectOrientation: 'portrait',
   irons: STARTER_IRONS,
   defaultIronId: 'ks-3.85',
+  hardware: STARTER_HARDWARE,
+  lastHardwareId: null,
   stitchMarginMm: 3.5,
   leatherThicknessMm: null,
   pocketEaseMm: null,

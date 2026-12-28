@@ -374,7 +374,9 @@ not cut through both: move them apart, or *Export anyway*.
   copied without the piece it mirrors pastes as the shape it is now, and a dimension to a piece
   left behind is left out; the app says so when you copy. Each paste is one Undo step.
 - **Say what a hole is for:** with a hardware hole or a row of holes selected, type its **Hardware**, such as
-  *Line 24 snap*, and its **Widest part** in Properties — measure yours across the cap. A thin circle on
+  *Line 24 snap*, and its **Widest part** in Properties — measure yours across the cap — or choose it under **My
+  hardware**, which sets the hole as well. The Hardware tool offers the same list. **Save to my hardware** keeps
+  what you typed for next time. A thin circle on
   the board shows how much room it takes. It is never printed or cut. A mirrored hole follows its original.
   With the width said, Problems also warns when the cap would hang over an edge, or sit on the stitching, a
   fold or another hole.
@@ -457,7 +459,9 @@ not cut through both: move them apart, or *Export anyway*.
   rail start. They stay as you left them.
 - **Settings › My tools:** the pricking irons you own, by your own names, and the one a new hole
   set takes; the stitch margin new stitch lines and seam allowances start with; and the leather
-  thickness each new piece starts with. Each new thing keeps its own numbers, so a pattern sent to someone with other
+  thickness each new piece starts with. **Hardware** lists your snaps, rivets and screws, each with the hole
+  it needs and how wide it is. Type any size you like, and change or delete any of them: a snap starts with no
+  hole, because makes differ, so measure yours. Each new thing keeps its own numbers, so a pattern sent to someone with other
   irons opens the same.
 - **Logs:** *Help → About LeatherCAD → Show log folder*. Nothing is ever uploaded; attach the log
   to a bug report.

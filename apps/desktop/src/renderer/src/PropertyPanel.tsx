@@ -313,6 +313,11 @@ export function PropertyPanel({
               feature={feature}
               lineIsOpen={resolved?.ok === true && !resolved.path.closed}
               irons={tools.irons}
+              hardware={{
+                items: tools.hardware,
+                onItems: (hardware) => onTools({ hardware }),
+                nextId,
+              }}
               length={measuredWithin ? measured : null}
             />
           </fieldset>

@@ -83,8 +83,8 @@ pull request, ticked by the pull request that finishes it.
 - ✅ **9.3a A hole knows its hardware** — a name and the diameter of its widest part, drawn at that size on
   screen and kept with the hole, so a file opens the same on any machine
   ([domain-model](domain-model.md) §6.2).
-- ☐ **9.3b My hardware** — the maker's own snaps and rivets in *My tools*, starting from a few common sizes;
-  one choice sets the hole and the cap.
+- ✅ **9.3b My hardware** — the maker's own snaps and rivets in *My tools*, starting from a few common sizes;
+  one choice sets the hole and the cap. Every size can be typed, and one the guides do not agree on starts blank.
 - ✅ **9.23b What a cap hits** — the same warnings for the cap, and one for hanging over an edge.
 - ✅ **9.24a A place measured from an edge** — "12 mm in, in the middle", kept as the piece changes: the rule
   and the file.

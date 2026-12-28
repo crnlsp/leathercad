@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { MIN_PITCH_MM, type Derivation, type Fastener, type HoleRow } from '@leathercad/domain';
 
 import { TOOL_UNIT } from '../../../shared/lengths.js';
@@ -18,11 +20,17 @@ export function HoleRowEditor({
   op,
   onChange,
   onFastener,
+  onKeep,
+  listed,
 }: {
   feature: HoleRow;
   op: RowOp;
   onChange: (op: RowOp) => void;
   onFastener: (fastener: Fastener | undefined) => void;
+  /** Keeps its hardware in the maker's list; null when it is there. */
+  onKeep: (() => void) | null;
+  /** The maker's list to choose from (9.3b). */
+  listed: ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -41,7 +49,8 @@ export function HoleRowEditor({
         fastener={feature.fastener}
         onRadius={(radiusMm) => onChange({ ...op, radiusMm })}
       />
-      <FastenerFields key={feature.id} hole={feature} onChange={onFastener} />
+      {listed}
+      <FastenerFields key={feature.id} hole={feature} onChange={onFastener} onKeep={onKeep} />
     </>
   );
 }

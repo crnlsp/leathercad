@@ -1359,6 +1359,7 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `MEASURE_ACROSS_PARTS` | interaction | X3 | Commands; the measure tool |
 | `NO_TARGET_PART` | interaction | X4 | Drawing modes |
 | `TARGET_SPANS_PARTS` | interaction | X4 | Drawing modes |
+| `HARDWARE_NOT_SIZED` | interaction | X1 | The hardware tool |
 | `TRANSFORM_FLATTENS` | interaction | X9 | Transform tools |
 | `WOULD_BECOME_ELLIPSE` | interaction | X9 | Transform tools |
 | `WOULD_SHEAR` | interaction | X9 | Transform tools |

@@ -81,6 +81,7 @@ export {
   setCountedElsewhere,
   setFastener,
   setHardwareType,
+  takeHardware,
   setLabelSize,
   setLabelText,
   setMarkingPurpose,

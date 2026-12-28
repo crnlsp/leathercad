@@ -95,6 +95,9 @@ by name and by its **widest part** — the diameter of its cap or post, whicheve
 as it is sold. Called a *fastener* in the code. The hole's own diameter is the punch's. A ring or a buckle
 is hardware that needs no hole: it is what a fold **goes round**.
 
+**My hardware** — The maker's own snaps, rivets and screws, in *Settings › My tools*: each a name, the hole it
+needs and its widest part. A hole keeps a copy of the sizes, never a link to the list.
+
 **Goes round** — What a fold holds: a ring or a buckle, by the maker's name for it, its **inside width**,
 where the leather goes through, and its **wire thickness**, both in millimetres as it is sold. The leather
 along the fold, from edge to edge and over any slot in it, should be no wider than the inside width.

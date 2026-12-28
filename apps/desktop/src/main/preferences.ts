@@ -1,11 +1,19 @@
 import { extname, isAbsolute, sep } from 'node:path';
 
-import { COORDINATE_LIMIT_MM, quantise } from '@leathercad/core';
-import { IRON_STYLES, LAYER_ROLES, ORIENTATIONS, PAPER_NAMES } from '@leathercad/domain';
+import { COORDINATE_LIMIT_MM, cleanName, quantise } from '@leathercad/core';
+import {
+  IRON_STYLES,
+  LAYER_ROLES,
+  ORIENTATIONS,
+  PAPER_NAMES,
+  fastenerCovers,
+  isHardwareName,
+} from '@leathercad/domain';
 import {
   DEFAULT_PREFERENCES,
   FIRST_PIECE_STEPS,
   type FirstPiece,
+  type HardwareItem,
   type Iron,
   type Preferences,
   type TemplateShow,
@@ -147,6 +155,8 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
   // A file from before My tools has no list, and starts from the starter
   // irons; a list the maker emptied stays empty.
   const irons = readIrons(record['irons']) ?? DEFAULT_PREFERENCES.irons;
+  // Absent before 9.3b: the starter hardware, and just a hole.
+  const hardware = readHardware(record['hardware']) ?? DEFAULT_PREFERENCES.hardware;
   const thickness = record['leatherThicknessMm'];
   const ease = record['pocketEaseMm'];
 
@@ -181,6 +191,8 @@ function fromRecord(record: Record<string, unknown>): StoredPreferences {
     ...readUnits(record),
     irons,
     defaultIronId: defaultAmong(irons, record['defaultIronId']),
+    hardware,
+    lastHardwareId: hardware.find(({ id }) => id === record['lastHardwareId'])?.id ?? null,
     stitchMarginMm: readLength(record['stitchMarginMm']) ?? DEFAULT_PREFERENCES.stitchMarginMm,
     leatherThicknessMm: thickness === null ? null : (readLength(thickness) ?? null),
     // Absent before 9.14b: not set, so a new pocket requirement starts with none.
@@ -349,6 +361,46 @@ function readIrons(value: unknown): Iron[] | undefined {
   return irons;
 }
 
+const HARDWARE_TYPES: readonly HardwareItem['type'][] = [
+  'rivet',
+  'snap',
+  'screw',
+  'eyelet',
+  'stud',
+  'other',
+];
+
+/**
+ * The usable hardware of a list, tidied, or `undefined` when it is not a list.
+ * Each needs an id not seen before and a name. A size that is no length is not
+ * said, rather than taking the maker's entry with it; nor is a hole its
+ * hardware would fall through, since only the maker knows which is wrong.
+ */
+function readHardware(value: unknown): HardwareItem[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const hardware: HardwareItem[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { id, name, type, holeMm, widthMm } = entry as Record<string, unknown>;
+    if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
+    if (typeof name !== 'string' || !isHardwareName(name)) continue;
+    seen.add(id);
+    const hole = readLength(holeMm) ?? null;
+    const width = readLength(widthMm) ?? null;
+    const falls = hole !== null && width !== null && !fastenerCovers(width, quantise(hole / 2));
+    hardware.push({
+      id,
+      name: cleanName(name).trim(),
+      // A type this version does not know is let go, as an iron's style is.
+      type: HARDWARE_TYPES.find((each) => each === type) ?? 'other',
+      holeMm: falls ? null : hole,
+      widthMm: width,
+    });
+  }
+  return hardware;
+}
+
 /**
  * The layer roles of an export that are layer roles of the domain, each once and in the
  * order kept, or `undefined` when it is not a list. A role this version does
@@ -381,6 +433,10 @@ export function validChanges(changes: unknown): Partial<Preferences> {
   if (irons !== undefined) out.irons = irons;
   if (typeof record['defaultIronId'] === 'string' || record['defaultIronId'] === null)
     out.defaultIronId = record['defaultIronId'];
+  const hardware = readHardware(record['hardware']);
+  if (hardware !== undefined) out.hardware = hardware;
+  if (typeof record['lastHardwareId'] === 'string' || record['lastHardwareId'] === null)
+    out.lastHardwareId = record['lastHardwareId'];
   const margin = readLength(record['stitchMarginMm']);
   if (margin !== undefined) out.stitchMarginMm = margin;
   const thickness = record['leatherThicknessMm'];

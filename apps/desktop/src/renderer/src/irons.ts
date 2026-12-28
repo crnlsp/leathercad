@@ -19,7 +19,7 @@ import { type Refusal, type RefusalWords } from './outlineSizes.js';
  */
 export type MakerTools = Pick<
   Preferences,
-  'irons' | 'defaultIronId' | 'stitchMarginMm' | 'leatherThicknessMm' | 'pocketEaseMm'
+  'irons' | 'defaultIronId' | 'hardware' | 'stitchMarginMm' | 'leatherThicknessMm' | 'pocketEaseMm'
 >;
 
 /** The stitch margin's floor and step, wherever it is typed: Settings › My tools, and Properties while drawing (U.18). */
