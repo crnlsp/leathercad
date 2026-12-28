@@ -161,3 +161,31 @@ test('a rivet hole becomes a Line 24 snap, 14.3 mm across, and reopens the same 
     await closeApp(again.app);
   }
 });
+
+test('a mirrored hole kept without its original still says its hardware, and is changed there', async () => {
+  const { app, window } = await openApp({ args: [FOB], size: SIZE });
+  try {
+    const panel = panelOf(window);
+    await window.getByTestId('feature-row-strap-rivet-a').click();
+    await panel.getByTestId('fastener-name').fill('Line 24 snap');
+    await panel.getByTestId('fastener-name').press('Enter');
+    await widthOf(window).fill('14.3');
+    await widthOf(window).press('Enter');
+    await panel.getByTestId('counted-elsewhere').click();
+    await panel.getByTestId('delete-feature').click();
+    await window.getByRole('button', { name: 'Keep 1 as it is' }).click();
+
+    const kept = window.getByTestId('feature-row-strap-rivet-b');
+    await kept.click();
+    await expect(panel.getByTestId('fastener-name')).toHaveValue('Line 24 snap');
+    await expect(widthOf(window)).toHaveValue('14.3');
+    await expect(panel.getByTestId('counted-elsewhere')).toBeChecked();
+
+    await panel.getByTestId('counted-elsewhere').click();
+    await expect(panel.getByTestId('counted-elsewhere')).not.toBeChecked();
+    await panel.getByTestId('remove-fastener').click();
+    await expect(kept).toContainText('Rivet 4 mm mirrored');
+  } finally {
+    await closeApp(app);
+  }
+});

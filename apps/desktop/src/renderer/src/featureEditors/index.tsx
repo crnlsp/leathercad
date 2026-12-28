@@ -85,6 +85,20 @@ export function FeatureEditor({
   const keys = useKeysInSentences();
   const source = feature.source;
   const own = ownParameters(store, feature);
+  // Said of a hole drawn, and of one kept when what it mirrored was deleted; a
+  // counterpart reads its original's.
+  const hardware = feature.kind === 'hardware-hole' && source.kind !== 'derived' && (
+    <FastenerFields
+      key={`fastener-${feature.id}`}
+      hole={feature}
+      onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+    >
+      <CountedElsewhereField
+        hole={feature}
+        onChange={(elsewhere) => store.dispatch(setCountedElsewhere(feature.id, elsewhere))}
+      />
+    </FastenerFields>
+  );
 
   // A label's parameters *are* its source: the words, where they sit and how
   // big they print.
@@ -136,18 +150,7 @@ export function FeatureEditor({
           }
           onChange={(shape) => store.dispatch(setShape(feature.id, shape))}
         />
-        {feature.kind === 'hardware-hole' && (
-          <FastenerFields
-            key={`fastener-${feature.id}`}
-            hole={feature}
-            onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
-          >
-            <CountedElsewhereField
-              hole={feature}
-              onChange={(elsewhere) => store.dispatch(setCountedElsewhere(feature.id, elsewhere))}
-            />
-          </FastenerFields>
-        )}
+        {hardware}
         <OpenedNote project={store.getState().document.project} feature={feature} />
       </>
     );
@@ -200,7 +203,14 @@ export function FeatureEditor({
     }
   }
 
-  if (own !== null) return own;
+  if (own !== null) {
+    return (
+      <>
+        {own}
+        {hardware}
+      </>
+    );
+  }
 
   return (
     // Said in the maker's words, with the key the rail shows (3.9c): the
