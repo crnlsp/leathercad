@@ -62,16 +62,16 @@ test('near the window’s foot, a tooltip opens above its control (R-10)', async
   await withSample(async (window, app) => {
     await resizeWindow(app, window, 1280, 600);
     await expect.poll(() => window.evaluate(() => innerHeight)).toBe(600);
-    // The rail's own toggle sits at the window's foot, by the status bar.
-    // (Properties' last control was Add stitch line, scrolled to the foot;
-    // since R-05 Position follows it and Delete's footer holds the foot.)
-    const add = window.getByTestId('rail-toggle');
-    await add.hover();
-    const tip = window.getByRole('tooltip', { name: (await add.getAttribute('aria-label')) ?? '' });
+    // In the status bar, the window's last row.
+    const report = window.getByTestId('report-open');
+    await report.hover();
+    const tip = window.getByRole('tooltip', {
+      name: (await report.getAttribute('aria-label')) ?? '',
+    });
     await expect(tip).toBeVisible();
-    const [tipBox, addBox] = [(await tip.boundingBox())!, (await add.boundingBox())!];
-    expect(addBox.y + addBox.height + 4 + tipBox.height, 'no room below').toBeGreaterThan(600 - 8);
-    expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(addBox.y);
+    const [tipBox, box] = [(await tip.boundingBox())!, (await report.boundingBox())!];
+    expect(box.y + box.height + 4 + tipBox.height, 'no room below').toBeGreaterThan(600 - 8);
+    expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(box.y);
     expect(tipBox.y).toBeGreaterThanOrEqual(8);
   });
 });

@@ -410,8 +410,6 @@ const GLYPHS = {
   'chevron-down': <path d="M4 6.25 8 10.25l4-4" />,
   'chevron-up': <path d="M4 9.75 8 5.75l4 4" />,
   'chevron-right': <path d="M6.25 4l4 4-4 4" />,
-  'chevrons-left': <path d="M8 4.5 4.5 8 8 11.5M12 4.5 8.5 8l3.5 3.5" />,
-  'chevrons-right': <path d="M4 4.5 7.5 8 4 11.5M8 4.5l3.5 3.5L8 11.5" />,
 
   // For the start screen, template picker and tab strip of the multi-window
   // work (8.12–8.14), which takes them up when it reaches develop.
