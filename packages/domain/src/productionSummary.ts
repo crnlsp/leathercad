@@ -92,6 +92,9 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
     );
     if (outer === undefined || !outer.ok || !outer.feature.visible || !outer.path.closed) continue;
 
+    const shown = new Set(
+      part.features.flatMap((e) => (e.ok && e.feature.visible ? [e.feature.id] : [])),
+    );
     let holes = 0;
     for (const entry of part.features) {
       if (!entry.ok || !entry.feature.visible) continue;
@@ -105,7 +108,7 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
         if (kind === null) continue;
         // A row's holes, or the one a hardware hole is.
         const punched = (entry.holes?.count ?? 1) * quantity;
-        const counted = !isFoldMirror(entry.feature) && !isCountedElsewhere(original);
+        const counted = !meetsAcrossFold(entry.feature, shown) && !isCountedElsewhere(original);
         const key = JSON.stringify(kind);
         const known = hardware.get(key) ?? { ...kind, holes: 0, pieces: 0 };
         hardware.set(key, {
@@ -216,10 +219,17 @@ function isCountedElsewhere(original: PunchedFeature): boolean {
   return original.kind === 'hardware-hole' && original.countedElsewhere === true;
 }
 
-/** Holes that are the other side of a fold from ones already counted. */
-function isFoldMirror(feature: PunchedFeature): boolean {
-  const { source } = feature;
-  return source.kind === 'derived' && source.op.type === 'mirror' && source.op.axis.kind === 'fold';
+/**
+ * Holes that are the other side of a fold from ones already counted. Hidden,
+ * those are not punched, and these take hardware of their own.
+ */
+function meetsAcrossFold({ source }: PunchedFeature, shown: ReadonlySet<FeatureId>): boolean {
+  return (
+    source.kind === 'derived' &&
+    source.op.type === 'mirror' &&
+    source.op.axis.kind === 'fold' &&
+    shown.has(source.sourceId)
+  );
 }
 
 function sum<T>(items: readonly T[], value: (item: T) => number): number {

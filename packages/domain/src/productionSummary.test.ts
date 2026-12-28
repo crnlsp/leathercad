@@ -343,6 +343,15 @@ describe('the production summary (9.12)', () => {
       ]);
     });
 
+    it('a hole whose pair across the fold is hidden, so not punched, still takes its own', () => {
+      const snap = named('a', 20, LINE_24);
+      const pair = mirrored(snap, 'b', ACROSS);
+      const fob = (...holes: Feature[]) => listOf(piece('Fob', 2, cut('fob'), fold, ...holes));
+      const one = [{ ...LINE_24, holes: 2, pieces: 2 }];
+      expect(fob(snap, { ...pair, visible: false })).toEqual(one);
+      expect(fob({ ...snap, visible: false }, pair)).toEqual(one);
+    });
+
     it('a mirrored hole reads the tick from its original, and not one of its own', () => {
       const pair = (original: Partial<HardwareHole>, counterpart: Partial<HardwareHole>) => {
         const snap = named('a', 20, LINE_24, original);
