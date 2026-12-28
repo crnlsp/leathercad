@@ -5,6 +5,7 @@ import type { DroppedFiles, UnopenedFile } from '@leathercad/platform';
 
 import { DROP_LIMIT, REFUSAL } from '../shared/refusals.js';
 import { realPath, type PathGrants } from './pathGrants.js';
+import { isProjectPath } from './preferences.js';
 
 /**
  * The files of one drop on the window (8.12), as the renderer names them: each
@@ -12,8 +13,8 @@ import { realPath, type PathGrants } from './pathGrants.js';
  *
  * A drop is the maker choosing a file, as a dialog is, but the main process
  * cannot see it happen: it takes the renderer's word for the path. So only a
- * `.lcp` that is there is granted — never another kind of file. SECURITY.md
- * says so. No more than `DROP_LIMIT` that are not open yet are, so that the
+ * `.lcp` that is there is granted — never another kind of file, nor one that a
+ * link named `.lcp` leads to. SECURITY.md says so. No more than `DROP_LIMIT` that are not open yet are, so that the
  * same drop again opens the rest.
  */
 export async function takeDropped(
@@ -32,6 +33,10 @@ export async function takeDropped(
       continue;
     }
     const real = realPath(path);
+    if (!isProjectPath(real)) {
+      left.push({ path: real, refusal: REFUSAL.otherKind });
+      continue;
+    }
     if (granted.has(real)) continue;
     if (!isOpen(real) && ++opening > DROP_LIMIT) {
       left.push({ path: real, refusal: REFUSAL.tooManyDropped });

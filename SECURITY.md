@@ -47,10 +47,10 @@ The things most worth reporting are:
   the app's own dialogs, or getting a second window or a navigation. One exception is by design: a
   project dropped on the window (8.12) is granted on the renderer's word for its path, since the
   main process cannot see a drop. It is limited to `.lcp` files that exist, up to 20 not open yet at
-  a time, and each is logged; reaching any other kind of file that way is in scope. Printing counts
-  too: the main process runs the CUPS client (`lpstat`, `lpoptions`, `lp`) for printing, and anything that gets it
-  to run another command, or to send a job to a printer CUPS does not list, is in scope. See
-  `docs/architecture.md` §5.
+  a time, and each is logged; reaching any other kind of file that way, through a link named `.lcp`
+  too, is in scope. Printing counts too: the main process runs the CUPS client (`lpstat`,
+  `lpoptions`, `lp`) for printing, and anything that gets it to run another command, or to send a
+  job to a printer CUPS does not list, is in scope. See `docs/architecture.md` §5.
 - **The packaged app.** Its Electron fuses, asar integrity, or the release pipeline and its
   artefacts. The renderer loads from a local `app://leathercad` origin that serves only bundled
   renderer assets; the `GrantFileProtocolExtraPrivileges` fuse is off. Files chosen by the user

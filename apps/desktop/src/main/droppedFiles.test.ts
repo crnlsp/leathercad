@@ -102,6 +102,20 @@ describe('files dropped on the window', () => {
     expect(await drop([join(linked, 'Belt.lcp'), belt])).toEqual({ granted: [belt], left: [] });
   });
 
+  it('are judged by what a link leads to, never by the link’s name', async () => {
+    const secret = file('Secrets/secret.txt');
+    // Few Windows accounts may link to a file; to a folder, any may.
+    const target = process.platform === 'win32' ? dirname(secret) : secret;
+    const disguised = join(dir, 'Belt.lcp');
+    symlinkSync(target, disguised, 'junction');
+    expect(await drop([disguised])).toEqual({
+      granted: [],
+      left: [{ path: target, refusal: REFUSAL.otherKind }],
+    });
+    expect(grants.allows(target, 'read')).toBe(false);
+    expect(grants.allows(target, 'write')).toBe(false);
+  });
+
   it('are nothing where the renderer names none', async () => {
     const nothing = { granted: [], left: [] };
     expect(await drop(undefined)).toEqual(nothing);
