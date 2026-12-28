@@ -128,6 +128,10 @@ function systemText(said: string, t: Translate): string | null {
       return t('file.system.full');
     case 'EROFS':
       return t('file.system.readOnly');
+    case REFUSAL.folder:
+      return t('file.system.folder');
+    case REFUSAL.tooLarge:
+      return t('file.system.tooLarge');
     case REFUSAL.notGranted:
       return t('file.system.notGranted');
     case REFUSAL.notViewable:

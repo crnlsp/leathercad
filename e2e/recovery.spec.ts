@@ -6,12 +6,14 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  truncateSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
+import { RESOURCE_LIMITS } from '../packages/core/src/index.js';
 import { closeApp, crashApp } from './closeApp.js';
 import {
   expectNoViolations,
@@ -565,25 +567,29 @@ test('what is dropped and is no project is named, with one that is gone, over a 
   const gone = goodFile('Gone.lcp', dir);
   const good = goodFile('Good.lcp', dir);
   const drawings = ['Drawing.svg', 'Photo.jpg'].map((name) => badFile(name, dir));
+  const huge = badFile('Huge.lcp', dir);
+  truncateSync(huge, RESOURCE_LIMITS.archiveBytes + 1);
   const { app, window } = await launch(state);
   try {
     await window.keyboard.press('ControlOrMeta+Comma');
     await expect(window.getByTestId('settings-dialog')).toBeVisible();
-    await dropFiles(window, [...drawings, gone, good], {
+    await dropFiles(window, [...drawings, gone, huge, good], {
       gone: [gone],
       unsaved: ['From a message.lcp', 'image.png'],
     });
     const told = window.getByTestId('unopened');
-    await expect(told).toContainText('4 files weren’t opened');
+    await expect(told).toContainText('5 files weren’t opened');
     await expect(told.getByRole('listitem')).toHaveText([
       'Drawing.svg',
       'Photo.jpg',
       'Gone.lcp',
       'From a message.lcp',
+      'Huge.lcp',
     ]);
     await expect(told).toContainText('They aren’t LeatherCAD projects.');
     await expect(told).toContainText('The file isn’t there');
     await expect(told).toContainText('It isn’t saved on this computer.');
+    await expect(told).toContainText('This file is too large to be a LeatherCAD project.');
     await window.screenshot({ path: test.info().outputPath('dropped.png') });
     await window.keyboard.press('Escape');
     await expect(told).toHaveCount(0);

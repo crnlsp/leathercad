@@ -70,6 +70,8 @@ describe('every refusal is worded in the app', () => {
     ['not permitted', overIpc("EPERM: operation not permitted, open '/p/a.lcp'")],
     ['a full disk', overIpc('ENOSPC: no space left on device, write')],
     ['a read-only disk', overIpc("EROFS: read-only file system, open '/p/a.lcp'")],
+    ['a folder', overIpc(REFUSAL.folder)],
+    ['a file larger than a project may be', overIpc(REFUSAL.tooLarge)],
     ['a path nobody chose', overIpc(REFUSAL.notGranted)],
     ['a viewer for something not a PDF', overIpc(REFUSAL.notViewable)],
     ['the Trash for something not a project', overIpc(REFUSAL.notAProject)],

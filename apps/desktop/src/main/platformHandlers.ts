@@ -20,6 +20,7 @@ import type { KeptCopies } from './keptCopies.js';
 import type { Templates } from './templates.js';
 import type { ProjectWatch } from './projectWatch.js';
 import { readListed } from './readListed.js';
+import { refuseUnreadable } from './refuseUnreadable.js';
 import { PrinterCorrections } from './printerCorrections.js';
 import { saveProjectFile } from './saveProject.js';
 import { listPrinters, printPdf, runCommand } from './printing.js';
@@ -78,9 +79,10 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.readFile, async (_event, path: unknown) => {
     const from = guard(grants, path, 'read');
     // The time before the bytes: a change that lands between is still news.
-    const at = isProjectPath(from) ? await stat(from).then((found) => found.mtimeMs) : null;
+    const found = isProjectPath(from) ? await stat(from) : null;
+    if (found !== null) refuseUnreadable(found);
     const buffer = await readFile(from);
-    if (at !== null) projectWatch.took(from, at);
+    if (found !== null) projectWatch.took(from, found.mtimeMs);
     return new Uint8Array(buffer);
   });
 

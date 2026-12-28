@@ -10,6 +10,10 @@ export const REFUSAL = {
   notViewable: 'LEATHERCAD_NOT_VIEWABLE',
   /** The Trash asked to take something other than a project file. */
   notAProject: 'LEATHERCAD_NOT_A_PROJECT_FILE',
+  /** A folder where a project's file should be. */
+  folder: 'LEATHERCAD_FOLDER',
+  /** A project's file larger than one may be, refused before it is read. */
+  tooLarge: 'LEATHERCAD_FILE_TOO_LARGE',
   /** A dropped file whose name is no project's. */
   otherKind: 'LEATHERCAD_OTHER_KIND_OF_FILE',
   /** A dropped file that is on no disk: out of a browser, or an archive not unpacked. */

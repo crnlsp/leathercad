@@ -300,7 +300,7 @@ suggests their order.
     Undo and Redo (R13).
   - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
     where there is no pocket (R7).
-  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
+  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **What a rectangle turned over leaves behind** (found building 9.24a, 2026-12-28; older than it). A flip
   numbers a rectangle's corners anew, and a partial stitch run, a skive band and a dimension keep the old
   numbers. To see it: a 100 × 60 mm rectangle, stitched from corner 2 to corner 1 (*open at the top*), then

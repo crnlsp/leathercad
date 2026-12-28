@@ -13,7 +13,7 @@ geometry tolerances, new schema fields or a format-version change.
 
 | Resource | Limit | Why this ceiling and where it applies |
 |---|---|---|
-| Archive input | 32 MiB | Bounds the bytes the ZIP parser processes. Checked on the supplied byte array, before reading its directory; it does not bound an OS file read that has already produced that array. The audit's forty traced parts occupy about 470 KiB compressed. |
+| Archive input | 32 MiB | Bounds the bytes the ZIP parser processes. Checked on the supplied byte array, before reading its directory; it does not bound an OS file read that has already produced that array. A project's file is refused by its size on disk before the app reads it (`refuseUnreadable.ts`). The audit's forty traced parts occupy about 470 KiB compressed. |
 | Expanded archive | 32 MiB total | Bounds text/JSON preparation and schema cloning. Directory sizes are checked before decompression; actual emitted bytes are checked as well, so false size headers cannot bypass the ceiling. |
 | Archive entries | 1,024 | The current format uses three; leaves room for future assets without accepting an unbounded entry walk. Both directory and streamed local entries are counted. Unused entries are not inflated. |
 | JSON values | 500,000 | Counts containers and values, including unknown metadata, before migrations and schema validation. Traversal is iterative and bounds its pending stack before adding children. |

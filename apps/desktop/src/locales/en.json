@@ -727,6 +727,8 @@
       "denied": "LeatherCAD isn’t allowed to use this file or its folder. Check its permissions, or choose another place.",
       "full": "The disk is full. Free some space, or choose another place.",
       "readOnly": "This disk can’t be written to. Choose another place.",
+      "folder": "This is a folder, not a LeatherCAD project.",
+      "tooLarge": "This file is too large to be a LeatherCAD project.",
       "notGranted": "LeatherCAD reads and writes only the files chosen in its own dialogs.",
       "notViewable": "LeatherCAD opens only a PDF chosen in its own dialogs.",
       "notAProject": "Only a project file can be moved to the Trash.",
