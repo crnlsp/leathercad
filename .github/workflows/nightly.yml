@@ -5,7 +5,8 @@ name: Nightly
 # Windows and macOS (unit tests, E2E, installers), the Flatpak, the
 # known-vulnerability scan, and the benchmark trend.
 # None blocks anything. What fails becomes an issue, one per job, which the
-# first night that passes closes.
+# first night that passes closes. A job GitHub had no machine for tested
+# nothing, so it is only named in the run's summary.
 #
 # A schedule runs this file as it is on main, the default branch, which holds
 # the last release. The code being written is on develop, so the scheduled run
@@ -14,10 +15,18 @@ name: Nightly
 # here takes effect the night after it merges, and each run's commit is the
 # commit its jobs tested. A run started by hand tests the branch it is started
 # on, and only a run on develop opens or closes issues.
+#
+# GitHub runs short of macOS machines, least between 00:00 and 06:00 UTC, and
+# has been starting these schedules seven to eight hours late: at 03:17 they
+# ran at 10:00 to 11:40. So they are set for the evening before. The second is
+# another try at what the first got no machine for: what passed at the same
+# commit is not run again (`tested`, below). The times are main's copy's, so a
+# change to them waits for a release.
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 20 * * *'
+    - cron: '47 22 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -325,7 +334,8 @@ jobs:
 
   # Nobody watches a night's run, so each job's result goes to an issue of its
   # own: a failure opens it, or comments on the one already open; the first
-  # run that passes closes it. A job that did not run changes nothing. Only on
+  # run that passes closes it. A job that did not run changes nothing, and one
+  # GitHub had no machine for is listed in the run's summary. Only on
   # develop: whoever starts a run on another branch is watching it. A job of
   # its own, so no job that runs the code holds a token that can write.
   # always(), as weekly.yml's report: a run that timed out or was cancelled
@@ -349,14 +359,21 @@ jobs:
         run: |
           jobs=$(gh api --paginate \
             "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | [.name, (.conclusion // ""), .html_url] | @tsv')
+            --jq '.jobs[] | [.name, (.conclusion // ""), .html_url, (.steps // [] | length)] | @tsv')
 
           # report JOB LABEL TITLE ADVICE
           report() {
-            local job=$1 label=$2 title=$3 advice=$4 conclusion url open
+            local job=$1 label=$2 title=$3 advice=$4 conclusion url steps open
             conclusion=$(awk -F '\t' -v job="$job" '$1 == job { print $2 }' <<< "$jobs")
             url=$(awk -F '\t' -v job="$job" '$1 == job { print $3 }' <<< "$jobs")
+            steps=$(awk -F '\t' -v job="$job" '$1 == job { print $4 }' <<< "$jobs")
             case "$conclusion" in '' | skipped) return ;; esac
+            # Cancelled before its first step: GitHub had no machine for it. One
+            # that ran out of time is cancelled too, but has steps.
+            if [ "$conclusion" = cancelled ] && [ "$steps" = 0 ]; then
+              echo "- Not tested, GitHub had no machine: [$job]($url)" >> "$GITHUB_STEP_SUMMARY"
+              return
+            fi
             gh label create "$label" --color B60205 --description "Found by the nightly run: $job" --force
             open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
             if [ "$conclusion" = success ]; then
@@ -383,17 +400,15 @@ jobs:
             "$EXCERPT" \
             '```')"
 
-          # GitHub now and then has no macOS machine, and cancels the job.
-          no_runner='If it was cancelled, open the job: with "not acquired by Runner", GitHub had no machine and nothing was tested. The next night tries again.'
           for os in windows macos; do
             report "Unit tests on $os-latest" "nightly-unit-$os" "Nightly unit tests did not pass on $os-latest" \
-              "Usually a path or a line ending. Make the test pass on every platform; never skip it on one. $no_runner"
+              "Usually a path or a line ending. Make the test pass on every platform; never skip it on one."
             report "E2E ($os-latest)" "nightly-e2e-$os" "Nightly E2E did not pass on $os-latest" \
-              "The run's \`e2e-report-*\` artifact is the Playwright report. Either the test is wrong, the app is, or the behaviour is the platform's own and the test skips it there, saying why. $no_runner"
+              "The run's \`e2e-report-*\` artifact is the Playwright report. Either the test is wrong, the app is, or the behaviour is the platform's own and the test skips it there, saying why."
           done
           for os in ubuntu windows macos; do
             report "Installers / Build ($os-latest)" "nightly-installer-$os" "Nightly installer did not pass on $os-latest" \
-              "It builds, smoke-tests and installs what a maker downloads (installers.yml). A release cannot ship without it. $no_runner"
+              "It builds, smoke-tests and installs what a maker downloads (installers.yml). A release cannot ship without it."
           done
 
           report 'Known vulnerabilities' nightly-vulnerabilities 'Nightly scan found a known vulnerability' \
