@@ -1,5 +1,8 @@
 import type { Mm } from '@leathercad/core';
-import type { FeatureId, FromEdge, HardwareHole } from '@leathercad/domain';
+import type { FeatureId, FromEdge, HardwareHole, Project } from '@leathercad/domain';
+import type { Vec2 } from '@leathercad/geometry';
+
+import { featureIn, pathOf } from './reading.js';
 
 /** Holes placed from an edge (9.24a), as a file holds one. */
 
@@ -30,3 +33,19 @@ export const snapAt = (id: FeatureId, sourceId: FeatureId, op: FromEdge): Hardwa
   hardwareType: 'snap',
   source: { kind: 'derived', sourceId, op },
 });
+
+/** Where a hole is. */
+export function centreOf(project: Project, id = 'snap'): Vec2 {
+  const [arc] = pathOf(project, id).segments;
+  if (arc?.kind !== 'arc') throw new Error(`${id} is not round`);
+  return arc.centre;
+}
+
+/** What a hole placed from an edge is measured from, and how far it is. */
+export function opOf(project: Project, id = 'snap'): FromEdge {
+  const source = featureIn(project, id)?.source;
+  if (source?.kind !== 'derived' || source.op.type !== 'from-edge') {
+    throw new Error(`${id} is not placed from an edge`);
+  }
+  return source.op;
+}

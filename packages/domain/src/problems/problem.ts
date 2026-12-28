@@ -303,6 +303,13 @@ export interface ProblemFacts {
    */
   readonly HOLE_STAYS_ROUND: About;
   /**
+   * X1: a hole is kept at its distances from a straight edge that has a corner
+   * at one end at least, and there is none to keep it from (9.24b).
+   */
+  readonly NO_STRAIGHT_EDGE: About;
+  /** X1: a counterpart's place is where its original's is mirrored to, and no edge's (9.24b). */
+  readonly PLACED_BY_ORIGINAL: About & { readonly sourceName: string };
+  /**
    * X1: a point edit that would leave too few points — three for a closed
    * path, two for an open one — or a side of no length (3.9b).
    */

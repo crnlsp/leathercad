@@ -7,6 +7,7 @@ import {
   addPart,
   deleteFeatures,
   mirrorAcrossFold,
+  placeHardwareFromEdge,
   rectShape,
   rectanglePart,
   setFastener,
@@ -170,6 +171,54 @@ describe('live distances and clearance (3.17)', () => {
     expect(live?.clearance?.overhangMm).toBeCloseTo(0.5, 9);
     expect(live?.clearance).toMatchObject(listed(store));
     expect(moved).toEqual([live]);
+  });
+
+  it('moves, lines up and measures a hole kept from an edge as it does a free one (9.24b)', () => {
+    // Another rivet to line up with, and the pointer's own way there: no Ctrl held.
+    const other = addHardwareHole('strap', 'other', { x: 50, y: 8 }, 2);
+    const dragged = (extra: Command[], by: Vec2, ctrlKey: boolean) => {
+      const { store, manager, moved } = keyFob(undefined, [other, ...extra]);
+      const from = { x: 32, y: 13 };
+      const to = { x: from.x + by.x, y: from.y + by.y };
+      manager.pointerDown(pointer(from));
+      manager.pointerMove(pointer({ x: from.x + by.x / 2, y: from.y + by.y / 2 }, { ctrlKey }));
+      manager.pointerMove(pointer(to, { ctrlKey }));
+      const overlay = manager.overlay().items.length;
+      manager.pointerUp(pointer(to, { ctrlKey }));
+      return { store, readout: moved[0], overlay };
+    };
+    const centre = (store: DocumentStore): Vec2 => {
+      const entry = evaluate(store.getState().document.project)
+        .parts.flatMap((part) => part.features)
+        .find(({ feature }) => feature.id === 'rivet');
+      const arc = entry?.ok === true ? entry.path.segments[0] : undefined;
+      if (arc?.kind !== 'arc') throw new Error('no rivet');
+      return arc.centre;
+    };
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -25, max: 35 }),
+        fc.integer({ min: -14, max: 14 }),
+        fc.boolean(),
+        (dx, dy, ctrlKey) => {
+          fc.pre(Math.hypot(dx, dy) > 3);
+          const free = dragged([], { x: dx, y: dy }, ctrlKey);
+          const kept = dragged([placeHardwareFromEdge('rivet')], { x: dx, y: dy }, ctrlKey);
+          expect(kept.readout?.deltaMm).toEqual(free.readout?.deltaMm);
+          expect(kept.readout?.clearance?.verdict).toBe(free.readout?.clearance?.verdict);
+          expect(kept.readout?.rays.map((ray) => ray.direction)).toEqual(
+            free.readout?.rays.map((ray) => ray.direction),
+          );
+          kept.readout?.rays.forEach((ray, i) => {
+            expect(ray.distanceMm).toBeCloseTo(free.readout!.rays[i]!.distanceMm, 5);
+          });
+          expect(kept.overlay).toBe(free.overlay);
+          expect(centre(kept.store).x).toBeCloseTo(centre(free.store).x, 5);
+          expect(centre(kept.store).y).toBeCloseTo(centre(free.store).y, 5);
+          expect(kept.store.getState().undoLabel).toEqual({ action: 'move' });
+        },
+      ),
+    );
   });
 
   it('reads how far it went, and the four gaps from the rim to the outline', () => {

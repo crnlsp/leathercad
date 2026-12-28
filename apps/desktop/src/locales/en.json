@@ -1345,6 +1345,14 @@
       "title": "Already drawn",
       "description": "{{featureName}} is not a shape, so there is nothing to convert: a drawn path already has points, and a derived feature follows what it was made from."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "No edge to keep it from",
+      "description": "No edge here is straight with a corner at its end, so {{featureName}} can’t be kept from one."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Placed by its original",
+      "description": "{{featureName}} mirrors {{sourceName}}, so it goes where that does. Keep {{sourceName}} from an edge instead."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "A punched hole stays round",
       "description": "{{featureName}} is a punched hole, so it stays round. For an oval opening, draw a cut-out."
@@ -1475,7 +1483,7 @@
       "missing": "{{featureName}} is placed from an edge of {{sourceName}} that is no longer there, so it has no place.",
       "not-straight": "{{featureName}} is placed from the edge between corners {{from}} and {{to}} of {{sourceName}}, which is not straight, so it has no place.",
       "no-corner": "{{featureName}} is placed along the edge between corners {{from}} and {{to}} of {{sourceName}}, measured from an end where no two straight edges meet, so it has no place.",
-      "fix": "Make that edge as it was, or delete the hole and place it again."
+      "fix": "Choose another edge for it in Properties, or make that edge as it was."
     },
     "SOURCE_FAILED": {
       "title": "What it follows failed",
@@ -1920,6 +1928,8 @@
     "change-fastener": "Change hardware",
     "count-by-itself": "Count by itself",
     "count-with-another": "Count with another hole",
+    "place-from-edge": "Keep from an edge",
+    "place-freely": "Place freely",
     "change-marking-purpose": "Change marking purpose",
     "change-paper": "Change paper",
     "convert-to-path": "Edit as path",

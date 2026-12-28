@@ -13,7 +13,6 @@ import { MatOps, PathOps, Vec2Ops, polyline, type Vec2 } from '@leathercad/geome
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { arrangeFeatures, arrangementRefusal, moveFeaturesBy, placeFeatures } from './arrange.js';
 import {
   addCutOut,
   addFeature,
@@ -40,23 +39,22 @@ import {
   setFastener,
   setHardwareType,
   setShape,
-  setSource,
   transformFeatures,
-  transformRefusal,
   translateFeatures,
 } from './commands.js';
 import type { Command, Document } from './document.js';
 import { editPathPoint, pathPointRefusal } from './pathPoints.js';
 import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
-import { fromSide, middle, place, snapAt } from '../test/edges.js';
+import { centreOf, fromSide, middle, opOf, place, snapAt } from '../test/edges.js';
 import { featureIn, pathOf, run } from '../test/reading.js';
 
 /**
- * What every edit that exists today does to a hole placed from an edge (9.24a).
+ * What an edit of its piece does to a hole placed from an edge (9.24a). Moving
+ * the hole itself is in `fromEdge.test.ts`.
  *
- * A file may hold one before any field makes one (9.24b), so each has a result
- * that is safe: it stays from the same edge, it becomes a hole of its own where
- * it was, or the edit says why it will not. Never a hole at another edge.
+ * Each has a result that is safe: it stays from the same edge, it becomes a hole
+ * of its own where it was, or the edit says why it will not. Never a hole at
+ * another edge.
  *
  * A rectangle's edges are numbered from the corner each starts at: 0 up the
  * right side, 1 back along the top, 2 down the left, 3 along the bottom.
@@ -101,21 +99,7 @@ const SQUARE = [
   { x: 0, y: 60 },
 ];
 
-function centreOf(project: Project, id = 'snap'): Vec2 {
-  const [arc] = pathOf(project, id).segments;
-  if (arc?.kind !== 'arc') throw new Error(`${id} is not round`);
-  return arc.centre;
-}
-
 const near = ({ x, y }: Vec2) => ({ x: expect.closeTo(x, 6), y: expect.closeTo(y, 6) });
-
-function opOf(project: Project, id = 'snap'): FromEdge {
-  const source = featureIn(project, id)?.source;
-  if (source?.kind !== 'derived' || source.op.type !== 'from-edge') {
-    throw new Error(`${id} is not placed from an edge`);
-  }
-  return source.op;
-}
 
 function problemOf(project: Project, id = 'snap'): Problem | null {
   const entry = evaluate(project)
@@ -147,30 +131,9 @@ describe('a hole placed from an edge, when its piece is edited', () => {
     expect(opOf(scaled.project)).toEqual(place(0, 12));
   });
 
-  it('is not dragged, nudged, turned, scaled or aligned off its edge by itself', () => {
-    const before = flap(
-      place(0, 12),
-      addCutOut('flap', 'slot', { kind: 'shape', shape: circleShape({ x: 20, y: 20 }, 5) }),
-    );
-    const nudge = { x: 0.1, y: 0 };
-    expect(transformRefusal(before.project, ['snap'], MatOps.fromTranslation(nudge))?.code).toBe(
-      'DERIVED_MOVED_ALONE',
-    );
-    expect(arrangementRefusal(before.project, ['snap', 'slot'], 'x', 'min')).toMatchObject({
-      kind: 'transform',
-      problem: { code: 'DERIVED_MOVED_ALONE' },
-    });
-    const refused: Command[] = [
-      translateFeatures(['snap'], nudge),
-      moveFeaturesBy(['snap'], nudge),
-      placeFeatures(['snap'], 'x', 10),
-      transformFeatures(['snap'], MatOps.fromRotationAround({ x: 0, y: 0 }, 1)),
-      scaleFeatures(['snap'], { pivot: { x: 0, y: 0 }, factors: { x: 2, y: 2 } }),
-      flipFeatures(['snap'], 'horizontal'),
-      arrangeFeatures(['snap', 'slot'], 'x', 'min'),
-      setShape('snap', circleShape({ x: 1, y: 1 }, 2)),
-      convertToPath('snap'),
-    ];
+  it('is not redrawn as another shape, which has no edge to be kept from', () => {
+    const before = flap(place(0, 12));
+    const refused = [setShape('snap', circleShape({ x: 1, y: 1 }, 2)), convertToPath('snap')];
     for (const command of refused) expect(command.apply(before)).toBe(before);
     expect(convertToPathRefusal(before.project, 'snap')).not.toBeNull();
   });
@@ -363,14 +326,6 @@ describe('a hole placed from an edge, when its outline goes', () => {
     expect(planDelete(before.project, ['outline']).dependents).toMatchObject([
       { featureId: 'snap', freezable: false, staysIfKept: false },
     ]);
-  });
-
-  it('takes the same edge of another outline it is made to follow', () => {
-    const window = { kind: 'shape', shape: rectShape({ x: 30, y: 20 }, 20, 10) } as const;
-    const before = flap(place(0, 12), addCutOut('flap', 'window', window));
-    const after = run(before, setSource('snap', 'window')).project;
-    expect(opOf(after)).toEqual(place(0, 12));
-    expect(centreOf(after)).toEqual(near({ x: 62, y: 25 }));
   });
 });
 

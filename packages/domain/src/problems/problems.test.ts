@@ -85,6 +85,8 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   NOT_A_DRAWN_PATH: named,
   NOT_A_SHAPE: named,
   HOLE_STAYS_ROUND: named,
+  NO_STRAIGHT_EDGE: named,
+  PLACED_BY_ORIGINAL: { ...named, sourceName: 'Snap' },
   POINT_EDIT_DEGENERATE: named,
   ROUNDING_DOES_NOT_FIT: { ...named, radiusMm: 60 },
   NOT_A_ROUNDED_CORNER: named,

@@ -2,6 +2,7 @@ import {
   deleteFeatures,
   deletePart,
   isEmptySelection,
+  isFromEdge,
   pieceScope,
   selectedFeatureIds,
   selectionBox,
@@ -11,11 +12,13 @@ import {
   setGuide,
   deleteGuide,
 } from '@leathercad/document';
+import type { Mm } from '@leathercad/core';
 import type { FeatureId } from '@leathercad/domain';
 import {
   dependentsOf,
   evaluate,
   materialOf,
+  type Feature,
   type Guide,
   type PartId,
   type Problem,
@@ -451,8 +454,7 @@ function guidesFor(project: Project, moving: readonly FeatureId[]): Guides | nul
   const host = hostPart(project, about);
   if (host === null) return null;
   const only = held.length === 1 ? held[0] : undefined;
-  const circle =
-    only?.source.kind === 'shape' && only.source.shape.type === 'circle' ? only.source.shape : null;
+  const rimMm = only === undefined ? null : roundRadius(only);
   const outline = resolved.parts.find((part) => part.part.id === host.id);
   const material = outline === undefined ? null : materialOf(outline);
   return {
@@ -464,16 +466,23 @@ function guidesFor(project: Project, moving: readonly FeatureId[]): Guides | nul
       host.id,
       new Set([...moving, ...dependentsOf(project, moving)]),
     ),
-    centreOnly: circle !== null,
+    centreOnly: rimMm !== null,
     inside:
       material === null || material.outer === null
         ? null
         : {
             outline: material.outer,
-            rimMm: circle?.radius ?? null,
+            rimMm,
             punched: punchedBy(project, moving),
           },
   };
+}
+
+/** The radius of what is moved as a circle, lined up and measured by its centre; null for anything else. */
+function roundRadius(feature: Feature): Mm | null {
+  if (isFromEdge(feature)) return feature.source.op.radiusMm;
+  const { source } = feature;
+  return source.kind === 'shape' && source.shape.type === 'circle' ? source.shape.radius : null;
 }
 
 /**

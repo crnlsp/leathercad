@@ -86,8 +86,10 @@ import { MIRRORED, ROW_NAME, holeName, withHardwareNames } from './hardwareNames
 import { withEdgesTurnedOver } from './edgesTurnedOver.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
+import { followingAnother, isFromEdge, movedOnItsEdge } from './fromEdge.js';
 import { frozenAs, isFreezable, withCornersShown } from './frozen.js';
 import { keptCentred } from './keptCentred.js';
+import { resolvedIn } from './outlineKept.js';
 import { cornersShown, renumberCorners } from './pathPoints.js';
 
 export function emptyProject(id: Ulid, name = 'Untitled'): Project {
@@ -460,6 +462,7 @@ function transformEach(document: Document, moves: Moves): Document {
   // down.
   if (movesRefusal(document.project, moves) !== null) return document;
 
+  const onEdges = movedOnEdges(document.project, moves);
   const next = {
     project: {
       ...document.project,
@@ -468,6 +471,8 @@ function transformEach(document: Document, moves: Moves): Document {
         ...grainMovedWith(part, moves),
         features: part.features.map((feature) => {
           const matrix = moves.get(feature.id);
+          const onEdge = onEdges.get(feature.id);
+          if (onEdge !== undefined && 'hole' in onEdge) return onEdge.hole;
           return matrix === undefined
             ? feature
             : transformFeature(
@@ -491,6 +496,28 @@ function transformEach(document: Document, moves: Moves): Document {
     moves,
   );
   return movedAnything(document.project, project) ? { project } : document;
+}
+
+/**
+ * Each hole kept from an edge that a gesture moves by itself, as it is once
+ * moved, or why it is not (9.24b). One moved with what it follows is not here:
+ * it follows, at the distances it has.
+ */
+function movedOnEdges(
+  project: Project,
+  moves: Moves,
+): ReadonlyMap<FeatureId, ReturnType<typeof movedOnItsEdge>> {
+  const features = project.parts.flatMap((part) => part.features);
+  const holes = features.filter(isFromEdge).filter(({ id }) => moves.has(id));
+  if (holes.length === 0) return new Map();
+  const byId = new Map(features.map((feature) => [feature.id, feature] as const));
+  const targets = new Set(moves.keys());
+  const resolved = resolvedIn(project);
+  return new Map(
+    holes
+      .filter((hole) => !movesWithItsSource(byId, hole, targets))
+      .map((hole) => [hole.id, movedOnItsEdge(resolved, hole, moves.get(hole.id)!)] as const),
+  );
 }
 
 /**
@@ -892,11 +919,19 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
     project.parts.flatMap((part) => part.features).map((f) => [f.id, f] as const),
   );
   const fits = fitsIn(project);
+  const onEdges = movedOnEdges(project, moves);
 
   for (const part of project.parts) {
     for (const feature of part.features) {
       const matrix = moves.get(feature.id);
       if (matrix === undefined) continue;
+
+      // A hole kept from an edge has distances for a gesture to land in.
+      const onEdge = onEdges.get(feature.id);
+      if (onEdge !== undefined) {
+        if ('problem' in onEdge) refused.push({ featureId: feature.id, problem: onEdge.problem });
+        continue;
+      }
 
       if (feature.kind !== 'text-label' && feature.source.kind === 'derived') {
         // A mirror has a placement of its own, so it moves, turns and flips.
@@ -3226,8 +3261,10 @@ function counterpartOf(
 /**
  * Makes a derived feature follow a different source, keeping its parameters.
  *
- * How an outline is replaced without losing the stitching that followed it.
- * Refuses — changing nothing — whatever `followRefusal` refuses.
+ * How an outline is replaced without losing the stitching that followed it. A
+ * hole kept from an edge stays where it is instead, and its distances are what
+ * they are from the new one (9.24b): the same numbers would move it.
+ * Changes nothing where `setSourceRefusal` says why.
  */
 export function setSource(id: FeatureId, sourceId: FeatureId): Command {
   return {
@@ -3241,18 +3278,40 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
         : { action: 'follow', name: source.name };
     },
     apply: (document) => {
-      if (followRefusal(document.project, id, sourceId) !== null) return document;
-      const project = mapFeature(document.project, id, (feature) =>
-        feature.kind !== 'text-label' &&
-        feature.kind !== 'measurement' &&
-        feature.source.kind === 'derived'
+      if (setSourceRefusal(document.project, id, sourceId) !== null) return document;
+      const project = mapFeature(document.project, id, (feature) => {
+        if (isFromEdge(feature)) {
+          const placed = followingAnother(document.project, feature, sourceId);
+          return 'hole' in placed ? placed.hole : feature;
+        }
+        return feature.kind !== 'text-label' &&
+          feature.kind !== 'measurement' &&
+          feature.source.kind === 'derived'
           ? { ...feature, source: { ...feature.source, sourceId } }
-          : feature,
-      );
+          : feature;
+      });
       // A hole mirroring another one is now for what that one is for.
       return { project: withHardwareNames(document.project, project) };
     },
   };
+}
+
+/**
+ * Why `setSource` changes nothing, or null: what the graph would not allow, or
+ * an outline with no straight edge for a hole to be kept from. *Follows* offers
+ * what this does not refuse.
+ */
+export function setSourceRefusal(
+  project: Project,
+  id: FeatureId,
+  sourceId: FeatureId,
+): Problem | null {
+  const refused = followRefusal(project, id, sourceId);
+  if (refused !== null) return refused;
+  const feature = findFeature(project, id)?.feature;
+  if (feature === undefined || !isFromEdge(feature)) return null;
+  const placed = followingAnother(project, feature, sourceId);
+  return 'problem' in placed ? placed.problem : null;
 }
 
 interface DeleteOutcome {
