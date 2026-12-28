@@ -161,42 +161,57 @@ and walks you through your first pattern.
 
 ## Translations
 
-LeatherCAD speaks English, Polski, Deutsch, Русский, Français, Español and Português (Brasil).
-Choose one in *Settings › Language*, or let it follow your system. Printed patterns stay in English.
+I'd love LeatherCAD to feel at home in your language. **If you speak one of these, you can help, and
+you don't need to write any code.**
 
-**Is one of these your language? I'd really like your help.** They were made with AI's help, and no
-native speaker has reviewed them yet. A maker who uses these words every day will spot what a
-dictionary misses. Fixing one word helps, and so does an issue that just says *"this reads wrong"*. [Translating LeatherCAD](docs/localization.md) shows how.
+| | Language | Translated | Read by a native speaker? |
+|---|---|---:|---|
+| 🇬🇧 | English | 100 % | It's the original, in British spelling |
+| 🇵🇱 | Polski | 92.2 % | Not yet: it's on my list. *Mówisz po polsku?* |
+| 🇩🇪 | Deutsch | 91.9 % | Not yet. *Sprechen Sie Deutsch?* |
+| 🇷🇺 | Русский | 92.4 % | Not yet. *Говорите по-русски?* |
+| 🇫🇷 | Français | 91.3 % | Not yet. *Vous parlez français ?* |
+| 🇪🇸 | Español | 92.5 % | Not yet. *¿Hablas español?* |
+| 🇧🇷 | Português (Brasil) | 92.2 % | Not yet. *Você fala português?* |
+| 🌍 | Yours? | | [Let's add it](docs/localization.md) |
 
-<details>
-<summary><b>How each translation was made, and how complete it is</b></summary>
-<br>
+I made these with AI's help and checked the spelling and grammar with Hunspell and LanguageTool. The
+Russian one is built on [F1ystar's work](https://github.com/crnlsp/leathercad/pull/87): thank you!
+But leathercraft has its own words, and only someone who uses them at the bench knows which ones
+sound right.
 
-| | Language | How it was translated | Native-speaker review | Coverage |
-|---|---|---|---|---:|
-| 🇬🇧 | English | Source language (British spelling) | — | 100 % |
-| 🇵🇱 | Polski | AI-assisted, checked with Hunspell and LanguageTool | Pending: the maintainer's own | 96.7 % |
-| 🇩🇪 | Deutsch | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.3 % |
-| 🇷🇺 | Русский | Based on F1ystar's [PR #87](https://github.com/crnlsp/leathercad/pull/87), updated with AI assistance, checked with Hunspell and LanguageTool | **Wanted** | 96.9 % |
-| 🇫🇷 | Français | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 95.7 % |
-| 🇪🇸 | Español | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 97.0 % |
-| 🇧🇷 | Português (Brasil) | AI-assisted, checked with Hunspell and LanguageTool | **Wanted** | 96.7 % |
+- **Spotted something odd?** [Tell me](https://github.com/crnlsp/leathercad/issues/new/choose) the
+  word, where you saw it and what you'd say instead. Even *"this reads wrong"* helps.
+- **Want to fix it yourself?** Each language is
+  [one text file](https://github.com/crnlsp/leathercad/tree/develop/apps/desktop/src/locales), and
+  you can edit it right on GitHub. One word is a welcome pull request.
+- **Is your language missing?** [Translating LeatherCAD](docs/localization.md) shows how to start it.
 
-The flags show which variant each translation is written in, not who it's for. Coverage leaves
-out words that are the same as English, such as *PDF*, and what the interface gained after a
-translation was made. Anything not yet translated shows in English.
-
-</details>
+To switch, choose *Settings › Language*, or let LeatherCAD follow your system. New features arrive in
+English first, so these numbers move, and anything not translated yet shows in English. Printed
+patterns stay in English.
 
 ## Contributing
 
-Ideas, bug reports and pull requests are all welcome. To tell me about a problem, choose *Report a
-problem* in the app, or [open an issue](https://github.com/crnlsp/leathercad/issues/new/choose).
+**You don't have to be a programmer to help.** LeatherCAD gets better every time someone uses it and
+tells me what happened, so any kind of testing is more than welcome. Rough notes are fine, and so is
+imperfect English.
 
-For code, start with [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, the checks a change must
-pass, and why pull requests go into `develop`. The [roadmap](docs/roadmap.md) says what's next, the
-[architecture](docs/architecture.md) and the [decision records](docs/adr/) say how it works and why,
-and the [glossary](docs/glossary.md) explains the leathercraft words.
+- **Try it and tell me.** Install it, draw something, try to break it. If a button confused you, I
+  want to know that as much as I want to know about a crash. Choose *Report a problem* in the app, or
+  [open an issue](https://github.com/crnlsp/leathercad/issues/new/choose).
+- **Make something with it.** Print a pattern, cut it in leather, and tell me how it went. I'd love to
+  see it in [Discussions](https://github.com/crnlsp/leathercad/discussions).
+- **Measure a print.** Put a steel rule on the 100 mm box and send me the number, with your system
+  and your printer. Windows and macOS are the ones I need most.
+- **Translate it.** Even [one word](#translations) counts.
+- **Share an idea.** Tell me what you're trying to make, and what would make it easier.
+- **Write code.** [CONTRIBUTING.md](CONTRIBUTING.md) gets you set up, and says why pull requests go
+  into `develop`. The [roadmap](docs/roadmap.md) says what's next, the
+  [architecture](docs/architecture.md) and the [decision records](docs/adr/) say how it works and
+  why, and the [glossary](docs/glossary.md) explains the leathercraft words.
+
+Whatever you bring, thank you. It really does help.
 
 Found a security problem? Please report it privately; see [SECURITY.md](SECURITY.md).
 
