@@ -33,6 +33,9 @@ import { useSettled } from './useSettled.js';
 
 const WAYS: readonly AlongFrom[] = ['middle', 'before', 'after'];
 
+/** A hole's two distances: in from its edge, and along it. */
+type Measure = 'in' | 'along';
+
 /** The choice shown for a hole whose edge is gone, or is not straight: that one is to be made. */
 const NONE = 'none';
 
@@ -45,6 +48,9 @@ const NONE = 'none';
  * while the field has focus, and so is each one pointed at in a list, so an
  * edge is chosen by sight. Those that are no one side of the piece are named by
  * their corners, which the board then numbers.
+ *
+ * What is lit is worked out as it is drawn, from the field that has focus: Undo
+ * changes the edge under it, and no field is told.
  */
 export function EdgeFields({
   store,
@@ -65,13 +71,21 @@ export function EdgeFields({
   const here = edges.find(({ edge }) => edge === op.edge);
   const way = wayAlong(op);
 
-  const beside = way === 'middle' ? op.edge : (here?.beside[way] ?? op.edge);
-  const [lit, setLit] = useState<number | null>(null);
+  /** The edge a distance along this one starts at, or this one from its middle. */
+  const edgeFrom = (each: AlongFrom): number =>
+    (each === 'middle' ? null : here?.beside[each]?.edge) ?? op.edge;
+  const [focused, setFocused] = useState<Measure | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
-  useEdgeLight(sourceId, pointed ?? lit);
-  const lights = (edge: number) => ({ onFocus: () => setLit(edge), onBlur: () => setLit(null) });
+  const edgeOf: Readonly<Record<Measure, number>> = { in: op.edge, along: edgeFrom(way) };
+  useEdgeLight(sourceId, pointed ?? (focused === null ? null : edgeOf[focused]));
+  const lights = (measure: Measure) => ({
+    onFocus: () => setFocused(measure),
+    onBlur: () => setFocused(null),
+  });
   const cornerFocus = useCornerFocus(sourceId);
-  const numbers = edges.every(({ edge }) => sides.has(edge)) ? {} : cornerFocus;
+  const ends = here === undefined ? [] : [edgeFrom('before'), edgeFrom('after')];
+  const named = [...edges.map(({ edge }) => edge), ...ends];
+  const numbers = named.every((edge) => sides.has(edge)) ? {} : cornerFocus;
 
   const change = (next: FromEdge | null): void => {
     if (next !== null) store.dispatch(setDerivation(hole.id, next));
@@ -80,7 +94,7 @@ export function EdgeFields({
   return (
     <div className="field-group" {...numbers}>
       {/* A div, not a label: the (?) inside would join the select's name. */}
-      <div className="field" {...lights(op.edge)}>
+      <div className="field" {...lights('in')}>
         <span className="field-label">
           <label htmlFor={edgeId}>{t('edge.label')}</label>
           {here !== undefined && way === 'middle' && (
@@ -99,15 +113,12 @@ export function EdgeFields({
             ...edges.map(({ edge }) => ({ value: String(edge), label: name(edge) })),
           ]}
           onPoint={(edge) => setPointed(edge === null || edge === NONE ? null : Number(edge))}
-          onChange={(edge) => {
-            setLit(Number(edge));
-            change(distancesFrom(project, hole, Number(edge), [way, ...WAYS]));
-          }}
+          onChange={(edge) => change(distancesFrom(project, hole, Number(edge), [way, ...WAYS]))}
         />
       </div>
       {here !== undefined && (
         <>
-          <div className="field-group" {...lights(op.edge)}>
+          <div className="field-group" {...lights('in')}>
             <NumberField
               label={t('edge.fromEdge')}
               value={op.insetMm}
@@ -118,18 +129,15 @@ export function EdgeFields({
             here={here}
             way={way}
             ways={WAYS.filter((each) => distancesFrom(project, hole, op.edge, [each]) !== null)}
+            corners={corners}
             name={name}
-            focus={lights(beside)}
-            onPoint={setPointed}
-            onChange={(each) => {
-              setLit(each === 'middle' ? op.edge : here.beside[each]);
-              change(distancesFrom(project, hole, op.edge, [each]));
-            }}
+            focus={lights('along')}
+            onPoint={(each) => setPointed(each === null ? null : edgeFrom(each))}
+            onChange={(each) => change(distancesFrom(project, hole, op.edge, [each]))}
           />
-          <div className="field-group" {...lights(beside)}>
+          <div className="field-group" {...lights('along')}>
             <DistanceAlong
               here={here}
-              beside={edges.find(({ edge }) => edge === beside)}
               along={op.along}
               onChange={(along) => change({ ...op, along })}
             />
@@ -140,11 +148,16 @@ export function EdgeFields({
   );
 }
 
-/** What the distance along an edge starts at: its middle, or the edge at one end, by name. */
+/**
+ * What the distance along an edge starts at: its middle, or the edge at one end,
+ * by name. Where a curve joins the two ends they are both of the one edge, and
+ * each is called by its corner.
+ */
 function MeasuredFrom({
   here,
   way,
   ways,
+  corners,
   name,
   focus,
   onPoint,
@@ -154,17 +167,22 @@ function MeasuredFrom({
   way: AlongFrom;
   /** Those this edge has. The one it is measured from can be gone, and is shown to be. */
   ways: readonly AlongFrom[];
+  /** How many the outline has, to number them by. */
+  corners: number;
   name: (edge: number) => string;
   focus: { readonly onFocus: () => void; readonly onBlur: () => void };
-  onPoint: (edge: number | null) => void;
+  onPoint: (way: AlongFrom | null) => void;
   onChange: (way: AlongFrom) => void;
 }) {
   const { t } = useI18n();
-  const edgeOf = (each: AlongFrom): number | null =>
-    each === 'middle' ? here.edge : here.beside[each];
+  const { before, after } = here.beside;
   const wordsFor = (each: AlongFrom): string => {
-    const edge = each === 'middle' ? null : here.beside[each];
-    return each === 'middle' ? t('edge.middle') : edge === null ? t('edge.choose') : name(edge);
+    if (each === 'middle') return t('edge.middle');
+    const edge = here.beside[each]?.edge;
+    if (edge === undefined) return t('edge.choose');
+    if (before?.edge !== after?.edge) return name(edge);
+    const corner = each === 'before' ? here.edge : (here.edge + 1) % corners;
+    return t('edge.corner', { number: corner + 1 });
   };
   return (
     <div className="field" {...focus}>
@@ -178,7 +196,7 @@ function MeasuredFrom({
           label: wordsFor(each),
           disabled: !ways.includes(each),
         }))}
-        onPoint={(each) => onPoint(each === null ? null : edgeOf(each))}
+        onPoint={onPoint}
         onChange={onChange}
       />
     </div>
@@ -196,13 +214,10 @@ function MeasuredFrom({
  */
 function DistanceAlong({
   here,
-  beside,
   along,
   onChange,
 }: {
   here: StraightEdge;
-  /** The edge it is measured in from, when it is from one. */
-  beside: StraightEdge | undefined;
   along: FromEdge['along'];
   onChange: (along: FromEdge['along']) => void;
 }) {
@@ -211,7 +226,7 @@ function DistanceAlong({
   // Not `-mm`, which of nought is a nought with a sign.
   const saying = (turned: boolean) => (mm: number) => (turned ? 0 - mm : mm);
   if (along.from === 'side') {
-    const { into } = beside ?? here;
+    const { into } = here.beside[along.side] ?? here;
     const inwards = (into.x * run.x + into.y * run.y) * (along.side === 'before' ? 1 : -1);
     const said = saying(inwards < 0);
     return (

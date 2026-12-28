@@ -92,6 +92,14 @@ export type AlongFrom = 'middle' | 'before' | 'after';
 /** The order they are tried in: a middle is what a maker measures from first. */
 const ALONG: readonly AlongFrom[] = ['middle', 'before', 'after'];
 
+/** What lies beside a side at one end, which a hole can be measured in from as well. */
+export interface EdgeBeside {
+  /** The edge it is part of: a curve further on, it can be the same one at both ends. */
+  readonly edge: number;
+  /** Into the leather from it, a unit vector. */
+  readonly into: Vec2;
+}
+
 /** A side a hole can be placed from, where it is drawn: to choose it, and to light it up. */
 export interface StraightEdge {
   readonly edge: number;
@@ -100,8 +108,8 @@ export interface StraightEdge {
   readonly to: Vec2;
   /** Into the leather from it, a unit vector. */
   readonly into: Vec2;
-  /** The edge beside it at each end, where a hole can be measured in from that one too. */
-  readonly beside: { readonly before: number | null; readonly after: number | null };
+  /** What is beside it at each end, where a hole can be measured in from that too. */
+  readonly beside: { readonly before: EdgeBeside | null; readonly after: EdgeBeside | null };
 }
 
 /**
@@ -111,15 +119,14 @@ export interface StraightEdge {
  */
 export function straightEdges(contour: CutEdge): readonly StraightEdge[] {
   const n = contour.anchors.length;
+  const beside = (end: SideEnd | null, edge: number): EdgeBeside | null =>
+    end === null || end.beside === null ? null : { edge: edge % n, into: end.beside };
   return sidesOf(walkOf(contour)).map(({ edge, side }) => ({
     edge,
     from: side.from,
     to: side.to,
     into: side.into,
-    beside: {
-      before: alongOf(side, 'before') === null ? null : (edge - 1 + n) % n,
-      after: alongOf(side, 'after') === null ? null : (edge + 1) % n,
-    },
+    beside: { before: beside(side.before, edge - 1 + n), after: beside(side.after, edge + 1) },
   }));
 }
 

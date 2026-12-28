@@ -6,6 +6,7 @@ import {
   distancesFrom,
   emptyDocument,
   mirrorFeatures,
+  pathPart,
   placeFeatures,
   placeHardwareFromEdge,
   rectShape,
@@ -16,6 +17,7 @@ import {
   type HoleFromEdge,
 } from '@leathercad/document';
 import { findFeature, type HardwareHole } from '@leathercad/domain';
+import type { Path, Segment } from '@leathercad/geometry';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -110,6 +112,48 @@ describe('*Position* of a hole for hardware (9.24b)', () => {
         'From the edge': '8',
         'From the side': distance,
       });
+    }
+  });
+
+  it('calls the ends of an edge by their corners where one curve runs between them', () => {
+    // A straight bottom, and two sides that run on into the curve over it.
+    const arch = (x: number, y: number, width: number): Path => {
+      const [left, right, up] = [at(x, y + 15), at(x + width, y + 15), y + 30];
+      const over = { kind: 'cubic', p0: right, p1: at(x + width, up), p2: at(x, up), p3: left };
+      return {
+        segments: [
+          { kind: 'line', a: at(x, y), b: at(x + width, y) },
+          { kind: 'line', a: at(x + width, y), b: right },
+          over as Segment,
+          { kind: 'line', a: left, b: at(x, y) },
+        ],
+        closed: true,
+      };
+    };
+    const store = new DocumentStore(emptyDocument('doc'));
+    store.dispatch(addPart(pathPart('flap', 'outline', 'Flap', arch(0, 0, 100))));
+    store.dispatch(addCutOut('flap', 'window', { kind: 'path', path: arch(40, 12, 20) }));
+    store.dispatch(addHardwareHole('flap', 'low', at(30, 3), 2, 'snap'));
+    store.dispatch(addHardwareHole('flap', 'by-window', at(45, 9), 2, 'snap'));
+    for (const [id, sourceId, sides] of [
+      ['low', 'outline', ['30', '70']],
+      ['by-window', 'window', ['5', '15']],
+    ] as const) {
+      store.dispatch(placeHardwareFromEdge(id));
+      const read = [];
+      for (const way of ['before', 'after'] as const) {
+        const { project } = store.getState().document;
+        const hole = findFeature(project, id)!.feature as HoleFromEdge;
+        expect(hole.source.sourceId).toBe(sourceId);
+        const there = distancesFrom(project, hole, hole.source.op.edge, [way])!;
+        store.dispatch(setDerivation(id, there));
+        const { html, fields } = position(store, id);
+        const [, options] =
+          /data-testid="edge-measured-from".*?class="select-value">(.*?)<\/button>/.exec(html)!;
+        expect(options).toMatch(/Middle.*Corner 2.*Corner 1/);
+        read.push(fields['From the side']);
+      }
+      expect(read).toEqual(sides);
     }
   });
 

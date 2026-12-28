@@ -157,6 +157,15 @@ test('what it is measured from is chosen without moving it, the edge lit on the 
     await expect(field(window, 'From the edge')).toHaveValue('25');
     await expect(field(window, 'From the middle')).toHaveValue('30');
 
+    // Undo takes the edge back under the field, and the light goes with it.
+    await expect.poll(lit).toEqual(['Bottom']);
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(shownIn(edge(window))).toHaveText('Right');
+    await expect(edge(window)).toBeFocused();
+    await expect.poll(lit).toEqual(['Right']);
+    await window.keyboard.press('ControlOrMeta+Shift+z');
+    await expect.poll(lit).toEqual(['Bottom']);
+
     await choose(measuredFrom(window), { label: 'Right' });
     await expect(field(window, 'From the side')).toHaveValue('20');
     await expect(field(window, 'From the middle')).toHaveCount(0);

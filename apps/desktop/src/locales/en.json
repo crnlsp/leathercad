@@ -765,6 +765,7 @@
   },
   "edge": {
     "choose": "Choose an edge",
+    "corner": "Corner {{number}}",
     "corners": "Corners {{from}}–{{to}}",
     "free": "Place freely",
     "freeHint": "Lets go of the edge. The hole stays where it is.",

@@ -670,7 +670,10 @@ describe('straightEdges', () => {
     expectAt(edges[0]!.from, 100, 8);
     expectAt(edges[0]!.to, 100, 52);
     expectAt(edges[0]!.into, -1, 0);
-    expect(edges[0]!.beside).toEqual({ before: 3, after: 1 });
+    expect(edges[0]!.beside.before).toMatchObject({ edge: 3 });
+    expectAt(edges[0]!.beside.before!.into, 0, 1);
+    expect(edges[0]!.beside.after).toMatchObject({ edge: 1 });
+    expectAt(edges[0]!.beside.after!.into, 0, -1);
     expectAt(edges[1]!.from, 92, 60);
     const slot = straightEdges(cutEdge(rectCut({ width: 40, height: 10, role: 'inner' })));
     expectAt(slot[0]!.into, 1, 0);
@@ -678,10 +681,15 @@ describe('straightEdges', () => {
 
   it('leaves out a curve, and a side with a corner at neither end', () => {
     expect(straightEdges(drawn(curvedTop)).map(({ edge }) => edge)).toEqual([0, 2, 3]);
-    expect(straightEdges(drawn(strap)).map(({ edge, beside }) => [edge, beside])).toEqual([
-      [0, { before: null, after: 1 }],
-      [1, { before: 0, after: 2 }],
-      [2, { before: 1, after: null }],
+    const beside = straightEdges(drawn(strap)).map(({ edge, beside: { before, after } }) => [
+      before?.edge ?? null,
+      edge,
+      after?.edge ?? null,
+    ]);
+    expect(beside).toEqual([
+      [null, 0, 1],
+      [0, 1, 2],
+      [1, 2, null],
     ]);
     expect(straightEdges(drawn(circle(at(0, 0), 40)))).toEqual([]);
     const half = (x: number, startAngle: number) =>
@@ -697,6 +705,24 @@ describe('straightEdges', () => {
     );
     expect(straightEdges(drawn(stadium))).toEqual([]);
     expect(nearestEdge(drawn(stadium), at(50, 5))).toBeNull();
+  });
+
+  it('has one edge beside both ends where that is a curve further on, and in from each', () => {
+    const edges = straightEdges(drawn(arch));
+    expect(edges.map(({ edge }) => edge)).toEqual([1]);
+    const { before, after } = edges[0]!.beside;
+    expect([before?.edge, after?.edge]).toEqual([0, 0]);
+    expectAt(before!.into, 1, 0);
+    expectAt(after!.into, -1, 0);
+  });
+
+  it('is as near as the corner it runs to, however large the rounding there', () => {
+    // 9.5 mm over the bottom edge, 9.6 in from the right one and 20.5 under the
+    // top. The straight part of either of the first two is farther off than that.
+    const radii = { ...uniformRadii(0), bottomRight: 28 };
+    const tab = cutEdge(rectCut({ width: 100, height: 30, radii }));
+    const nearest = nearestEdge(tab, at(90.4, 9.5));
+    expect(nearest).toEqual({ edge: 3, distanceMm: expect.closeTo(9.5, 9) });
   });
 
   it('is each that a hole can be measured from, and the nearest of them is one', () => {
@@ -724,6 +750,17 @@ const strap = path(
     { kind: 'arc', centre: at(100, 15), radius: 15, startAngle: -Math.PI / 2, sweepAngle: Math.PI },
     line(at(100, 30), at(0, 30)),
     line(at(0, 30), at(0, 0)),
+  ],
+  true,
+);
+
+/** A pocket with a straight bottom, and sides that run on into the curve over it. */
+const arch = path(
+  [
+    line(at(0, 0), at(60, 0)),
+    line(at(60, 0), at(60, 40)),
+    { kind: 'cubic', p0: at(60, 40), p1: at(60, 75), p2: at(0, 75), p3: at(0, 40) },
+    line(at(0, 40), at(0, 0)),
   ],
   true,
 );

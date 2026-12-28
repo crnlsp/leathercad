@@ -162,6 +162,7 @@ export { distanceToEdge, isOnMaterial, materialOf, openingsOf, punchedBy } from 
 export type {
   AlongFrom,
   CutEdge,
+  EdgeBeside,
   EdgePlacementRefusal,
   FromEdge,
   StraightEdge,
