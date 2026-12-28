@@ -211,7 +211,8 @@ edit and save with its unknown fields (`pockets.test.ts`).
 of a problem (domain model §8); `cause` is plain JSON of what the warning was found from — a
 pocket's requirement, a seam's two sides' pitch and stretch, or else the stored sources of the
 problem's subject and of its piece's cut outlines, and of all that these are read from. A feature on
-another piece names it (`piece`); an outline opened at a fold holds what its `allowance` is read
+another piece names it (`piece`); a hole whose cap is what hits holds how wide its hardware is
+(`widthMm`, 9.23b); an outline opened at a fold holds what its `allowance` is read
 from, and one fitted to a seam what its `fit` is. Every value in it is one the project itself stores:
 never a measured value (§3.3, invariant 4), never a name. A path's `segments` are held as one text,
 each kind and its numbers in order (`line 0,0 100,0 line ~ 100,50`, `~` standing for where the last

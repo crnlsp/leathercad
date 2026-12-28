@@ -3,9 +3,8 @@ import {
   alignmentMarks,
   grainMark,
   draftDimensionLine,
-  hardwareOriginals,
+  hardwareWidths,
   isHolesAlongALine,
-  isPunched,
   punchedBy,
   type Diagnostic,
   type Feature,
@@ -189,7 +188,7 @@ export function buildDisplayList(
   // On top of everything, as a marker is.
   const padlock: DisplayItem[] = [];
 
-  const hardwareOf = hardwareOriginals(resolved.project);
+  const widthOf = hardwareWidths(resolved.project);
 
   // Alignment marks (9.13) are the seam's, drawn on each piece they fall on.
   const marks = alignmentMarks(resolved);
@@ -280,10 +279,10 @@ export function buildDisplayList(
 
       // How wide the hardware is, round each hole it is for (9.3a). The board's
       // alone: `packages/export` reads no fastener.
-      const fastener = isPunched(feature) ? hardwareOf(feature).fastener : undefined;
-      if (fastener !== undefined) {
+      const widthMm = widthOf(feature);
+      if (widthMm !== undefined) {
         for (const { centre } of punchedBy(entry)) {
-          const cap = Shapes.circle(centre, fastener.widthMm / 2);
+          const cap = Shapes.circle(centre, widthMm / 2);
           caps.push(pathItem(entry.role, cap, FASTENER_LINE));
         }
       }

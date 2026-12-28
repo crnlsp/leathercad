@@ -1256,7 +1256,7 @@ describe('a hardware hole is measured by its rim, not its centre (Q33)', () => {
           const entry = part!.features.find((each) => each.feature.id === 'rivet-1');
           if (entry?.ok !== true) throw new Error('the rivet did not resolve');
 
-          const found = edgeClearance(entry, materialOf(part!));
+          const found = edgeClearance(entry, materialOf(part!), undefined);
           const expected = verdict(holeCodes(...features, hole));
           const said: Verdict =
             found === null || found.off.length > 0

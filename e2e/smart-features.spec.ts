@@ -12,6 +12,7 @@ import {
   emptyDocument,
   rectanglePart,
   rectShape,
+  type Command,
 } from '../packages/document/src/index.js';
 import { PathOps } from '../packages/geometry/src/index.js';
 import { saveProject } from '../packages/persist/src/index.js';
@@ -463,11 +464,8 @@ test('SF-UI4 · Stitched sides names the open side of a rectangle, and the board
   }
 });
 
-/**
- * The hardware audit's flap (9.23a): 100 × 60, stitched 3 mm in and folded, with
- * a rivet through the stitching, one on the fold, and one placed twice.
- */
-function flapWithRivets(): string {
+/** The hardware audit's flap (9.23a): 100 × 60, stitched 3 mm in and folded, with these holes. */
+function flapWith(...holes: Command[]): string {
   const made = [
     addPart(rectanglePart('flap', 'outline', 'Flap', rectShape({ x: 0, y: 0 }, 100, 60))),
     addStitchLine('flap', 'stitch', 'outline', 3),
@@ -482,10 +480,7 @@ function flapWithRivets(): string {
         false,
       ),
     }),
-    addHardwareHole('flap', 'sewn', { x: 50, y: 3.6 }, 2),
-    addHardwareHole('flap', 'folded', { x: 75, y: 30 }, 2),
-    addHardwareHole('flap', 'first', { x: 25, y: 30 }, 2),
-    addHardwareHole('flap', 'second', { x: 25, y: 30 }, 2),
+    ...holes,
   ].reduce((document, command) => command.apply(document), emptyDocument('hits'));
   const file = join(mkdtempSync(join(tmpdir(), 'leathercad-hits-')), 'Flap.lcp');
   writeFileSync(
@@ -499,7 +494,13 @@ function flapWithRivets(): string {
 }
 
 test('SF-UI5 · a rivet through the stitching, on a fold or placed twice is said, selected and accepted', async () => {
-  const { app, window } = await openApp({ args: [flapWithRivets()], size: [1440, 1000] });
+  const file = flapWith(
+    addHardwareHole('flap', 'sewn', { x: 50, y: 3.6 }, 2),
+    addHardwareHole('flap', 'folded', { x: 75, y: 30 }, 2),
+    addHardwareHole('flap', 'first', { x: 25, y: 30 }, 2),
+    addHardwareHole('flap', 'second', { x: 25, y: 30 }, 2),
+  );
+  const { app, window } = await openApp({ args: [file], size: [1440, 1000] });
   try {
     const verdict = window.getByTestId('problems-verdict');
     await expect(verdict).toHaveText('3 warnings');
@@ -528,6 +529,43 @@ test('SF-UI5 · a rivet through the stitching, on a fold or placed twice is said
       await expect(row).toHaveAttribute('data-accepted', 'true');
     }
     await expect(verdict).toHaveText('3 accepted');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('SF-UI6 · a snap’s cap over the stitching, a fold and an edge is said, and a narrower one ends it (9.23b)', async () => {
+  // Its hole clears all three: 8 mm from the edge, 5 from the stitching and from the fold.
+  const file = flapWith(addHardwareHole('flap', 'snap', { x: 70, y: 8 }, 2));
+  const { app, window } = await openApp({ args: [file], size: [1440, 1000] });
+  try {
+    const verdict = window.getByTestId('problems-verdict');
+    await expect(verdict).toHaveText('Nothing to fix.');
+    await window.getByTestId('problems-toggle').click();
+    await window.getByTestId('feature-row-snap').click();
+    const panel = window.getByTestId('property-panel');
+    const width = panel.locator('label', { hasText: /^Widest part/ }).locator('input');
+    await enter(panel.getByTestId('fastener-name'), 'Line 24 snap');
+    await enter(width, '20');
+
+    await expect(verdict).toHaveText('3 warnings');
+    const inProperties = window.getByTestId('feature-problems');
+    const said = [
+      ['HARDWARE_OVERHANGS', 'Cap over the edge', 'reaches 2.00 mm past an edge'],
+      ['HARDWARE_OVER_STITCHING', 'Cap on the stitching', 'covers 5 holes of Stitch holes'],
+      ['HARDWARE_ON_FOLD', 'Cap on a fold', 'can’t sit flat where the leather bends'],
+    ] as const;
+    for (const [code, title, words] of said) {
+      const row = inProperties.locator(`[data-code="${code}"]`);
+      await expect(row).toContainText(title);
+      await expect(row).toContainText(words);
+    }
+    await expectNoViolations(window, 'what a cap hits');
+    await window.screenshot({ path: test.info().outputPath('cap.png') });
+
+    // As wide as a 9 mm rivet it clears them all.
+    await enter(width, '9');
+    await expect(verdict).toHaveText('Nothing to fix.');
   } finally {
     await closeApp(app);
   }

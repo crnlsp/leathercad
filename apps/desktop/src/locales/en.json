@@ -1469,17 +1469,33 @@
       "description_one": "{{featureName}} cuts into {{stitchingName}} at {{count}} hole, so the thread has less leather to hold there.",
       "description_other": "{{featureName}} cuts into {{stitchingName}} at {{count}} holes, so the thread has less leather to hold there.",
       "line": "{{featureName}} is on {{stitchingName}}, in the way of the thread.",
-      "fix": "Move it off the stitching or use a smaller hole, or accept this if you mean it."
+      "fix": "Move it off the stitching or use a smaller hole, or accept this if you mean it.",
+      "capTitle": "Cap on the stitching",
+      "cap_one": "The cap of {{featureName}} covers {{count}} hole of {{stitchingName}}, so it sits on the thread.",
+      "cap_other": "The cap of {{featureName}} covers {{count}} holes of {{stitchingName}}, so it sits on the thread.",
+      "capLine": "The cap of {{featureName}} is over {{stitchingName}}, so it sits on the thread.",
+      "fixCap": "Move it off the stitching or use narrower hardware, or accept this if you mean it."
     },
     "HARDWARE_ON_FOLD": {
       "title": "Hole on a fold",
       "description": "{{featureName}} is on {{foldName}}, so there is less leather where it bends.",
-      "fix": "Move it off the fold, or accept this if you mean it."
+      "fix": "Move it off the fold, or accept this if you mean it.",
+      "capTitle": "Cap on a fold",
+      "cap": "The cap of {{featureName}} is over {{foldName}}, so it can’t sit flat where the leather bends.",
+      "fixCap": "Move it off the fold or use narrower hardware, or accept this if you mean it."
     },
     "HARDWARE_HOLES_MEET": {
       "title": "Two holes cut as one",
       "description": "{{featureName}} runs into {{otherName}}, so two holes cut as one.",
-      "fix": "Move one of them, delete it if it was placed twice, or accept this if you mean it."
+      "fix": "Move one of them, delete it if it was placed twice, or accept this if you mean it.",
+      "capTitle": "No room for the cap",
+      "cap": "{{featureName}} and {{otherName}} are too close together: the holes are clear of each other, but a cap on one reaches the other.",
+      "fixCap": "Move one of them or use narrower hardware, or accept this if you mean it."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Cap over the edge",
+      "description": "The cap of {{featureName}} reaches {{overhang}} past an edge, so part of it has no leather behind it.",
+      "fix": "Move it further from the edge or use narrower hardware, or accept this if you mean it."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Spacing differs from the iron",
@@ -2255,6 +2271,8 @@
     "delta": "Δx {{x}} · Δy {{y}}",
     "fromEdge": "{{clearance}} from the edge",
     "tooNear": "{{clearance}} from the edge · {{rule}}",
+    "overhang": "Cap {{overhang}} over the edge",
+    "withOverhang": "{{clearance}} · {{overhang}}",
     "left": "{{distance}} left",
     "right": "{{distance}} right",
     "up": "{{distance}} up",

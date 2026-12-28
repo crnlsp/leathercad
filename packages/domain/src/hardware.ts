@@ -44,6 +44,18 @@ export function hardwareOriginals(project: Project): (feature: PunchedFeature) =
   };
 }
 
+/** How wide the hardware a feature's holes are for is; undefined where none is said. */
+export type HardwareWidths = (feature: Feature) => Mm | undefined;
+
+/**
+ * The widths a project's holes are judged at (9.23b): each one its original's,
+ * so a mirrored hole hits things with the cap it is drawn with.
+ */
+export function hardwareWidths(project: Project): HardwareWidths {
+  const originalOf = hardwareOriginals(project);
+  return (feature) => (isPunched(feature) ? originalOf(feature).fastener?.widthMm : undefined);
+}
+
 /**
  * A feature about to stop mirroring — frozen, or copied without its original —
  * with its original's hardware made its own; anything else, as it was.

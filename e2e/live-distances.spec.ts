@@ -82,6 +82,39 @@ test('a rivet carried to 2 mm from the edge reads clear, and nothing is listed (
   }, ROOM);
 });
 
+test('a snap’s cap over the edge is warned of before the drop, its hole clear, and listed after it (9.23b)', async () => {
+  await withApp(async (window) => {
+    const board = await openKeyFob(window);
+    await window.getByTestId('feature-row-strap-rivet-a').click();
+    const panel = window.getByTestId('property-panel');
+    await panel.getByTestId('fastener-name').fill('Line 24 snap');
+    await panel.getByTestId('fastener-name').press('Enter');
+    const width = panel.locator('label', { hasText: /^Widest part/ }).locator('input');
+    await width.fill('14.3');
+    await width.press('Enter');
+    await expect(window.getByTestId('print-problems')).toHaveAttribute('data-state', 'clear');
+
+    // Its rim 3 mm from the edge, its centre 5, and its cap reaches 7.15.
+    await carryUp(window, board, 3);
+    await expect(window.getByTestId('move-clearance')).toContainText(
+      /^[23]\.\d\d mm from the edge$/,
+    );
+    const overhang = window.getByTestId('move-overhang');
+    await expect(overhang).toHaveText(/^Cap [12]\.\d\d mm over the edge$/);
+    await expect(overhang).toHaveAttribute('data-tone', 'warning');
+    await window.screenshot({ path: test.info().outputPath('cap-over-the-edge.png') });
+
+    await drop(window);
+    await expect(window.getByTestId('move-announcer')).toContainText(
+      /mm from the edge · Cap [12]\.\d\d mm over the edge\./,
+    );
+    await window.getByTestId('problems-toggle').click();
+    await expect(
+      window.getByTestId('problem-row').filter({ hasText: 'Cap over the edge' }),
+    ).not.toHaveCount(0);
+  }, ROOM);
+});
+
 test('a nudge kept is said through the live region (3.14, 3.17)', async () => {
   await withApp(async (window) => {
     await openKeyFob(window);

@@ -61,7 +61,7 @@ export function ProblemRows({
             <SeverityGlyph severity={diagnostic.severity} />
             <span className="problem-text selectable">
               <span className="problem-title">
-                {problemTitle(diagnostic.problem.code, t)}
+                {problemTitle(diagnostic.problem, t)}
                 {/* Weighed by the maker, and not counted, until its cause changes (9.16). */}
                 {diagnostic.accepted === true && (
                   <span className="problem-accepted" data-testid="problem-accepted">

@@ -12,6 +12,7 @@ import {
   pitch,
   reading,
   onPaper,
+  pastBy,
   shortOf,
   thickness,
   toolSize,
@@ -63,6 +64,18 @@ describe('a length in a message (9.32)', () => {
           return said !== writeLength(reading(need), unit) && read.ok && read.value < need;
         },
       ),
+    );
+  });
+
+  it('says a length past a limit in figures that are not nothing, in either unit (9.23b)', () => {
+    expect(metric.length(pastBy(3.55))).toBe('3.55 mm');
+    expect(metric.length(pastBy(0.0023))).toBe('0.0023 mm');
+    const past = fc.integer({ min: 3, max: 500 }).map((n) => n / 1e4);
+    fc.assert(
+      fc.property(past, fc.constantFrom('mm' as const, 'in' as const), (mm, unit) => {
+        const read = parseLength(writeLength(pastBy(mm), unit));
+        return read.ok && read.value > 0;
+      }),
     );
   });
 

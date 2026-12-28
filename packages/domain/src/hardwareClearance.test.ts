@@ -22,8 +22,11 @@ import {
   type Project,
   type Tooth,
 } from './feature.js';
-import { MOST_HOLES_MET, hardwareHits } from './hardwareClearance.js';
+import { hardwareWidths } from './hardware.js';
+import { MOST_HOLES_MET, hardwareHits, type HardwareHit } from './hardwareClearance.js';
+import { materialOf } from './material.js';
 import { problemKey } from './problems/index.js';
+import { edgeClearance, validate } from './validate.js';
 
 // ——— Builders ————————————————————————————————————————————————————————————
 
@@ -120,13 +123,24 @@ function resolve(...features: Feature[]): ResolvedPart {
   return part;
 }
 
+/** The same hole, or row, for hardware this wide (9.3a). */
+const capped = (hole: Feature, widthMm: number): Feature =>
+  ({ ...hole, fastener: { name: 'Snap', widthMm } }) as Feature;
+
+const found = (part: ResolvedPart) =>
+  hardwareHits(part, hardwareWidths(projectOf(part.part.features)));
+
 /** Every hit, flat: which hole, what it meets, and where. */
 const hitsOf = (part: ResolvedPart) =>
-  [...hardwareHits(part)].flatMap(([id, hits]) => hits.map((hit) => ({ id, ...hit })));
+  [...found(part)].flatMap(([id, hits]) => hits.map((hit) => ({ id, ...hit })));
 
 /** The same without the places, for comparing a part with itself turned. */
 const namesOf = (part: ResolvedPart) =>
   hitsOf(part).map(({ id, with: what, other, points }) => [id, what, other, points.length]);
+
+/** The same with whether it is the hole or the cap on it that hits. */
+const saidOf = (part: ResolvedPart) =>
+  hitsOf(part).map(({ id, by, with: what, other, points }) => [id, by, what, other, points.length]);
 
 // ——— Stitching ———————————————————————————————————————————————————————————
 
@@ -140,7 +154,13 @@ describe('a punched hole and the stitching', () => {
   it('a rivet over the stitching names the holes it hits', () => {
     const hits = hitsOf(flap(rivet('rivet', at(50, 3.6), 4)));
     expect(hits).toEqual([
-      { id: 'rivet', with: 'stitch-holes', other: 'holes', points: [expect.anything()] },
+      {
+        id: 'rivet',
+        by: 'hole',
+        with: 'stitch-holes',
+        other: 'holes',
+        points: [expect.anything()],
+      },
     ]);
     expect(hits[0]!.points[0]!.x).toBeCloseTo(50, 9);
     expect(hits[0]!.points[0]!.y).toBeCloseTo(3, 9);
@@ -160,7 +180,7 @@ describe('a punched hole and the stitching', () => {
   it('a hole between two stitches still cuts the thread', () => {
     const between = rivet('rivet', at(10 + 2.5 * 3.85, 30), 2);
     expect(hitsOf(resolve(outline(), sewn, holes(), between))).toEqual([
-      { id: 'rivet', with: 'stitch-line', other: 'stitch', points: [at(19.625, 30)] },
+      { id: 'rivet', by: 'hole', with: 'stitch-line', other: 'stitch', points: [at(19.625, 30)] },
     ]);
   });
 
@@ -280,7 +300,9 @@ describe('a punched hole and a fold', () => {
   const with_ = (y: number) => hitsOf(resolve(outline(), fold, rivet('rivet', at(50, y), 4)));
 
   it('a hole centred on a fold is on it', () => {
-    expect(with_(30)).toEqual([{ id: 'rivet', with: 'fold', other: 'fold', points: [at(50, 30)] }]);
+    expect(with_(30)).toEqual([
+      { id: 'rivet', by: 'hole', with: 'fold', other: 'fold', points: [at(50, 30)] },
+    ]);
   });
 
   it('a hole that touches a fold is not on it, and one 0.01 mm nearer is', () => {
@@ -313,7 +335,9 @@ describe('two punched holes', () => {
     hitsOf(resolve(outline(), rivet('a', at(40, 30), 4), rivet('b', at(40 + apart, 30), 6)));
 
   it('two holes in one place are said once', () => {
-    expect(pair(0)).toEqual([{ id: 'b', with: 'hole', other: 'a', points: [at(40, 30)] }]);
+    expect(pair(0)).toEqual([
+      { id: 'b', by: 'hole', with: 'hole', other: 'a', points: [at(40, 30)] },
+    ]);
   });
 
   it('meet when they are nearer than their two radii, and not when they touch', () => {
@@ -340,6 +364,160 @@ describe('two punched holes', () => {
   });
 });
 
+// ——— The cap (9.23b) ————————————————————————————————————————————————————————
+
+describe('the cap on a hole', () => {
+  const fold = line('fold', 'fold-line', at(0, 30), at(100, 30));
+
+  it('a cap over the stitches says cap, and a hole over them says hole, once each', () => {
+    // 14.3 mm across at (50, 8): its rim is at y = 0.85, over the stitches at
+    // y = 3 that are nearer x = 50 than √(7.15² − 5²) = 5.11 mm. A 4 mm hole
+    // there stops 3 mm short of them.
+    const at8 = flap(capped(rivet('snap', at(50, 8), 4), 14.3));
+    expect(saidOf(at8)).toEqual([['snap', 'cap', 'stitch-holes', 'holes', 3]]);
+    // Over them itself, it is the hole that is said, and the one stitch it cuts.
+    const at36 = flap(capped(rivet('snap', at(50, 3.6), 4), 14.3));
+    expect(saidOf(at36)).toEqual([['snap', 'hole', 'stitch-holes', 'holes', 1]]);
+  });
+
+  it('a hole on the thread silences its cap over the stitches either side: they are one line', () => {
+    const sewn = line('stitch', 'stitch-line', at(10, 30), at(48.5, 30));
+    const between = capped(rivet('snap', at(10 + 2.5 * 3.85, 30), 2), 9);
+    expect(saidOf(resolve(outline(), sewn, holes(), between))).toEqual([
+      ['snap', 'hole', 'stitch-line', 'stitch', 1],
+    ]);
+  });
+
+  it('a cap on a fold its hole clears, touching it or 0.01 mm nearer', () => {
+    const snap = (y: number, widthMm = 14.3) =>
+      saidOf(resolve(outline(), fold, capped(rivet('snap', at(50, y), 4), widthMm)));
+    expect(snap(35)).toEqual([['snap', 'cap', 'fold', 'fold', 1]]);
+    expect(snap(37.15)).toEqual([]);
+    expect(snap(37.14)).toHaveLength(1);
+    expect(snap(31)).toEqual([['snap', 'hole', 'fold', 'fold', 1]]);
+  });
+
+  it('two caps that meet, and a cap over a hole with none, are said once on the later', () => {
+    const [a, b] = [rivet('a', at(40, 30), 4), rivet('b', at(50, 30), 4)];
+    const both = (first: Feature, second: Feature) => saidOf(resolve(outline(), first, second));
+    const meet = [['b', 'cap', 'hole', 'a', 1]];
+    expect(both(capped(a, 14.3), capped(b, 14.3))).toEqual(meet);
+    // 10 mm apart: a cap reaches 7.15 mm and the bare hole beside it 2.
+    expect(both(capped(a, 14.3), b)).toEqual([]);
+    // 16.1 / 2 + 2 is over 10, whichever of the two has the cap.
+    expect(both(capped(a, 16.1), b)).toEqual(meet);
+    expect(both(a, capped(b, 16.1))).toEqual(meet);
+    expect(both(capped(a, 16), b)).toEqual([]);
+  });
+
+  it('holes that cut as one are said as holes, whatever is on them', () => {
+    const near = (x: number) => capped(rivet(`x${x}`, at(x, 30), 4), 9);
+    expect(saidOf(resolve(outline(), near(40), near(43)))).toEqual([
+      ['x43', 'hole', 'hole', 'x40', 1],
+    ]);
+  });
+
+  it('a row’s caps are every one of its holes’', () => {
+    // Holes at x = 20, 40, 60 and 80, 5 mm over the fold; the last is the snap's.
+    const along = line('along', 'marking-line', at(20, 35), at(80, 35));
+    const said = (widthMm: number) => {
+      const studs = capped(row('row', 'along', 20, 4), widthMm);
+      return hitsOf(resolve(outline(), fold, along, studs, rivet('snap', at(80, 42), 4)));
+    };
+    expect(said(9)).toEqual([]);
+    const [onFold, meets, ...more] = said(11);
+    expect(more).toEqual([]);
+    expect(onFold).toMatchObject({ id: 'row', by: 'cap', with: 'fold', other: 'fold' });
+    expect(onFold!.points.map(({ x }) => quantise(x))).toEqual([20, 40, 60, 80]);
+    expect(meets).toMatchObject({ id: 'snap', by: 'cap', with: 'hole', other: 'row' });
+  });
+
+  it('a row across a fold says the hole on it, and the caps of the others that reach it', () => {
+    // Holes at y = 10, 20, 30, 40 and 50, and the fold at 30.
+    const along = line('along', 'marking-line', at(50, 10), at(50, 50));
+    const said = (widthMm: number) =>
+      hitsOf(resolve(outline(), fold, along, capped(row('row', 'along', 10, 4), widthMm))).map(
+        ({ by, with: what, points }) => [by, what, points.map(({ y }) => quantise(y))],
+      );
+    expect(said(20)).toEqual([['hole', 'fold', [30]]]);
+    expect(said(22)).toEqual([
+      ['hole', 'fold', [30]],
+      ['cap', 'fold', [20, 40]],
+    ]);
+  });
+
+  it('a row with a hole on the end stitching says its other caps on the side stitching', () => {
+    // A 200 × 20 strap, and 4 mm holes 20 mm apart down its middle from x = 3.5:
+    // the sides are sewn 7 mm from them, the far end 13.5 mm from the last.
+    const along = line('along', 'marking-line', at(3.5, 10), at(183.5, 10));
+    const strap = (...fastener: number[]) => {
+      const studs = row('row', 'along', 20, 4);
+      const [widthMm] = fastener;
+      return hitsOf(
+        resolve(
+          outline(200, 20),
+          inset(3),
+          holes(),
+          along,
+          widthMm === undefined ? studs : capped(studs, widthMm),
+        ),
+      );
+    };
+    const [onEnd, ...more] = strap();
+    expect(more).toEqual([]);
+    expect(onEnd).toMatchObject({ by: 'hole', with: 'stitch-holes', points: [{ x: 3 }] });
+    expect(strap(13.9)).toEqual([onEnd]);
+
+    const [first, second, ...others] = strap(14.3);
+    expect(others).toEqual([]);
+    expect(first).toEqual(onEnd);
+    expect(second).toMatchObject({ by: 'cap', other: 'holes' });
+    const xs = [...second!.points, ...(second!.thread ?? [])].map(({ x }) => x);
+    // None of the first hole's own cap's, which is over the end stitching with it.
+    expect(Math.min(...xs)).toBeGreaterThan(20);
+    expect(Math.max(...xs)).toBeGreaterThan(180);
+  });
+
+  it('two rows that meet at one hole say the caps that meet further along', () => {
+    // 3 mm apart where they start, 7 at the second holes and 11 at the third.
+    const low = line('low', 'marking-line', at(20, 20), at(40, 20));
+    const high = line('high', 'marking-line', at(20, 23), at(40, 31));
+    const step = Math.hypot(10, 4);
+    const rows = (widthMm: number) =>
+      hitsOf(
+        resolve(
+          outline(),
+          low,
+          high,
+          capped(row('a', 'low', 10, 4), widthMm),
+          capped(row('b', 'high', step, 4), widthMm),
+        ),
+      ).map(({ id, by, other, points }) => [id, by, other, points.map(({ x }) => quantise(x))]);
+    expect(rows(6)).toEqual([['b', 'hole', 'a', [20]]]);
+    expect(rows(9)).toEqual([
+      ['b', 'hole', 'a', [20]],
+      ['b', 'cap', 'a', [30]],
+    ]);
+  });
+
+  it('a mirrored hole has its original’s cap, and one of its own is not read', () => {
+    const across: MirrorAxis = { kind: 'line', origin: at(50, 0), angleRad: Math.PI / 2 };
+    const upright = line('fold', 'fold-line', at(75, 0), at(75, 60));
+    const pair = (a: Feature, b: Feature) => saidOf(resolve(outline(), upright, a, b));
+    const bare = rivet('a', at(20, 30), 4);
+    const onB = [['b', 'cap', 'fold', 'fold', 1]];
+    // At x = 80, 5 mm from the fold.
+    expect(pair(capped(bare, 14.3), mirrorOf(bare, 'b', across))).toEqual(onB);
+    expect(pair(bare, capped(mirrorOf(bare, 'b', across), 14.3))).toEqual([]);
+  });
+
+  it('a cap narrower than its hole, as a file may say, hides nothing the hole hits', () => {
+    const [a, b] = [rivet('a', at(40, 30), 8), rivet('b', at(47, 30), 8)];
+    const small = saidOf(resolve(outline(), capped(a, 3), capped(b, 3)));
+    expect(small).toEqual([['b', 'hole', 'hole', 'a', 1]]);
+  });
+});
+
 // ——— Properties ——————————————————————————————————————————————————————————
 
 const coord = (min: number, max: number) => fc.double({ min, max, noNaN: true }).map(quantise);
@@ -363,6 +541,25 @@ const busy = (rivets: readonly { x: number; y: number; diameter: number }[], too
     ...rivets.map(({ x, y, diameter }, i) => rivet(`r${i}`, at(x, y), diameter)),
   );
 const flapWith = (...features: Feature[]) => resolve(outline(), inset(3), ...features);
+
+/** Every punched feature of the busy flap: these rivets and the row. */
+const punchedIn = (rivets: readonly unknown[]) => [...rivets.map((_, i) => `r${i}`), 'row'];
+
+/** The busy flap, its rivets and its row all for hardware as wide as `caps` says. */
+const busyWithCaps = (
+  rivets: readonly { x: number; y: number; diameter: number }[],
+  caps: readonly (number | null)[],
+  tooth?: Tooth,
+) => {
+  const ids = punchedIn(rivets);
+  return resolve(
+    ...busy(rivets, tooth).part.features.map((feature) => {
+      const widthMm = caps[ids.indexOf(feature.id)] ?? null;
+      return widthMm === null ? feature : capped(feature, widthMm);
+    }),
+  );
+};
+const arbCaps = fc.array(fc.option(coord(1, 30)), { minLength: 7, maxLength: 7 });
 
 /** A resolved part seen through `m`. A mirrored slit leans the other way. */
 function through(part: ResolvedPart, m: Mat2x3, mirrored: boolean): ResolvedPart {
@@ -393,14 +590,95 @@ describe('properties', () => {
     fc.assert(
       fc.property(
         arbRivets,
+        arbCaps,
         arbTooth,
         fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
         fc.boolean(),
-        (rivets, tooth, angle, mirrored) => {
-          const part = busy(rivets, tooth);
+        (rivets, caps, tooth, angle, mirrored) => {
+          const part = busyWithCaps(rivets, caps, tooth);
           const turn = MatOps.fromRotationAround(at(37, -12), angle);
           const m = mirrored ? MatOps.compose(MatOps.fromScale(-1, 1), turn) : turn;
-          expect(namesOf(through(part, m, mirrored))).toEqual(namesOf(part));
+          expect(saidOf(through(part, m, mirrored))).toEqual(saidOf(part));
+        },
+      ),
+    );
+  });
+
+  it('a cap hits what a hole punched as wide would, but what its own hole hits already', () => {
+    fc.assert(
+      fc.property(arbRivets, arbCaps, arbTooth, (rivets, caps, tooth) => {
+        const ids = punchedIn(rivets);
+        const widthOf = (id: string, own: number) => Math.max(own, caps[ids.indexOf(id)] ?? own);
+        // The holes themselves, and holes as wide as their caps.
+        const cut = hitsOf(busy(rivets, tooth));
+        const wide = hitsOf(
+          resolve(
+            ...busy(rivets, tooth).part.features.map((feature) => {
+              if (feature.id === 'row') return row('row', 'along', 9, widthOf('row', 4));
+              const i = ids.indexOf(feature.id);
+              const { x, y, diameter } = rivets[i] ?? { x: 0, y: 0, diameter: 0 };
+              return i < 0 ? feature : rivet(feature.id, at(x, y), widthOf(feature.id, diameter));
+            }),
+          ),
+        );
+        // The stitch line and the set along it are one thing to hit.
+        const thing = ({ id, other }: { id: string; other: string }) =>
+          `${id} ${other === 'holes' ? 'stitch' : other}`;
+        const byHole = new Set(cut.map(thing));
+        const expected = [
+          ...cut,
+          ...wide.filter((hit) => !byHole.has(thing(hit))).map((hit) => ({ ...hit, by: 'cap' })),
+        ];
+        const inOrder = (hits: readonly (HardwareHit | object)[]) =>
+          hits.map((hit) => JSON.stringify(hit)).sort();
+        // Of a row that hits a thing itself, its other holes' caps are said as
+        // well: the property after this one's.
+        const said = hitsOf(busyWithCaps(rivets, caps, tooth)).filter(
+          (hit) => !(hit.id === 'row' && hit.by === 'cap' && byHole.has(thing(hit))),
+        );
+        expect(inOrder(said)).toEqual(inOrder(expected));
+      }),
+    );
+  });
+
+  it('a row says of each thing what its holes would, each a hole with a cap of its own', () => {
+    const anywhere = fc.record({ x: coord(5, 95), y: coord(5, 55) });
+    fc.assert(
+      fc.property(
+        fc.tuple(anywhere, anywhere),
+        coord(1, 6),
+        coord(6, 24),
+        arbTooth,
+        ([from, to], diameter, widthMm, tooth) => {
+          fc.pre(Math.hypot(to.x - from.x, to.y - from.y) > 9);
+          const things = [
+            holes(tooth === undefined ? {} : { tooth }),
+            line('fold', 'fold-line', at(20, 0), at(45, 60)),
+            capped(rivet('snap', at(60, 30), 4), 14.3),
+          ];
+          const along = line('along', 'marking-line', from, to);
+          const studs = capped(row('row', 'along', 9, diameter), widthMm);
+          const whole = flapWith(...things, along, studs);
+          const entry = whole.features.at(-1)!;
+          const centres = entry.ok ? entry.holes!.holes.map(({ point }) => point) : [];
+
+          // What each hits alone, by the thing: the stitch line and its set are one.
+          const alone = centres.map((centre) =>
+            hitsOf(flapWith(...things, capped(rivet('row', centre, diameter), widthMm))),
+          );
+          const summed = (hits: readonly { by: string; other: string }[]) =>
+            new Set(hits.map(({ by, other }) => `${by} ${other === 'holes' ? 'stitch' : other}`));
+          expect(summed(hitsOf(whole))).toEqual(summed(alone.flat()));
+
+          // And marks the holes on the fold that are, by the hole or by the cap.
+          for (const by of ['hole', 'cap']) {
+            const onFold = hitsOf(whole).find((hit) => hit.by === by && hit.with === 'fold');
+            expect(onFold?.points ?? []).toEqual(
+              centres.filter((_, i) =>
+                alone[i]!.some((hit) => hit.by === by && hit.with === 'fold'),
+              ),
+            );
+          }
         },
       ),
     );
@@ -465,6 +743,18 @@ describe('a heap of holes in one spot, as a damaged file can hold', () => {
     expect(saidBy(part, `r${MOST_HOLES_MET + 9}`)).toBe(MOST_HOLES_MET);
   });
 
+  it('counts what a cap reaches apart, so it hides no hole cut as one with another', () => {
+    // Forty 1.5 mm holes under one 45 mm cap, whose own hole cuts into the last of them.
+    const small = Array.from({ length: 39 }, (_, i) =>
+      rivet(`r${i}`, at(41 + 3 * (i % 7), 36 + 3 * Math.floor(i / 7)), 1.5),
+    );
+    const under = [...small, rivet('last', at(50, 30), 1.5)];
+    const snap = capped(rivet('snap', at(50, 32), 4), 45);
+    const said = saidOf(resolve(outline(), ...under, snap));
+    expect(said.filter(([, by]) => by === 'hole')).toEqual([['snap', 'hole', 'hole', 'last', 1]]);
+    expect(said.filter(([, by]) => by === 'cap')).toHaveLength(MOST_HOLES_MET);
+  });
+
   it('and Problems opens with thousands of them, one list as long as the heap', () => {
     const { part } = heap(3000);
     const project = { id: 'p', name: 'p', settings: DEFAULT_SETTINGS, parts: [part] };
@@ -475,15 +765,32 @@ describe('a heap of holes in one spot, as a damaged file can hold', () => {
 });
 
 describe('what is kept', () => {
+  it('is found again when only the width of the hardware changes, a mirrored hole’s too', () => {
+    const drawn = line('fold', 'fold-line', at(75, 0), at(75, 60));
+    const hole = rivet('a', at(20, 30), 4);
+    const across: MirrorAxis = { kind: 'line', origin: at(50, 0), angleRad: Math.PI / 2 };
+    const counterpart = mirrorOf(hole, 'b', across);
+    const said = (widthMm: number) =>
+      saidOf(resolve(drawn, counterpart, capped(hole, widthMm))).length;
+    expect([said(14.3), said(9), said(14.3)]).toEqual([1, 0, 1]);
+  });
+
+  it('is asked again of the very same geometry at another width', () => {
+    const drawn = line('fold', 'fold-line', at(25, 0), at(25, 60));
+    const part = resolve(drawn, rivet('a', at(20, 30), 4));
+    const hitsAt = (widthMm: number | undefined) => hardwareHits(part, () => widthMm).size;
+    expect([14.3, 9, undefined, 14.3].map(hitsAt)).toEqual([1, 0, 0, 1]);
+  });
+
   it('a part with no hardware has no hits', () => {
-    expect(hardwareHits(flap()).size).toBe(0);
-    expect(hardwareHits(resolve()).size).toBe(0);
+    expect(found(flap()).size).toBe(0);
+    expect(found(resolve()).size).toBe(0);
   });
 
   it('is the same answer, not found again, while the geometry is the same (PERF-005)', () => {
     const part = flap(rivet('rivet', at(50, 3.6), 4));
     const renamed = { ...part, part: { ...part.part, name: 'Renamed' } };
-    expect(hardwareHits(renamed)).toBe(hardwareHits(part));
+    expect(found(renamed)).toBe(found(part));
   });
 
   it('is found again when only the iron’s pitch changes, on the same line and rivet', () => {
@@ -553,28 +860,40 @@ describe('what Problems says of them (9.23a)', () => {
     ).toEqual([
       {
         code: 'HARDWARE_ON_FOLD',
-        facts: { ...about('folded'), foldId: 'fold', foldName: 'My fold' },
+        facts: { ...about('folded'), by: 'hole', foldId: 'fold', foldName: 'My fold' },
         severity: 'warning',
         featureId: 'folded',
         related: ['fold'],
       },
       {
         code: 'HARDWARE_OVER_STITCHING',
-        facts: { ...about('sewn'), stitchingId: 'holes', stitchingName: 'My holes', holes: 3 },
+        facts: {
+          ...about('sewn'),
+          by: 'hole',
+          stitchingId: 'holes',
+          stitchingName: 'My holes',
+          holes: 3,
+        },
         severity: 'warning',
         featureId: 'sewn',
         related: ['holes'],
       },
       {
         code: 'HARDWARE_HOLES_MEET',
-        facts: { ...about('again'), otherId: 'twice', otherName: 'My twice' },
+        facts: { ...about('again'), by: 'hole', otherId: 'twice', otherName: 'My twice' },
         severity: 'warning',
         featureId: 'again',
         related: ['twice'],
       },
       {
         code: 'HARDWARE_OVER_STITCHING',
-        facts: { ...about('thread'), stitchingId: 'stitch', stitchingName: 'My stitch', holes: 0 },
+        facts: {
+          ...about('thread'),
+          by: 'hole',
+          stitchingId: 'stitch',
+          stitchingName: 'My stitch',
+          holes: 0,
+        },
         severity: 'warning',
         featureId: 'thread',
         related: ['stitch'],
@@ -599,6 +918,197 @@ describe('what Problems says of them (9.23a)', () => {
       (d) => problemKey(d.problem),
     );
     expect(keys).toEqual(['HARDWARE_ON_FOLD:r:fold', 'HARDWARE_ON_FOLD:r:fold-2']);
+  });
+
+  it('tells a row’s hole on a thing from its caps on it, whose keys alone say so (9.23b)', () => {
+    const along = line('along', 'marking-line', at(20, 30), at(20, 40));
+    const level = line('fold', 'fold-line', at(0, 30), at(100, 30));
+    const keys = diagnose(
+      projectOf([outline(), level, along, capped(row('row', 'along', 10, 4), 22)]),
+    ).map((d) => problemKey(d.problem));
+    expect(keys).toEqual(['HARDWARE_ON_FOLD:row:fold', 'HARDWARE_ON_FOLD:row:fold:cap']);
+  });
+});
+
+describe('a cap over an edge of the leather (9.23b)', () => {
+  /** What is said of these on a plain 100 × 60 piece, with how far a cap passes an edge. */
+  const saidOn = (...features: Feature[]) =>
+    diagnose(projectOf([outline(), ...features])).map(({ problem: p, featureId, location }) => ({
+      code: p.code,
+      on: featureId,
+      ...(p.code === 'HARDWARE_OVERHANGS' ? { by: p.facts.overhangMm } : {}),
+      at: location?.kind === 'points' ? location.points : [],
+    }));
+  const over = (on: string, by: number, ...points: Vec2[]) => ({
+    code: 'HARDWARE_OVERHANGS',
+    on,
+    by: expect.closeTo(by, 9) as number,
+    at: points,
+  });
+  const snap = (x: number, y: number, widthMm = 14.3) =>
+    capped(rivet('snap', at(x, y), 4), widthMm);
+
+  it('a snap whose hole passes can still hang over', () => {
+    // The audit's (H4): its hole's rim is 1.6 mm in, and its cap 7.15 − 3.6 mm out.
+    expect(saidOn(snap(50, 3.6))).toEqual([over('snap', 3.55, at(50, 3.6))]);
+    expect(saidOn(rivet('snap', at(50, 3.6), 4))).toEqual([]);
+  });
+
+  it('level with the edge is not over it, and 0.01 mm nearer is', () => {
+    expect(saidOn(snap(50, 7.15))).toEqual([]);
+    // Half a storage step over, which no position could take off: as for a rim (Q33).
+    expect(saidOn(snap(50, 7.15, 14.3001))).toEqual([]);
+    expect(saidOn(snap(50, 7.14))).toEqual([over('snap', 0.01, at(50, 7.14))]);
+  });
+
+  it('a cut-out’s edge is one too', () => {
+    const slot: Feature = {
+      ...outline(),
+      ...base('slot'),
+      role: 'inner',
+      source: { kind: 'shape', shape: { type: 'circle', centre: at(50, 30), radius: 5 } },
+    } as Feature;
+    expect(saidOn(slot, snap(60, 30))).toEqual([over('snap', 2.15, at(60, 30))]);
+    expect(saidOn(slot, snap(63, 30))).toEqual([]);
+  });
+
+  it('is not said of a hole whose own rim crosses the edge (Q33)', () => {
+    expect(saidOn(snap(50, 1))).toEqual([{ code: 'OUTSIDE_PART', on: 'snap', at: [at(50, 1)] }]);
+    expect(saidOn(snap(50, -3))).toEqual([{ code: 'OUTSIDE_PART', on: 'snap', at: [at(50, -3)] }]);
+  });
+
+  it('nor of a row with a hole over the edge, whose error is what to say of it', () => {
+    const along = line('along', 'marking-line', at(20, 1), at(80, 7));
+    // Holes at y = 1, 4 and 7: the first is over the edge, and the caps of all three.
+    const three = capped(row('row', 'along', 31, 4), 14.3);
+    const said = saidOn(along, three);
+    expect(said.map(({ code, at: points }) => [code, points.length])).toEqual([
+      ['OUTSIDE_PART', 1],
+    ]);
+    // And so for the board, which reads the same judgement while they move.
+    const part = resolve(outline(), along, three);
+    const entry = part.features[2]!;
+    expect(entry.ok && edgeClearance(entry, materialOf(part), 14.3)).toMatchObject({
+      off: [expect.anything()],
+      overhanging: [],
+      overhangMm: 0,
+    });
+  });
+
+  it('is found again of the very same geometry when an original’s width changes', () => {
+    const axis: MirrorAxis = { kind: 'line', origin: at(50, 0), angleRad: Math.PI / 2 };
+    const sized = (widthMm: number) => {
+      const hole = capped(rivet('snap', at(20, 3.6), 4), widthMm);
+      return projectOf([outline(), hole, mirrorOf(rivet('snap', at(20, 3.6), 4), 'b', axis)]);
+    };
+    const resolved = evaluate(sized(14.3));
+    const onMirrored = (widthMm: number) =>
+      validate({ ...resolved, project: sized(widthMm) })
+        .filter((d) => d.featureId === 'b')
+        .map((d) => d.problem.code);
+    expect([14.3, 7, 14.3].map(onMirrored)).toEqual([
+      ['HARDWARE_OVERHANGS'],
+      [],
+      ['HARDWARE_OVERHANGS'],
+    ]);
+  });
+
+  it('is said beside a hole too near the edge: moving the hole off it leaves the cap over', () => {
+    expect(saidOn(snap(50, 3))).toEqual([
+      { code: 'HOLE_TOO_CLOSE_TO_EDGE', on: 'snap', at: [at(50, 3)] },
+      over('snap', 4.15, at(50, 3)),
+    ]);
+  });
+
+  it('says the farthest of a row, and marks every hole whose cap is over', () => {
+    const along = line('along', 'marking-line', at(20, 3.6), at(80, 9.6));
+    const said = saidOn(along, capped(row('row', 'along', 31, 4), 14.3));
+    // Holes at y = 3.6, 6.6 and 9.6: the last has room.
+    expect(said).toEqual([over('row', 3.55, ...said[0]!.at)]);
+    expect(said[0]!.at.map(({ y }) => quantise(y))).toEqual([3.6, 6.6]);
+  });
+
+  it('a mirrored hole hangs over by its original’s cap, on another piece as on its own', () => {
+    const axis: MirrorAxis = { kind: 'line', origin: at(0, 0), angleRad: Math.PI / 2 };
+    const own = [outline(), snap(50, 3.6)];
+    const across = own.map((feature) => mirrorOf(feature, `${feature.id}-2`, axis));
+    const pieces = (widthMm: number): Project => {
+      const piece = { name: 'Piece', quantity: 1 };
+      const left = [outline(), snap(50, 3.6, widthMm)];
+      return projectOf([], {
+        parts: [
+          { ...piece, id: 'left', features: left },
+          { ...piece, id: 'right', features: across },
+        ],
+      });
+    };
+    const overhangs = (project: Project) =>
+      diagnose(project).map(({ problem: p, featureId }) => [
+        featureId,
+        p.code === 'HARDWARE_OVERHANGS' ? quantise(p.facts.overhangMm) : p.code,
+      ]);
+    expect(overhangs(pieces(14.3))).toEqual([
+      ['snap', 3.55],
+      ['snap-2', 3.55],
+    ]);
+    // Found again when only the original's width changes: the mirror is the same object.
+    expect(overhangs(pieces(9))).toEqual([
+      ['snap', 0.9],
+      ['snap-2', 0.9],
+    ]);
+    expect(overhangs(pieces(7))).toEqual([]);
+  });
+
+  it('is as far as the cap passes the nearest side, wherever the hole is', () => {
+    fc.assert(
+      fc.property(coord(0, 100), coord(0, 60), coord(1, 8), coord(1, 40), (x, y, hole, widthMm) => {
+        const edgeMm = Math.min(x, 100 - x, y, 60 - y);
+        const overMm = widthMm / 2 - edgeMm;
+        // Not where a hundredth of a quantum decides it: that is the test above's.
+        fc.pre([overMm, hole / 2 - edgeMm].every((mm) => Math.abs(mm) > 2e-4));
+        const said = saidOn(capped(rivet('r', at(x, y), hole), widthMm)).filter(
+          ({ code }) => code === 'HARDWARE_OVERHANGS',
+        );
+        expect(said).toEqual(overMm > 0 && hole / 2 < edgeMm ? [over('r', overMm, at(x, y))] : []);
+      }),
+    );
+  });
+
+  it('is said exactly when a hole as wide as the cap would be off the leather', () => {
+    // On a rounded piece with a cut-out, where no side is straight.
+    const plain = outline();
+    const rounded = {
+      ...plain,
+      source: {
+        kind: 'shape',
+        shape: {
+          type: 'rect',
+          origin: at(0, 0),
+          width: 100,
+          height: 60,
+          radii: uniformRadii(20),
+          rotation: 0,
+        },
+      },
+    } as Feature;
+    const slot = {
+      ...rivet('slot', at(60, 30), 24),
+      kind: 'cut-contour',
+      role: 'inner',
+    } as Feature;
+    const codes = (hole: Feature) =>
+      diagnose(projectOf([rounded, slot, hole])).map((d) => d.problem.code);
+    fc.assert(
+      fc.property(coord(0, 100), coord(0, 60), coord(0.5, 6), coord(6, 30), (x, y, hole, cap) => {
+        const own = codes(rivet('r', at(x, y), hole));
+        const wide = codes(rivet('r', at(x, y), cap));
+        const said = codes(capped(rivet('r', at(x, y), hole), cap));
+        expect(said.includes('HARDWARE_OVERHANGS')).toBe(
+          wide.includes('OUTSIDE_PART') && !own.includes('OUTSIDE_PART'),
+        );
+        expect(said.filter((code) => code !== 'HARDWARE_OVERHANGS')).toEqual(own);
+      }),
+    );
   });
 });
 
@@ -632,6 +1142,66 @@ describe('accepting one (9.16)', () => {
     expect(stillAccepted(before, on(fold(21), rivet('r', at(20, 30), 4)))).toBe(false);
     expect(stillAccepted(before, on(fold(20), rivet('r', at(19, 30), 4)))).toBe(false);
     expect(stillAccepted(before, on(fold(20), rivet('r', at(20, 30), 5)))).toBe(false);
+  });
+
+  it('a cap’s is said again when the hardware is another width, and a hole’s is not', () => {
+    // A hole on the fold itself; and one 5 mm from it, where only its cap reaches.
+    const cut = (widthMm?: number) => {
+      const hole = rivet('r', at(20, 30), 4);
+      return on(fold(20), widthMm === undefined ? hole : capped(hole, widthMm));
+    };
+    expect(stillAccepted(cut(), cut(14.3))).toBe(true);
+    expect(stillAccepted(cut(14.3), cut(9))).toBe(true);
+
+    const named = (widthMm: number, name: string): Feature => ({
+      ...(rivet('r', at(20, 30), 4) as Extract<Feature, { kind: 'hardware-hole' }>),
+      fastener: { name, widthMm },
+    });
+    const capOn = (widthMm: number, name = 'Snap') => on(fold(25), named(widthMm, name));
+    expect(stillAccepted(capOn(14.3), capOn(14.3, 'Line 24 snap'))).toBe(true);
+    expect(stillAccepted(capOn(14.3), capOn(12))).toBe(false);
+    expect(stillAccepted(capOn(14.3), capOn(15))).toBe(false);
+  });
+
+  it('a row’s hole accepted before its hardware is said does not accept its other caps', () => {
+    const along = line('along', 'marking-line', at(20, 30), at(20, 40));
+    const level = line('fold', 'fold-line', at(0, 30), at(100, 30));
+    const studs = row('row', 'along', 10, 4);
+    const before = on(level, along, studs);
+    const acceptedWarnings = diagnose(before).map((d) => acceptance(before, d));
+    // The key 9.23a gave it, so what a file has already is still what is accepted.
+    expect(acceptedWarnings.map((entry) => entry.problemKey)).toEqual([
+      'HARDWARE_ON_FOLD:row:fold',
+    ]);
+    const after = diagnose({ ...on(level, along, capped(studs, 22)), acceptedWarnings });
+    expect(after.map(({ problem: p, accepted }) => [problemKey(p), accepted === true])).toEqual([
+      ['HARDWARE_ON_FOLD:row:fold', true],
+      ['HARDWARE_ON_FOLD:row:fold:cap', false],
+    ]);
+  });
+
+  it('either cap of two that meet, and an original’s, bring it back', () => {
+    const [a, b] = [rivet('a', at(40, 30), 4), rivet('b', at(50, 30), 4)];
+    const two = (ofA: number, ofB: number) => on(capped(a, ofA), capped(b, ofB));
+    expect(stillAccepted(two(14.3, 14.3), two(14.3, 14.3))).toBe(true);
+    expect(stillAccepted(two(14.3, 14.3), two(12, 14.3))).toBe(false);
+    expect(stillAccepted(two(14.3, 14.3), two(14.3, 12))).toBe(false);
+
+    const across: MirrorAxis = { kind: 'line', origin: at(50, 0), angleRad: Math.PI / 2 };
+    const pair = (widthMm: number) => on(fold(66), capped(a, widthMm), mirrorOf(a, 'a-2', across));
+    expect(acceptedOn('a-2', pair(14.3), pair(14.3))).toBe(true);
+    expect(acceptedOn('a-2', pair(14.3), pair(13))).toBe(false);
+  });
+
+  it('one over the edge stays accepted when the piece moves, not when the edge or the cap does', () => {
+    const snap = (y: number, widthMm = 14.3) => capped(rivet('r', at(50, y), 4), widthMm);
+    const before = projectOf([outline(), snap(3.6)]);
+    expect(
+      stillAccepted(before, projectOf([outline(), snap(3.6), rivet('s', at(20, 30), 4)])),
+    ).toBe(true);
+    expect(stillAccepted(before, projectOf([outline(140), snap(3.6)]))).toBe(false);
+    expect(stillAccepted(before, projectOf([outline(), snap(3.5)]))).toBe(false);
+    expect(stillAccepted(before, projectOf([outline(), snap(3.6, 15)]))).toBe(false);
   });
 
   it('is said again when the stitching under it changes with the outline or the iron', () => {

@@ -16,6 +16,7 @@ import type { Feature, FeatureId, PartId, Project, Tooth } from './feature.js';
 import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
 import { drawnBeyond, isOpened } from './foldOpening.js';
 import { drawnBeyondFit } from './gussetFit.js';
+import { hardwareWidths, type HardwareWidths } from './hardware.js';
 import { hardwareHits, type HardwareHit } from './hardwareClearance.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
@@ -105,6 +106,7 @@ const SAMPLES_ALONG_A_LINE = 24;
 
 export function validate(resolved: ResolvedProject): Diagnostic[] {
   const found: Diagnostic[] = [];
+  const widthOf = hardwareWidths(resolved.project);
 
   for (const resolvedPart of resolved.parts) {
     const { part, features } = resolvedPart;
@@ -132,7 +134,7 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
     // the same objects (PERF-005), so a rename or an edit to another part
     // validates no geometry again.
     const ofFeatures = features.map((entry) =>
-      entry.ok ? findingsOf(entry, part.id, material) : null,
+      entry.ok ? findingsOf(entry, part.id, material, widthOf(entry.feature)) : null,
     );
 
     // DR2: everything in a part lies on its material.
@@ -188,7 +190,7 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
 
     found.push(...beyondFold(resolvedPart), ...beyondFit(resolvedPart, resolved.project));
     // One at a time: a damaged file's heap of holes is more than a call can take.
-    for (const inTheWay of hardwareInTheWay(resolvedPart)) found.push(inTheWay);
+    for (const inTheWay of hardwareInTheWay(resolvedPart, widthOf)) found.push(inTheWay);
   }
 
   return found;
@@ -247,17 +249,21 @@ function beyondFit({ part, features }: ResolvedPart, project: Project): Diagnost
 
 /**
  * DR10, and DR3 for two holes that cut as one (9.23a): what each punched hole
- * cuts into. The hits are `hardwareHits`'; the names are read here, every time,
- * so a rename is said at once.
+ * cuts into, or its cap covers (9.23b). The hits are `hardwareHits`'; the names
+ * are read here, every time, so a rename is said at once.
  */
-function hardwareInTheWay(resolved: ResolvedPart): Diagnostic[] {
+function hardwareInTheWay(resolved: ResolvedPart, widthOf: HardwareWidths): Diagnostic[] {
   const { part } = resolved;
   const nameOf = (id: FeatureId) => part.features.find((each) => each.id === id)?.name ?? '';
 
-  return [...hardwareHits(resolved)].flatMap(([featureId, hits]) =>
+  return [...hardwareHits(resolved, widthOf)].flatMap(([featureId, hits]) =>
     hits.map((hit) => ({
       ...placed(
-        hitProblem(hit, { featureId, featureName: nameOf(featureId) }, nameOf(hit.other)),
+        hitProblem(
+          hit,
+          { featureId, featureName: nameOf(featureId), by: hit.by },
+          nameOf(hit.other),
+        ),
         part.id,
         featureId,
         { kind: 'points', points: [...hit.points, ...(hit.thread ?? [])] },
@@ -269,7 +275,7 @@ function hardwareInTheWay(resolved: ResolvedPart): Diagnostic[] {
 
 function hitProblem(
   hit: HardwareHit,
-  about: { featureId: FeatureId; featureName: string },
+  about: { featureId: FeatureId; featureName: string; by: HardwareHit['by'] },
   name: string,
 ): Problem {
   switch (hit.with) {
@@ -300,7 +306,8 @@ interface Findings {
 
 /**
  * The findings of a feature, and every object they were found from: the
- * feature, the path and holes it resolved to, its part, and that part's
+ * feature, the path and holes it resolved to, the width of its hardware —
+ * which a mirrored hole reads from its original — its part, and that part's
  * outline and cut-outs. All of them are immutable, and evaluation keeps an
  * unchanged feature's geometry the same object between revisions, so findings
  * found from the same objects are the same findings. Moving an outline gives
@@ -311,6 +318,7 @@ interface Findings {
 interface FoundFrom extends Findings {
   readonly path: Path;
   readonly holes: StitchHoles | undefined;
+  readonly widthMm: Mm | undefined;
   readonly partId: PartId;
   readonly outer: Path | null;
   readonly cutOuts: readonly Path[];
@@ -322,12 +330,14 @@ function findingsOf(
   entry: Extract<ResolvedFeature, { ok: true }>,
   partId: PartId,
   material: Material,
+  widthMm: Mm | undefined,
 ): Findings {
   const cached = findingsCache.get(entry.feature);
   if (
     cached !== undefined &&
     cached.path === entry.path &&
     cached.holes === entry.holes &&
+    cached.widthMm === widthMm &&
     cached.partId === partId &&
     cached.outer === material.outer &&
     cached.cutOuts.length === material.holes.length &&
@@ -339,10 +349,11 @@ function findingsOf(
   const found: FoundFrom = {
     path: entry.path,
     holes: entry.holes,
+    widthMm,
     partId,
     outer: material.outer,
     cutOuts: material.holes,
-    onMaterial: material.outer === null ? [] : onMaterial(entry, partId, material),
+    onMaterial: material.outer === null ? [] : onMaterial(entry, partId, material, widthMm),
     ownShape: [...ownShape(entry, partId), ...pocketFit(entry, partId, material.outer)],
   };
   findingsCache.set(entry.feature, found);
@@ -354,8 +365,9 @@ function onMaterial(
   entry: Extract<ResolvedFeature, { ok: true }>,
   partId: PartId,
   material: Material,
+  widthMm: Mm | undefined,
 ): Diagnostic[] {
-  return offMaterial(entry, material).map(({ problem: p, points }) =>
+  return offMaterial(entry, material, widthMm).map(({ problem: p, points }) =>
     placed(
       p,
       partId,
@@ -602,6 +614,7 @@ interface MaterialProblem {
 function offMaterial(
   entry: Extract<ResolvedFeature, { ok: true }>,
   material: Material,
+  widthMm: Mm | undefined,
 ): MaterialProblem[] {
   const { feature } = entry;
   const about = { featureId: feature.id, featureName: feature.name };
@@ -616,7 +629,7 @@ function offMaterial(
     return found;
   }
 
-  const clearance = edgeClearance(entry, material);
+  const clearance = edgeClearance(entry, material, widthMm);
   if (clearance !== null) {
     if (clearance.off.length > 0) {
       found.push({
@@ -641,6 +654,13 @@ function offMaterial(
           atEnds: onlyEndHoles(entry, clearance.tight),
         }),
         points: clearance.tight,
+      });
+    }
+
+    if (clearance.overhanging.length > 0) {
+      found.push({
+        problem: problem('HARDWARE_OVERHANGS', { ...about, overhangMm: clearance.overhangMm }),
+        points: clearance.overhanging,
       });
     }
     return found;
@@ -706,17 +726,26 @@ export interface EdgeClearance {
    * the leather, and never below 0; infinite when none is on it.
    */
   readonly clearanceMm: Mm;
+  /**
+   * The holes on the leather whose hardware reaches past an edge:
+   * `HARDWARE_OVERHANGS`. None where any of the feature's is `off`, whose
+   * error is what to say about it.
+   */
+  readonly overhanging: readonly Vec2[];
+  /** The farthest any of those reaches past an edge; 0 when none does. */
+  readonly overhangMm: Mm;
 }
 
 /**
  * How near a feature's holes come to its material's edges — the outline and
  * the cut-outs — measured from a stitch hole's point and a hardware hole's
  * rim; a stitch hole whose tooth cuts an edge is off (Q46). Null when the
- * feature punches nothing.
+ * feature punches nothing. `widthMm` is how wide the holes' hardware is
+ * (`hardwareWidths`), which may hang over an edge its hole is clear of (9.23b).
  *
- * The one judgement both `OUTSIDE_PART` (holes) and `HOLE_TOO_CLOSE_TO_EDGE`
- * are made from, and what a move's live clearance reads (3.17), so the board
- * cannot warn of something Problems will not list.
+ * The one judgement `OUTSIDE_PART` (holes), `HOLE_TOO_CLOSE_TO_EDGE` and
+ * `HARDWARE_OVERHANGS` are made from, and what a move's live clearance reads
+ * (3.17), so the board cannot warn of something Problems will not list.
  *
  * One pass rather than a filter, a min and a filter: whether a hole is off,
  * the nearest clearance, and the holes that share it all come out of the same
@@ -725,11 +754,14 @@ export interface EdgeClearance {
 export function edgeClearance(
   entry: Extract<ResolvedFeature, { ok: true }>,
   material: Material,
+  widthMm: Mm | undefined,
 ): EdgeClearance | null {
   const punched = punchesOf(entry);
   if (punched === null) return null;
   const off: Vec2[] = [];
   const tight: Vec2[] = [];
+  const overhanging: Vec2[] = [];
+  let overhangMm = 0;
   let clearanceMm = Number.POSITIVE_INFINITY;
   for (const { centre, radiusMm, toothed } of punched) {
     if (!isOnMaterial(material, centre)) {
@@ -753,8 +785,17 @@ export function edgeClearance(
     // At the minimum is clear: an inset of exactly 1.5 mm measures a last
     // bit short of it, and a maker who typed 1.5 met the rule (9.17).
     if (!approxGte(rimMm, MIN_HOLE_EDGE_CLEARANCE_MM, EPS_LENGTH)) tight.push(centre);
+    // Level with an edge is not over it, to the quantum a rim is held to. No
+    // margin is asked of a cap: nothing tears where it only rests.
+    const overMm = widthMm === undefined ? 0 : widthMm / 2 - edgeMm;
+    if (overMm > QUANTUM_MM) {
+      overhanging.push(centre);
+      overhangMm = Math.max(overhangMm, overMm);
+    }
   }
-  return { off, tight, clearanceMm };
+  return off.length > 0
+    ? { off, tight, clearanceMm, overhanging: [], overhangMm: 0 }
+    : { off, tight, clearanceMm, overhanging, overhangMm };
 }
 
 /**

@@ -526,22 +526,43 @@ export interface ProblemFacts {
     /** How much longer the outline is than it was drawn, below zero when shorter. */
     readonly changeMm: Mm;
   };
-  /** DR10: a punched hole cuts stitch holes away, or the thread between two of them (9.23a). */
+  /**
+   * DR10: a punched hole cuts stitch holes away, or the thread between two of
+   * them (9.23a); or only its cap covers them (9.23b).
+   */
   readonly HARDWARE_OVER_STITCHING: About & {
+    readonly by: HitBy;
     /** The hole set whose holes it cuts away; else the stitch line. */
     readonly stitchingId: FeatureId;
     readonly stitchingName: string;
-    /** How many stitch holes it cuts away; 0 where it is on the line and misses them all. */
+    /** How many stitch holes it cuts away or covers; 0 where it is on the line and misses them all. */
     readonly holes: number;
   };
-  /** DR10: a punched hole is on a fold (9.23a). */
-  readonly HARDWARE_ON_FOLD: About & { readonly foldId: FeatureId; readonly foldName: string };
-  /** DR3: two punched holes cut as one (9.23a). Said on the later in the parts list. */
+  /** DR10: a punched hole, or only its cap, is on a fold (9.23a, 9.23b). */
+  readonly HARDWARE_ON_FOLD: About & {
+    readonly by: HitBy;
+    readonly foldId: FeatureId;
+    readonly foldName: string;
+  };
+  /**
+   * DR3: two punched holes cut as one (9.23a); or, by the cap, the cap on
+   * either reaches the other's hole or cap (9.23b). Said on the later in the
+   * parts list.
+   */
   readonly HARDWARE_HOLES_MEET: About & {
+    readonly by: HitBy;
     readonly otherId: FeatureId;
     readonly otherName: string;
   };
+  /** DR2: the cap on a hole that is on the leather reaches past an edge of it (9.23b). */
+  readonly HARDWARE_OVERHANGS: About & {
+    /** How far past the edge, at the hole where it is farthest. */
+    readonly overhangMm: Mm;
+  };
 }
+
+/** Whether a punched hole hits a thing itself, or only the cap on it does. */
+type HitBy = 'hole' | 'cap';
 
 export type ProblemCode = keyof ProblemFacts;
 
@@ -627,15 +648,22 @@ function qualifierOf(p: Problem): string | number | undefined {
     case 'POCKET_NOT_MEASURABLE':
       return p.facts.reading;
     case 'HARDWARE_OVER_STITCHING':
-      return p.facts.stitchingId;
+      return hitBy(p.facts.stitchingId, p.facts.by);
     case 'HARDWARE_ON_FOLD':
-      return p.facts.foldId;
+      return hitBy(p.facts.foldId, p.facts.by);
     case 'HARDWARE_HOLES_MEET':
-      return p.facts.otherId;
+      return hitBy(p.facts.otherId, p.facts.by);
     default:
       return undefined;
   }
 }
+
+/**
+ * What a row hits by one of its holes, and by the caps of its others, are two
+ * things to weigh (9.23b). The hole's is the id alone, as it was before there were
+ * caps: warnings accepted then are kept by it.
+ */
+const hitBy = (id: FeatureId, by: HitBy): string => (by === 'cap' ? `${id}:cap` : id);
 
 /**
  * The identity of one occurrence: code, the id of what it is about, and — for a

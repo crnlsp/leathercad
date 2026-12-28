@@ -12,13 +12,16 @@ import {
 
 import type { ResolvedFeature, ResolvedPart } from './evaluate.js';
 import type { FeatureId, Tooth } from './feature.js';
+import type { HardwareWidths } from './hardware.js';
 import { punchedBy, type PunchedHole } from './material.js';
 import type { StitchHole } from './stitch.js';
 import { toothOutline, toothReachMm } from './tooth.js';
 
 /**
  * What a punched hole cuts into besides the leather's edge (9.23a): the
- * stitching, a fold, or another punched hole. The edge is `edgeClearance`'s.
+ * stitching, a fold, or another punched hole — or, where the hole clears it,
+ * what the cap of its hardware covers (9.23b). The edge is `edgeClearance`'s,
+ * for both.
  *
  * Measured from the rim, on the geometry as it resolves: a mirrored hole where
  * its mirror puts it, a fold with an allowance at its crease in the middle of
@@ -26,6 +29,11 @@ import { toothOutline, toothReachMm } from './tooth.js';
  * thing leaves it whole.
  */
 export interface HardwareHit {
+  /**
+   * What reaches it: the hole itself, or only the cap on it. Between two holes,
+   * the two holes, or only a cap on either.
+   */
+  readonly by: 'hole' | 'cap';
   /**
    * - `stitch-holes`: it cuts stitch holes away.
    * - `stitch-line`: it cuts the thread between two of them, or a line that has
@@ -50,22 +58,39 @@ type Resolved = Extract<ResolvedFeature, { ok: true }>;
  * feature that hits nothing has no entry. Two holes that meet are said once,
  * on the later; a row's own neighbours are `HOLES_OVERLAP`'s.
  *
+ * A hole that hits a thing silences its own cap's for it: the worse of the two
+ * is what there is to say. The other holes of a row still have theirs, so a row
+ * can hit one thing by both. A line of stitching is one thing, its holes and
+ * the thread between them.
+ *
  * Hidden features are read like any other, as every rule reads them.
  */
-export function hardwareHits(part: ResolvedPart): ReadonlyMap<FeatureId, readonly HardwareHit[]> {
+export function hardwareHits(
+  part: ResolvedPart,
+  widthOf: HardwareWidths,
+): ReadonlyMap<FeatureId, readonly HardwareHit[]> {
   const resolved = part.features.filter((entry): entry is Resolved => entry.ok);
   const punched = resolved.flatMap((entry) => {
-    const holes = punchedBy(entry);
-    return holes.length === 0
-      ? []
-      : [{ id: entry.feature.id, path: entry.path, holes: clustersOf(holes, (h) => h.centre) }];
+    const all = punchedBy(entry);
+    if (all.length === 0) return [];
+    const holes = circlesOf(all);
+    const widthMm = widthOf(entry.feature);
+    const box = RectOps.fromPoints(all.map(({ centre }) => centre))!;
+    const { path, feature } = entry;
+    return [{ id: feature.id, path, box, widthMm, holes, caps: capsOn(holes, widthMm) }];
   });
   const [first] = punched;
   if (first === undefined) return NO_HITS;
 
   // Kept while every shape it was found from is the same object, as the other
-  // findings are (PERF-005).
-  const from = resolved.flatMap((entry) => [entry.feature.id, entry.path, entry.holes]);
+  // findings are (PERF-005), and every cap as wide: a mirrored hole's changes
+  // with its original, which may be on another piece.
+  const from = resolved.flatMap((entry) => [
+    entry.feature.id,
+    entry.path,
+    entry.holes,
+    widthOf(entry.feature),
+  ]);
   const known = kept.get(first.path);
   if (known?.from.length === from.length && known.from.every((each, i) => each === from[i])) {
     return known.hits;
@@ -76,31 +101,44 @@ export function hardwareHits(part: ResolvedPart): ReadonlyMap<FeatureId, readonl
     feature.kind === 'fold-line' ? [{ id: feature.id, edges: edgesOf(path) }] : [],
   );
   const hits = new Map<FeatureId, readonly HardwareHit[]>();
-  punched.forEach(({ id, holes }, i) => {
-    const found: HardwareHit[] = sewn.flatMap((stitching) => stitchingHit(holes, stitching));
-    for (const fold of folds) {
-      const points = over(holes, fold.edges).map(({ centre }) => centre);
-      if (points.length > 0) found.push({ with: 'fold', other: fold.id, points });
-    }
-    let met = 0;
+  punched.forEach((each, i) => {
+    const bare = each.caps === each.holes;
+    const found = [
+      ...sewn.flatMap((stitching) =>
+        hitsBy(each, bare, (circles) => stitchingHit(circles, stitching)),
+      ),
+      ...folds.flatMap(({ id: other, edges }) =>
+        hitsBy(each, bare, (circles) => hitAt('fold', other, over(circles, edges))),
+      ),
+    ];
+    // Counted apart, so that what lies under one wide cap hides no two holes
+    // that cut as one. Those are the worse, and end the search; once the caps
+    // are as many as are said, only holes are left to ask of.
+    const met = { hole: 0, cap: 0 };
     for (const earlier of punched.slice(0, i)) {
-      if (met === MOST_HOLES_MET) break;
-      const points = struck(holes, earlier.holes, radiusOf(holes), holesMeet);
-      if (points.length > 0) {
-        met++;
-        found.push({ with: 'hole', other: earlier.id, points: points.map((hole) => hole.centre) });
-      }
+      if (met.hole === MOST_HOLES_MET) break;
+      const alone = met.cap === MOST_HOLES_MET || (bare && earlier.caps === earlier.holes);
+      const [mine, theirs] = alone ? [each.holes, earlier.holes] : [each.caps, earlier.caps];
+      // Of thousands of pairs hardly any are near: nothing is made for the rest.
+      if (!near(each.box, earlier.box, radiusOf(mine) + radiusOf(theirs))) continue;
+      const meeting = hitsBy(each, alone, (circles, by) => {
+        const others = by === 'hole' ? earlier.holes : earlier.caps;
+        return hitAt('hole', earlier.id, struck(circles, others, radiusOf(circles), holesMeet));
+      });
+      for (const hit of meeting) met[hit.by]++;
+      found.push(...meeting);
     }
-    if (found.length > 0) hits.set(id, found);
+    if (found.length > 0) hits.set(each.id, found);
   });
   kept.set(first.path, { from, hits });
   return hits;
 }
 
 /**
- * The most other holes one is said to meet, the first in the parts list's order.
- * No design has a hole in more, but a damaged file can heap thousands in one
- * spot, and every pair of those is more than can be listed, or held.
+ * The most other holes one is said to meet, the first in the parts list's order;
+ * and the most its cap is, besides. No design has a hole in more, but a damaged
+ * file can heap thousands in one spot, and every pair of those is more than can
+ * be listed, or held.
  */
 export const MOST_HOLES_MET = 32;
 
@@ -111,6 +149,80 @@ const kept = new WeakMap<
   Path,
   { readonly from: readonly unknown[]; readonly hits: ReturnType<typeof hardwareHits> }
 >();
+
+/** A feature's holes, or the caps on them: circles of one size, in clusters. */
+type Circles = readonly Cluster<PunchedHole>[];
+
+/** A hit before it is known whether the hole or its cap made it. */
+type Struck = Omit<HardwareHit, 'by'>;
+
+/**
+ * The caps on these holes, for hardware this wide: the holes themselves where
+ * none is said, or it is no wider. The two are the same object then, and only
+ * then. Only a file or a hole scaled by itself has hardware narrower than its
+ * hole (`fastenerCovers`), and the hole is the wider circle all the same.
+ */
+function capsOn(holes: Circles, widthMm: Mm | undefined): Circles {
+  if (widthMm === undefined || widthMm / 2 <= radiusOf(holes)) return holes;
+  const cap = ({ centre }: PunchedHole): PunchedHole => ({ centre, radiusMm: widthMm / 2 });
+  // About the same centres, so in the same boxes.
+  return holes.map(({ box, members }) => ({ box, members: members.map(cap) }));
+}
+
+/** A feature's holes, how wide their hardware is, and the caps that makes. */
+interface Punched {
+  readonly holes: Circles;
+  readonly widthMm: Mm | undefined;
+  readonly caps: Circles;
+}
+
+/**
+ * What one thing is hit by: the holes, then the caps of the holes that hit none
+ * of it themselves. `bare` where only the holes are to be asked.
+ *
+ * All the caps are asked first. They are never the narrower, so what they are
+ * clear of the holes are, and hardly anything is near: nothing more is asked.
+ */
+function hitsBy(
+  { holes, widthMm, caps }: Punched,
+  bare: boolean,
+  hit: (circles: Circles, by: HardwareHit['by']) => readonly Struck[],
+): readonly HardwareHit[] {
+  if (bare) return saidBy('hole', hit(holes, 'hole'));
+  const covered = hit(caps, 'cap');
+  if (covered.length === 0) return [];
+  const cut = hit(holes, 'hole');
+  if (cut.length === 0) return saidBy('cap', covered);
+  const clear = clearOf(holes, (some) => hit(some, 'hole').length > 0);
+  return [...saidBy('hole', cut), ...saidBy('cap', hit(capsOn(clear, widthMm), 'cap'))];
+}
+
+const saidBy = (by: HardwareHit['by'], hits: readonly Struck[]): readonly HardwareHit[] =>
+  hits.map((hit) => ({ by, ...hit }));
+
+/** Those of some holes, any of which hits a thing, that do not hit it themselves. */
+function clearOf(holes: Circles, hits: (some: Circles) => boolean): Circles {
+  // A rivet is the one that does: only a row has others to look for.
+  if (isOne(holes)) return [];
+  return holes.flatMap((cluster) =>
+    hits([cluster])
+      ? circlesOf(cluster.members.filter((hole) => !hits(circlesOf([hole]))))
+      : [cluster],
+  );
+}
+
+const circlesOf = (holes: readonly PunchedHole[]): Circles =>
+  clustersOf(holes, ({ centre }) => centre);
+
+const isOne = (holes: Circles): boolean => holes.length === 1 && holes[0]?.members.length === 1;
+
+/** A hit on one thing by these circles; none where there are none. */
+const hitAt = (
+  what: 'fold' | 'hole',
+  other: FeatureId,
+  circles: readonly PunchedHole[],
+): readonly Struck[] =>
+  circles.length === 0 ? [] : [{ with: what, other, points: circles.map(({ centre }) => centre) }];
 
 /** A stitch line and the hole sets along it: one row of sewing. */
 interface Stitching {
@@ -177,10 +289,7 @@ function sameLine(a: Path, b: Path): boolean {
   );
 }
 
-function stitchingHit(
-  holes: readonly Cluster<PunchedHole>[],
-  { id, threads, sets }: Stitching,
-): readonly HardwareHit[] {
+function stitchingHit(holes: Circles, { id, threads, sets }: Stitching): readonly Struck[] {
   const cutAway = sets.flatMap(({ id: other, tooth, holes: stitches }) => {
     const reachMm = tooth === undefined ? 0 : toothReachMm(tooth);
     const cut = struck(stitches, holes, reachMm, (stitch, hole) =>
@@ -190,9 +299,8 @@ function stitchingHit(
   });
   // A rivet is one hole, and has been said: only a row has others to look for.
   const [first] = cutAway;
-  const isOne = holes.length === 1 && holes[0]?.members.length === 1;
   const onThread =
-    first !== undefined && isOne
+    first !== undefined && isOne(holes)
       ? []
       : over(holes, threads).filter(
           (hole) =>
@@ -248,10 +356,7 @@ const edgesOf = (path: Path): readonly Edge[] =>
   }));
 
 /** The holes whose rim one of these edges passes inside. */
-function over(
-  holes: readonly Cluster<PunchedHole>[],
-  edges: readonly Edge[],
-): readonly PunchedHole[] {
+function over(holes: Circles, edges: readonly Edge[]): readonly PunchedHole[] {
   return holes.flatMap((cluster) => {
     const nearby = edges.filter(({ box }) => near(cluster.box, box, radiusOf(holes)));
     return cluster.members.filter(({ centre, radiusMm }) =>
@@ -303,7 +408,7 @@ function near(a: Rect, b: Rect, withinMm: Mm): boolean {
 /** The targets a hole hits, each once and in their own order. `reachMm` is how far a target extends. */
 function struck<T>(
   targets: readonly Cluster<T>[],
-  holes: readonly Cluster<PunchedHole>[],
+  holes: Circles,
   reachMm: Mm,
   hits: (target: T, hole: PunchedHole) => boolean,
 ): readonly T[] {
@@ -318,6 +423,6 @@ function struck<T>(
 }
 
 /** How big a feature's holes are: all of them are one size. */
-function radiusOf(holes: readonly Cluster<PunchedHole>[]): Mm {
+function radiusOf(holes: Circles): Mm {
   return holes[0]?.members[0]?.radiusMm ?? 0;
 }

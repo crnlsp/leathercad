@@ -9,6 +9,7 @@ import type { MessageKey, Translate } from '../../shared/i18n.js';
 import {
   THICKNESS_UNIT,
   bare,
+  pastBy,
   pitch,
   reading,
   shortOf,
@@ -245,14 +246,21 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
 
   HARDWARE_OVER_STITCHING: (f, t) =>
     f.holes < 1
-      ? t('problems.HARDWARE_OVER_STITCHING.line', f)
-      : t('problems.HARDWARE_OVER_STITCHING.description', {
+      ? t(`problems.HARDWARE_OVER_STITCHING.${f.by === 'cap' ? 'capLine' : 'line'}`, f)
+      : t(`problems.HARDWARE_OVER_STITCHING.${f.by === 'cap' ? 'cap' : 'description'}`, {
           featureName: f.featureName,
           stitchingName: f.stitchingName,
           count: f.holes,
         }),
-  HARDWARE_ON_FOLD: (f, t) => t('problems.HARDWARE_ON_FOLD.description', f),
-  HARDWARE_HOLES_MEET: (f, t) => t('problems.HARDWARE_HOLES_MEET.description', f),
+  HARDWARE_ON_FOLD: (f, t) =>
+    t(`problems.HARDWARE_ON_FOLD.${f.by === 'cap' ? 'cap' : 'description'}`, f),
+  HARDWARE_HOLES_MEET: (f, t) =>
+    t(`problems.HARDWARE_HOLES_MEET.${f.by === 'cap' ? 'cap' : 'description'}`, f),
+  HARDWARE_OVERHANGS: (f, t) =>
+    t('problems.HARDWARE_OVERHANGS.description', {
+      featureName: f.featureName,
+      overhang: pastBy(f.overhangMm),
+    }),
 
   EMPTY_PART: (f, t) => t('problems.EMPTY_PART.description', f),
   POCKET_TOO_NARROW: (f, t) =>
@@ -305,9 +313,12 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   CONTOUR_SELF_INTERSECTS: 'problems.CONTOUR_SELF_INTERSECTS.fix',
   CONTOUR_HAS_NO_AREA: 'problems.CONTOUR_HAS_NO_AREA.fix',
   HOLES_OVERLAP: 'problems.HOLES_OVERLAP.fix',
-  HARDWARE_OVER_STITCHING: 'problems.HARDWARE_OVER_STITCHING.fix',
-  HARDWARE_ON_FOLD: 'problems.HARDWARE_ON_FOLD.fix',
-  HARDWARE_HOLES_MEET: 'problems.HARDWARE_HOLES_MEET.fix',
+  HARDWARE_OVER_STITCHING: (f, t) =>
+    t(`problems.HARDWARE_OVER_STITCHING.${f.by === 'cap' ? 'fixCap' : 'fix'}`),
+  HARDWARE_ON_FOLD: (f, t) => t(`problems.HARDWARE_ON_FOLD.${f.by === 'cap' ? 'fixCap' : 'fix'}`),
+  HARDWARE_HOLES_MEET: (f, t) =>
+    t(`problems.HARDWARE_HOLES_MEET.${f.by === 'cap' ? 'fixCap' : 'fix'}`),
+  HARDWARE_OVERHANGS: 'problems.HARDWARE_OVERHANGS.fix',
   HOLE_SPACING_DEVIATION: 'problems.HOLE_SPACING_DEVIATION.fix',
   HOLE_SPACING_UNEVEN: 'problems.HOLE_SPACING_UNEVEN.fix',
   HOLE_COUNT_TOO_LOW: 'problems.HOLE_COUNT_TOO_LOW.fix',
@@ -356,8 +367,15 @@ export function describeProblem(p: Problem, t: Translate): string {
 }
 
 /** A few words naming the kind of problem, for a list. */
-export function problemTitle(code: ProblemCode, t: Translate): string {
-  return t(`problems.${code}.title`);
+export function problemTitle(p: Problem, t: Translate): string {
+  switch (p.code) {
+    case 'HARDWARE_OVER_STITCHING':
+    case 'HARDWARE_ON_FOLD':
+    case 'HARDWARE_HOLES_MEET':
+      return t(`problems.${p.code}.${p.facts.by === 'cap' ? 'capTitle' : 'title'}`);
+    default:
+      return t(`problems.${p.code}.title`);
+  }
 }
 
 /**

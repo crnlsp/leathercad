@@ -204,8 +204,8 @@ For endpoints that do not lie at those corners, draw the stitch line yourself wi
 **Measure** (**M**) puts a dimension on the drawing: click two corners. It prints.
 
 The **Problems** drawer at the bottom says if anything will not make a good template — holes too
-close to an edge, a rivet through the stitching or on a fold, a stitch line that has lost its
-outline — and selecting a problem shows where.
+close to an edge, a rivet through the stitching or on a fold, a snap whose cap hangs over the
+edge, a stitch line that has lost its outline — and selecting a problem shows where.
 The narrow half of **Print** says it too: a check when there is nothing to fix, or the warning's
 △ or the error's ▲ and how many. Click it to open the drawer.
 
@@ -376,6 +376,8 @@ not cut through both: move them apart, or *Export anyway*.
 - **Say what a hole is for:** with a hardware hole or a row of holes selected, type its **Hardware**, such as
   *Line 24 snap*, and its **Widest part** in Properties — measure yours across the cap. A thin circle on
   the board shows how much room it takes. It is never printed or cut. A mirrored hole follows its original.
+  With the width said, Problems also warns when the cap would hang over an edge, or sit on the stitching, a
+  fold or another hole.
 - **Copy and paste features:** pick features inside one piece — a card slot, a stitch line, a
   rivet — without its outline, and **Ctrl+C** copies just those. **Ctrl+V** pastes them under the
   pointer into the piece the selection is in, so select the piece first; with no piece selected
@@ -389,7 +391,7 @@ not cut through both: move them apart, or *Export anyway*.
   inside a piece lines up with that piece's centre, straight edges and other holes. A line, and
   for a centre a label, show what lined up. While it moves, a chip beside the pointer and the
   status bar say how far it went; for a feature inside a piece, how far it is from the edges, and
-  for a hole whether Problems will warn that it is too near one. Hold **Ctrl** (Ctrl on macOS too) to move freely;
+  for a hole whether Problems will warn that it is too near one, or that its cap hangs over one. Hold **Ctrl** (Ctrl on macOS too) to move freely;
   *Settings → General → Smart guides* turns the lining up off, leaving the ordinary snaps to
   corners, midpoints and lines.
 - **Duplicate and repeat:** **Ctrl+D** duplicates the selected pieces, as the right-click menu's

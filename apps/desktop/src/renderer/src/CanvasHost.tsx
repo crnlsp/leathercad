@@ -66,7 +66,7 @@ import { flushSync } from 'react-dom';
 import { selectedParts } from './sheetContents.js';
 import { useI18n } from './i18n.js';
 import { describeProblem } from './problemText.js';
-import { announceMove, clearanceWords, deltaWords, gapWords } from './moveWords.js';
+import { announceMove, clearanceWords, deltaWords, gapWords, overhangWords } from './moveWords.js';
 import type { RightClicked } from './contextMenu.js';
 import { designContent } from './designContent.js';
 import { CanvasFrames } from './canvasFrames.js';
@@ -1536,7 +1536,8 @@ interface Announcement {
 /**
  * How far a move has gone, and a hole's clearance from the edge, beside the
  * pointer while it goes (3.17, smart-guides spec §7). The clearance carries
- * the rule's name where the rule warns of it, in the warning tone besides.
+ * the rule's name where the rule warns of it, in the warning tone besides, and
+ * a cap that hangs over the edge has a warning of its own under it (9.23b).
  * Not live: the live region says the move once it is kept.
  */
 function MoveChip({
@@ -1568,6 +1569,7 @@ function MoveChipAt({
   const at = usePointerValue(pointer);
   if (at === null) return null;
   const { clearance } = readout;
+  const overhang = clearance === null ? null : overhangWords(clearance, t);
   const right = at.x + 16 + NOTICE_WIDTH_PX > bounds.width;
   const below = at.y + 20 + NOTICE_HEIGHT_PX > bounds.height;
   return (
@@ -1589,6 +1591,11 @@ function MoveChipAt({
           data-tone={clearance.verdict === 'clear' ? undefined : 'warning'}
         >
           {clearanceWords(clearance, t)}
+        </span>
+      )}
+      {overhang !== null && (
+        <span className="move-clearance" data-testid="move-overhang" data-tone="warning">
+          {overhang}
         </span>
       )}
     </div>
