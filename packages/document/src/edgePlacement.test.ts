@@ -33,6 +33,7 @@ import {
   rectShape,
   rectanglePart,
   scaleFeatures,
+  scaleRefusal,
   setDerivation,
   setFastener,
   setHardwareType,
@@ -503,6 +504,19 @@ describe('a hole placed from an edge, when the outline’s points are edited', (
     const after = run(before, scaleFeatures(['outline'], scaling)).project;
     expect(centreOf(after)).toEqual(near({ x: 100, y: 80 }));
   });
+});
+
+it('is on its edge still when a scale takes another corner away', () => {
+  // Too narrow for its 15 mm rounding, which stretches into a curve that is no corner.
+  const before = run(
+    drawnFlap(place(3, 12), SQUARE),
+    editPathPoint({ kind: 'round', featureId: 'outline', vertex: 2, radiusMm: 15 }),
+  );
+  const scaling = { pivot: { x: 0, y: 0 }, factors: { x: 0.1, y: 1 } };
+  expect(scaleRefusal(before.project, ['outline'], scaling)).toBeNull();
+  const after = run(before, scaleFeatures(['outline'], scaling)).project;
+  expect(opOf(after).edge).toBe(2);
+  expect(centreOf(after)).toEqual(near({ x: 5, y: 12 }));
 });
 
 const others = (project: Project): readonly Feature[] =>

@@ -1015,7 +1015,7 @@ function refusedEach(project: Project, moves: Moves): RefusedTransform[] {
 
       const corners = cornersUnder(feature, matrix);
       if (corners !== null) {
-        const kept = renumberCorners(project, feature, corners);
+        const kept = renumberCorners(project, transformFeature(feature, matrix), corners);
         if ('problem' in kept) refused.push({ featureId: feature.id, problem: kept.problem });
         continue;
       }
