@@ -791,11 +791,11 @@
     "thickness": "Wire thickness",
     "needsSizes": "Kept once both its sizes are set too: measure yours.",
     "leather": "Leather there",
-    "leatherNote": "How wide the leather is along this fold, from edge to edge, with any slot in it. If another piece goes round the same ring or buckle, say it on one of the two, so that Summary lists one.",
+    "leatherNote": "How wide the leather is along this fold, from edge to edge. A slot counts in it only where this fold, or another in line with it, goes on past the slot. If another piece goes round the same ring or buckle, say it on one of the two, so that Summary lists one.",
     "notMeasured": "Not measured",
     "notMeasuredNote": "The width is read where a straight fold crosses the piece’s outline, with leather on both sides of it.",
     "putBetween": "Put {{name}} between: {{thickness}}",
-    "putBetweenNote": "Sets Between to its thickness. Only for a ring that lies between these two pieces: where both go round it, it’s inside them both and adds nothing. A wire is thick only at the fold, so the allowance comes out a little long."
+    "putBetweenNote": "Sets Between to its thickness. Only for a ring that lies between these two pieces: where both go round it, it’s inside them both and adds nothing. A wire is thick only at the fold, so this makes the outer piece about one wire’s thickness too long, and it sits loose round the ring."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
@@ -1551,7 +1551,7 @@
     "STRAP_TOO_WIDE": {
       "title": "Too wide to go through",
       "description": "The leather is {{width}} wide along {{featureName}}, too wide to lie flat through {{hardwareName}}, which is {{inside}} inside.",
-      "fix": "Make the leather narrower there or use a wider one, or accept this if you mean it. If one fold crosses two tabs, draw a fold on each."
+      "fix": "Make the leather narrower there or use a wider one, or accept this if you mean it. If two tabs each go round a ring of their own, draw a fold on each, not a mirrored one, and say on both what it goes round."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Spacing differs from the iron",

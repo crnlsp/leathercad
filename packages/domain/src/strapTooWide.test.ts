@@ -173,6 +173,25 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     expect(bought(two)).toEqual([{ ...same, holes: 0, pieces: 2 }]);
   });
 
+  it('the two arms of a frame, each round its own ring, once a fold on each says so', () => {
+    const frame = cut('frame', Shapes.rect(at(0, 0), 100, 60));
+    const window = cut('window', Shapes.rect(at(20, 10), 60, 40), 'inner');
+    const arm = (id: string, from: number, holds?: FoldHardware) =>
+      fold(holds, [at(from, 30), at(from + 20, 30)], id);
+    const widths = (...folds: Feature[]) =>
+      said(projectOf([frame, window, ...folds])).map(({ problem }) =>
+        problem.code === 'STRAP_TOO_WIDE' ? problem.facts.widthMm : null,
+      );
+    const ring = inside(20);
+    // Up to there the app cannot tell the window from a slot for a tongue.
+    expect(widths(arm('left', 0, ring), arm('right', 80))).toEqual([100]);
+    expect(widths(fold(ring, [at(0, 30), at(100, 30)]))).toEqual([100]);
+    const over: MirrorAxis = { kind: 'line', origin: at(50, 0), angleRad: Math.PI / 2 };
+    expect(widths(arm('left', 0, ring), copyOf('left', over))).toEqual([100]);
+    // What the warning's own words ask for (`STRAP_TOO_WIDE.fix`), and no more than it.
+    expect(widths(arm('left', 0, ring), arm('right', 80, ring))).toEqual([]);
+  });
+
   describe('one crease is one ring, however it is drawn or mirrored in parts', () => {
     const slot = cut('slot', Shapes.rect(at(10, 25), 4, 10), 'inner');
     const upright = (x: number): MirrorAxis => ({

@@ -670,6 +670,14 @@ taken at half its thickness. The two axes round one bend are concentric half cir
 out, so the maker is never asked for it. The property test checks the formula against the measured
 lengths of those two arcs, at any radius.
 
+What lies between is taken to lie all along the fold's half turn, as notes do. A ring between the two pieces
+(9.39) does not: its wire, *d* thick, is only at the nose, and the outer runs straight to it from either leg.
+With the inner folded flat, an outer pulled taut over the wire needs less than the `π·d` that `s = d` adds, by
+about `(π/2 − 1)·d + (π − 2)·t` for two layers *t* thick: one wire's thickness, where the wire is two or three
+times as thick as the leather. With 4 mm of wire and 1.5 mm of leather, 12.6 mm is added where 8.6 would do. It
+is the side to be wrong on, since an outer too long sits loose and one too short does not meet. The button that
+offers it says so.
+
 It gives the figures makers publish:
 
 | Figure | Layers | Between | Allowance |
