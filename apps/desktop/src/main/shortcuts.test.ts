@@ -126,6 +126,12 @@ describe('a focused control’s own key (U.12)', () => {
     }
   });
 
+  it('is Space on a tick box, which is an input and still not typed into', () => {
+    const box = { tagName: 'INPUT', type: 'checkbox', getAttribute: () => null };
+    expect(pressesControl({ ...space, target: box as unknown as EventTarget })).toBe(true);
+    expect(pressesControl({ ...space, target: on('INPUT') })).toBe(false);
+  });
+
   it('is not Space on the board or the page, nor another key, nor Space held with Ctrl', () => {
     expect(pressesControl({ ...space, target: on('CANVAS') })).toBe(false);
     expect(pressesControl({ ...space, target: on('BODY') })).toBe(false);
@@ -164,6 +170,14 @@ describe('what counts as typing (8.7)', () => {
     expect(press(at('INPUT'), { ctrlKey: true })).toBe(true);
     expect(press(at('INPUT', false, 'combobox'), { ctrlKey: true })).toBe(true);
     expect(press(at('BUTTON'))).toBe(false);
+  });
+
+  // A tick leaves the focus on its box, and the next Ctrl+Z or Escape is the window's.
+  it('is not a tick box, and still is one of a few, whose arrows choose', () => {
+    const input = (type: string) =>
+      ({ tagName: 'INPUT', type, getAttribute: () => null }) as unknown as EventTarget;
+    expect(isTyping(input('checkbox'))).toBe(false);
+    for (const type of ['radio', 'text', 'search']) expect(isTyping(input(type)), type).toBe(true);
   });
 
   it('is not the canvas, a button, the page, or nothing', () => {

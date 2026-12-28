@@ -64,8 +64,6 @@ test('Properties says what to cut, punch and buy, and Copy puts it on the clipbo
 
 /** What the list to buy from says, once nothing is selected. */
 async function hardwareOf(window: Page) {
-  // From the board: a tick box keeps the keys pressed on it.
-  await window.getByTestId('tool-select').click();
   await window.keyboard.press('Escape');
   return window.getByTestId('production-hardware').getByRole('listitem');
 }
@@ -105,7 +103,13 @@ test('one stud through two pieces is one to buy, said in Properties and kept (9.
     await expectNoViolations(window, 'a hole counted with another');
     await expect(await hardwareOf(window)).toHaveText(['Stud × 1, for 2 holes']);
 
-    await window.getByTestId('undo').click();
+    // From the box itself: the tick's undo, and Escape above, are the window's keys.
+    await window.getByTestId('feature-row-flap-hole').click();
+    await tick.press('Space');
+    await expect(tick).not.toBeChecked();
+    await tick.press('ControlOrMeta+z');
+    await expect(tick).toBeChecked();
+    await tick.press('ControlOrMeta+z');
     await expect(await hardwareOf(window)).toHaveText(['Stud × 2']);
     await window.getByTestId('redo').click();
     await expect(await hardwareOf(window)).toHaveText(['Stud × 1, for 2 holes']);
