@@ -20,6 +20,8 @@ export type {
   KeptSession,
   OpenSessionTab,
   CopyFate,
+  DroppedFiles,
+  UnopenedFile,
   UnreadCopy,
   TabCamera,
   OutsideChange,

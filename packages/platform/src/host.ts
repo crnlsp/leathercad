@@ -291,10 +291,11 @@ export interface PlatformHost {
 
   /**
    * The projects this launch was asked to open — `.lcp`s double-clicked in
-   * the file manager (slice 8.5) — once, in order; empty after that, and when
-   * it named none. Already paths the app may read and write. Asked for by the
-   * renderer when it is ready, so the answer cannot arrive before anything is
-   * listening for it; a project the system hands over later (macOS's
+   * the file manager (slice 8.5) — once, in order, with any the system handed
+   * over before this was asked; empty after that, and when there were none.
+   * Already paths the app may read and write. Asked for by the renderer when
+   * it is ready, so the answer cannot arrive before anything is listening for
+   * it; a project the system hands over later (a second launch, macOS's
    * *open-file*) comes through `onOpenFile`.
    */
   takeLaunchFiles(): Promise<readonly string[]>;
@@ -376,11 +377,11 @@ export interface PlatformHost {
   pathForFile(file: unknown): string;
 
   /**
-   * Projects dropped on the window (8.12): those that are `.lcp` files and
-   * exist, granted as a dialog's choice is. Resolves with the paths granted,
-   * which the caller then opens.
+   * Files dropped on the window (8.12), by their paths, or by its name one that
+   * has none: projects that exist are granted, as a dialog's choice is, for the
+   * caller to open, up to a limit; and every other comes back with why.
    */
-  openDropped(paths: readonly string[]): Promise<readonly string[]>;
+  openDropped(paths: readonly string[]): Promise<DroppedFiles>;
 
   /** The project templates (8.12): the built-in ones, then the maker's own. */
   listTemplates(): Promise<readonly TemplateEntry[]>;
@@ -521,6 +522,20 @@ export interface OpenSession {
   readonly unread: readonly UnreadCopy[];
   /** Why the kept copies could not be looked for, with the list of tabs lost too; null otherwise. */
   readonly unlisted: string | null;
+}
+
+/** A file the maker asked for that is not opened, and what refused it (Q55). */
+export interface UnopenedFile {
+  readonly path: string;
+  readonly refusal: string;
+}
+
+/** What came of files dropped on the window (8.12): each is in one or the other, once. */
+export interface DroppedFiles {
+  /** Projects the app may read and write from now on, in the order dropped. */
+  readonly granted: readonly string[];
+  /** For the maker to be told. */
+  readonly left: readonly UnopenedFile[];
 }
 
 /** The tabs kept for the next start (8.12), as the renderer names them. */

@@ -617,6 +617,19 @@
     "nextStart": "Nothing was deleted. LeatherCAD will try again the next time it starts.",
     "setAside": "The copy was not deleted. Another version of LeatherCAD may be able to open it: make a copy of this file with a name that ends in .lcp, and open that."
   },
+  "unopened": {
+    "title_one": "A file wasn’t opened",
+    "title_other": "{{count}} files weren’t opened",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "otherKind_one": "It isn’t a LeatherCAD project. Project files end in .lcp.",
+    "otherKind_other": "They aren’t LeatherCAD projects. Project files end in .lcp.",
+    "noPlace_one": "It isn’t saved on this computer. Save it in a folder, then open it from there.",
+    "noPlace_other": "They aren’t saved on this computer. Save them in a folder, then open them from there.",
+    "tooMany_one": "LeatherCAD opens up to {{limit}} projects dropped together. Drop it again to open it.",
+    "tooMany_other": "LeatherCAD opens up to {{limit}} projects dropped together. Drop them again to open them.",
+    "each": "The same for each: {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "The disk is full, so LeatherCAD can’t back up unsaved work. Save your work, and free some space.",
@@ -625,6 +638,8 @@
     },
     "decline": "Not now",
     "detail": "Unsaved work on “{{name}}” was saved automatically at {{when}}. “Recover” opens it as a new, unsaved project, and leaves the original file alone. If you choose “Not now”, the saved copy is deleted when you quit LeatherCAD.",
+    "refused": "Unsaved work on “{{name}}” was saved automatically at {{when}}, but can’t be opened now. The saved copy stays, and LeatherCAD offers it again the next time it starts.",
+    "refusedUnnamed": "Unsaved work was saved automatically at {{when}}, but can’t be opened now. The saved copy stays, and LeatherCAD offers it again the next time it starts.",
     "recover": "Recover",
     "title": "LeatherCAD did not close properly"
   },

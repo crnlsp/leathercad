@@ -1,5 +1,6 @@
 import type { ScaleCorrection } from '@leathercad/core';
 import type {
+  DroppedFiles,
   MenuAction,
   FileRename,
   TemplateEntry,
@@ -83,7 +84,7 @@ interface PreloadBridge {
   trashProjectFile(path: string): Promise<void>;
   watchProjects(paths: readonly string[]): Promise<void>;
   pathForFile(file: unknown): string;
-  openDropped(paths: readonly string[]): Promise<readonly string[]>;
+  openDropped(paths: readonly string[]): Promise<DroppedFiles>;
   listTemplates(): Promise<readonly TemplateEntry[]>;
   readTemplate(id: string): Promise<Uint8Array | null>;
   saveTemplate(name: string, data: Uint8Array, replace: boolean): Promise<TemplateSave>;

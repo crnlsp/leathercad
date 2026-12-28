@@ -367,7 +367,8 @@ Since 8.11–8.14, on each platform, with the packaged app.
     *Save it again* writes it back.
 11. With two projects unsaved, close the window: one question names both; *Cancel* keeps them.
 12. Drag a tab along the strip; drop a `.lcp` from the file manager on the window: it opens in a
-    tab. Close a saved project, then Ctrl+Shift+T: it opens again.
+    tab. Quit, select two projects and a text file renamed to `.lcp`, and open the three together
+    from the file manager: both projects open, and a dialog names the third. Close a saved project, then Ctrl+Shift+T: it opens again.
 13. Turn on Settings › General › *Keep unsaved projects when closing*, make an untitled project
     with a drawing, and close the window: nothing is asked. Start again: it is back, unsaved, and
     each tab is on its view and zoom.

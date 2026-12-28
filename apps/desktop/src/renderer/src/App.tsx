@@ -53,6 +53,7 @@ import {
   type MoveReadout,
 } from '@leathercad/editor';
 
+import { fileName } from '../../shared/fileNames.js';
 import { bare, reading } from '../../shared/lengths.js';
 import { createI18n, resolveLocale, type Translate } from '../../shared/i18n.js';
 import { encodeProject } from './lcpEncoder.js';
@@ -93,7 +94,6 @@ import { PrintPreview } from './PrintPreview.js';
 import { AreaBoundary } from './Failure.js';
 import { fileErrorText, unwrittenText } from './fileErrorText.js';
 import {
-  fileName,
   useProjectFile,
   type ExportFormat,
   type ExportReport,
@@ -104,6 +104,8 @@ import { OutsideChangeBar } from './OutsideChangeBar.js';
 import { UnsavedProjectsDialog } from './UnsavedProjectsDialog.js';
 import { GoneDialog, type GoneProjects } from './GoneDialog.js';
 import { LeftOutDialog } from './LeftOutDialog.js';
+import { UnopenedDialog } from './UnopenedDialog.js';
+import { droppedPaths, withUnopened, type Unopened } from './unopened.js';
 import { putBy, type LeftOut } from './leftOut.js';
 import { MessageDialog } from './MessageDialog.js';
 import { openedText } from './openedText.js';
@@ -591,6 +593,20 @@ export function App({
     setOpened([]);
     focusBoardSoon();
   }, []);
+  // Files that were not opened (Q55), however they came: one dialog names them
+  // all, whatever opens before or after them. One open since is told no more,
+  // nor when its tab is closed.
+  const [unopened, setUnopened] = useState<readonly Unopened[]>([]);
+  const tellUnopened = useCallback(
+    (files: readonly Unopened[]) => setUnopened((told) => withUnopened(told, files)),
+    [],
+  );
+  const closeUnopened = useCallback(() => {
+    setUnopened([]);
+    focusBoardSoon();
+  }, []);
+  const notOpen = unopened.filter(({ path }) => !openTabs.some((each) => each.file.path === path));
+  if (notOpen.length < unopened.length) setUnopened(notOpen);
   const file = useProjectFile(
     tabs,
     getPlatformHost,
@@ -599,6 +615,7 @@ export function App({
     blank,
     t,
     setStartError,
+    tellUnopened,
     startTab,
     noteOpened,
     askOver,
@@ -1340,23 +1357,25 @@ export function App({
     document.querySelector<HTMLElement>('[data-testid="editor-canvas"]')?.focus();
   }, [active]);
 
-  // A recent project (8.2, 8.7), a second launch's (8.11), macOS's open-file:
-  // the main process chose and granted the path, and it opens in a tab. One
-  // after another, after the start's own: in the order they were handed over,
-  // and one handed over twice at once finds its tab rather than open two.
+  // A recent project (8.2, 8.7), a second launch's (8.11), macOS's open-file,
+  // a dropped one (8.12): the main process granted the path, and it opens in a
+  // tab. One after another, after the start's own: in the order they were
+  // handed over, and one handed over twice at once finds its tab rather than
+  // open two.
   const handedOver = useRef<Promise<unknown>>(Promise.resolve());
-  useEffect(
-    () =>
-      getPlatformHost().onOpenFile((path) => {
-        handedOver.current = Promise.all([starting.current, handedOver.current]).then(() =>
-          openPath(path),
-        );
-      }),
+  const openInTurn = useCallback(
+    (paths: readonly string[]) => {
+      handedOver.current = Promise.all([starting.current, handedOver.current]).then(async () => {
+        for (const path of paths) await openPath(path);
+      });
+    },
     [openPath],
   );
+  useEffect(() => getPlatformHost().onOpenFile((path) => openInTurn([path])), [openInTurn]);
 
-  // Projects dropped on the window (8.12), each into a tab, as Open does. Only
-  // files: a tab dragged along the strip is the strip's own.
+  // Projects dropped on the window (8.12), each into a tab, as Open does; what
+  // is not opened is told by name (Q55). Only files: a tab dragged along the
+  // strip is the strip's own.
   useEffect(() => {
     const carriesFiles = (event: DragEvent): boolean =>
       event.dataTransfer?.types.includes('Files') ?? false;
@@ -1369,16 +1388,17 @@ export function App({
       if (!carriesFiles(event)) return;
       event.preventDefault();
       const host = getPlatformHost();
-      const paths = [...(event.dataTransfer?.files ?? [])]
-        .map((each) => host.pathForFile(each))
-        .filter((path) => path.toLowerCase().endsWith('.lcp'));
+      const paths = droppedPaths([...(event.dataTransfer?.files ?? [])], (each) =>
+        host.pathForFile(each),
+      );
       if (paths.length === 0) return;
-      void host
-        .openDropped(paths)
-        .then(async (granted) => {
-          for (const path of granted) await openPath(path);
-        })
-        .catch(() => undefined);
+      void host.openDropped(paths).then(
+        ({ granted, left }) => {
+          tellUnopened(left.map(({ path, refusal }) => ({ path, error: new Error(refusal) })));
+          openInTurn(granted);
+        },
+        (error: unknown) => tellUnopened(paths.map((path) => ({ path, error }))),
+      );
     };
     window.addEventListener('dragover', onDragOver);
     window.addEventListener('drop', onDrop);
@@ -1386,7 +1406,7 @@ export function App({
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('drop', onDrop);
     };
-  }, [openPath]);
+  }, [openInTurn, tellUnopened]);
 
   // The open projects' files, watched for another program's changes (8.12):
   // the list follows the tabs, and a change marks its tab, whose bar asks.
@@ -2024,11 +2044,10 @@ export function App({
         ? { of: 'tool-notice', said: describeProblem(status.notice, t) }
         : fileError !== null
           ? { of: 'file-error', said: fileErrorText(fileError, t) }
-          : recovery.unwritten !== null
-            ? { of: 'recovery-unwritten', said: unwrittenText(recovery.unwritten, t) }
-            : settingsUnkept
-              ? { of: 'settings-unkept', said: t('settings.unkept') }
-              : null;
+          : settingsUnkept && recovery.unwritten === null
+            ? { of: 'settings-unkept', said: t('settings.unkept') }
+            : null;
+  const unwritten = recovery.unwritten === null ? null : unwrittenText(recovery.unwritten, t);
   const retryOn = [tab.id, view, storeState.document, storeState.selection];
 
   const pieceSampled = (fits: boolean): void => {
@@ -2574,6 +2593,18 @@ export function App({
                     {statusError.said}
                   </span>
                 )}
+                {/* Beside whatever else went wrong, never under it: until it is over
+                    nothing unsaved is protected. Kept there, it is spoken once (Q55). */}
+                {unwritten !== null && (
+                  <span
+                    className="status-error"
+                    data-testid="recovery-unwritten"
+                    role="alert"
+                    title={unwritten}
+                  >
+                    {unwritten}
+                  </span>
+                )}
                 {tab.file.error === null && storeState.resourceLimit === null && (
                   <WrittenNote written={file.written} />
                 )}
@@ -3009,8 +3040,7 @@ export function App({
             onClose={() => void recovery.decline()}
           >
             <RecoveryDialog
-              projectName={recovery.offer.project?.name ?? ''}
-              canRecover={recovery.error === null}
+              projectName={recovery.offer.project?.name ?? null}
               savedAt={recovery.offer.savedAt}
               error={recovery.error === null ? null : fileErrorText(recovery.error, t)}
               onRecover={() => void recovery.recover()}
@@ -3023,6 +3053,13 @@ export function App({
         {leftOut.length > 0 && recovery.offer === null && (
           <AreaBoundary area="dialog" testArea="left-out" retryOn={[]} onClose={closeLeftOut}>
             <LeftOutDialog left={leftOut} onClose={closeLeftOut} />
+          </AreaBoundary>
+        )}
+
+        {/* After what is about unsaved work, one thing to read at a time. */}
+        {notOpen.length > 0 && recovery.offer === null && leftOut.length === 0 && (
+          <AreaBoundary area="dialog" testArea="unopened" retryOn={[]} onClose={closeUnopened}>
+            <UnopenedDialog files={notOpen} onClose={closeUnopened} />
           </AreaBoundary>
         )}
 

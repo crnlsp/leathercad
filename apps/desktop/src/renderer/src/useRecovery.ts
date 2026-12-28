@@ -1,4 +1,3 @@
-import { ResourceLimitError } from '@leathercad/core';
 import type { Project } from '@leathercad/domain';
 import { UnsavableProjectError, type MigrationNote } from '@leathercad/persist';
 import type { PlatformHost } from '@leathercad/platform';
@@ -143,7 +142,7 @@ export function useRecovery({
     try {
       tab = adoptRecovered(offer.project, offer.notes);
     } catch (error) {
-      // A resource refusal keeps both the offer and its only copy on disk.
+      // A refusal keeps both the offer and its only copy on disk.
       setError(error);
       return;
     }
@@ -169,10 +168,11 @@ export function useRecovery({
     if (offer === null) return;
     setError(null);
     setOffer(null);
-    // Dismissing a refused recovery keeps its file even through a clean exit:
-    // this build has not made a usable replacement copy of it. Any other is kept
-    // on disk until this session exits cleanly — never deleted on the spot.
-    const refused = offer.project === null || error instanceof ResourceLimitError;
+    // Dismissing a refused recovery keeps its file even through a clean exit,
+    // whatever refused it: the work is in no other place, and the maker was
+    // told it stays. Any other is kept on disk until this session exits
+    // cleanly — never deleted on the spot.
+    const refused = offer.project === null || error !== null;
     await host()
       .resolveRecovery(offer.id, refused ? 'keep' : 'adopt')
       .catch(() => undefined);

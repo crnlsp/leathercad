@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
@@ -12,6 +11,7 @@ import { REFUSAL } from '../shared/refusals.js';
 import { writeFileAtomic } from './atomicWrite.js';
 import { bounded } from './bounded.js';
 import { stateDirectory } from './diagnostics.js';
+import { takeDropped } from './droppedFiles.js';
 import { guideUrl } from './help.js';
 import { openInBrowser } from './openInBrowser.js';
 import type { PathGrants, PathUse } from './pathGrants.js';
@@ -97,21 +97,19 @@ export function registerPlatformHandlers(
     },
   );
 
-  // Projects dropped on the window (8.12). A drop is the maker choosing a file,
-  // as a dialog is, but the main process cannot see it happen: it takes the
-  // renderer's word for the path. So only a `.lcp` that exists is granted —
-  // never another kind of file — and each is logged. SECURITY.md says so.
-  ipcMain.handle(IPC.openDropped, (_event, paths: unknown) => {
-    if (!Array.isArray(paths)) return [];
-    const granted: string[] = [];
-    for (const path of paths.slice(0, 20)) {
-      if (!isProjectPath(path) || !existsSync(path)) continue;
-      const real = grants.grant(path);
-      if (real === null) continue;
-      granted.push(real);
-      log.info(`granted a dropped project: ${JSON.stringify(real)}`);
+  // Projects dropped on the window (8.12): which are granted, and why not the
+  // rest, is `takeDropped`'s to say. Each granted is logged, as SECURITY.md
+  // says; of the others only how many, and why.
+  ipcMain.handle(IPC.openDropped, async (_event, paths: unknown) => {
+    const dropped = await takeDropped(paths, grants, (path) => projectWatch.watches(path));
+    for (const path of dropped.granted) {
+      log.info(`granted a dropped project: ${JSON.stringify(path)}`);
     }
-    return granted;
+    if (dropped.left.length > 0) {
+      const why = new Set(dropped.left.map(({ refusal }) => /^[A-Z_]+/.exec(refusal)?.[0]));
+      log.info(`${dropped.left.length} dropped files were not opened: ${[...why].join(', ')}`);
+    }
+    return dropped;
   });
 
   // Templates (8.12). The renderer names one by its id, never by a path, and

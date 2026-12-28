@@ -12,6 +12,7 @@ import {
 } from '../packages/document/src/index.js';
 import { Viewport } from '../packages/editor/src/index.js';
 import { saveProject } from '../packages/persist/src/index.js';
+import { dropFiles } from './dropFiles.js';
 import { freshStateHome, recoveryDir, withApp } from './launchApp.js';
 import { activeTab, closeActiveTab, fromProjectMenu } from './projectMenu.js';
 import { expectPieces, expectSelected } from './counts.js';
@@ -114,23 +115,7 @@ test('a project on the launch command line starts in Select (Q41)', async () => 
 
 test('a dropped project starts in Select (Q41)', async () => {
   await withApp(async (window) => {
-    const file = panelFile();
-    // A real file supplied by the OS boundary: File objects constructed from
-    // bytes alone have no path for Electron's webUtils.getPathForFile.
-    await window.evaluate(() => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.id = 'dropped-project';
-      document.body.append(input);
-    });
-    const input = window.locator('#dropped-project');
-    await input.setInputFiles(file);
-    await input.evaluate((element: HTMLInputElement) => {
-      const transfer = new DataTransfer();
-      for (const file of element.files ?? []) transfer.items.add(file);
-      globalThis.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }));
-      element.remove();
-    });
+    await dropFiles(window, [panelFile()]);
     await expectFirstClickSelects(window);
   });
 });
@@ -286,7 +271,7 @@ test('a failed Open keeps the chosen tool and the current project (Q41)', async 
     await chooseFile(app, damaged);
     await window.getByTestId('tool-circle').click();
     await fromProjectMenu(window, 'open');
-    await expect(window.getByTestId('file-error')).toBeVisible();
+    await window.getByTestId('unopened-close').click();
     await expect(window.getByTestId('tool-circle')).toHaveClass(/\bactive\b/);
     await expectPieces(window, '0');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);

@@ -130,7 +130,7 @@ test('the tool in use is the pressed one, on the rail with names and without', a
   });
 });
 
-test('what the status bar refuses is said, not only shown', async () => {
+test('what is refused is said, not only shown: in the status bar, and in a notice', async () => {
   await withSample(async (window, app) => {
     const heard = await listen(window);
 
@@ -142,17 +142,24 @@ test('what the status bar refuses is said, not only shown', async () => {
     await expect(window.getByTestId('status-bar')).toContainText(/locked/i);
     expect((await heard()).filter((words) => /locked/i.test(words))).toHaveLength(1);
 
-    // A file that is no project.
+    // A save that fails: a file where its folder should be.
     const file = join(test.info().outputDir, 'not-a-project.lcp');
     mkdirSync(test.info().outputDir, { recursive: true });
     writeFileSync(file, 'nothing');
     await app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: `${path}/Wallet.lcp` });
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
     }, file);
-    await window.keyboard.press('ControlOrMeta+o');
+    await window.keyboard.press('ControlOrMeta+s');
     const refused = window.getByTestId('file-error');
     await expect(refused).toBeVisible();
     const words = await refused.textContent();
     expect((await heard()).filter((each) => each === words)).toHaveLength(1);
+
+    // A file that is no project: its name and why, as the notice opens.
+    await window.keyboard.press('ControlOrMeta+o');
+    await expect(window.getByTestId('unopened')).toHaveAccessibleDescription(
+      /^not-a-project\.lcp This file can’t be opened/,
+    );
   });
 });

@@ -24,16 +24,25 @@ export function suggestedFileName(name: string, extension: string, unnamed: stri
   return `${RESERVED.test(kept) ? '_' : ''}${kept}.${extension}`;
 }
 
+/** Where the name at the end of a path starts. */
+function nameStart(path: string): number {
+  // A path from a dialog is absolute: with a slash first, where a backslash is
+  // a letter like any other, or Windows'.
+  return path.startsWith('/')
+    ? path.lastIndexOf('/') + 1
+    : Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')) + 1;
+}
+
+/** The last part of a path, on any platform. */
+export function fileName(path: string): string {
+  return path.slice(nameStart(path));
+}
+
 /**
  * `name` in the folder `path` is in: where a dialog about an open project
  * starts. The name alone, and so wherever the system last was, for a project
  * with no file.
  */
 export function besideFile(path: string | null, name: string): string {
-  if (path === null) return name;
-  // A path from a dialog is absolute: with a slash first, or Windows'.
-  const end = path.startsWith('/')
-    ? path.lastIndexOf('/')
-    : Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
-  return `${path.slice(0, end + 1)}${name}`;
+  return path === null ? name : `${path.slice(0, nameStart(path))}${name}`;
 }

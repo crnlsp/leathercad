@@ -104,7 +104,7 @@ pull request, ticked by the pull request that finishes it.
 
 ### Repairs 1.8's QA left
 
-- ☐ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
+- ✅ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
   [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md)).
 - ☐ **U.37 Every tool from the keyboard** — drawing and placing without a pointer (A3); today only a
   rectangle can be.

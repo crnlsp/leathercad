@@ -56,6 +56,7 @@ describe('the answer that loses nothing is primary', () => {
       createElement(RecoveryDialog, {
         projectName: 'Wallet',
         savedAt: '2026-11-19T10:00:00Z',
+        error: null,
         onRecover: nothing,
         onDecline: nothing,
       }),
