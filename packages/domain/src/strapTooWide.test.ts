@@ -7,6 +7,7 @@ import { acceptance } from './accepted.js';
 import { diagnose } from './diagnose.js';
 import type { Feature, FoldHardware, FoldLine, MirrorAxis, Project } from './feature.js';
 import { foldAllowance } from './foldAllowance.js';
+import { productionSummary } from './productionSummary.js';
 import { validate } from './validate.js';
 import { evaluate } from './evaluate.js';
 import { base, projectOf } from '../test/pieces.js';
@@ -118,6 +119,50 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     expect(both(30, { holds: inside(5) })).toEqual([]);
   });
 
+  it('half a crease mirrored past its slot is one strap through one ring, said and bought once', () => {
+    // Drawn on the lower side of a slot, and mirrored about the strap's middle.
+    const slot = cut('slot', Shapes.rect(at(10, 25), 4, 10), 'inner');
+    const middle: MirrorAxis = { kind: 'line', origin: at(12, 0), angleRad: Math.PI / 2 };
+    const about = (sourceId: string, axis: MirrorAxis, id: string): Feature =>
+      ({
+        ...mirrored(sourceId),
+        ...{ id, source: { kind: 'derived', sourceId, op: { type: 'mirror', axis, glideMm: 0 } } },
+      }) as Feature;
+    const half = (holds: FoldHardware) => fold(holds, [at(0, 30), at(10, 30)], 'half');
+    const upper = about('half', middle, 'upper');
+    const bought = (project: Project) => productionSummary(evaluate(project)).hardware;
+
+    const strap = (insideMm: number) =>
+      projectOf([cut('tab'), slot, half(inside(insideMm)), upper]);
+    expect(said(strap(24))).toEqual([]);
+    expect(said(strap(20))).toMatchObject([
+      { featureId: 'half', related: ['upper'], problem: { facts: { widthMm: 24 } } },
+    ]);
+    expect(bought(strap(20))).toEqual([{ ...inside(20), holes: 0, pieces: 1 }]);
+
+    // The other end of a longer strap, both halves of it mirrored again: a second ring.
+    const long = cut('tab', Shapes.rect(at(0, 0), 24, 160));
+    const end: MirrorAxis = { kind: 'line', origin: at(0, 80), angleRad: 0 };
+    const farSlot = cut('far-slot', Shapes.rect(at(10, 125), 4, 10), 'inner');
+    const ends = [about('half', end, 'far-half'), about('upper', end, 'far-upper')];
+    const belt = projectOf([long, slot, farSlot, half(inside(20)), upper, ...ends]);
+    expect(said(belt).map((d) => d.featureId)).toEqual(['half', 'far-half']);
+    expect(bought(belt)).toEqual([{ ...inside(20), holes: 0, pieces: 2 }]);
+
+    // Hidden, the first of the two is not what is counted.
+    const hidden = { ...half(inside(20)), visible: false };
+    expect(bought(projectOf([cut('tab'), slot, hidden, upper]))).toEqual([
+      { ...inside(20), holes: 0, pieces: 1 },
+    ]);
+
+    // Two folds that each say a ring are two, though they hold one object, as copies do.
+    const same = inside(8);
+    const other = fold(same, [at(14, 30), at(24, 30)], 'other');
+    const two = projectOf([cut('tab'), slot, half(same), other]);
+    expect(said(two).map((d) => d.featureId)).toEqual(['half', 'other']);
+    expect(bought(two)).toEqual([{ ...same, holes: 0, pieces: 2 }]);
+  });
+
   it('measures the crease where an allowance moved it, on the opened leather', () => {
     // Tapered: 24 wide at the bottom, 14 at the top; the fold where it is 19.
     const tapered = (holds: FoldHardware): Project => {
@@ -154,7 +199,11 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
         fc.property(
           quanta,
           fc.integer({ min: -20, max: 20 }).filter((n) => Math.abs(n - 1.5) > 1),
-          fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
+          fc.oneof(
+            fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
+            // A hair either side of level: under EPS_ANGLE, about it, and over.
+            fc.constantFrom(0, 1e-10, -1e-10, 1e-9, -1e-9, 1e-7, -1e-7, Math.PI / 2 - 1e-10),
+          ),
           fc.boolean(),
           (widthQuanta, over, turn, mirror) => {
             const widthMm = widthQuanta * QUANTUM_MM;

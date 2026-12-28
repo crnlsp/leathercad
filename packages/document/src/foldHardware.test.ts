@@ -143,7 +143,11 @@ describe('setFoldHardware (9.39)', () => {
   it('level with its ring stays level however the piece is turned', () => {
     store.dispatch(setFoldHardware('fold', { ...D_RING, insideMm: 24 }));
     const level = store.getState().document;
-    const turn = fc.double({ min: -Math.PI, max: Math.PI, noNaN: true });
+    const turn = fc.oneof(
+      fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+      // A hair either side of level: a rectangle under EPS_ANGLE is drawn unturned, its fold is not.
+      fc.constantFrom(1e-10, -1e-10, 9e-10, 1e-9, -1e-9, 1e-7, -1e-7, Math.PI / 2 - 1e-10),
+    );
     fc.assert(
       fc.property(fc.array(turn, { minLength: 1, maxLength: 4 }), (turns) => {
         store.reset(level);

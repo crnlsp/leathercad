@@ -199,15 +199,17 @@ interface FoldHardware {
 
 **What a fold goes round** (9.39, D6) makes no hole, so the fold that holds it says it. A mirrored
 fold's is its original's, read there and changed there, as a mirrored hole's hardware is (`foldRings`);
-one that becomes a fold of its own takes it along (`withOwnHardware`). One fold is one ring: where two
+one that becomes a fold of its own takes it along (`withOwnHardware`). One crease is one ring: where two
 pieces both go round it, one of their folds says it. `leatherAlongFold` reads how wide the leather is
 where it folds, for the rule (DR11, §8.6) and for Properties. Off the material, never off the line
 drawn, which overshoots the edge or stops short of it:
 
 - **Edge to edge of each stretch of leather the fold is drawn on**, and from the first of them to the
   last: a strap with a slot for the buckle's tongue goes through as wide as the strap. A fold drawn on
-  one side of the slot is that side's alone, unless another fold of the piece, one that goes round
-  nothing of its own, goes on in the same line past the slot, as the watch strap's do.
+  one side of the slot is that side's alone, unless another fold of the piece goes on in the same line
+  past the slot, as the watch strap's do: one that goes round nothing, or one mirrored from it. The two
+  are then one crease through one ring, which is said and bought once, at the first of them
+  (`creasesBeside`). Two folds that each say a ring go round two.
 - **Leather on both sides of the line.** Along the piece's edge, or a tab's shoulder, nothing turns.
 - **Nothing is read** of a fold that is not straight, a piece with no closed outline, or a fold with no
   leather either side. Then nothing is judged, and Properties says *Not measured*.
@@ -320,8 +322,9 @@ hole, a counterpart's from its original.
   sometimes be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to
   buy.
 
-- **A ring or a buckle is a line too** (9.39): one for each fold that says one, by its name, its inside width
-  and its wire, with 0 holes. A mirrored fold is a fold of its own and needs a ring of its own. A hidden fold
+- **A ring or a buckle is a line too** (9.39): one for each fold that goes round one, by its name, its inside
+  width and its wire, with 0 holes. A mirrored fold needs one of its own, unless it is the rest of its
+  original's crease past a slot (§3.4). A hidden fold
   is not counted, as a hidden hole is not. A snap and a ring under one name stay two lines.
 
 **A place measured from an edge** (9.24a, D10) is a derivation, so the hole stays 12 mm in as the piece

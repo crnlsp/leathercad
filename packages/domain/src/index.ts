@@ -165,6 +165,7 @@ export { measureFromEdge, placeFromEdge } from './edgePlacement.js';
 export type { PunchedFeature } from './hardware.js';
 export {
   fastenerCovers,
+  foldOriginals,
   foldRings,
   hardwareOriginals,
   hardwareWidths,
@@ -175,7 +176,7 @@ export {
   withOwnHardware,
   withoutHardware,
 } from './hardware.js';
-export { foldsWithoutRing, leatherAlongFold } from './leatherAlongFold.js';
+export { creasesBeside, leatherAlongFold } from './leatherAlongFold.js';
 export { pieceSize, type PieceSize } from './pieceSize.js';
 
 export type { EndOffsets } from './openRunOffsets.js';

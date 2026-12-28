@@ -17,14 +17,9 @@ import type { Feature, FeatureId, FoldHardware, PartId, Project, Tooth } from '.
 import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
 import { drawnBeyond, isOpened } from './foldOpening.js';
 import { drawnBeyondFit } from './gussetFit.js';
-import { foldRings, hardwareWidths, shownName, type HardwareWidths } from './hardware.js';
+import { foldOriginals, hardwareWidths, shownName, type HardwareWidths } from './hardware.js';
 import { hardwareHits, type HardwareHit } from './hardwareClearance.js';
-import {
-  foldsWithoutRing,
-  goesThrough,
-  leatherAlongFold,
-  type Crease,
-} from './leatherAlongFold.js';
+import { creasesBeside, goesThrough, leatherAlongFold, type Crease } from './leatherAlongFold.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
 import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
@@ -114,7 +109,7 @@ const SAMPLES_ALONG_A_LINE = 24;
 export function validate(resolved: ResolvedProject): Diagnostic[] {
   const found: Diagnostic[] = [];
   const widthOf = hardwareWidths(resolved.project);
-  const ringOf = foldRings(resolved.project);
+  const originalOf = foldOriginals(resolved.project);
 
   for (const resolvedPart of resolved.parts) {
     const { part, features } = resolvedPart;
@@ -141,12 +136,15 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
     // and the rules about its own shape and holes. Kept while their inputs are
     // the same objects (PERF-005), so a rename or an edit to another part
     // validates no geometry again.
-    const creases = foldsWithoutRing(resolvedPart, ringOf);
     const ofFeatures = features.map((entry) => {
       if (!entry.ok) return null;
-      const ring = ringOf(entry.feature);
-      const strap = ring === undefined ? NO_STRAP : { ring, creases };
-      return findingsOf(entry, part.id, material, widthOf(entry.feature), strap);
+      const { feature } = entry;
+      const ring = feature.kind === 'fold-line' ? originalOf(feature).holds : undefined;
+      const strap =
+        feature.kind === 'fold-line' && ring !== undefined
+          ? { ring, creases: creasesBeside(feature, features, originalOf) }
+          : NO_STRAP;
+      return findingsOf(entry, part.id, material, widthOf(feature), strap);
     });
 
     // DR2: everything in a part lies on its material.
@@ -320,7 +318,7 @@ interface Findings {
  * The findings of a feature, and every object they were found from: the
  * feature, the path and holes it resolved to, the width of its hardware and the
  * ring it goes round — which a mirrored hole or fold reads from its original —
- * the piece's folds that go round none, its part, and that part's outline and
+ * the folds its crease may go on in, its part, and that part's outline and
  * cut-outs. All of them are immutable, and evaluation keeps an
  * unchanged feature's geometry the same object between revisions, so findings
  * found from the same objects are the same findings. Moving an outline gives
@@ -350,7 +348,11 @@ const samePaths = (a: readonly Path[], b: readonly Path[]): boolean =>
   a.length === b.length && a.every((path, i) => path === b[i]);
 
 const sameCreases = (a: readonly Crease[], b: readonly Crease[]): boolean =>
-  a.length === b.length && a.every(({ id, path }, i) => id === b[i]!.id && path === b[i]!.path);
+  a.length === b.length &&
+  a.every((one, i) => {
+    const other = b[i]!;
+    return one.id === other.id && one.path === other.path && one.isFirst === other.isFirst;
+  });
 
 const findingsCache = new WeakMap<Feature, FoundFrom>();
 
@@ -485,7 +487,8 @@ function pocketFit(
  * Asked only of a fold said to go round one, and of the leather where it folds,
  * whatever the piece is elsewhere. Level is not too wide: the maker knows how
  * loose they want it. A fold that has no width to read is not judged, and its
- * Properties say so.
+ * Properties say so. One crease drawn as two folds, one mirrored from the other,
+ * goes round one ring, and is said at the first of them.
  */
 function strapThrough(
   entry: Extract<ResolvedFeature, { ok: true }>,
@@ -497,6 +500,7 @@ function strapThrough(
   const leather = leatherAlongFold(material, entry.path, creases);
   if (leather === null || goesThrough(leather.widthMm, ring.insideMm)) return [];
   const { widthMm, from, to, alsoIn } = leather;
+  if (alsoIn.some(({ isFirst }) => isFirst)) return [];
   const { id: featureId, name: featureName } = entry.feature;
   const facts = {
     featureId,
@@ -507,7 +511,10 @@ function strapThrough(
   };
   const where: ProblemLocation = { kind: 'path', path: polyline([from, to], false) };
   return [
-    { ...placed(problem('STRAP_TOO_WIDE', facts), partId, featureId, where), related: alsoIn },
+    {
+      ...placed(problem('STRAP_TOO_WIDE', facts), partId, featureId, where),
+      related: alsoIn.map(({ id }) => id),
+    },
   ];
 }
 

@@ -387,7 +387,7 @@ not cut through both: move them apart, or *Export anyway*.
   name under **Goes round** in Properties, then its **Inside width** and **Wire thickness** — measure yours.
   **Leather there** is how wide the leather is at that fold. Problems warns when the ring is narrower, and
   the **Hardware** list has one to buy for each fold that goes round one. Where two pieces go round the same
-  ring, say it on one of their folds. Nothing is drawn, printed or cut for it.
+  ring, or the fold is drawn as two either side of a slot, say it on one of the folds. Nothing is drawn, printed or cut for it.
 - **Copy and paste features:** pick features inside one piece — a card slot, a stitch line, a
   rivet — without its outline, and **Ctrl+C** copies just those. **Ctrl+V** pastes them under the
   pointer into the piece the selection is in, so select the piece first; with no piece selected

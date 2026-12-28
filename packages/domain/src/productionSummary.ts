@@ -6,13 +6,14 @@ import type { FeatureId, FoldHardware, HardwareHole, PartId } from './feature.js
 import { hardwareThrough } from './foldedTogether.js';
 import { straightLineOf } from './foldOpening.js';
 import {
-  foldRings,
+  foldOriginals,
   hardwareOriginals,
   isPunched,
   shownName,
   type PunchedFeature,
 } from './hardware.js';
-import { materialOf, punchedBy, type PunchedHole } from './material.js';
+import { creasesBeside, leatherAlongFold, type Crease } from './leatherAlongFold.js';
+import { materialOf, punchedBy, type Material, type PunchedHole } from './material.js';
 import { turnedOver } from './mirroredPair.js';
 import { resolveSeam } from './seams.js';
 
@@ -57,7 +58,7 @@ export type HardwareLine = HardwareKind & {
   /** Every hole it goes in, every piece cut included. None for a ring or a buckle. */
   readonly holes: number;
   /**
-   * How many to buy: one for each fold that goes round one, and one for each
+   * How many to buy: one for each crease that goes round one, and one for each
    * hole, but a hole counted with another adds none, nor does one that a fold
    * lays on its counterpart (`hardwareThrough`). **0** when each of its holes is
    * counted with another: a line still, since a maker may have said so of both.
@@ -97,7 +98,7 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
   const typed = new Map<string, string>();
   const sets = new Map<FeatureId, StitchedSet>();
   const originalOf = hardwareOriginals(resolved.project);
-  const ringOf = foldRings(resolved.project);
+  const originalFold = foldOriginals(resolved.project);
 
   const list = (kind: HardwareKind, holes: number, pieces: number): void => {
     const look = kind.name === null ? null : lookOf(kind.name);
@@ -121,9 +122,11 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
 
     // Each hole with its counterparts, whose hardware is their original's (9.3a).
     const punched = new Map<FeatureId, PunchedGroup>();
+    const material = materialOf(part);
+    const shown = part.features.filter(({ feature }) => feature.visible);
     let holes = 0;
-    for (const entry of part.features) {
-      if (!entry.ok || !entry.feature.visible) continue;
+    for (const entry of shown) {
+      if (!entry.ok) continue;
       holes += entry.holes?.count ?? 0;
       if (entry.feature.kind === 'stitch-hole-set') {
         sets.set(entry.feature.id, { lengthMm: PathOps.length(entry.path), quantity });
@@ -137,9 +140,11 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
         const kind = hardwareKind(original, entry.path);
         if (kind !== null)
           punched.set(original.id, { original, kind, features: [placesOf(entry)] });
-      } else {
-        const ring = ringOf(entry.feature);
-        if (ring !== undefined) list(ringKind(ring), 0, quantity);
+      } else if (entry.feature.kind === 'fold-line') {
+        const { holds } = originalFold(entry.feature);
+        if (holds === undefined) continue;
+        const beside = creasesBeside(entry.feature, shown, originalFold);
+        if (!isRingBefore(material, entry.path, beside)) list(ringKind(holds), 0, quantity);
       }
     }
 
@@ -149,7 +154,6 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
       list(kind, sum(features, (each) => each.length) * quantity, toBuy * quantity);
     }
 
-    const material = materialOf(part);
     const cutOut = material.holes.reduce(
       (sum, hole) => sum + (hole.closed ? PathOps.area(hole) : 0),
       0,
@@ -249,6 +253,11 @@ const ringKind = ({ name, insideMm, thicknessMm }: FoldHardware): FoldHardware =
   insideMm: quantise(insideMm),
   thicknessMm: quantise(thicknessMm),
 });
+
+/** Whether a fold is the rest of a crease whose ring an earlier fold goes round (`Crease`). */
+const isRingBefore = (material: Material, path: Path, beside: readonly Crease[]): boolean =>
+  beside.some(({ isFirst }) => isFirst) &&
+  (leatherAlongFold(material, path, beside)?.alsoIn.some(({ isFirst }) => isFirst) ?? false);
 
 /**
  * A name as it looks, to tell names apart by: two that differ only in how many

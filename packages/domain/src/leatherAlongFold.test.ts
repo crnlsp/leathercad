@@ -88,7 +88,7 @@ describe('how wide the leather is along a fold (9.39)', () => {
       leatherAlongFold(
         material,
         fold,
-        others.map((path, i) => ({ id: `other-${i}`, path })),
+        others.map((path, i) => ({ id: `other-${i}`, path, isFirst: false })),
       )?.widthMm ?? null;
 
     it('is the whole strap’s, a half drawn either side of the slot', () => {
@@ -177,7 +177,11 @@ describe('how wide the leather is along a fold (9.39)', () => {
   describe('properties', () => {
     const mm = (min: number, max: number) =>
       fc.integer({ min: min * 10, max: max * 10 }).map((n) => n / 10);
-    const angle = fc.double({ min: 0, max: 2 * Math.PI, noNaN: true });
+    const angle = fc.oneof(
+      fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
+      // A hair either side of level: under EPS_ANGLE, about it, and over.
+      fc.constantFrom(0, 1e-10, -1e-10, 1e-9, -1e-9, 1e-7, -1e-7, Math.PI / 2 - 1e-10),
+    );
 
     /** A convex piece round the origin: points on an oval, in order. */
     const convex = fc
@@ -337,7 +341,9 @@ describe('how wide the leather is along a fold (9.39)', () => {
             away(crease(at(38, 75), at(from + wide, 75))),
           ] as const;
           for (const [one, other] of [halves, [halves[1], halves[0]] as const]) {
-            const width = leatherAlongFold(strap, one, [{ id: 'other', path: other }])!.widthMm;
+            const width = leatherAlongFold(strap, one, [
+              { id: 'other', path: other, isFirst: false },
+            ])!.widthMm;
             expect(approxEq(width, 38, 1e-6)).toBe(true);
           }
         }),

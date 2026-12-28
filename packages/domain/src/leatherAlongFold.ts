@@ -2,10 +2,9 @@ import { QUANTUM_MM, approxLte, type Mm } from '@leathercad/core';
 import { PathOps, SegmentOps, Vec2Ops, intersectPaths, polyline } from '@leathercad/geometry';
 import type { Path, Vec2 } from '@leathercad/geometry';
 
-import type { ResolvedPart } from './evaluate.js';
+import type { ResolvedFeature } from './evaluate.js';
 import { straightLineOf } from './foldOpening.js';
-import type { FoldRings } from './hardware.js';
-import type { FeatureId } from './feature.js';
+import type { FeatureId, FoldLine } from './feature.js';
 import type { Material } from './material.js';
 
 /** The leather a fold goes across, edge to edge. */
@@ -14,13 +13,18 @@ export interface LeatherAlongFold {
   readonly from: Vec2;
   readonly to: Vec2;
   /** The other folds its crease goes on in, past a slot. */
-  readonly alsoIn: readonly FeatureId[];
+  readonly alsoIn: readonly Crease[];
 }
 
-/** A fold of a piece, and where it is. */
+/** Another fold of a piece, which a crease may go on in. */
 export interface Crease {
   readonly id: FeatureId;
   readonly path: Path;
+  /**
+   * Whether it goes round the very ring the fold does and is before it on the
+   * piece: where the two are one crease, the ring is said and bought there.
+   */
+  readonly isFirst: boolean;
 }
 
 /**
@@ -48,9 +52,9 @@ export function goesThrough(widthMm: Mm, insideMm: Mm): boolean {
  * From the first stretch's edge to the last one's, so a strap with a slot for
  * the buckle's tongue is as wide as the strap: what goes round one ring goes
  * round it together. A fold drawn on one side of the slot is that side's alone,
- * unless one of `others`, the piece's folds that say no ring of their own, goes
- * on with the crease past the slot, as the watch strap's do. Not past the edge
- * of the piece: two arms are folded apart.
+ * unless one of `others` (`creasesBeside`) goes on with the crease past the
+ * slot, as the watch strap's do. Not past the edge of the piece: two arms are
+ * folded apart.
  */
 export function leatherAlongFold(
   { outer, holes }: Material,
@@ -122,14 +126,14 @@ export function leatherAlongFold(
   // On past a slot, while another fold drawn on the same line goes on.
   const inLine = others
     .filter(({ path }) => endsOf(path).every(isOnFold))
-    .map(({ id, path }) => ({ id, isFolded: drawnBy(path) }));
-  const alsoIn = new Set<FeatureId>();
+    .map((crease) => ({ crease, isFolded: drawnBy(crease.path) }));
+  const alsoIn = new Set<Crease>();
   const carriedOn = (end: number, step: 1 | -1): Stretch => {
     let reached = stretches[end]!;
     for (let i = end + step; i in stretches && stretches[i]!.is !== 'edge'; i += step) {
       const next = stretches[i]!;
       const folds = inLine.filter((other) => other.isFolded(next));
-      for (const { id } of folds) alsoIn.add(id);
+      for (const { crease } of folds) alsoIn.add(crease);
       if (folds.length > 0) reached = next;
       else if (next.is === 'leather') break;
     }
@@ -139,13 +143,28 @@ export function leatherAlongFold(
   return { widthMm: to - from, from: pointAt(from), to: pointAt(to), alsoIn: [...alsoIn] };
 }
 
-/** The folds of a piece that go round nothing of their own: what a crease may go on in. */
-export const foldsWithoutRing = (part: ResolvedPart, ringOf: FoldRings): readonly Crease[] =>
-  part.features.flatMap((entry) =>
-    entry.ok && entry.feature.kind === 'fold-line' && ringOf(entry.feature) === undefined
-      ? [{ id: entry.feature.id, path: entry.path }]
-      : [],
-  );
+/**
+ * The folds of a piece that the crease of one of them may go on in: those that
+ * go round nothing, and those that go round the very ring it does, one being
+ * mirrored from the other. Two that each say a ring go round two.
+ */
+export function creasesBeside(
+  fold: FoldLine,
+  features: readonly ResolvedFeature[],
+  originalOf: (fold: FoldLine) => FoldLine,
+): readonly Crease[] {
+  const original = originalOf(fold);
+  let isBefore = true;
+  return features.flatMap((entry) => {
+    const { feature } = entry;
+    if (feature.id === fold.id) isBefore = false;
+    if (!entry.ok || feature.kind !== 'fold-line' || feature.id === fold.id) return [];
+    const other = originalOf(feature);
+    const isSameRing = other.id === original.id;
+    if (!isSameRing && other.holds !== undefined) return [];
+    return [{ id: feature.id, path: entry.path, isFirst: isSameRing && isBefore }];
+  });
+}
 
 /** Where each segment of a path starts and ends. */
 const endsOf = (path: Path): readonly Vec2[] =>

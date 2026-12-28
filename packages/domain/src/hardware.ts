@@ -65,13 +65,18 @@ const isFold = (feature: Feature): feature is FoldLine => feature.kind === 'fold
 /** What a feature goes round, if it is a fold said to go round a ring or a buckle. */
 export type FoldRings = (feature: Feature) => FoldHardware | undefined;
 
+/** The fold whose ring each fold of a project goes round: itself, or the one it mirrors. */
+export function foldOriginals(project: Project): (fold: FoldLine) => FoldLine {
+  return originalsAmong(project, isFold);
+}
+
 /**
  * The ring or buckle each fold of a project goes round (9.39): each one its
  * original's, as a mirrored hole's hardware is, and one stored on a counterpart
  * is never read.
  */
 export function foldRings(project: Project): FoldRings {
-  const originalOf = originalsAmong(project, isFold);
+  const originalOf = foldOriginals(project);
   return (feature) => (isFold(feature) ? originalOf(feature).holds : undefined);
 }
 

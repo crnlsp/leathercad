@@ -791,7 +791,7 @@
     "thickness": "Wire thickness",
     "needsSizes": "Kept once both its sizes are set too: measure yours.",
     "leather": "Leather there",
-    "leatherNote": "How wide the leather is along this fold, from edge to edge, with any slot in it. Summary lists one ring or buckle for each fold that goes round one.",
+    "leatherNote": "How wide the leather is along this fold, from edge to edge, with any slot in it. If another piece goes round the same ring or buckle, say it on one of the two, so that Summary lists one.",
     "notMeasured": "Not measured",
     "notMeasuredNote": "The width is read where a straight fold crosses the piece’s outline, with leather on both sides of it.",
     "putBetween": "Put {{name}} between: {{thickness}}",

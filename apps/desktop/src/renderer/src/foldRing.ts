@@ -1,8 +1,8 @@
 import type { Mm } from '@leathercad/core';
 import {
+  creasesBeside,
   evaluate,
-  foldRings,
-  foldsWithoutRing,
+  foldOriginals,
   leatherAlongFold,
   materialOf,
   type FeatureId,
@@ -39,8 +39,8 @@ export function sayingOfRing(
 export function leatherWidthAt(project: Project, foldId: FeatureId): Mm | null {
   for (const part of evaluate(project).parts) {
     const entry = part.features.find((each) => each.feature.id === foldId);
-    if (entry?.ok !== true) continue;
-    const creases = foldsWithoutRing(part, foldRings(project));
+    if (entry?.ok !== true || entry.feature.kind !== 'fold-line') continue;
+    const creases = creasesBeside(entry.feature, part.features, foldOriginals(project));
     return leatherAlongFold(materialOf(part), entry.path, creases)?.widthMm ?? null;
   }
   return null;
