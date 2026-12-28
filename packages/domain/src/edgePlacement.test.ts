@@ -1,15 +1,18 @@
 import {
   EPS_ANGLE,
   EPS_LENGTH,
-  QUANTUM_MM,
+  FILE_STEP,
   approxEq,
   approxZero,
+  asFiled,
   quantise,
   type Mm,
 } from '@leathercad/core';
 import {
   PathOps,
+  SegmentOps,
   Vec2Ops,
+  arc,
   circle,
   cubic,
   insertPathVertex,
@@ -27,7 +30,17 @@ import { describe, expect, it } from 'vitest';
 
 import { cornerDistances } from './anchors.js';
 import { diagnose } from './diagnose.js';
-import { measureFromEdge, placeFromEdge, type CutEdge, type FromEdge } from './edgePlacement.js';
+import {
+  measureFromEdge,
+  measureOnEdge,
+  moveOnEdge,
+  nearestEdge,
+  placeFromEdge,
+  straightEdges,
+  type AlongFrom,
+  type CutEdge,
+  type FromEdge,
+} from './edgePlacement.js';
 import { evaluate, type ResolvedFeature } from './evaluate.js';
 import type { CutContour, Feature, FoldLine, HardwareHole, Project } from './feature.js';
 import { derivationRefusal, graphProblems } from './graph.js';
@@ -494,23 +507,43 @@ describe('a place on any four-sided outline', () => {
   });
 });
 
-// ——— The inverse ————————————————————————————————————————————————————————
+// ——— The way back, and moves ——————————————————————————————————————————————
+
+const anywhere = fc.record({ x: mm(-500, 500), y: mm(-500, 500) });
+
+/** Any contour with edges to measure from: a rectangle or a cut-out, turned, or a drawn quadrilateral. */
+const arbContour: fc.Arbitrary<CutEdge> = fc.oneof(
+  arbRect.map((rect) => cutEdge(rectCut(rect))),
+  arbQuad.map(({ outline }) => drawn(outline)),
+);
+
+const WAYS: readonly AlongFrom[] = ['middle', 'before', 'after'];
+
+/** As far as a place may be from where it was: two distances, each kept to a file's decimals. */
+const UNSEEN = 2 * FILE_STEP;
+
+/** The three rounds a hole is measured anew for: which edge, and what along it. */
+const arbSteps = fc.array(fc.tuple(fc.integer({ min: 0, max: 3 }), fc.constantFrom(...WAYS)), {
+  minLength: 1,
+  maxLength: 4,
+});
+
+function placeOf(contour: CutEdge, op: FromEdge | null): Vec2 {
+  if (op === null) throw new Error('nothing to measure from');
+  const found = placeFromEdge(contour, op);
+  if (typeof found === 'string') throw new Error(found);
+  return found;
+}
 
 describe('measureFromEdge', () => {
-  const anywhere = fc.record({ x: mm(-500, 500), y: mm(-500, 500) });
-
-  const isBack = (outline: CutEdge, point: Vec2) => {
-    const op = measureFromEdge(outline, point, 2);
-    if (op === null) throw new Error('nothing to measure from');
-    const back = placeFromEdge(outline, op);
-    if (typeof back === 'string') throw new Error(back);
-    expect(Vec2Ops.dist(back, point)).toBeLessThanOrEqual(QUANTUM_MM);
-    expect(op.insetMm).toBe(quantise(op.insetMm));
-  };
-
-  it('puts a hole back where it is, within a quantum', () => {
-    fc.assert(fc.property(arbRect, anywhere, (rect, p) => isBack(cutEdge(rectCut(rect)), p)));
-    fc.assert(fc.property(arbQuad, anywhere, ({ outline }, p) => isBack(drawn(outline), p)));
+  it('leaves a hole where it is, and what a file keeps of it does too', () => {
+    fc.assert(
+      fc.property(arbContour, anywhere, (contour, point) => {
+        const op = measureFromEdge(contour, point, 2)!;
+        expect(Vec2Ops.dist(placeOf(contour, op), point)).toBeLessThan(UNSEEN);
+        expect(op.insetMm).toBe(asFiled(op.insetMm));
+      }),
+    );
   });
 
   it('measures from the nearest edge, and from its middle', () => {
@@ -523,12 +556,162 @@ describe('measureFromEdge', () => {
     });
     // As near two edges: the first of them, so it is always the same one.
     expect(measureFromEdge(outline, at(90, 50), 2)).toEqual(place(0, 10, middle(20)));
+    // Half a quantum along is kept: rounded to one, the hole would move.
+    const odd = cutEdge(rectOutline(100, 60.0001));
+    expect(measureFromEdge(odd, at(88, 30), 2)).toEqual(place(0, 12, middle(-0.00005)));
+  });
+
+  it('measures from the end that has an edge beside it, where a side has no middle', () => {
+    const at_ = (point: Vec2) => measureFromEdge(drawn(strap), point, 2);
+    // Along the long sides, out by the round end: their other end is all there is.
+    expect(at_(at(90, 25))).toEqual(place(0, 5, fromSide('after', 90)));
+    expect(at_(at(90, 6))).toEqual(place(2, 6, fromSide('before', 90)));
+    expect(at_(at(5, 15))).toEqual(place(1, 5, middle(0)));
   });
 
   it('finds nothing to measure from on a round outline', () => {
     expect(measureFromEdge(drawn(circle(at(0, 0), 40)), at(10, 0), 2)).toBeNull();
     const round = rectCut({ width: 40, height: 40, radii: uniformRadii(20) });
     expect(measureFromEdge(cutEdge(round), at(10, 10), 2)).toBeNull();
+  });
+});
+
+describe('measureOnEdge', () => {
+  it('leaves a hole where it is through any changes of edge, middle and side', () => {
+    fc.assert(
+      fc.property(arbContour, anywhere, arbSteps, (contour, point, steps) => {
+        let where = point;
+        for (const [edge, from] of steps) {
+          const op = measureOnEdge(contour, edge, from, where, 2)!;
+          expect(op).toMatchObject({ edge, radiusMm: 2 });
+          expect(op.along.from === 'side' ? op.along.side : op.along.from).toBe(from);
+          where = placeOf(contour, op);
+        }
+        expect(Vec2Ops.dist(where, point)).toBeLessThan(steps.length * UNSEEN);
+      }),
+    );
+  });
+
+  it('is the numbers a maker reads off a rule', () => {
+    const outline = cutEdge(rectOutline(100, 60, 8));
+    const from = (edge: number, along: AlongFrom) =>
+      measureOnEdge(outline, edge, along, at(80, 45), 2);
+    expect(from(0, 'middle')).toEqual(place(0, 20, middle(15)));
+    expect(from(0, 'before')).toEqual(place(0, 20, fromSide('before', 45)));
+    expect(from(0, 'after')).toEqual(place(0, 20, fromSide('after', 15)));
+    expect(from(1, 'before')).toEqual(place(1, 15, fromSide('before', 20)));
+    expect(from(3, 'middle')).toEqual(place(3, 45, middle(30)));
+  });
+
+  it('has no answer where there is no such edge, or nothing there to measure from', () => {
+    expect(measureOnEdge(drawn(strap), 0, 'middle', at(50, 20), 2)).toBeNull();
+    expect(measureOnEdge(drawn(strap), 0, 'before', at(50, 20), 2)).toBeNull();
+    expect(measureOnEdge(drawn(strap), 9, 'middle', at(50, 20), 2)).toBeNull();
+    expect(measureOnEdge(drawn(curvedTop), 1, 'middle', at(50, 20), 2)).toBeNull();
+  });
+
+  it('is no distance a file could not hold: long sides all but parallel, that meet 200 m off', () => {
+    const lean = 1.4e-4;
+    const cap = arc(at(100, 15), 15, -Math.PI / 2, Math.PI - lean);
+    const top = SegmentOps.end(cap);
+    const corner = at(0, top.y + top.x * Math.tan(lean));
+    const outline = path(
+      [line(at(0, 0), at(100, 0)), cap, line(top, corner), line(corner, at(0, 0))],
+      true,
+    );
+    const from = (along: AlongFrom) => measureOnEdge(drawn(outline), 2, along, at(50, 12), 2);
+    expect(from('middle')).toBeNull();
+    expect(from('before')).toEqual(place(2, 12, fromSide('before', 50)));
+    // So keeping it from there is measured from the end that has a corner nearby.
+    expect(measureFromEdge(drawn(outline), at(50, 12), 2)).toEqual(from('before'));
+  });
+
+  it('has none from an edge all but in line with it, where the numbers no longer say a place', () => {
+    // A top edge bent by a hair: 1 µm in 100 mm.
+    const bent = polyline([at(0, 0), at(200, 0), at(200, 60), at(100, 60.000001), at(0, 60)], true);
+    expect(measureOnEdge(drawn(bent), 1, 'after', at(120, 40), 2)).toBeNull();
+    expect(measureOnEdge(drawn(bent), 1, 'before', at(120, 40), 2)).toEqual(
+      place(1, expect.closeTo(20, 5) as unknown as number, fromSide('before', 80)),
+    );
+  });
+});
+
+describe('moveOnEdge', () => {
+  it('moves a hole by exactly as far as it is dragged, and keeps its edge', () => {
+    fc.assert(
+      fc.property(arbContour, arbPlace, anywhere, (contour, op, delta) => {
+        const moved = moveOnEdge(contour, op, delta)!;
+        const went = Vec2Ops.sub(placeOf(contour, moved), placeOf(contour, op));
+        expect(Vec2Ops.dist(went, delta)).toBeLessThan(UNSEEN);
+        expect(moved.edge).toBe(op.edge);
+        expect(moved.along.from).toBe(op.along.from);
+      }),
+    );
+  });
+
+  it('is the same numbers for no move at all', () => {
+    fc.assert(
+      fc.property(arbContour, arbPlace, (contour, op) => {
+        expect(moveOnEdge(contour, op, at(0, 0))).toEqual(op);
+      }),
+    );
+  });
+
+  it('has nowhere to move a hole that has no place', () => {
+    expect(moveOnEdge(drawn(strap), place(0, 10), at(1, 0))).toBeNull();
+    expect(moveOnEdge(drawn(strap), place(7, 10), at(1, 0))).toBeNull();
+  });
+});
+
+describe('straightEdges', () => {
+  it('is every side of a rectangle, as far as it is straight', () => {
+    const edges = straightEdges(cutEdge(rectOutline(100, 60, 8)));
+    expect(edges.map(({ edge }) => edge)).toEqual([0, 1, 2, 3]);
+    expectAt(edges[0]!.from, 100, 8);
+    expectAt(edges[0]!.to, 100, 52);
+    expectAt(edges[0]!.into, -1, 0);
+    expect(edges[0]!.beside).toEqual({ before: 3, after: 1 });
+    expectAt(edges[1]!.from, 92, 60);
+    const slot = straightEdges(cutEdge(rectCut({ width: 40, height: 10, role: 'inner' })));
+    expectAt(slot[0]!.into, 1, 0);
+  });
+
+  it('leaves out a curve, and a side with a corner at neither end', () => {
+    expect(straightEdges(drawn(curvedTop)).map(({ edge }) => edge)).toEqual([0, 2, 3]);
+    expect(straightEdges(drawn(strap)).map(({ edge, beside }) => [edge, beside])).toEqual([
+      [0, { before: null, after: 1 }],
+      [1, { before: 0, after: 2 }],
+      [2, { before: 1, after: null }],
+    ]);
+    expect(straightEdges(drawn(circle(at(0, 0), 40)))).toEqual([]);
+    const half = (x: number, startAngle: number) =>
+      ({ kind: 'arc', centre: at(x, 15), radius: 15, startAngle, sweepAngle: Math.PI }) as const;
+    const stadium = path(
+      [
+        line(at(0, 0), at(100, 0)),
+        half(100, -Math.PI / 2),
+        line(at(100, 30), at(0, 30)),
+        half(0, Math.PI / 2),
+      ],
+      true,
+    );
+    expect(straightEdges(drawn(stadium))).toEqual([]);
+    expect(nearestEdge(drawn(stadium), at(50, 5))).toBeNull();
+  });
+
+  it('is each that a hole can be measured from, and the nearest of them is one', () => {
+    fc.assert(
+      fc.property(arbContour, anywhere, (contour, point) => {
+        const edges = straightEdges(contour);
+        expect(edges).toHaveLength(4);
+        const nearest = nearestEdge(contour, point)!;
+        expect(edges.map(({ edge }) => edge)).toContain(nearest.edge);
+        for (const { from, to } of edges) {
+          const away = Vec2Ops.dist(point, Vec2Ops.closestPointOnSegment(point, from, to));
+          expect(nearest.distanceMm).toBeLessThan(away + EPS_LENGTH);
+        }
+      }),
+    );
   });
 });
 

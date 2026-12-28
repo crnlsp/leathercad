@@ -1,4 +1,4 @@
-import { FILE_DECIMALS, ResourceLimitError, checkResourceLimit } from '@leathercad/core';
+import { ResourceLimitError, asFiled, checkResourceLimit } from '@leathercad/core';
 import type { Project } from '@leathercad/domain';
 import { zipSync, strToU8, strFromU8 } from 'fflate';
 
@@ -415,7 +415,7 @@ function replacer(key: string, value: unknown): unknown {
   if (typeof value === 'number') {
     // Well below the storage quantum, and it removes the trailing
     // noise that floating point leaves behind.
-    return Number.isFinite(value) ? Number(value.toFixed(FILE_DECIMALS)) : value;
+    return Number.isFinite(value) ? asFiled(value) : value;
   }
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     const sorted: Record<string, unknown> = {};

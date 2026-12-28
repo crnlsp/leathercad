@@ -27,6 +27,19 @@ export const FILE_DECIMALS = 6;
 export const FILE_STEP = 10 ** -FILE_DECIMALS;
 
 /**
+ * A number as a project file keeps it, so what is on the board is what the
+ * reopened file draws. For one that was **measured** and is not on the grid,
+ * where `quantise` would move what it was measured from: a hole in the middle
+ * of a side 60.0001 mm long is half a quantum from its corners. What a maker
+ * types is quantised.
+ */
+export function asFiled(value: number): number {
+  assertFinite(value, 'filed value');
+  const written = Number(value.toFixed(FILE_DECIMALS));
+  return Object.is(written, -0) ? 0 : written;
+}
+
+/**
  * The most a stored coordinate or size may be, either way: ±100 m, far past
  * any hide (file-format.md §5). The file format refuses anything beyond it, so
  * a field refuses it too — one bound, read by both.
