@@ -107,7 +107,8 @@ function fromNearestEdge(project: Project, id: FeatureId): Planned {
   const resolved = resolvedIn(project);
   const round = roundOf(resolved, hole);
   if ('problem' in round) return round;
-  let nearest: { sourceId: FeatureId; contour: CutEdge; distanceMm: Mm } | null = null;
+  let nearest: { sourceId: FeatureId; contour: CutEdge; edge: number; distanceMm: Mm } | null =
+    null;
   // The outline first: of two as near, it is the one a piece always has.
   const cuts = part.features.filter((feature) => feature.kind === 'cut-contour');
   for (const { id: sourceId } of [...cuts.filter(isOuter), ...cuts.filter((c) => !isOuter(c))]) {
@@ -115,11 +116,13 @@ function fromNearestEdge(project: Project, id: FeatureId): Planned {
     const edge = contour === null ? null : nearestEdge(contour, round.centre);
     if (contour === null || edge === null) continue;
     if (nearest !== null && edge.distanceMm >= nearest.distanceMm - EPS_LENGTH) continue;
-    nearest = { sourceId, contour, distanceMm: edge.distanceMm };
+    nearest = { sourceId, contour, ...edge };
   }
 
   const op =
-    nearest === null ? null : measureFromEdge(nearest.contour, round.centre, round.radiusMm);
+    nearest === null
+      ? null
+      : measureFromEdge(nearest.contour, round.centre, round.radiusMm, nearest.edge);
   if (nearest === null || op === null) return { problem: noStraightEdge(hole) };
   // It follows something again: it is not what is left of anything.
   const { frozenFrom: _was, ...kept } = hole;

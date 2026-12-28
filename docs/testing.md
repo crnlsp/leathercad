@@ -600,8 +600,9 @@ fingerprints the board along pans at three zooms, hovering and clicking; `--proj
 project, by default the strap, and `fixtures/perf/bag-50.lcp` is the audit's fifty-part bag;
 `--app` points it at another checkout's build. `designContent.test.ts` keeps it in `pnpm test` by
 counts: sixty hover frames build the pattern once, and at 100 % on the bag a frame draws no more
-than eight of the fifty straps' items. `node tools/perf-drag.mjs` likewise times a piece and a guide dragged across a traced outline
-(`fixtures/perf/traced-<n>.lcp`), p50, p95 and long tasks (PERF-004).
+than eight of the fifty straps' items. `node tools/perf-drag.mjs` likewise times a piece, a guide and a hole, free
+and kept from an edge, dragged across a traced outline (`fixtures/perf/traced-<n>.lcp`), p50, p95 and long tasks
+(PERF-004, 9.24b).
 `node tools/perf-save.mjs` times the window's longest stop while the path-heavy project
 (`fixtures/perf/traced-40x500.lcp`) is saved and its recovery copy written, with `--app` for
 another checkout's build (PERF-009); under Xvfb, in the Playwright container, as the next one.

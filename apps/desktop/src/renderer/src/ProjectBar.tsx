@@ -20,6 +20,7 @@ import { describeSheets } from './sheetWords.js';
 import { sheetPlanFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
 import type { Written } from './useProjectFile.js';
+import { useSettled } from './useSettled.js';
 import { ViewSwitch } from './ViewSwitch.js';
 
 /**
@@ -234,11 +235,9 @@ export function ProjectBar({
   );
 }
 
-/** A value that holds still while `settled` is false: what a gesture passes through is not said. */
+/** Words that hold still during a gesture: what it passes through is not said. */
 function Settled({ value, settled }: { value: string; settled: boolean }) {
-  const [shown, setShown] = useState(value);
-  if (settled && shown !== value) setShown(value);
-  return <>{settled ? value : shown}</>;
+  return <>{useSettled(value, settled)}</>;
 }
 
 /**

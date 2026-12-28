@@ -143,18 +143,22 @@ export function nearestEdge(
 
 /**
  * The op that puts a hole where it already is: measured from the nearest
- * straight side, and from that side's middle, or the end of it that has an edge
- * beside it where it has no middle. Null where no side is straight, as on a
- * circle.
+ * straight side unless another is said, and from that side's middle, or the end
+ * of it that has an edge beside it where it has no middle. Null where no side is
+ * straight, as on a circle.
  *
  * @throws RangeError for a place or a radius that is not finite.
  */
-export function measureFromEdge(contour: CutEdge, at: Vec2, radiusMm: Mm): FromEdge | null {
+export function measureFromEdge(
+  contour: CutEdge,
+  at: Vec2,
+  radiusMm: Mm,
+  edge = nearestEdge(contour, at)?.edge,
+): FromEdge | null {
   assertFinite(radiusMm, 'radius');
-  const nearest = nearestEdge(contour, at);
-  if (nearest === null) return null;
+  if (edge === undefined) return null;
   for (const from of ALONG) {
-    const op = measureOnEdge(contour, nearest.edge, from, at, radiusMm);
+    const op = measureOnEdge(contour, edge, from, at, radiusMm);
     if (op !== null) return op;
   }
   return null;
@@ -347,22 +351,30 @@ interface Corner {
   readonly rounding: Segment | null;
 }
 
+/**
+ * The segment a distance along the contour is on, by halving: every corner is
+ * looked up, and a traced outline has a thousand, on as many segments.
+ */
+function segmentAt(starts: readonly Mm[], at: Mm): number {
+  let [low, high] = [0, starts.length];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (starts[middle]! <= at) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
 function cornerAt({ segments, starts, lengthMm }: Walk, at: Mm): Corner {
   const n = segments.length;
-  // At a point, where one segment starts and the one before it ends; the first
-  // point is the last corner, at the contour's full length.
-  let point = 0;
-  let away = Math.abs(at - lengthMm);
-  for (const [i, start] of starts.entries()) {
-    if (Math.abs(at - start) >= away) continue;
-    [point, away] = [i, Math.abs(at - start)];
-  }
+  const on = segmentAt(starts, at);
+  // At a point, where one segment starts and the one before it ends: the nearer
+  // end of the one it is on. The first point is the last corner, at the
+  // contour's full length.
+  const [since, until] = [Math.abs(at - starts[on]!), Math.abs(at - (starts[on + 1] ?? lengthMm))];
+  const [point, away] = since <= until ? [on, since] : [(on + 1) % n, until];
   // Or in the middle of its rounding, whichever is nearer: the two are told
   // apart even where the rounding is hardly longer than nothing.
-  const on = Math.max(
-    0,
-    starts.findLastIndex((start) => start <= at),
-  );
   const middle = starts[on]! + SegmentOps.length(segments[on]!) / 2;
   if (approxZero(away, EPS_LENGTH) && away <= Math.abs(at - middle)) {
     return { incoming: (point - 1 + n) % n, outgoing: point, rounding: null };

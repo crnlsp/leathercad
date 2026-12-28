@@ -19,7 +19,7 @@ import {
   type Project,
   type StraightEdge,
 } from '@leathercad/domain';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 import { useCornerFocus } from './cornerFocus.js';
 import { edgeFocus } from './edgeFocus.js';
@@ -29,6 +29,7 @@ import { NumberField } from './NumberField.js';
 import { ReasonedButton } from './ReasonedButton.js';
 import { Select } from './Select.js';
 import { HelpTip } from './Tooltip.js';
+import { useSettled } from './useSettled.js';
 
 const WAYS: readonly AlongFrom[] = ['middle', 'before', 'after'];
 
@@ -260,10 +261,17 @@ export function EdgeAction({
 }) {
   const { t } = useI18n();
   const isKept = isFromEdge(hole);
+  // Asked again once a gesture settles, not at each of its moves: it looks at
+  // every edge of the piece, and cannot be pressed before.
+  const settled = useSettled(project, !store.inTransaction);
+  const reason = useMemo(
+    () => (isKept ? placeFreelyRefusal : placeFromEdgeRefusal)(settled, hole.id),
+    [settled, isKept, hole.id],
+  );
   return (
     <ReasonedButton
       testId="keep-from-edge"
-      reason={(isKept ? placeFreelyRefusal : placeFromEdgeRefusal)(project, hole.id)}
+      reason={reason}
       hint={t(isKept ? 'edge.freeHint' : 'edge.keepHint')}
       onClick={() =>
         store.dispatch(isKept ? placeHardwareFreely(hole.id) : placeHardwareFromEdge(hole.id))
