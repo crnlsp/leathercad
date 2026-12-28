@@ -37,7 +37,7 @@ import {
   translateFeatures,
 } from './commands.js';
 import type { Command, Document } from './document.js';
-import { copyPieces, pastePieces } from './pieces.js';
+import { copyFeatures, copyPieces, pastePieces } from './pieces.js';
 import { addSeam } from './seams.js';
 import { fromSide, middle, place, snapAt } from '../test/edges.js';
 import { featureIn, run } from '../test/reading.js';
@@ -210,6 +210,40 @@ describe('a seam on stitching that is kept as drawn', () => {
     });
     expect(seamStructureProblems(structuredClone(kept))).toEqual([]);
   });
+
+  it('is named when it needs a corner the copied stitching does not show', () => {
+    const whole = { kind: 'whole' } as const;
+    const line = (id: FeatureId, outline: FeatureId) => [
+      addStitchLine('flap', id, outline, 3),
+      addStitchHoles('flap', `${id}-holes`, id),
+    ];
+    const before = run(
+      emptyDocument('doc'),
+      addPart(
+        rectanglePart(...ORIGINALS, 'Flap', shaped(100, 60, { topLeft: 30, bottomLeft: 30 })),
+      ),
+      ...line('stitch', 'outline'),
+      ...line('second', 'outline'),
+      addSeam({
+        id: 'seam',
+        a: { holeSetId: 'stitch-holes', stretch: { kind: 'between', fromAnchor: 0, toAnchor: 3 } },
+        b: { holeSetId: 'second-holes', stretch: whole },
+      }),
+    );
+    // Copied without the outline, the lines are drawn, and the left side has no corner left.
+    const { copied, dropped, unsewn } = copyFeatures(before.project, [
+      'stitch',
+      'stitch-holes',
+      'second',
+      'second-holes',
+    ]);
+    expect(copied.features).toHaveLength(4);
+    expect(copied.seams).toEqual([]);
+    expect(dropped).toEqual([]);
+    expect(unsewn).toEqual([{ aPartName: 'Flap', bPartName: 'Flap' }]);
+    // With it, nothing is drawn that was not, and nothing is lost.
+    expect(copyPieces(before.project, ['flap']).unsewn).toEqual([]);
+  });
 });
 
 /** What a rounding can do to a side: nothing, some of it, or the whole of it. */
@@ -343,7 +377,10 @@ describe('everything that names a corner of an outline that is kept as drawn', (
           stillSewn?.forEach((is, i) => {
             if (is !== null) expect(is).toBeCloseTo(sewn![i]!, 5);
           });
-          if (!isPasted) {
+          if (isPasted) {
+            const { unsewn } = copyPieces(before.project, ['piece']);
+            expect(unsewn).toHaveLength(stillSewn === null ? 1 : 0);
+          } else {
             const said = planDelete(before.project, ['outline']).seams;
             expect(said.map((seam) => seam.staysIfKept)).toEqual([stillSewn !== null]);
           }

@@ -585,8 +585,8 @@ differences:
 - **Edits to the drawing's points, and a scale, are refused** until the fit is removed
   (`GUSSET_FITTED`). A mirroring keeps the same end of the leather moving.
 - **Deleting a side of the seam** asks as deleting a fold does. A rectangle kept as long as it is
-  stays a rectangle. **A copy without its panel**, duplicated or pasted, is as long as the original
-  is: it has no seam to follow.
+  stays a rectangle. **A copy without its seam**, duplicated or pasted, is as long as the original
+  is: its panel was left behind, or the copied panel does not show a corner the seam is sewn to (§4.6).
 
 A representative card-holder panel:
 
@@ -753,7 +753,8 @@ resolved in the same step, and never moved to another corner:
 
 - a hole placed from an edge, a partial stitch run or a skive band is kept as drawn too, where it is;
 - a seam goes, because a file that names a corner its line has not got is refused; one at the end of a line
-  that is now open is sewn from that end;
+  that is now open is sewn from that end. The delete dialog lists it, and a copy names it (`unsewn`) in
+  what it says it leaves out;
 - a dimension stays and says `ANCHOR_MISSING`.
 
 **A number with no corner keeps having none.** An edit that adds corners moves it past the last of them, so
@@ -764,7 +765,7 @@ nothing missing comes back on a corner or an edge nobody chose.
 | Operation | Result | Relationship afterwards |
 |---|---|---|
 | **Duplicate part** | A new part beside the original | None. Derivations inside the part re-point to the copies; derivations to other parts keep pointing there |
-| **Copy and paste pieces** (8.8b) | New parts, in any open project, with fresh ids | None, and nothing pointing out. References among the copied pieces re-point to the copies; one out of them is resolved when copying, as a delete would: a feature following a piece left behind is frozen to its geometry, a mirrored hole set follows the copy's own frozen line, a dimension to another piece is dropped. Seams come when both hole sets do |
+| **Copy and paste pieces** (8.8b) | New parts, in any open project, with fresh ids | None, and nothing pointing out. References among the copied pieces re-point to the copies; one out of them is resolved when copying, as a delete would: a feature following a piece left behind is frozen to its geometry, a mirrored hole set follows the copy's own frozen line, a dimension to another piece is dropped. Seams come when both hole sets do, but for one sewn to a corner the copy does not show (§4.6) |
 | **Copy and paste features** (8.8b-4) | New features in the selected piece, in any open project; *Duplicate* puts them in their own piece, on their originals | None, resolved as pieces are: a derived feature comes with its source or frozen to its geometry; holes without their line are dropped; a fold mirror copied with its original but not its fold mirrors about the line the fold is on, as deleting the fold would leave it. An outline stands for its piece, so a copy of features never holds one |
 | **Flip** | The selected geometry, reflected in place; a piece's outline takes the whole piece with it | None |
 | **Mirror** | A new feature or part, reflected | Linked ([ADR 0012](adr/0012-mirror-is-a-derivation.md)) |
