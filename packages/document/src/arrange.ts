@@ -1,9 +1,24 @@
 import { approxCmp, approxZero, quantise } from '@leathercad/core';
-import { evaluate, type FeatureId, type Project, type Problem } from '@leathercad/domain';
-import { MatOps, PathOps, RectOps, type Rect, type Vec2 } from '@leathercad/geometry';
+import {
+  evaluate,
+  lockRefusal,
+  type FeatureId,
+  type Problem,
+  type Project,
+} from '@leathercad/domain';
+import { MatOps, PathOps, RectOps, type Mat2x3, type Rect, type Vec2 } from '@leathercad/geometry';
 
-import { pieceScope, transformRefusal, translateFeatures } from './commands.js';
+import {
+  movesRefusal,
+  pieceScope,
+  transformEach,
+  transformRefusal,
+  translateFeatures,
+  upstreamOf,
+  type Moves,
+} from './commands.js';
 import { command, type Command } from './document.js';
+import { isFromEdge } from './fromEdge.js';
 
 export type ArrangeAxis = 'x' | 'y';
 export type ArrangeMode = 'min' | 'centre' | 'max' | 'distribute';
@@ -90,30 +105,50 @@ export function arrangementRefusal(
       previous = position;
     }
   }
-  const all = new Set(items.flatMap((item) => item.ids));
-  for (const item of moves) {
-    const own = new Set(item.ids);
-    // Independently arranging linked items would move one twice, through its
-    // source and its own placement. Refuse rather than change the relationship.
-    for (const feature of project.parts.flatMap((part) => part.features)) {
-      if (!own.has(feature.id)) continue;
-      const source = feature.source;
-      const references =
-        source.kind === 'derived'
-          ? [source.sourceId]
-          : source.kind === 'measurement'
-            ? [source.a.featureId, source.b.featureId]
-            : [];
-      if (references.some((id) => all.has(id) && !own.has(id))) return { kind: 'linked' };
-    }
-    const issue = transformRefusal(
-      project,
-      item.ids,
-      MatOps.fromTranslation(axis === 'x' ? { x: item.delta, y: 0 } : { x: 0, y: item.delta }),
-    );
-    if (issue !== null) return { kind: 'transform', problem: issue };
+  const steps = stepsFor(project, moves, axis);
+  if (steps === null) return { kind: 'linked' };
+  const still = moves.flatMap(({ ids: own }) => own.filter((id) => !steps.has(id)));
+  const issue =
+    lockRefusal(project, [...steps.keys()]) ??
+    transformRefusal(project, still, MatOps.IDENTITY) ??
+    movesRefusal(project, steps);
+  return issue === null ? null : { kind: 'transform', problem: issue };
+}
+
+/**
+ * The step each feature takes, or null where one item would be taken along by
+ * another as well as arranged itself, through however long a chain: refused,
+ * rather than change what follows what. A hole kept from an edge is no such
+ * item. It lands where it is put, whatever carries its outline (9.24b), so one
+ * that is to stay is given its step of nothing.
+ */
+function stepsFor(
+  project: Project,
+  items: readonly (Item & { readonly delta: number })[],
+  axis: ArrangeAxis,
+): Moves | null {
+  const features = project.parts.flatMap((part) => part.features);
+  const byId = new Map(features.map((feature) => [feature.id, feature] as const));
+  const placed = items.map(({ ids, delta }) => {
+    // Quantised first, then asked: a delta of one quantum is a move to make.
+    const offset = quantise(delta);
+    const step = axis === 'x' ? { x: offset, y: 0 } : { x: 0, y: offset };
+    return { ids, isStill: approxZero(offset), matrix: MatOps.fromTranslation(step) };
+  });
+  const itemOf = new Map(placed.flatMap((item) => item.ids.map((id) => [id, item] as const)));
+
+  const steps = new Map<FeatureId, Mat2x3>();
+  for (const [id, item] of itemOf) {
+    const feature = byId.get(id);
+    if (feature === undefined) continue;
+    const isCarried = [...upstreamOf(byId, feature)].some((above) => {
+      const other = itemOf.get(above);
+      return other !== undefined && other !== item && !other.isStill;
+    });
+    if (isCarried && !isFromEdge(feature)) return null;
+    if (isCarried || !item.isStill) steps.set(id, item.matrix);
   }
-  return null;
+  return steps;
 }
 
 /** Atomic, undoable translations. The two outer items stay fixed during distribution. */
@@ -126,17 +161,8 @@ export function arrangeFeatures(
     if (arrangementRefusal(document.project, ids, axis, mode) !== null) return document;
     const items = itemsFor(document.project, ids);
     if (items === null) return document;
-    let next = document;
-    for (const { ids: targets, delta } of movesFor(items, axis, mode)) {
-      // Quantised first, then asked: a delta of one quantum is a move to make.
-      const offset = quantise(delta);
-      if (approxZero(offset)) continue;
-      next = translateFeatures(
-        targets,
-        axis === 'x' ? { x: offset, y: 0 } : { x: 0, y: offset },
-      ).apply(next);
-    }
-    return next;
+    const steps = stepsFor(document.project, movesFor(items, axis, mode), axis);
+    return steps === null ? document : transformEach(document, steps);
   });
 }
 

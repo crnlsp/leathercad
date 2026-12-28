@@ -1,4 +1,4 @@
-import { EPS_LENGTH, asFiled, type Mm } from '@leathercad/core';
+import { EPS_LENGTH, approxEq, asFiled, type Mm } from '@leathercad/core';
 import {
   derivationRefusal,
   findFeature,
@@ -162,22 +162,41 @@ function holeToPlace(
   return { hole: feature, part };
 }
 
+/** A hole with the distances a gesture gives it, or why it has none there. */
+export type HoleLanded = Planned;
+
 /**
- * A hole kept from an edge, moved by itself: its distances are what they are
- * where it lands, from the same edge, and the hole is as large as a free one
- * would be. What would make it oval refuses, as for a free one.
+ * A hole kept from an edge, moved: as large as a free one would be and where one
+ * would be, from the edge it has, on its outline as it is `after` the gesture.
+ * What would make it oval refuses, as for a free one.
  */
-export function movedOnItsEdge(resolved: Resolved, hole: HoleFromEdge, matrix: Mat2x3): Planned {
-  const { sourceId, op } = hole.source;
-  const round = roundOf(resolved, hole);
+export function holeLanded(
+  was: Resolved,
+  hole: HoleFromEdge,
+  matrix: Mat2x3,
+  after: () => Resolved,
+): HoleLanded {
+  const round = roundOf(was, hole);
   if ('problem' in round) return round;
-  const { centre } = round;
-  const moved = transformShape({ type: 'circle', centre, radius: op.radiusMm }, matrix);
+  const { sourceId, op } = hole.source;
+  const moved = transformShape(
+    { type: 'circle', centre: round.centre, radius: op.radiusMm },
+    matrix,
+  );
   if (!moved.ok) return { problem: moved.error };
-  const contour = cutEdgeOf(resolved, sourceId);
-  if (moved.value.type !== 'circle' || contour === null) return { problem: noStraightEdge(hole) };
-  const { centre: to, radius } = moved.value;
-  const there = moveOnEdge(contour, op, Vec2Ops.sub(to, centre));
+  // Where its outline takes it, at the distances it has: from there it is moved.
+  const is = after();
+  const carried = roundOf(is, hole);
+  if ('problem' in carried) return carried;
+  const contour = cutEdgeOf(is, sourceId);
+  const now = is.get(hole.id)?.feature;
+  if (moved.value.type !== 'circle' || contour === null || now === undefined || !isFromEdge(now)) {
+    return { problem: noStraightEdge(hole) };
+  }
+  const { centre, radius } = moved.value;
+  // It has gone with its outline: its distances are the very ones it had.
+  if (Vec2Ops.equals(centre, carried.centre) && approxEq(radius, op.radiusMm)) return { hole: now };
+  const there = moveOnEdge(contour, now.source.op, Vec2Ops.sub(centre, carried.centre));
   return there === null
     ? { problem: noStraightEdge(hole) }
     : placedBy(hole, sourceId, { ...there, radiusMm: asFiled(radius) });

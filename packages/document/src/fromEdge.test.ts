@@ -1,4 +1,4 @@
-import { EPS_LENGTH, FILE_STEP, quantise } from '@leathercad/core';
+import { EPS_LENGTH, FILE_STEP, QUANTUM_MM, quantise, type Mm } from '@leathercad/core';
 import {
   diagnose,
   evaluate,
@@ -9,11 +9,17 @@ import {
   type ParametricShape,
   type Project,
 } from '@leathercad/domain';
-import { MatOps, PathOps, Vec2Ops, polyline, type Vec2 } from '@leathercad/geometry';
+import { MatOps, PathOps, Vec2Ops, polyline, type Mat2x3, type Vec2 } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { arrangeFeatures, moveFeaturesBy, moveRefusal, placeFeatures } from './arrange.js';
+import {
+  arrangeFeatures,
+  arrangementRefusal,
+  moveFeaturesBy,
+  moveRefusal,
+  placeFeatures,
+} from './arrange.js';
 import {
   addAllowancePart,
   addCutOut,
@@ -26,9 +32,11 @@ import {
   duplicatePart,
   emptyDocument,
   flipFeatures,
+  flipRefusal,
   mirrorAcrossFold,
   mirrorFeatures,
   pathPart,
+  pieceScope,
   rectShape,
   rectanglePart,
   scaleFeatures,
@@ -37,6 +45,8 @@ import {
   setDerivation,
   setFastener,
   setFeatureLocked,
+  setFoldNesting,
+  setPartThickness,
   setShape,
   setSource,
   setSourceRefusal,
@@ -46,6 +56,7 @@ import {
   translateFeatures,
 } from './commands.js';
 import type { Command, Document } from './document.js';
+import { addFoldAllowance } from './foldAllowance.js';
 import {
   distancesFrom,
   edgesToKeepFrom,
@@ -58,7 +69,7 @@ import {
 } from './fromEdge.js';
 import { DocumentStore } from './store.js';
 import { centreOf, fromSide, middle, opOf, place, snapAt } from '../test/edges.js';
-import { featureIn, pathOf, run } from '../test/reading.js';
+import { boxOf, featureIn, pathOf, run } from '../test/reading.js';
 
 /**
  * A hole kept at its distances from an edge, and what moving it does (9.24b).
@@ -510,6 +521,258 @@ describe('a hole kept from an edge, moved', () => {
     expect(moveRefusal(pair.project, ['pair'])?.code).toBe('MIRROR_PLACED_BY_FOLD');
     const both = run(pair, translateFeatures(['snap', 'pair'], at(3, -2))).project;
     expect(both).toEqual(after);
+  });
+});
+
+/** A line to fold or to mirror about, through a point and as steep as said. */
+const upright = (x: number, lean = 0) =>
+  ({ kind: 'path', path: polyline([at(x - lean, 0), at(x + lean, 60)], false) }) as const;
+
+/**
+ * Pieces that carry one another every way there is: a front with a fold and a
+ * window, the window's mirror across the fold, and that one's; a piece grown
+ * from its stitching; and the mirror of each, one of them mirrored again.
+ */
+const carriers = (lean: number, turnedRad: number): Document =>
+  run(
+    flap(
+      addFoldLine('flap', 'fold', upright(50, lean)),
+      addCutOut('flap', 'window', { kind: 'shape', shape: rectShape(at(10, 20), 25, 15) }),
+      mirrorAcrossFold(['window'], ['pair'], 'fold'),
+    ),
+    addAllowancePart('pocket', 'stitch', 'grown', {
+      kind: 'shape',
+      shape: { ...rectShape(at(0, 100), 80, 40), rotation: turnedRad },
+    }),
+    mirrorFeatures(['outline'], ['back'], { origin: at(110, 0), angleRad: 1.5 + lean / 40 }, [
+      'back-part',
+    ]),
+    mirrorFeatures(['grown'], ['lining'], { origin: at(0, 80), angleRad: turnedRad }, [
+      'lining-part',
+    ]),
+    mirrorFeatures(['back'], ['third'], { origin: at(240, 0), angleRad: Math.PI / 2 }, [
+      'third-part',
+    ]),
+  );
+
+/** What a hole can be kept from in `carriers`, the piece it is in, and what it is drawn from. */
+const CONTOURS = [
+  ['outline', 'flap', 'outline'],
+  ['window', 'flap', 'window'],
+  ['pair', 'flap', 'window'],
+  ['grown', 'pocket', 'stitch'],
+  ['back', 'back-part', 'outline'],
+  ['lining', 'lining-part', 'stitch'],
+  ['third', 'third-part', 'outline'],
+] as const;
+
+const HOLES = CONTOURS.map(([contour]) => `on-${contour}`);
+
+const arbCarriers = fc
+  .record({
+    lean: mm(-20, 20),
+    turnedRad: fc.double({ min: -4, max: 4, noNaN: true }),
+    places: fc.tuple(...CONTOURS.map(() => arbPlace)),
+  })
+  .map(({ lean, turnedRad, places }) =>
+    run(
+      carriers(lean, turnedRad),
+      ...CONTOURS.map(([contour, part], i) =>
+        addFeature(part, snapAt(`on-${contour}`, contour, places[i]!)),
+      ),
+    ),
+  );
+
+const arbPicked = fc.subarray(
+  [...CONTOURS.map(([contour]) => contour), 'fold', 'stitch', ...HOLES],
+  {
+    minLength: 1,
+  },
+);
+
+/** A gesture that keeps every size, and what says why it would refuse. */
+interface Gesture {
+  /** What a failure prints. */
+  readonly is: string;
+  readonly command: Command;
+  readonly refusal: (project: Project) => unknown;
+  /** As near as two holes can be told to land: a step read off the board is on the grid, either side. */
+  readonly within: Mm;
+  /** Moves the very features it is given, where the others take a piece whole (Q30). */
+  readonly isBare?: true;
+}
+
+const arbGesture = (ids: readonly string[]): fc.Arbitrary<Gesture> => {
+  const byMatrix = (matrix: Mat2x3): Gesture => ({
+    is: JSON.stringify(matrix),
+    command: transformFeatures(ids, matrix),
+    refusal: (project: Project) => transformRefusal(project, ids, matrix),
+    within: UNSEEN,
+    isBare: true,
+  });
+  const axis = fc.constantFrom('x' as const, 'y' as const);
+  return fc.oneof(
+    arbDelta.map((delta) => byMatrix(MatOps.fromTranslation(delta))),
+    fc
+      .tuple(arbPoint, fc.double({ min: -4, max: 4, noNaN: true }))
+      .map(([about, rad]) => byMatrix(MatOps.fromRotationAround(about, rad))),
+    arbDelta.map((delta) => ({
+      is: `by ${JSON.stringify(delta)}`,
+      command: moveFeaturesBy(ids, delta),
+      refusal: (project: Project) => moveRefusal(project, ids),
+      within: UNSEEN,
+    })),
+    fc.tuple(axis, mm(-60, 200)).map(([along, to]) => ({
+      is: `${along} to ${String(to)}`,
+      command: placeFeatures(ids, along, to),
+      refusal: (project: Project) => moveRefusal(project, ids),
+      within: QUANTUM_MM + UNSEEN,
+    })),
+    fc.constantFrom('horizontal' as const, 'vertical' as const).map((way) => ({
+      is: way,
+      command: flipFeatures(ids, way),
+      refusal: (project: Project) => flipRefusal(project, ids, way),
+      within: UNSEEN,
+    })),
+    fc
+      .tuple(
+        axis,
+        fc.constantFrom('min' as const, 'centre' as const, 'max' as const, 'distribute' as const),
+      )
+      .map(([along, mode]) => ({
+        is: `${along} ${mode}`,
+        command: arrangeFeatures(ids, along, mode),
+        refusal: (project: Project) => arrangementRefusal(project, ids, along, mode),
+        within: QUANTUM_MM + UNSEEN,
+      })),
+  );
+};
+
+describe('a hole kept from an edge, moved with what carries its outline', () => {
+  it('lands where a free one would, whatever is picked with it, or neither moves', () => {
+    const arbMove = arbPicked.chain((ids) => fc.tuple(fc.constant(ids), arbGesture(ids)));
+    fc.assert(
+      fc.property(arbCarriers, arbMove, (kept, [ids, { command, refusal, within, isBare }]) => {
+        const free = run(kept, ...HOLES.map((id) => placeHardwareFreely(id)));
+        const [after, twins] = [run(kept, command).project, run(free, command).project];
+        const picked = new Set(isBare ? ids : pieceScope(kept.project, ids).features);
+        // Refused for the same reason, before it is tried.
+        expect(refusal(kept.project)).toEqual(refusal(free.project));
+        for (const id of HOLES) {
+          const { edge: _, ...distances } = opOf(after, id);
+          if (picked.has(id)) {
+            expect(Vec2Ops.dist(centreOf(after, id), centreOf(twins, id))).toBeLessThan(within);
+          } else {
+            // Not asked to move, it is as far in as it was.
+            expect(distances.insetMm).toBe(opOf(kept.project, id).insetMm);
+          }
+        }
+      }),
+    );
+  });
+
+  it('keeps its distances through a new size of what its outline is drawn from', () => {
+    const arbFactor = mm(0.4, 2.5);
+    fc.assert(
+      fc.property(
+        arbCarriers,
+        arbPicked,
+        arbPoint,
+        fc.oneof(
+          arbFactor.map((by) => at(by, by)),
+          fc.tuple(arbFactor, arbFactor).map((by) => at(...by)),
+        ),
+        (kept, ids, pivot, factors) => {
+          const free = run(kept, ...HOLES.map((id) => placeHardwareFreely(id)));
+          const scaling = { pivot, factors };
+          const scale = scaleFeatures(ids, scaling);
+          const [after, twins] = [run(kept, scale), run(free, scale).project];
+          // A hole a stretch would make oval refuses it, as a free one does.
+          fc.pre(after !== kept || scaleRefusal(kept.project, ids, scaling) === null);
+          const picked = new Set(pieceScope(kept.project, ids).features);
+          for (const [contour, , from] of CONTOURS) {
+            const id = `on-${contour}`;
+            if (!picked.has(id) || picked.has(from)) {
+              expect(opOf(after.project, id)).toEqual(opOf(kept.project, id));
+            } else {
+              expect(Vec2Ops.dist(centreOf(after.project, id), centreOf(twins, id))).toBeLessThan(
+                UNSEEN,
+              );
+            }
+          }
+        },
+      ),
+    );
+  });
+
+  it('goes 3 mm with the fold that takes its window 6, not 9', () => {
+    const before = flap(
+      addFoldLine('flap', 'fold', upright(50)),
+      addCutOut('flap', 'window', { kind: 'shape', shape: rectShape(at(10, 20), 20, 20) }),
+      mirrorAcrossFold(['window'], ['pair'], 'fold'),
+      addFeature('flap', snapAt('snap', 'pair', place(0, 5))),
+    );
+    const was = centreOf(before.project);
+    const after = run(before, translateFeatures(['fold', 'snap'], at(3, 0))).project;
+    expect(centreOf(after)).toEqual(near(at(was.x + 3, was.y)));
+  });
+
+  it('is not moved off an outline its fold no longer opens, which says why', () => {
+    const opened = flap(
+      addPart(rectanglePart('lining', 'lining-cut', 'Lining', rectShape(at(0, 100), 90, 60))),
+      setPartThickness('flap', 2),
+      setPartThickness('lining', 1),
+      addFoldLine('flap', 'fold', upright(50)),
+      setFoldNesting('fold', { layer: 'outer', otherPartId: 'lining', betweenMm: 0 }),
+      addFoldAllowance('fold'),
+      addFeature('flap', snapAt('snap', 'outline', place(1, 10, fromSide('before', 20)))),
+    );
+    expect(boxOf(opened.project, 'outline').maxX).toBeGreaterThan(101);
+    const was = centreOf(opened.project);
+    const after = run(opened, translateFeatures(['fold', 'snap'], at(3, -2))).project;
+    expect(centreOf(after)).toEqual(near(at(was.x + 3, was.y - 2)));
+
+    const off = MatOps.fromTranslation(at(80, 0));
+    expect(transformRefusal(opened.project, ['fold'], off)).toBeNull();
+    expect(transformRefusal(opened.project, ['fold', 'snap'], off)?.code).toBe('SOURCE_FAILED');
+    expect(translateFeatures(['fold', 'snap'], at(80, 0)).apply(opened)).toBe(opened);
+  });
+
+  it('does not hold up what its outline follows while it has no place itself', () => {
+    const before = flap(
+      addFoldLine('flap', 'fold', upright(50)),
+      addCutOut('flap', 'window', { kind: 'shape', shape: rectShape(at(10, 20), 20, 20) }),
+      mirrorAcrossFold(['window'], ['pair'], 'fold'),
+      addFeature('flap', snapAt('snap', 'pair', place(7, 5))),
+    );
+    for (const picked of [
+      ['fold', 'snap'],
+      ['window', 'snap'],
+    ]) {
+      const after = run(before, translateFeatures(picked, at(3, 0))).project;
+      expect(after).not.toBe(before.project);
+      expect(featureIn(after, 'snap')).toBe(featureIn(before.project, 'snap'));
+    }
+    const flat = { pivot: at(0, 0), factors: at(0, 1) };
+    expect(scaleRefusal(before.project, ['fold', 'snap'], flat)).toBeNull();
+  });
+
+  it('is lined up once, where the other piece carries its own', () => {
+    const before = run(
+      flap(
+        mirrorFeatures(['outline'], ['back'], { origin: at(110, 0), angleRad: Math.PI / 2 }, [
+          'back-part',
+        ]),
+      ),
+      addHardwareHole('back-part', 'snap', at(150, 30), 2, 'snap'),
+      placeHardwareFromEdge('snap'),
+    );
+    expect(opOf(before.project).insetMm).toBe(30);
+    const x = (mode: 'min' | 'centre' | 'max') =>
+      centreOf(run(before, arrangeFeatures(['outline', 'snap'], 'x', mode)).project).x;
+    expect([x('min'), x('centre'), x('max')]).toEqual(
+      [2, 76, 150].map((v) => expect.closeTo(v, 5)),
+    );
   });
 });
 

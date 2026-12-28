@@ -16,6 +16,7 @@ import {
   addPart,
   addHardwareHole,
   emptyDocument,
+  mirrorFeatures,
   rectanglePart,
   rectShape,
   setFeatureLocked,
@@ -99,6 +100,20 @@ describe('align and distribute', () => {
     expect(arrangeFeatures(['a', 'b'], 'x', 'min').apply(locked)).toBe(locked);
     const linked = addStitchLine('part-a', 'stitch', 'a', 1).apply(drawing());
     expect(arrangeFeatures(['stitch', 'b'], 'x', 'min').apply(linked)).toBe(linked);
+  });
+
+  it('refuses pieces that follow one another, however long the chain, where both would move', () => {
+    const upright = (x: number) => ({ origin: { x, y: 0 }, angleRad: Math.PI / 2 });
+    const mirrored = mirrorFeatures(['a'], ['back'], upright(60), ['part-back']).apply(drawing());
+    const twice = mirrorFeatures(['back'], ['third'], upright(200), ['part-third']).apply(mirrored);
+    const picked = ['a', 'third'];
+    expect(arrangementRefusal(twice.project, picked, 'x', 'centre')).toEqual({ kind: 'linked' });
+    expect(arrangeFeatures(picked, 'x', 'centre').apply(twice)).toBe(twice);
+    // What it follows is to stay where it is, so it is moved once, by itself.
+    const left = arrangeFeatures(picked, 'x', 'min').apply(twice);
+    expect(bounds(left).map((box) => box.minX)).toEqual(
+      [0, 40, 100, 110, 0].map((x) => expect.closeTo(x, 6)),
+    );
   });
 
   it('closes a gap of one quantum, rather than calling it aligned', () => {

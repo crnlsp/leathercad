@@ -360,10 +360,13 @@ What it decided (`edgePlacement.ts`):
   again. Neither moves it, and neither does choosing another edge, the middle or a side: the distances are
   what they are from there. They are stored as precisely as the file writes them (`asFiled`) and not on the
   0.1 µm grid that typed values are, or each choice could move the hole by a step of it.
-- **What moves the hole alone changes its distances**, along the edge it already has: a drag, a nudge, *Move
-  by*, a typed place, *Line up*, *Rotate* and *Flip*. It never lets go, whether it is past the end of its edge
-  or off the leather. Moved with its outline, or with anything that carries it, the numbers stand and it
-  follows (§4.7).
+- **A hole that is moved lands where a free one there would**, whatever is moved with it: by a drag, a nudge,
+  *Move by*, a typed place, *Line up*, *Rotate* or *Flip*. Its distances are read off its outline as the move
+  leaves it, along the edge it already has. So they stand where the outline goes the same way, and change
+  where it stays, or goes another: the mirror of a window goes 6 mm when its fold is dragged 3. It never lets
+  go, whether it is past the end of its edge or off the leather, and a move that leaves its outline undrawn is
+  refused. A new *size* is the exception: when what the outline is drawn from is scaled, the distances stand
+  (§4.7).
 - **It says so when it cannot be**: `NO_STRAIGHT_EDGE` where the piece has none with a corner, and
   `PLACED_BY_ORIGINAL` for the mirrored one of a pair, whose place is its original's.
 
