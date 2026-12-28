@@ -114,6 +114,7 @@ export function useRecovery({
             for (const tab of tabs.tabs) {
               if (copies.due(tab)) void copies.write(tab, appVersion).catch(() => undefined);
             }
+            void copies.retry();
           }, intervalMs);
         },
         () => undefined,

@@ -269,6 +269,42 @@ describe('copies that cannot be written', () => {
     expect(told).toEqual([full, null]);
   });
 
+  it('are told over, though nothing is left to copy, once there is room again', async () => {
+    const { store, tab, asked, recovery, disk, told, copyOf } = setup('fail');
+    await copyOf();
+    await recovery.retry();
+    // Not while the work still waits for a copy: that is due at the next interval.
+    expect(asked).toEqual(['write tab-1']);
+    tab.savedDocument = store.getState().document;
+    recovery.clearSettled([tab]);
+    await recovery.retry();
+    expect(told).toEqual([full]);
+    disk.writes = 'land';
+    await recovery.retry();
+    expect(told).toEqual([full, null]);
+    // The copy tried is of work that is saved, so it never stays.
+    expect(asked.slice(-2)).toEqual(['write tab-1', 'clear tab-1']);
+    asked.length = 0;
+    await recovery.retry();
+    expect(asked).toEqual([]);
+  });
+
+  it('are not tried over the newer copy of a tab worked on again', async () => {
+    const { store, tab, asked, worker, recovery, disk, copyOf } = setup('fail');
+    await copyOf();
+    tab.savedDocument = store.getState().document;
+    recovery.clearSettled([tab]);
+    disk.writes = 'land';
+    store.dispatch(setProjectName('Worked on again'));
+    const writing = recovery.write(tab, '1.8.1');
+    asked.length = 0;
+    await recovery.retry();
+    expect(asked).toEqual([]);
+    worker.answer();
+    await writing;
+    expect(asked).toEqual(['write tab-1']);
+  });
+
   it('are told over by the next one, though the one refused was closed meanwhile', async () => {
     const { recovery, disk, told, copyOf } = setup('fail');
     const other = newTab('tab-2', new DocumentStore(emptyDocument('other')));
