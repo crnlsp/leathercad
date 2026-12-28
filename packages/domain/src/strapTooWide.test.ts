@@ -1,5 +1,13 @@
 import { QUANTUM_MM } from '@leathercad/core';
-import { MatOps, PathOps, Shapes, polyline, type Mat2x3, type Vec2 } from '@leathercad/geometry';
+import {
+  MatOps,
+  PathOps,
+  Shapes,
+  polyline,
+  type Mat2x3,
+  type Path,
+  type Vec2,
+} from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -100,9 +108,16 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     ({
       ...fold(),
       ...base(`${sourceId}-2`, 'Fold, mirrored'),
-      ...own,
       source: { kind: 'derived', sourceId, op: { type: 'mirror', axis, glideMm: 0 } },
+      ...own,
     }) as Feature;
+
+  /** A copy of a fold mirrored about any line. */
+  const copyOf = (sourceId: string, about: MirrorAxis, id = 'copy'): Feature =>
+    mirrored(sourceId, {
+      ...base(id, 'Fold, mirrored'),
+      source: { kind: 'derived', sourceId, op: { type: 'mirror', axis: about, glideMm: 0 } },
+    });
 
   it('a mirrored fold goes round its original’s ring, on the leather where it is', () => {
     // A strap 100 long, 24 wide at the left end and 30 at the right.
@@ -123,13 +138,8 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     // Drawn on the lower side of a slot, and mirrored about the strap's middle.
     const slot = cut('slot', Shapes.rect(at(10, 25), 4, 10), 'inner');
     const middle: MirrorAxis = { kind: 'line', origin: at(12, 0), angleRad: Math.PI / 2 };
-    const about = (sourceId: string, axis: MirrorAxis, id: string): Feature =>
-      ({
-        ...mirrored(sourceId),
-        ...{ id, source: { kind: 'derived', sourceId, op: { type: 'mirror', axis, glideMm: 0 } } },
-      }) as Feature;
     const half = (holds: FoldHardware) => fold(holds, [at(0, 30), at(10, 30)], 'half');
-    const upper = about('half', middle, 'upper');
+    const upper = copyOf('half', middle, 'upper');
     const bought = (project: Project) => productionSummary(evaluate(project)).hardware;
 
     const strap = (insideMm: number) =>
@@ -144,7 +154,7 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     const long = cut('tab', Shapes.rect(at(0, 0), 24, 160));
     const end: MirrorAxis = { kind: 'line', origin: at(0, 80), angleRad: 0 };
     const farSlot = cut('far-slot', Shapes.rect(at(10, 125), 4, 10), 'inner');
-    const ends = [about('half', end, 'far-half'), about('upper', end, 'far-upper')];
+    const ends = [copyOf('half', end, 'far-half'), copyOf('upper', end, 'far-upper')];
     const belt = projectOf([long, slot, farSlot, half(inside(20)), upper, ...ends]);
     expect(said(belt).map((d) => d.featureId)).toEqual(['half', 'far-half']);
     expect(bought(belt)).toEqual([{ ...inside(20), holes: 0, pieces: 2 }]);
@@ -161,6 +171,166 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
     const two = projectOf([cut('tab'), slot, half(same), other]);
     expect(said(two).map((d) => d.featureId)).toEqual(['half', 'other']);
     expect(bought(two)).toEqual([{ ...same, holes: 0, pieces: 2 }]);
+  });
+
+  describe('one crease is one ring, however it is drawn or mirrored in parts', () => {
+    const slot = cut('slot', Shapes.rect(at(10, 25), 4, 10), 'inner');
+    const upright = (x: number): MirrorAxis => ({
+      kind: 'line',
+      origin: at(x, 0),
+      angleRad: Math.PI / 2,
+    });
+    const half = (to: number) => fold(inside(20), [at(0, 30), at(to, 30)]);
+    /** What is warned of, how wide it is said to be, and how many rings are listed. */
+    const told = (...features: Feature[]) => {
+      const project = projectOf(features);
+      return {
+        warned: said(project).map((d) => d.featureId),
+        rings: productionSummary(evaluate(project)).hardware.map((line) => line.pieces),
+      };
+    };
+    const ONCE = { warned: ['fold'], rings: [1] };
+
+    it('a half mirrored to the other half, with no slot between', () => {
+      expect(told(cut('tab'), half(12), copyOf('fold', upright(12)))).toEqual(ONCE);
+    });
+
+    it('halves either side of a punched hole for the tongue', () => {
+      const punch = {
+        ...base('tongue', 'Tongue'),
+        ...{ kind: 'hardware-hole', hardwareType: 'other' },
+        source: { kind: 'path', path: Shapes.circle(at(12, 30), 2) },
+      } as Feature;
+      const rings = (...features: Feature[]) =>
+        productionSummary(evaluate(projectOf(features))).hardware.filter((l) => 'insideMm' in l);
+      const features = [cut('tab'), punch, half(10), copyOf('fold', upright(12))];
+      expect(told(...features).warned).toEqual(['fold']);
+      expect(rings(...features)).toEqual([{ ...inside(20), holes: 0, pieces: 1 }]);
+    });
+
+    it('halves each drawn just past the slot’s far edge', () => {
+      expect(told(cut('tab'), slot, half(14.5), copyOf('fold', upright(12)))).toEqual(ONCE);
+    });
+
+    it('a whole fold mirrored onto itself', () => {
+      expect(told(cut('tab'), slot, half(24), copyOf('fold', upright(12)))).toEqual(ONCE);
+      const along: MirrorAxis = { kind: 'line', origin: at(0, 30), angleRad: 0 };
+      expect(told(cut('tab'), slot, half(24), copyOf('fold', along))).toEqual(ONCE);
+    });
+
+    it('but two free arms are folded apart, each round its own', () => {
+      const arms = [at(0, 0), at(62, 0), at(62, 60), at(38, 60), at(38, 20), at(24, 20)];
+      const fork = cut('fork', polyline([...arms, at(24, 60), at(0, 60)], true));
+      expect(told(fork, half(24), copyOf('fold', upright(31)))).toEqual({
+        warned: ['fold', 'copy'],
+        rings: [2],
+      });
+    });
+
+    it('for any parts of it, over any slots: one ring and one warning for each run of leather folded', () => {
+      const WIDTH = 60;
+      const mm = fc.integer({ min: -10, max: 2 * WIDTH + 10 }).map((n) => n / 2);
+      const partArb = fc.oneof(
+        // Drawn on its own, or mirrored from an earlier one of the ring's parts about an upright.
+        fc.record({
+          by: fc.constant('drawn' as const),
+          from: mm,
+          length: fc.constantFrom(3, 9, 25),
+        }),
+        fc.record({ by: fc.constant('mirrored' as const), of: fc.nat(), about: mm }),
+        fc.record({ by: fc.constant('onto itself' as const), of: fc.nat() }),
+      );
+      fc.assert(
+        fc.property(
+          fc.uniqueArray(fc.integer({ min: 1, max: WIDTH - 1 }), { maxLength: 6 }),
+          fc.record({ from: mm, length: fc.integer({ min: 1, max: 80 }) }),
+          fc.array(partArb, { maxLength: 4 }),
+          fc.infiniteStream(fc.nat()),
+          fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
+          (edges, first, others, order, turn) => {
+            const m = MatOps.fromRotationAround(at(-20, 70), turn);
+            const away = (path: Path) => PathOps.transform(path, m);
+            const line = (a: Vec2, angleRad: number): MirrorAxis => ({
+              kind: 'line',
+              origin: MatOps.apply(m, a),
+              angleRad: angleRad + turn,
+            });
+
+            // Closed slots across the crease, and the strips of leather they leave.
+            const sorted = [...edges].sort((a, b) => a - b);
+            const slots = sorted.flatMap((from, i) =>
+              i % 2 === 0 && sorted[i + 1] !== undefined ? [{ from, to: sorted[i + 1]! }] : [],
+            );
+            const strips = [0, ...slots.map(({ to }) => to)].map((from, i) => ({
+              from,
+              to: slots[i]?.from ?? WIDTH,
+            }));
+
+            interface Drawn {
+              readonly from: number;
+              readonly to: number;
+              readonly holds: boolean;
+              readonly feature: Feature;
+            }
+            const drawn = (id: string, from: number, to: number, holds?: FoldHardware): Drawn => {
+              const points = [at(from, 30), at(to, 30)].map((p) => MatOps.apply(m, p));
+              return { from, to, holds: holds !== undefined, feature: fold(holds, points, id) };
+            };
+            const ring = inside(0.3);
+            const parts = [drawn('first', first.from, first.from + first.length, ring)];
+            for (const [i, part] of others.entries()) {
+              const id = `part-${i}`;
+              if (part.by === 'drawn') {
+                parts.push(drawn(id, part.from, part.from + part.length));
+                continue;
+              }
+              const held = parts.filter(({ holds }) => holds);
+              const source = held[part.of % held.length]!;
+              const about = part.by === 'mirrored' ? part.about : null;
+              const axis = about === null ? line(at(0, 30), 0) : line(at(about, 0), Math.PI / 2);
+              const [from, to] =
+                about === null
+                  ? [source.from, source.to]
+                  : [2 * about - source.to, 2 * about - source.from];
+              parts.push({ from, to, holds: true, feature: copyOf(source.feature.id, axis, id) });
+            }
+
+            // Leather that is folded, side by side but for the slots between, is one crease.
+            const isOn = (strip: (typeof strips)[number], part: Drawn) =>
+              Math.min(strip.to, part.to) > Math.max(strip.from, part.from);
+            const runs: (typeof strips)[] = [[]];
+            for (const strip of strips) {
+              if (parts.some((part) => isOn(strip, part))) runs.at(-1)!.push(strip);
+              else runs.push([]);
+            }
+            const creases = runs.filter((run) =>
+              run.some((strip) => parts.some((part) => part.holds && isOn(strip, part))),
+            );
+            const off = parts.filter(
+              (part) => part.holds && !strips.some((strip) => isOn(strip, part)),
+            );
+
+            const sorting = parts.map(({ feature }) => ({ feature, by: order.next().value! }));
+            const project = projectOf([
+              cut('tab', away(Shapes.rect(at(0, 0), WIDTH, 60))),
+              ...slots.map(({ from, to }) =>
+                cut(`slot-${from}`, away(Shapes.rect(at(from, 25), to - from, 10)), 'inner'),
+              ),
+              ...sorting.sort((a, b) => a.by - b.by).map(({ feature }) => feature),
+            ]);
+            const widths = said(project).map(({ problem }) =>
+              problem.code === 'STRAP_TOO_WIDE' ? Math.round(problem.facts.widthMm * 1e4) / 1e4 : 0,
+            );
+            const expected = creases.map((run) => run.at(-1)!.to - run[0]!.from);
+            const upward = (a: number, b: number) => a - b;
+            expect(widths.sort(upward)).toEqual(expected.sort(upward));
+            // One off the leather has no crease to be part of.
+            const [listed] = productionSummary(evaluate(project)).hardware;
+            expect(listed?.pieces).toBe(creases.length + off.length);
+          },
+        ),
+      );
+    });
   });
 
   it('measures the crease where an allowance moved it, on the opened leather', () => {
@@ -306,6 +476,16 @@ describe('a strap wider than the ring it goes round (DR11, 9.39)', () => {
       expect(again(strap(a, b, c))).toEqual([false]);
       expect(again(strap(a))).toEqual([false]);
       expect(again(strap(a, drawn('b', 14, 20)))).toEqual([false]);
+    });
+
+    it('stays when the crease is only drawn again, mirrored on the same leather', () => {
+      const [outline, half] = [cut('tab'), fold(inside(20), [at(0, 30), at(12, 30)])];
+      const alone = projectOf([outline, half]);
+      const about: MirrorAxis = { kind: 'line', origin: at(12, 0), angleRad: Math.PI / 2 };
+      const other = copyOf('fold', about);
+      const kept = [acceptance(alone, said(alone)[0]!)];
+      const both = { ...projectOf([outline, half, other]), acceptedWarnings: kept };
+      expect(said(both).map((d) => d.accepted === true)).toEqual([true]);
     });
 
     it('comes back on a mirrored fold when its original’s ring does, and not for its axis’ own ring', () => {

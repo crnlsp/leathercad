@@ -207,9 +207,12 @@ drawn, which overshoots the edge or stops short of it:
 - **Edge to edge of each stretch of leather the fold is drawn on**, and from the first of them to the
   last: a strap with a slot for the buckle's tongue goes through as wide as the strap. A fold drawn on
   one side of the slot is that side's alone, unless another fold of the piece goes on in the same line
-  past the slot, as the watch strap's do: one that goes round nothing, or one mirrored from it. The two
-  are then one crease through one ring, which is said and bought once, at the first of them
+  past the slot, as the watch strap's do: one that goes round nothing, or one mirrored from it
   (`creasesBeside`). Two folds that each say a ring go round two.
+- **One crease is one ring, in however many parts it is drawn.** Folds mirrored from one another that lie
+  on one crease are said and bought once, at the first of them (`isRepeat`): two halves that meet, two
+  either side of a slot or of a hole for the tongue, or a fold laid on itself. On two free arms, with the
+  piece's own edge between them, they are two creases and two rings.
 - **Leather on both sides of the line.** Along the piece's edge, or a tab's shoulder, nothing turns.
 - **Nothing is read** of a fold that is not straight, a piece with no closed outline, or a fold with no
   leather either side. Then nothing is judged, and Properties says *Not measured*.
@@ -323,9 +326,9 @@ hole, a counterpart's from its original.
   buy.
 
 - **A ring or a buckle is a line too** (9.39): one for each fold that goes round one, by its name, its inside
-  width and its wire, with 0 holes. A mirrored fold needs one of its own, unless it is the rest of its
-  original's crease past a slot (§3.4). A hidden fold
-  is not counted, as a hidden hole is not. A snap and a ring under one name stay two lines.
+  width and its wire, with 0 holes. A mirrored fold needs one of its own, unless the two are parts of one
+  crease (§3.4). A hidden fold is not counted, as a hidden hole is not. A snap and a ring under one name
+  stay two lines.
 
 **A place measured from an edge** (9.24a, D10) is a derivation, so the hole stays 12 mm in as the piece
 changes size:

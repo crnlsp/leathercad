@@ -88,7 +88,7 @@ describe('how wide the leather is along a fold (9.39)', () => {
       leatherAlongFold(
         material,
         fold,
-        others.map((path, i) => ({ id: `other-${i}`, path, isFirst: false })),
+        others.map((path, i) => ({ id: `other-${i}`, path, isSameRingBefore: false })),
       )?.widthMm ?? null;
 
     it('is the whole strap’s, a half drawn either side of the slot', () => {
@@ -342,7 +342,7 @@ describe('how wide the leather is along a fold (9.39)', () => {
           ] as const;
           for (const [one, other] of [halves, [halves[1], halves[0]] as const]) {
             const width = leatherAlongFold(strap, one, [
-              { id: 'other', path: other, isFirst: false },
+              { id: 'other', path: other, isSameRingBefore: false },
             ])!.widthMm;
             expect(approxEq(width, 38, 1e-6)).toBe(true);
           }

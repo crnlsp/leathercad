@@ -144,7 +144,7 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
         const { holds } = originalFold(entry.feature);
         if (holds === undefined) continue;
         const beside = creasesBeside(entry.feature, shown, originalFold);
-        if (!isRingBefore(material, entry.path, beside)) list(ringKind(holds), 0, quantity);
+        if (!isListedBefore(material, entry.path, beside)) list(ringKind(holds), 0, quantity);
       }
     }
 
@@ -254,10 +254,11 @@ const ringKind = ({ name, insideMm, thicknessMm }: FoldHardware): FoldHardware =
   thicknessMm: quantise(thicknessMm),
 });
 
-/** Whether a fold is the rest of a crease whose ring an earlier fold goes round (`Crease`). */
-const isRingBefore = (material: Material, path: Path, beside: readonly Crease[]): boolean =>
-  beside.some(({ isFirst }) => isFirst) &&
-  (leatherAlongFold(material, path, beside)?.alsoIn.some(({ isFirst }) => isFirst) ?? false);
+/** Whether a fold is more of a crease whose ring is listed at an earlier fold (`isRepeat`). */
+const isListedBefore = (material: Material, path: Path, beside: readonly Crease[]): boolean =>
+  // Most rings are said once, and then there is no leather to read.
+  beside.some((other) => other.isSameRingBefore) &&
+  leatherAlongFold(material, path, beside)?.isRepeat === true;
 
 /**
  * A name as it looks, to tell names apart by: two that differ only in how many

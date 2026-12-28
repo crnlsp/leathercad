@@ -351,7 +351,11 @@ const sameCreases = (a: readonly Crease[], b: readonly Crease[]): boolean =>
   a.length === b.length &&
   a.every((one, i) => {
     const other = b[i]!;
-    return one.id === other.id && one.path === other.path && one.isFirst === other.isFirst;
+    return (
+      one.id === other.id &&
+      one.path === other.path &&
+      one.isSameRingBefore === other.isSameRingBefore
+    );
   });
 
 const findingsCache = new WeakMap<Feature, FoundFrom>();
@@ -487,8 +491,8 @@ function pocketFit(
  * Asked only of a fold said to go round one, and of the leather where it folds,
  * whatever the piece is elsewhere. Level is not too wide: the maker knows how
  * loose they want it. A fold that has no width to read is not judged, and its
- * Properties say so. One crease drawn as two folds, one mirrored from the other,
- * goes round one ring, and is said at the first of them.
+ * Properties say so. One crease drawn as several folds, mirrored from one
+ * another, goes round one ring, and is said at the first of them.
  */
 function strapThrough(
   entry: Extract<ResolvedFeature, { ok: true }>,
@@ -498,9 +502,10 @@ function strapThrough(
 ): Diagnostic[] {
   if (ring === undefined) return [];
   const leather = leatherAlongFold(material, entry.path, creases);
-  if (leather === null || goesThrough(leather.widthMm, ring.insideMm)) return [];
-  const { widthMm, from, to, alsoIn } = leather;
-  if (alsoIn.some(({ isFirst }) => isFirst)) return [];
+  if (leather === null || leather.isRepeat || goesThrough(leather.widthMm, ring.insideMm)) {
+    return [];
+  }
+  const { widthMm, from, to, alsoIn: related } = leather;
   const { id: featureId, name: featureName } = entry.feature;
   const facts = {
     featureId,
@@ -510,12 +515,7 @@ function strapThrough(
     insideMm: ring.insideMm,
   };
   const where: ProblemLocation = { kind: 'path', path: polyline([from, to], false) };
-  return [
-    {
-      ...placed(problem('STRAP_TOO_WIDE', facts), partId, featureId, where),
-      related: alsoIn.map(({ id }) => id),
-    },
-  ];
+  return [{ ...placed(problem('STRAP_TOO_WIDE', facts), partId, featureId, where), related }];
 }
 
 /** The rules about a feature's own shape and holes, whatever leather it is on. */

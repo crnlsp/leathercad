@@ -12,19 +12,21 @@ export interface LeatherAlongFold {
   readonly widthMm: Mm;
   readonly from: Vec2;
   readonly to: Vec2;
-  /** The other folds its crease goes on in, past a slot. */
-  readonly alsoIn: readonly Crease[];
+  /** The other folds its crease goes on in, past a slot: what else the width was read from. */
+  readonly alsoIn: readonly FeatureId[];
+  /**
+   * Whether a fold before it on the piece is part of the same crease and goes
+   * round the very ring it does. The ring is said and bought there, once.
+   */
+  readonly isRepeat: boolean;
 }
 
 /** Another fold of a piece, which a crease may go on in. */
 export interface Crease {
   readonly id: FeatureId;
   readonly path: Path;
-  /**
-   * Whether it goes round the very ring the fold does and is before it on the
-   * piece: where the two are one crease, the ring is said and bought there.
-   */
-  readonly isFirst: boolean;
+  /** Whether it goes round the very ring the fold does, and is before it on the piece. */
+  readonly isSameRingBefore: boolean;
 }
 
 /**
@@ -126,21 +128,29 @@ export function leatherAlongFold(
   // On past a slot, while another fold drawn on the same line goes on.
   const inLine = others
     .filter(({ path }) => endsOf(path).every(isOnFold))
-    .map((crease) => ({ crease, isFolded: drawnBy(crease.path) }));
-  const alsoIn = new Set<Crease>();
-  const carriedOn = (end: number, step: 1 | -1): Stretch => {
-    let reached = stretches[end]!;
+    .map((other) => ({ ...other, isFolded: drawnBy(other.path) }));
+  const alsoIn = new Set<FeatureId>();
+  const carriedOn = (end: number, step: 1 | -1): number => {
+    let reached = end;
     for (let i = end + step; i in stretches && stretches[i]!.is !== 'edge'; i += step) {
       const next = stretches[i]!;
       const folds = inLine.filter((other) => other.isFolded(next));
-      for (const { crease } of folds) alsoIn.add(crease);
-      if (folds.length > 0) reached = next;
+      for (const { id } of folds) alsoIn.add(id);
+      if (folds.length > 0) reached = i;
       else if (next.is === 'leather') break;
     }
     return reached;
   };
-  const [from, to] = [carriedOn(first, -1).from, carriedOn(last, 1).to];
-  return { widthMm: to - from, from: pointAt(from), to: pointAt(to), alsoIn: [...alsoIn] };
+  const [start, end] = [carriedOn(first, -1), carriedOn(last, 1)];
+  const crease = stretches.slice(start, end + 1);
+  const [from, to] = [stretches[start]!.from, stretches[end]!.to];
+  return {
+    widthMm: to - from,
+    from: pointAt(from),
+    to: pointAt(to),
+    alsoIn: [...alsoIn],
+    isRepeat: inLine.some((other) => other.isSameRingBefore && crease.some(other.isFolded)),
+  };
 }
 
 /**
@@ -162,7 +172,7 @@ export function creasesBeside(
     const other = originalOf(feature);
     const isSameRing = other.id === original.id;
     if (!isSameRing && other.holds !== undefined) return [];
-    return [{ id: feature.id, path: entry.path, isFirst: isSameRing && isBefore }];
+    return [{ id: feature.id, path: entry.path, isSameRingBefore: isSameRing && isBefore }];
   });
 }
 
