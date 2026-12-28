@@ -1,4 +1,4 @@
-import { QUANTUM_MM, approxZero, quantise } from '@leathercad/core';
+import { EPS_LENGTH, QUANTUM_MM, approxEq, approxZero, quantise, type Mm } from '@leathercad/core';
 import {
   cornerDistances,
   cornersThroughEdit,
@@ -15,6 +15,7 @@ import {
   type Problem,
   type Project,
   type SeamAnchor,
+  type SeamId,
   type SeamSide,
 } from '@leathercad/domain';
 import {
@@ -214,41 +215,63 @@ function plan(project: Project, edit: PathPointEdit): Plan {
 export function renumberCorners(
   project: Project,
   feature: Feature,
-  corners: readonly (number | null)[],
+  corners: readonly (SeamAnchor | null)[],
 ): Plan {
-  const about = { featureId: feature.id, featureName: feature.name };
-  const family = carriesCornersOf(project, feature.id);
-
-  // Every attachment, renumbered — or the first one that would lose its
-  // corner, which refuses the whole edit.
-  // A holder rather than a `let`: it is set inside the callbacks below, which
-  // the compiler's narrowing does not follow.
-  const lost: { owner: { readonly name: string } | null; edgeOf: Feature | null } = {
-    owner: null,
-    edgeOf: null,
+  const { project: renumbered, lost } = renumberAttached(project, feature, corners);
+  const first = lost.find((each) => each.what === 'corner') ?? lost[0];
+  if (first === undefined) return { project: renumbered };
+  return {
+    problem: problem(first.what === 'corner' ? 'CORNER_IN_USE' : 'EDGE_IN_USE', {
+      featureId: feature.id,
+      featureName: feature.name,
+      usedByName: first.owner.name,
+    }),
   };
+}
+
+/** What lost the corner it names, or the edge it is on to a corner new in the middle of it. */
+interface Lost {
+  readonly owner: Feature;
+  readonly what: 'corner' | 'edge';
+  /** The seam that names it, where a stretch of one does. */
+  readonly seamId?: SeamId;
+}
+
+/**
+ * `renumberCorners`, for whoever cannot refuse: what loses its corner is given
+ * a number `feature` has no corner for, so that it is missing (E4), and named.
+ * A corner that is now an end of an open line is still a place to sew from.
+ */
+export function renumberAttached(
+  project: Project,
+  feature: Feature,
+  corners: readonly (SeamAnchor | null)[],
+): { readonly project: Project; readonly lost: readonly Lost[] } {
+  const family = carriesCornersOf(project, feature.id);
+  const lost: Lost[] = [];
+
   // How many corners it has now; no change that numbers them leaves a shape.
   const count = feature.source.kind === 'path' ? cornerDistances(feature.source.path).length : 0;
   // A number past the corners is already missing (E4), and stays so: kept as it
   // is, it would name whatever corner the edit happened to create there.
   const missing = (k: number): number => Math.max(k, count);
-  const renumber = (k: number, owner: { readonly name: string }): number => {
+  const renumber = (k: number, owner: Feature, seamId?: SeamId): number => {
     if (k < 0) return k;
-    if (k >= corners.length) return missing(k);
-    const next = corners[k] ?? null;
-    if (next === null) {
-      lost.owner ??= owner;
-      return k;
+    const next = corners[k];
+    if (typeof next === 'number') return next;
+    if (k < corners.length) {
+      lost.push({ owner, what: 'corner', ...(seamId === undefined ? {} : { seamId }) });
     }
-    return next;
+    return missing(k);
   };
   const renumberEdge = (edge: number, owner: Feature): number => {
-    if (edge < 0 || edge >= corners.length) return renumber(edge, owner);
     const from = renumber(edge, owner);
-    const to = renumber((edge + 1) % corners.length, owner);
+    if (from < 0 || from >= count) return from;
+    const to = corners[(edge + 1) % corners.length] ?? null;
+    if (to === (from + 1) % count) return from;
     // The corners at its ends, with another now between them: two edges.
-    if (lost.owner === null && to !== (from + 1) % count) lost.edgeOf ??= owner;
-    return from;
+    lost.push({ owner, what: typeof to === 'number' ? 'edge' : 'corner' });
+    return missing(edge);
   };
   // An extent is the box the outline fills, which no corner change detaches.
   const renumberRef = (ref: MeasureRef, owner: Feature): MeasureRef => {
@@ -305,11 +328,14 @@ export function renumberCorners(
     return features.every((f, i) => f === part.features[i]) ? part : { ...part, features };
   });
 
-  const renumberSide = (side: SeamSide): SeamSide => {
+  const renumberSide = (side: SeamSide, seamId: SeamId): SeamSide => {
     if (!family.has(side.holeSetId)) return side;
     const owner = findFeature(project, side.holeSetId)?.feature ?? feature;
-    const renumberAnchor = (anchor: SeamAnchor): SeamAnchor =>
-      typeof anchor === 'number' ? renumber(anchor, owner) : anchor;
+    const renumberAnchor = (anchor: SeamAnchor): SeamAnchor => {
+      if (typeof anchor !== 'number') return anchor;
+      const next = corners[anchor];
+      return typeof next === 'string' ? next : renumber(anchor, owner, seamId);
+    };
     const stretch = side.stretch;
     if (stretch.kind === 'whole') return side;
     if (stretch.kind === 'from') {
@@ -323,17 +349,11 @@ export function renumberCorners(
       : { ...side, stretch: { ...stretch, fromAnchor, toAnchor } };
   };
   const seams = project.seams?.map((seam) => {
-    const a = renumberSide(seam.a);
-    const b = renumberSide(seam.b);
+    const a = renumberSide(seam.a, seam.id);
+    const b = renumberSide(seam.b, seam.id);
     return a === seam.a && b === seam.b ? seam : { ...seam, a, b };
   });
 
-  if (lost.owner !== null) {
-    return { problem: problem('CORNER_IN_USE', { ...about, usedByName: lost.owner.name }) };
-  }
-  if (lost.edgeOf !== null) {
-    return { problem: problem('EDGE_IN_USE', { ...about, usedByName: lost.edgeOf.name }) };
-  }
   return {
     project: {
       ...project,
@@ -342,7 +362,33 @@ export function renumberCorners(
         ? {}
         : { seams }),
     },
+    lost,
   };
+}
+
+/**
+ * For each of a feature's corners, at `anchors` along the path it draws, its
+ * index among the corners that path shows once it is a drawn path; an end of an
+ * open one, which has no index; or `null` when there is no corner there.
+ *
+ * Matched by where it is, to the same point of the same path, and never by
+ * which is nearest: a rounding that uses up a side hides the corner after it,
+ * and a slanted edge parted in two has corners of its own (ADR 0010).
+ */
+export function cornersShown(
+  anchors: readonly (Mm | null)[],
+  path: Path,
+): readonly (SeamAnchor | null)[] {
+  const shown = cornerDistances(path);
+  const lengthMm = path.closed ? null : PathOps.length(path);
+  return anchors.map((at) => {
+    if (at === null) return null;
+    const k = shown.findIndex((d) => approxEq(d, at, EPS_LENGTH));
+    if (k >= 0) return k;
+    if (lengthMm === null) return null;
+    if (approxZero(at, EPS_LENGTH)) return 'start';
+    return approxEq(at, lengthMm, EPS_LENGTH) ? 'end' : null;
+  });
 }
 
 function applyEdit(path: Path, edit: PathPointEdit): PathEdit | null {

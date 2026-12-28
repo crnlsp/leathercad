@@ -1,6 +1,4 @@
-import { EPS_LENGTH, approxEq } from '@leathercad/core';
 import {
-  cornerDistances,
   type CutContour,
   type Feature,
   type FeatureId,
@@ -9,7 +7,7 @@ import {
   evaluate,
 } from '@leathercad/domain';
 
-import { renumberCorners } from './pathPoints.js';
+import { cornersShown, renumberCorners } from './pathPoints.js';
 
 /** Every feature of a project as it resolves, by id. */
 export function resolvedIn(project: Project): ReadonlyMap<FeatureId, ResolvedFeature> {
@@ -39,10 +37,6 @@ export function isOuter(feature: Feature): feature is CutContour {
 /**
  * The project with `outline` drawn as `entry` resolved it (ADR 0009), and what
  * is attached to its corners renumbered; null when a corner it needs is gone.
- *
- * Each corner is matched to its number on the drawn path by where it is and
- * never by which is nearest: a slanted edge parted in two has corners of its
- * own.
  */
 export function withOutlineKept(
   project: Project,
@@ -50,12 +44,7 @@ export function withOutlineKept(
   entry: Extract<ResolvedFeature, { ok: true }>,
   frozenFrom: string,
 ): Project | null {
-  const drawn = cornerDistances(entry.path);
-  const corners = entry.anchors.map((at) => {
-    const k = at === null ? -1 : drawn.findIndex((d) => approxEq(d, at, EPS_LENGTH));
-    return k < 0 ? null : k;
-  });
   const kept: CutContour = { ...outline, source: { kind: 'path', path: entry.path }, frozenFrom };
-  const planned = renumberCorners(project, kept, corners);
+  const planned = renumberCorners(project, kept, cornersShown(entry.anchors, entry.path));
   return 'problem' in planned ? null : planned.project;
 }

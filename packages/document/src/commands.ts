@@ -1,6 +1,5 @@
 import {
   COORDINATE_LIMIT_MM,
-  EPS_LENGTH,
   approxEq,
   cleanName,
   quantise,
@@ -41,7 +40,6 @@ import {
   additionRefusal,
   anchorsOf,
   asDrawn,
-  cornerDistances,
   cornersThroughEdit,
   dependentsOf,
   endOffsetsClearOfTheEdge,
@@ -65,7 +63,6 @@ import {
   punchRadius,
   transformShape,
   transformTextSource,
-  withOwnHardware,
   withoutHardware,
 } from '@leathercad/domain';
 import {
@@ -88,8 +85,9 @@ import { MIRRORED, ROW_NAME, holeName, withHardwareNames } from './hardwareNames
 import { withEdgesTurnedOver } from './edgesTurnedOver.js';
 import { openedAtAny, withOpeningKept, withOpeningRemoved } from './foldAllowance.js';
 import { fitsLosing, withFitKept, withFitsKept, withFitsTurnedOver } from './gussetFit.js';
+import { frozenAs, isFreezable, withCornersShown } from './frozen.js';
 import { keptCentred } from './keptCentred.js';
-import { renumberCorners } from './pathPoints.js';
+import { cornersShown, renumberCorners } from './pathPoints.js';
 
 export function emptyProject(id: Ulid, name = 'Untitled'): Project {
   return { id, name, settings: DEFAULT_SETTINGS, parts: [] };
@@ -359,15 +357,10 @@ function convertPlan(
   if (feature.kind === 'hardware-hole') return { problem: problem('HOLE_STAYS_ROUND', about) };
 
   const path = pathForShape(feature.source.shape);
-  const drawn = cornerDistances(path);
-  const corners = anchorsOf(feature.source, path).map((at) => {
-    const k = drawn.findIndex((d) => approxEq(d, at, EPS_LENGTH));
-    return k < 0 ? null : k;
-  });
   return renumberCorners(
     project,
     { ...feature, source: { kind: 'path', path } } as Feature,
-    corners,
+    cornersShown(anchorsOf(feature.source, path), path),
   );
 }
 
@@ -2373,7 +2366,7 @@ export interface DeletePlan {
     readonly seamId: string;
     readonly aPartName?: string;
     readonly bPartName?: string;
-    /** Still sewn if the maker keeps what can be kept: both its hole sets stay. */
+    /** Still sewn if the maker keeps what can be kept: both its hole sets stay, and its corners. */
     readonly staysIfKept: boolean;
   }[];
 }
@@ -2445,10 +2438,10 @@ function planWithoutAllowances(
 
   const dependentIds = dependentsOf(project, requested);
   const touched = seamsDependingOn(project, [...requested, ...dependentIds]);
-  /** The seams, once what goes though the maker keeps what they can is known. */
-  const seamsWith = (gone: ReadonlySet<FeatureId>): DeletePlan['seams'] => {
-    const lost = new Set(seamsDependingOn(project, gone));
-    return touched.map((seam) => ({ ...named(seam), staysIfKept: !lost.has(seam) }));
+  /** The seams, once it is known what stays when the maker keeps what they can. */
+  const seamsWith = (kept: Project): DeletePlan['seams'] => {
+    const sewn = new Set(kept.seams?.map((seam) => seam.id));
+    return touched.map((seam) => ({ ...named(seam), staysIfKept: sewn.has(seam.id) }));
   };
   const named = (seam: (typeof touched)[number]) => {
     const a = entries.find((e) => e.feature.id === seam.a.holeSetId)?.part.name;
@@ -2460,7 +2453,11 @@ function planWithoutAllowances(
     };
   };
   if (dependentIds.length === 0) {
-    return { requested, dependents: [], seams: seamsWith(requestedSet) };
+    return {
+      requested,
+      dependents: [],
+      seams: seamsWith(applyOutcome(project, { gone: requestedSet, frozen: new Map() })),
+    };
   }
 
   const resolved = new Map(
@@ -2493,9 +2490,9 @@ function planWithoutAllowances(
     };
   });
 
-  const { gone } = keepDependents(project, requested, planned, resolved);
-  const dependents = planned.map((d) => ({ ...d, staysIfKept: !gone.has(d.featureId) }));
-  return { requested, dependents, seams: seamsWith(gone) };
+  const kept = keepDependents(project, requested, planned, resolved);
+  const dependents = planned.map((d) => ({ ...d, staysIfKept: !kept.gone.has(d.featureId) }));
+  return { requested, dependents, seams: seamsWith(applyOutcome(kept.project, kept)) };
 }
 
 /**
@@ -3215,7 +3212,10 @@ export function setSource(id: FeatureId, sourceId: FeatureId): Command {
 }
 
 interface DeleteOutcome {
-  /** What it is done to: the project, with the outlines that lose their fold settled. */
+  /**
+   * What it is done to: the project, with the outlines that lose their fold
+   * settled, and what names a corner of a frozen outline renumbered.
+   */
   readonly project: Project;
   /** Outlines kept as long as their deleted fold's allowance made them. */
   readonly allowancesKept: number;
@@ -3260,7 +3260,6 @@ function resolveDelete(
       .map((entry) => [entry.feature.id, entry] as const),
   );
   return {
-    project: kept,
     ...keepDependents(kept, plan.requested, plan.dependents, resolved),
     requestedCount,
     allowancesKept: plan.allowances.filter((a) => a.freezable).length,
@@ -3268,15 +3267,16 @@ function resolveDelete(
 }
 
 /**
- * *Keep what can be kept*: what goes and what is frozen. One function for the
- * plan and the command, so the dialog cannot say a feature stays that goes.
+ * *Keep what can be kept*: what goes and what is frozen, and the project with
+ * what names a corner of the frozen naming it still. One function for the plan
+ * and the command, so the dialog cannot say a feature stays that goes.
  */
 function keepDependents(
   project: Project,
   requested: readonly FeatureId[],
   dependents: readonly Omit<PlannedDependent, 'staysIfKept'>[],
   resolved: ReadonlyMap<FeatureId, ResolvedFeature>,
-): Pick<DeleteOutcome, 'gone' | 'frozen'> {
+): Pick<DeleteOutcome, 'project' | 'gone' | 'frozen'> {
   const gone = new Set(requested);
   const frozen = new Map<FeatureId, Feature>();
   const byId = new Map(
@@ -3311,16 +3311,12 @@ function keepDependents(
     if (
       dependent.freezable &&
       entry?.ok === true &&
-      feature.kind !== 'text-label' &&
-      feature.kind !== 'measurement' &&
+      isFreezable(feature) &&
       feature.source.kind === 'derived'
     ) {
       const followed = byId.get(feature.source.sourceId);
-      frozen.set(feature.id, {
-        ...withOwnHardware(project, feature),
-        source: drawnWhereItIs(feature.source.op, entry.path),
-        frozenFrom: followed?.name ?? 'a deleted feature',
-      });
+      const from = followed?.name ?? 'a deleted feature';
+      frozen.set(feature.id, frozenAs(project, feature, entry.path, from));
     } else {
       gone.add(dependent.featureId);
     }
@@ -3329,21 +3325,11 @@ function keepDependents(
   // Whatever still follows something that is going — and not through a frozen
   // feature, which no longer follows anything — goes with it.
   const afterFreeze = applyOutcome(project, { gone: new Set(), frozen });
-  for (const id of dependentsOf(afterFreeze, gone)) gone.add(id);
+  const shown = withCornersShown(afterFreeze, frozen.keys(), (id) => resolved.get(id));
+  for (const id of dependentsOf(shown.project, gone)) gone.add(id);
 
-  return { gone, frozen };
-}
-
-/**
- * What a derived feature is drawn as once it follows nothing: its last geometry
- * (ADR 0009). A hole placed from an edge is a free hole there (9.24a), a circle
- * with a size to type, as one put on the board is.
- */
-export function drawnWhereItIs(op: Derivation, path: Path): GeometrySource {
-  const [round] = path.segments;
-  return op.type === 'from-edge' && round?.kind === 'arc'
-    ? { kind: 'shape', shape: circleShape(round.centre, round.radius) }
-    : { kind: 'path', path };
+  for (const [id, feature] of shown.frozen) if (!gone.has(id)) frozen.set(id, feature);
+  return { project: shown.project, gone, frozen };
 }
 
 /** Removes and freezes features, leaving untouched parts identical by reference. */
@@ -3380,11 +3366,12 @@ function deleteLabel(
 
   const outcome = resolveDelete(project, ids, resolution);
   if (outcome === null) return { action: 'delete', ...what };
+  const sewn = applyOutcome(outcome.project, outcome).seams ?? [];
   return {
     action: 'delete',
     ...what,
     dependents:
-      outcome.gone.size - outcome.requestedCount + seamsDependingOn(project, outcome.gone).length,
+      outcome.gone.size - outcome.requestedCount + (project.seams ?? []).length - sewn.length,
     frozen: outcome.frozen.size + outcome.allowancesKept,
   };
 }

@@ -22,7 +22,6 @@ import {
   capturedLineOf,
   cutOut,
   drawnStitchLine,
-  drawnWhereItIs,
   foldLine,
   markingLine,
   moveClear,
@@ -33,6 +32,7 @@ import {
   repointed,
 } from './commands.js';
 import { command, type Command } from './document.js';
+import { frozenAs, isFreezable, withCornersShown } from './frozen.js';
 import { withFitsKept } from './gussetFit.js';
 
 /**
@@ -99,7 +99,7 @@ export function copyPieces(source: Project, partIds: Iterable<PartId>): PiecesCo
     (seam) => taken.has(seam.a.holeSetId) && taken.has(seam.b.holeSetId),
   );
   const parts = project.parts.filter((part) => wanted.has(part.id));
-  const { kept, frozen, dropped } = resolveOut(project, allFeatures(parts));
+  const { kept, seams, frozen, dropped } = resolveOut(project, allFeatures(parts));
   return {
     pieces: {
       parts: parts.map((part) => ({
@@ -109,7 +109,7 @@ export function copyPieces(source: Project, partIds: Iterable<PartId>): PiecesCo
           return copy === undefined ? [] : [copy];
         }),
       })),
-      seams: seamsWithin(project, kept),
+      seams,
     },
     frozen,
     dropped,
@@ -140,14 +140,14 @@ export interface FeaturesCopy {
 export function copyFeatures(project: Project, featureIds: Iterable<FeatureId>): FeaturesCopy {
   const wanted = new Set(featureIds);
   const features = allFeatures(project.parts).filter((f) => wanted.has(f.id));
-  const { kept, frozen, dropped } = resolveOut(project, features);
+  const { kept, seams, frozen, dropped } = resolveOut(project, features);
   return {
     copied: {
       features: features.flatMap((f) => {
         const copy = kept.get(f.id);
         return copy === undefined ? [] : [copy];
       }),
-      seams: seamsWithin(project, kept),
+      seams,
     },
     frozen,
     dropped,
@@ -156,12 +156,18 @@ export function copyFeatures(project: Project, featureIds: Iterable<FeatureId>):
 
 /**
  * The features of a copy, each as it will be pasted: what points out of them
- * resolved — re-rooted, its axis captured, frozen, or dropped and named.
+ * resolved — re-rooted, its axis captured, frozen, or dropped and named — and
+ * the seams sewn between them.
  */
 function resolveOut(
   project: Project,
   features: readonly Feature[],
-): { kept: Map<FeatureId, Feature>; frozen: CopyLoss[]; dropped: CopyLoss[] } {
+): {
+  kept: ReadonlyMap<FeatureId, Feature>;
+  seams: readonly Seam[];
+  frozen: CopyLoss[];
+  dropped: CopyLoss[];
+} {
   const original = new Map(allFeatures(project.parts).map((f) => [f.id, f] as const));
   const partNameOf = new Map(
     project.parts.flatMap((part) => part.features.map((f) => [f.id, part.name] as const)),
@@ -179,6 +185,7 @@ function resolveOut(
   };
 
   const frozen: CopyLoss[] = [];
+  const drawn = new Set<FeatureId>();
   const dropped: CopyLoss[] = [];
   const loss = (feature: Feature): CopyLoss => ({
     featureName: feature.name,
@@ -202,18 +209,10 @@ function resolveOut(
         continue;
       }
       const entry = evaluated(feature.id);
-      if (
-        feature.source.kind === 'derived' &&
-        feature.kind !== 'text-label' &&
-        feature.kind !== 'measurement' &&
-        !isHolesAlongALine(feature.kind) &&
-        entry?.ok === true
-      ) {
-        kept.set(feature.id, {
-          ...withOwnHardware(project, feature),
-          source: drawnWhereItIs(feature.source.op, entry.path),
-          frozenFrom: original.get(feature.source.sourceId)?.name ?? feature.name,
-        });
+      if (isFreezable(feature) && feature.source.kind === 'derived' && entry?.ok === true) {
+        const from = original.get(feature.source.sourceId)?.name ?? feature.name;
+        kept.set(feature.id, frozenAs(project, feature, entry.path, from));
+        drawn.add(feature.id);
         frozen.push(loss(feature));
         continue;
       }
@@ -221,7 +220,25 @@ function resolveOut(
       dropped.push(loss(feature));
     }
   }
-  return { kept, frozen, dropped };
+
+  // What names a corner of an outline that is now drawn names it still: worked
+  // out on the project with only the copy left in it.
+  const copy: Project = {
+    ...project,
+    parts: project.parts.map((part) => ({
+      ...part,
+      features: part.features.flatMap((f) => kept.get(f.id) ?? []),
+    })),
+    seams: seamsWithin(project, kept),
+  };
+  const shown = withCornersShown(copy, drawn, evaluated);
+  for (const id of shown.frozen.keys()) frozen.push(loss(original.get(id)!));
+  return {
+    kept: new Map(allFeatures(shown.project.parts).map((f) => [f.id, f] as const)),
+    seams: shown.project.seams ?? [],
+    frozen,
+    dropped,
+  };
 }
 
 /**
