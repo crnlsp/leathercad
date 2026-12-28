@@ -164,16 +164,16 @@ and walks you through your first pattern.
 I'd love LeatherCAD to feel at home in your language. **If you speak one of these, you can help, and
 you don't need to write any code.**
 
-| | Language | Translated | Read by a native speaker? |
-|---|---|---:|---|
-| 🇬🇧 | English | 100 % | It's the original, in British spelling |
-| 🇵🇱 | Polski | 92.2 % | Not yet: it's on my list. *Mówisz po polsku?* |
-| 🇩🇪 | Deutsch | 91.9 % | Not yet. *Sprechen Sie Deutsch?* |
-| 🇷🇺 | Русский | 92.4 % | Not yet. *Говорите по-русски?* |
-| 🇫🇷 | Français | 91.3 % | Not yet. *Vous parlez français ?* |
-| 🇪🇸 | Español | 92.5 % | Not yet. *¿Hablas español?* |
-| 🇧🇷 | Português (Brasil) | 92.2 % | Not yet. *Você fala português?* |
-| 🌍 | Yours? | | [Let's add it](docs/localization.md) |
+| Language | Done | Read by a native speaker? |
+|---|---:|---|
+| 🇬🇧 English | 100 % | It's the original, in British spelling |
+| 🇵🇱 Polski | 92 % | Not yet: it's on my list. *Mówisz po polsku?* |
+| 🇩🇪 Deutsch | 92 % | Not yet. *Sprechen Sie Deutsch?* |
+| 🇷🇺 Русский | 92 % | Not yet. *Говорите по-русски?* |
+| 🇫🇷 Français | 91 % | Not yet. *Vous parlez français ?* |
+| 🇪🇸 Español | 92 % | Not yet. *¿Hablas español?* |
+| 🇧🇷 Português (Brasil) | 92 % | Not yet. *Você fala português?* |
+| 🌍 Yours? | | [Let's add it](docs/localization.md) |
 
 I made these with AI's help and checked the spelling and grammar with Hunspell and LanguageTool. The
 Russian one is built on [F1ystar's work](https://github.com/crnlsp/leathercad/pull/87): thank you!
