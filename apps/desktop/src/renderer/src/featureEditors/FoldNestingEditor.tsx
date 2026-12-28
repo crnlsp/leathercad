@@ -47,7 +47,14 @@ export function FoldNestingEditor({
   return (
     <>
       <div className="field">
-        <span className="field-label">{t('fold.with')}</span>
+        <span className="field-label">
+          {t('fold.with')}
+          {allowance?.kind === 'not-said' && (
+            // Nothing is wrong with a fold that says nothing: what saying it is
+            // for is asked, not told.
+            <HelpTip testId="fold-invite" text={allowanceText(allowance, i18n)} />
+          )}
+        </span>
         <Select
           testId="fold-with"
           label={t('fold.with')}
@@ -82,7 +89,7 @@ export function FoldNestingEditor({
           />
         </>
       )}
-      {allowance !== null && (
+      {allowance !== null && allowance.kind !== 'not-said' && (
         <p className="panel-note" data-testid="fold-allowance">
           {allowanceText(allowance, i18n, longer)} <HelpTip text={t('fold.note')} />
         </p>

@@ -242,7 +242,8 @@ test('a folded Parts strip selects any piece, a locked one too; Properties’ st
     await window.getByTestId('strip-part-outer').click();
     await expectSelected(window, '1', 'pieces');
     await expect(window.getByTestId('strip-part-outer')).toHaveAttribute('aria-pressed', 'true');
-    await expect(window.getByTestId('property-header')).toContainText('Outer');
+    const title = window.getByTestId('property-panel').getByTestId('part-name');
+    await expect(title).toHaveValue('Outer');
 
     await window.getByTestId('fold-properties').click();
     await expect(window.getByTestId('strip-selection')).toHaveAccessibleName('Outer');
@@ -251,7 +252,7 @@ test('a folded Parts strip selects any piece, a locked one too; Properties’ st
     // From the strip, the panel opens docked again on a wide window.
     await window.getByTestId('strip-selection').click();
     await expect(window.getByTestId('properties-strip')).toHaveCount(0);
-    await expect(window.getByTestId('property-header')).toContainText('Card pocket');
+    await expect(title).toHaveValue('Card pocket');
   });
 });
 
@@ -272,6 +273,9 @@ test('a panel over the board takes focus, gives it back, and closes on Esc or a 
     await expect(panel).toBeFocused();
     // Still a strip: opening it over the board chose nothing.
     await expect(window.getByTestId('properties-strip')).toBeVisible();
+    // The name first, which is a field, then its fold.
+    await window.keyboard.press('Tab');
+    await expect(panel.getByTestId('part-name')).toBeFocused();
     await window.keyboard.press('Tab');
     await expect(panel.getByTestId('fold-properties')).toBeFocused();
     await window.keyboard.press('Escape');
@@ -524,16 +528,30 @@ const fontSize = (locator: Locator): Promise<string> =>
 test('panel titles step back for the selection', async () => {
   await withSample(async (window) => {
     await expect.poll(() => fontSize(window.locator('.panel-title h2'))).toBe('12px');
-    await expect(window.getByTestId('property-panel').locator('h2')).toHaveText('Properties');
-    await expect
-      .poll(() => fontSize(window.getByTestId('property-panel').locator('h2')))
-      .toBe('12px');
+    // Properties does not say its own name: it opens with what it is about, the
+    // job or what is selected, and is named to a screen reader.
+    const panel = window.getByTestId('property-panel');
+    await expect(panel).toHaveAccessibleName('Properties');
+    await expect(panel.locator('h2')).toHaveText('Bifold wallet');
+    expect(await fontSize(panel.locator('h2'))).toBe('16px');
 
     await window.getByTestId('part-heading-outer').click();
-    const name = window.getByTestId('property-header').locator('h2');
-    await expect(name).toHaveText('Outer');
+    await expect(panel.locator('h2')).toHaveText('Outer');
+    const name = panel.getByTestId('part-name');
+    await expect(name).toHaveValue('Outer');
     expect(await fontSize(name)).toBe('16px');
-    await expect(window.getByTestId('property-panel')).toContainText('Properties');
+
+    // A pencil after the name says it can be typed in, and is pressed to do it.
+    const pencil = panel.locator('.title-field [data-icon="rename"]');
+    await pencil.click();
+    await expect(name).toBeFocused();
+    await expect(pencil).toBeHidden();
+    // A locked feature's name cannot be, and shows none.
+    await window.getByTestId('feature-locked-outer-outline').click();
+    await window.getByTestId('feature-row-outer-holes').click();
+    await expect(pencil).toBeVisible();
+    await window.getByTestId('feature-locked-outer-holes').click();
+    await expect(pencil).toHaveCount(0);
   });
 });
 

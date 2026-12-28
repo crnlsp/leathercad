@@ -44,7 +44,7 @@ test('the bifold from its template: its seams, a card that fits, and the PDF mea
     // Sewn to the outer's stitching along its bottom, the holes do not pair:
     // 24 on the pocket's bottom, 51 on the outer's foot. Cancelled, nothing kept.
     await featureRow(window, 'Outer', 'Stitch holes').click({ modifiers: ['Shift'] });
-    await seams.getByTestId('sew-together').click();
+    await window.getByTestId('sew-together').click();
     const sides = seams.getByTestId('seam-side');
     await choose(sides.nth(0).getByTestId('seam-holes'), { label: 'Card pocket › Stitch holes' });
     await choose(sides.nth(0).getByTestId('seam-where'), 'between');
@@ -86,7 +86,7 @@ test('the bifold from its template: its seams, a card that fits, and the PDF mea
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('Escape');
     const summary = fields.getByTestId('production-summary');
-    await expect(summary.getByTestId('production-pieces')).toHaveText('4pieces');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('4to cut');
     await expect(summary.getByTestId('production-holes')).toHaveText('250holes');
 
     // ── The PDF: each piece, its size and holes, and the lining's slots ────

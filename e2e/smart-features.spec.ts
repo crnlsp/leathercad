@@ -94,6 +94,7 @@ test('SF-UI2 · a pocket said to hold a card warns while it is too narrow, and u
     await drawRectangles(window, [[80, 120, 380, 320]]);
     await enter(panel.getByLabel('Width'), '100');
     await enter(panel.getByLabel('Height'), '60');
+    await panel.getByTestId('each-corner').click();
     await enter(panel.getByRole('textbox', { name: 'Top-left corner radius mm' }), '3');
     await enter(panel.getByRole('textbox', { name: 'Top-right corner radius mm' }), '3');
     const step = window.getByTestId('selection-bar-step');

@@ -78,14 +78,40 @@ test('a second drawn panel is "Panel 2", and its corners are named for a screen 
     await expect(window.getByTestId('part-name')).toHaveValue('Panel 2');
 
     const panel = window.getByTestId('property-panel');
+    // One radius while the four are the same; a field for each when asked for.
+    await expect(panel.getByRole('textbox', { name: /^Corners/ })).toBeVisible();
+    const each = panel.getByTestId('each-corner');
+    await expect(each).toHaveAttribute('aria-pressed', 'false');
+    await each.click();
     for (const corner of ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']) {
       await expect(
         panel.getByRole('textbox', { name: `${corner} corner radius`, exact: false }),
       ).toBeVisible();
     }
-    // What is seen stays the glyph.
-    await expect(panel.locator('.field-label', { hasText: '↖' })).toBeVisible();
-    await expectNoViolations(window, 'a rectangle in Properties');
+    await expectNoViolations(window, 'a rectangle in Properties, each corner open');
+
+    // Once they differ the one field says so, and offers no one number.
+    const topLeft = panel.getByRole('textbox', { name: 'Top-left corner radius' });
+    await topLeft.fill('4');
+    await topLeft.press('Enter');
+    const corners = panel.getByRole('textbox', { name: /^Corners/ });
+    await expect(corners).toHaveValue('');
+    await expect(corners).toHaveAttribute('placeholder', 'differ');
+
+    // Shut for one piece, it is asked anew of the next: differing corners always show.
+    await each.click();
+    await expect(topLeft).toHaveCount(0);
+    const pieces = parts.locator('[data-testid^="feature-row-"]');
+    await pieces.first().click();
+    await expect(each).toHaveAttribute('aria-pressed', 'false');
+    await expect(corners).toHaveValue('0');
+    await pieces.last().click();
+    await expect(topLeft).toHaveValue('4');
+
+    // And typing one makes them the same again.
+    await corners.fill('2');
+    await corners.press('Enter');
+    await expect(topLeft).toHaveValue('2');
   });
 });
 

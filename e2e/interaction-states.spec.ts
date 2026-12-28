@@ -55,7 +55,7 @@ test('the feature Edit points is changing is marked on its row, and said (U.22)'
     // A rectangle has no points of its own: the outer's outline as a drawn path.
     await outlineRow(window).click();
     await window.getByTestId('convert-to-path').click();
-    await expect(window.getByTestId('convert-to-path-section')).toHaveCount(0);
+    await expect(window.getByTestId('convert-to-path')).toHaveCount(0);
 
     await expect(window.getByTestId('editing-mark-outer-outline')).toHaveCount(0);
     await window.getByTestId('tool-points').click();

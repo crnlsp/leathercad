@@ -250,8 +250,9 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
     // One heading for the paper, and the field under it does not say it again.
     await expect(props.getByRole('heading', { name: 'Paper' })).toHaveCount(1);
     await expect(props.getByText('Paper', { exact: true })).toHaveCount(1);
-    await expect(props.getByTestId('sheets-count')).toContainText('3');
-    await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
+    // How many it takes is said once, on the view's own button above.
+    await expect(window.getByTestId('view-sheets')).toContainText('3');
+    await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 %Locked');
     await expect(props.getByTestId('sheets-measure')).toHaveText(
       'After printing, measure the 100 × 5 mm box at the foot of a sheet.',
     );
@@ -262,7 +263,7 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
     await expect(props.getByTestId('sheets-piece')).toContainText('Pocket');
     await expect(props.getByTestId('sheets-piece-sheet')).toHaveText('Sheet1 of 3');
     await expect(props.getByTestId('sheets-piece-placement')).toHaveText('PlacementAs drawn');
-    await expect(props.getByTestId('sheets-piece-fit')).toHaveText('Fits one sheet, no tape');
+    await expect(props.getByTestId('sheets-piece-fit')).toHaveText('None, it fits one sheet');
     await window.getByTestId('view-design').click();
     await expectSelected(window, '1', 'pieces');
     await window.getByTestId('view-sheets').click();
@@ -271,7 +272,7 @@ test('the Sheets view has its own hint and Properties, no tool rail, and the pap
     // the sheets, Parts and the PDF all follow the same plan.
     await choose(props.getByTestId('sheets-paper'), 'A4');
     await props.getByTestId('sheets-paper-landscape').click();
-    await expect(props.getByTestId('sheets-count')).toContainText('1');
+    await expect(window.getByTestId('view-sheets')).toContainText('1');
     await expect(window.getByTestId('sheets-taped-none')).toBeVisible();
     await expect(window.getByTestId('paper-button')).toHaveAccessibleName(
       'Paper: 1 × A4 landscape',
@@ -389,13 +390,13 @@ test('the paper is one: changed in the popover, on Sheets or in Print, it change
     const expectEverywhere = async (option: string): Promise<void> => {
       await button.click();
       await expect(shownIn(window.getByTestId('paper'))).toHaveText(option);
-      await expect(window.getByTestId('scale')).toHaveText('Scale100 % · locked');
+      await expect(window.getByTestId('scale')).toHaveText('Scale100 %Locked');
       await window.keyboard.press('Escape');
       await expect(shownIn(props.getByTestId('sheets-paper'))).toHaveText(option);
-      await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 % · locked');
+      await expect(props.getByTestId('sheets-scale')).toHaveText('Scale100 %Locked');
       await window.getByTestId('print').click();
       await expect(shownIn(preview.getByTestId('print-paper'))).toHaveText(option);
-      await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 % · locked');
+      await expect(preview.getByTestId('print-scale')).toHaveText('Scale100 %Locked');
       await window.keyboard.press('Escape');
       await expect(preview).toHaveCount(0);
     };

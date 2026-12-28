@@ -87,7 +87,9 @@
     "lock": "Bloquear",
     "save": "Guardar",
     "show": "Mostrar",
-    "unlock": "Desbloquear"
+    "unlock": "Desbloquear",
+    "yes": "Sí",
+    "no": "No"
   },
   "keys": {
     "Alt": "Alt",
@@ -816,7 +818,6 @@
     "notPrintedHeading": "Sin imprimir",
     "onTheSheets": "en las hojas",
     "scale": "Escala",
-    "scaleLocked": "100 % · bloqueada",
     "sheet_one": "Hoja",
     "sheet_other": "Hojas",
     "sheet_many": "Hojas",
@@ -826,11 +827,12 @@
     "asDrawn": "Como se dibujó",
     "turned": "Girada 90°",
     "taped": "Unida con cinta",
-    "fitsOne": "Cabe en una hoja, sin cinta",
+    "fitsOne": "No hace falta, cabe en una hoja",
     "manySelected_one": "{{count}} pieza seleccionada. Elige una para ver dónde se imprime.",
     "manySelected_other": "{{count}} piezas seleccionadas. Elige una para ver dónde se imprime.",
     "manySelected_many": "{{count}} de piezas seleccionadas. Elige una para ver dónde se imprime.",
-    "measure": "Después de imprimir, mide el recuadro de 100 × 5 mm al pie de una hoja."
+    "measure": "Después de imprimir, mide el recuadro de 100 × 5 mm al pie de una hoja.",
+    "tape": "Cinta"
   },
   "tapedAcross": {
     "list": "{{name}} se une con cinta entre las hojas {{numbers}}.",
@@ -1035,17 +1037,11 @@
     "text-label": "Etiqueta de texto"
   },
   "properties": {
-    "addAllowance": "Añadir margen de costura",
     "addAllowanceHint": "Un borde de corte por fuera de esta línea de puntadas, que sigue su forma",
-    "addHoleRow": "Añadir fila de agujeros",
     "addHoleRowHint": "Agujeros a intervalos iguales a lo largo de esta línea, uno en cada extremo: para agujeros de cinturón, remaches o cordones",
-    "addHoles": "Añadir agujeros",
     "addHolesHint": "Agujeros a lo largo de esta línea con el paso nominal de tu tenedor",
-    "addOverallSize": "Añadir tamaño total",
     "addOverallSizeHint": "Anchura y altura de la pieza, de borde a borde. En una pieza redondeada es más que de esquina a esquina",
-    "addStitchLine": "Añadir línea de puntadas",
     "addStitchLineHint": "Una línea de puntadas hacia dentro de este borde, que lo sigue cuando cambia",
-    "addSkiveBand": "Añadir franja de rebajado",
     "addSkiveBandHint": "La zona donde se adelgaza el cuero a lo largo de este borde, para que las capas se unan sin bulto. Sigue el borde, se imprime rayada y nunca se corta",
     "afterOutline": {
       "title": "Después del contorno",
@@ -1054,8 +1050,7 @@
       "note": "Se guarda en {{tools}}, en los Ajustes. Lo usan Puntadas + margen y los pasos siguientes de una pieza nueva."
     },
     "area": "Área",
-    "arrange": "Organizar",
-    "convertToPath": "Convertir en trazado dibujado",
+    "convertToPath": "Editar como trazado",
     "convertToPathNote": {
       "circle": "Deja de ser un círculo: ya no podrás escribir su centro ni su diámetro, pero podrás estirarlo hasta formar un óvalo y mover sus puntos.",
       "arc": "Deja de ser un arco: ya no podrás escribir su radio ni su barrido, pero podrás estirarlo de forma desigual y mover sus puntos.",
@@ -1063,27 +1058,22 @@
     },
     "cut": "Cortar",
     "cutName": "Cortar, número de piezas",
-    "cutSuffix": "uds.",
-    "mirroredPair": "Cortar como par simétrico",
+    "mirroredPair": "Par simétrico",
     "mirroredPairNote": "La mitad se corta con la plantilla de papel volteada, para izquierdas y derechas. La hoja impresa lo indica debajo de la pieza.",
     "grain": "Fibra",
     "grainName": "Dirección de la fibra, en grados",
-    "grainNotSaid": "Sin indicar",
     "thicknessName": "Grosor del cuero",
     "drawing": "Rectángulo en curso",
     "flipLabel": "Voltear",
-    "foldMirror": "Reflejar respecto al pliegue",
-    "foldMirrorLabel": "Respecto al pliegue",
-    "foldMirrorHint": "Una contraparte al otro lado de {{fold}}, que se vuelve a reflejar al mover ese pliegue",
+    "foldMirror": "Respecto al pliegue",
     "follows": "Depende de",
     "frozenNote": "Conservado de {{source}}, de lo que ya no depende.",
     "itsOriginal": "su original",
     "length": "Longitud",
     "locked": "Bloqueado",
-    "lockedNote": "Bloqueado. Desbloquéalo en Piezas para cambiarlo.",
-    "manySelected_one": "{{count}} elemento seleccionado. Selecciona uno para editarlo.",
-    "manySelected_other": "{{count}} elementos seleccionados. Selecciona uno para editarlo.",
-    "manySelected_many": "{{count}} de elementos seleccionados. Selecciona uno para editarlo.",
+    "manySelected_one": "{{count}} elemento seleccionado",
+    "manySelected_other": "{{count}} elementos seleccionados",
+    "manySelected_many": "{{count}} de elementos seleccionados",
     "measured": "Medido",
     "measures": "Mide",
     "mirrorFoldNote": "Refleja {{source}} respecto a {{fold}} y sigue a ambos. No se puede arrastrar por separado.",
@@ -1092,7 +1082,6 @@
     "mirrors": "Refleja",
     "name": "Nombre",
     "nothingSelected": "Nada seleccionado. Dibuja con {{rectangle}} o elige algo con {{select}}.",
-    "part": "Pieza",
     "piece": "Pieza",
     "perimeter": "Perímetro",
     "problems_one": "Problema",
@@ -1100,41 +1089,32 @@
     "problems_many": "Problemas",
     "reads": "Indica",
     "title": "Propiedades",
-    "where": "{{part}} · Cortar ×{{quantity}}",
     "flip": {
-      "horizontal": "Voltear ↔",
-      "vertical": "Voltear ↕"
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
     },
-    "flipHint": {
-      "horizontal": "Voltear de izquierda a derecha, en su sitio. No queda ningún vínculo.",
-      "vertical": "Voltear de arriba abajo, en su sitio. No queda ningún vínculo."
-    },
+    "flipHint": "Voltear en su sitio. No queda ningún vínculo.",
     "mirror": {
-      "horizontal": "Reflejar ↔",
-      "vertical": "Reflejar ↕"
+      "horizontal": "Derecha",
+      "vertical": "Abajo"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "Una contraparte vinculada a la derecha, reflejada respecto al borde derecho de esta pieza. Sigue la forma de esta pieza; el eje de simetría no se mueve.",
-        "vertical": "Una contraparte vinculada debajo, reflejada respecto al borde inferior de esta pieza. Sigue la forma de esta pieza; el eje de simetría no se mueve."
-      },
-      "piece": {
-        "horizontal": "Una copia reflejada como pieza nueva a la derecha, respecto al borde derecho de esta pieza. Sigue la forma de esta pieza; el eje de simetría no se mueve.",
-        "vertical": "Una copia reflejada como pieza nueva debajo, respecto al borde inferior de esta pieza. Sigue la forma de esta pieza; el eje de simetría no se mueve."
-      }
-    },
-    "mirrorNote": {
-      "counterpart": "Reflejar crea una contraparte vinculada.",
-      "piece": "Reflejar crea una pieza contraparte."
+      "counterpart": "Una contraparte vinculada en la misma pieza. Sigue la forma de esta.",
+      "piece": "Una copia reflejada como pieza nueva. Sigue la forma de esta pieza."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, solo comprobación de escala",
-      "sheets": "Hojas"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, solo comprobación de escala"
     },
-    "manyPartsSelected_one": "{{count}} pieza seleccionada. Selecciona una para editarla.",
-    "manyPartsSelected_other": "{{count}} piezas seleccionadas. Selecciona una para editarla.",
-    "manyPartsSelected_many": "{{count}} de piezas seleccionadas. Selecciona una para editarla."
+    "manyPartsSelected_one": "{{count}} pieza seleccionada",
+    "manyPartsSelected_other": "{{count}} piezas seleccionadas",
+    "manyPartsSelected_many": "{{count}} de piezas seleccionadas",
+    "add": "Añadir",
+    "skiveBand": "Franja de rebajado",
+    "overallSize": "Tamaño total",
+    "seamAllowance": "Margen de costura",
+    "change": "Cambiar",
+    "result": "Resultado"
   },
   "production": {
     "copied": "Copiado",
@@ -1142,15 +1122,12 @@
     "copyFailed": "No se pudo copiar",
     "copySummary": "Copiar resumen",
     "cutList": "Lista de corte",
-    "cutListCount_one": "{{count}} pieza",
-    "cutListCount_other": "{{count}} piezas",
-    "cutListCount_many": "{{count}} de piezas",
     "figureHoles_one": "agujero",
     "figureHoles_other": "agujeros",
     "figureHoles_many": "de agujeros",
-    "figurePieces_one": "pieza",
-    "figurePieces_other": "piezas",
-    "figurePieces_many": "de piezas",
+    "figurePieces_one": "por cortar",
+    "figurePieces_other": "por cortar",
+    "figurePieces_many": "por cortar",
     "figureThreadCaption": "hilo",
     "hardware": "Herrajes",
     "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} agujero a través de un pliegue",
@@ -1177,7 +1154,8 @@
     "thread": "Hilo",
     "threadRule": "Una estimación: {{factor}} × {{stitching}} de puntadas, redondeado hacia arriba al siguiente múltiplo de {{round}}.",
     "threadValue": "unos {{length}} m",
-    "threadValueYards": "unas {{length}} yd"
+    "threadValueYards": "unas {{length}} yd",
+    "figureLeatherCaption": "cuero"
   },
   "legend": {
     "hide": "Ocultar la leyenda",
@@ -1344,7 +1322,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Sin puntos que editar",
-      "description": "{{featureName}} no tiene puntos propios. Cambia las medidas de una forma en Propiedades o conviértela allí en un trazado dibujado. Un elemento derivado sigue aquello a partir de lo que se creó."
+      "description": "{{featureName}} no tiene puntos propios. Cambia las medidas de una forma en Propiedades o elige allí «Editar como trazado». Un elemento derivado sigue aquello a partir de lo que se creó."
     },
     "NOT_A_SHAPE": {
       "title": "Ya es un trazado",
@@ -1389,11 +1367,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Se convertiría en un óvalo",
-      "description": "Estirar un círculo o un arco de forma desigual daría un óvalo, y no puede serlo. Cambia su escala de manera uniforme o conviértelo antes en un trazado dibujado en Propiedades."
+      "description": "Estirar un círculo o un arco de forma desigual daría un óvalo, y no puede serlo. Cambia su escala de manera uniforme o elige antes «Editar como trazado» en Propiedades."
     },
     "WOULD_SHEAR": {
       "title": "Se sesgaría",
-      "description": "Estirar en una sola dirección un rectángulo girado lo sesgaría, y sus esquinas dejarían de ser rectas. Gíralo de nuevo a 0°, cambia su escala de manera uniforme o conviértelo antes en un trazado dibujado en Propiedades."
+      "description": "Estirar en una sola dirección un rectángulo girado lo sesgaría, y sus esquinas dejarían de ser rectas. Gíralo de nuevo a 0°, cambia su escala de manera uniforme o elige antes «Editar como trazado» en Propiedades."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Deformaría las letras",
@@ -1828,7 +1806,10 @@
       "round": "Redondo",
       "slit": "Ranura",
       "stacked": "¿Vas a cortar con láser dos piezas que se superponen cara con cara? Elige Inversa en una de ellas para que sus ranuras no se crucen.",
-      "standard": "Estándar"
+      "standard": "Estándar",
+      "shape": "Forma del agujero",
+      "saysRound": "Redondo, {{diameter}}",
+      "saysSlit": "Ranura, {{angle}}°"
     },
     "belowSmallest": "El mínimo que admite es {{size}}. {{enter}} lo usa.",
     "lengthError": {
@@ -1862,7 +1843,9 @@
         "left": "Abierto por la izquierda",
         "right": "Abierto por la derecha"
       }
-    }
+    },
+    "cornersDiffer": "distintos",
+    "eachCorner": "Un radio para cada esquina"
   },
   "fixes": {
     "shorten": "Acortar {{name}} {{length}}",
@@ -1885,7 +1868,7 @@
     "change-hardware-type": "Cambiar tipo de herraje",
     "change-marking-purpose": "Cambiar uso de la marca",
     "change-paper": "Cambiar papel",
-    "convert-to-path": "Convertir en trazado dibujado",
+    "convert-to-path": "Editar como trazado",
     "delete": "Eliminar {{what}}",
     "deleteKeepFrozen": "Eliminar {{what}}, conservar {{frozen}}",
     "deleteWithDependents_one": "Eliminar {{what}} y {{count}} dependiente",
@@ -2017,7 +2000,7 @@
     }
   },
   "pocket": {
-    "title": "Medidas de las puntadas",
+    "title": "Espacio interior",
     "width": "Ancho entre líneas de puntadas",
     "depth": "Profundidad de las puntadas",
     "note": "Medido entre los centros de las puntadas. La profundidad se mide desde la línea que une los extremos de las puntadas; la abertura puede estar más arriba.",
@@ -2038,7 +2021,9 @@
       "down": "{{depth}} bajo el borde de {{piece}}, {{rise}} por encima de los extremos de las puntadas; altura indicada del contenido: {{content}}.",
       "unbuilt": "Sin comprobar hasta que se genere la línea de puntadas.",
       "note": "Comprueba solo las puntadas, no el grosor del cuero ni la tensión del hilo: deja holgura a lo ancho del bolsillo para ambos. Con «Cabe entero», el contenido debe caber por debajo de la abertura; sin esa opción, la profundidad solo se muestra."
-    }
+    },
+    "across": "Entre líneas",
+    "down": "Profundidad"
   },
   "fold": {
     "with": "Se pliega con",
@@ -2254,9 +2239,6 @@
     "horizontal": "Guía horizontal",
     "vertical": "Guía vertical",
     "item": "Guía {{number}}",
-    "x": "Coordenada x de la guía",
-    "y": "Coordenada y de la guía",
-    "angle": "Ángulo de la guía",
     "delete": "Eliminar guía",
     "placeHint": "Clic coloca una guía horizontal",
     "verticalHint": "coloca una guía vertical",
@@ -2264,7 +2246,7 @@
     "selected": "Guía seleccionada",
     "parallel": {
       "title": "Guía paralela",
-      "distance": "Distancia paralela",
+      "distance": "Distancia",
       "above": "Añadir arriba",
       "below": "Añadir abajo",
       "left": "Añadir a la izquierda",
@@ -2287,7 +2269,7 @@
     "notMoved": "Vuelve a estar donde estaba."
   },
   "arrange": {
-    "title": "Alinear y distribuir",
+    "title": "Alinear",
     "help": "Alinea la selección por sus bordes exteriores. Una pieza se mueve entera. Los huecos iguales dejan los elementos exteriores en su sitio.",
     "position": "Posición",
     "left": "Izquierda",
@@ -2321,6 +2303,20 @@
       "unresolved": "No se pudo generar parte de la selección.",
       "linked": "Estos elementos dependen unos de otros. Organiza piezas independientes o mueve su origen.",
       "order": "Estos tamaños no permiten huecos iguales sin reordenar. Separa más los elementos exteriores."
+    },
+    "face": {
+      "x": {
+        "min": "Izquierda",
+        "centre": "Centro",
+        "max": "Derecha",
+        "distribute": "Repartir"
+      },
+      "y": {
+        "min": "Abajo",
+        "centre": "Centro",
+        "max": "Arriba",
+        "distribute": "Repartir"
+      }
     }
   },
   "seams": {
@@ -2359,10 +2355,10 @@
     "marksEvery": "Cada varios pares…",
     "marksStep": "Marcar cada",
     "marksStepSuffix": "pares",
-    "markedEnds": "Marcado en el primer y el último par",
     "markedEvery_one": "Marcado en todos los pares",
     "markedEvery_other": "Marcado cada {{count}} pares",
-    "markedEvery_many": "Marcado cada {{count}} de pares"
+    "markedEvery_many": "Marcado cada {{count}} de pares",
+    "sewTo": "Coser a…"
   },
   "svgImport": {
     "openTitle": "Importar un patrón SVG",

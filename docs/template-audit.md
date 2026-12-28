@@ -553,7 +553,7 @@ Type the strap's new **Width**: its slot, screws, holes and fold stay in the mid
 Two steps:
 
 1. Click the strap's **Outline** in Parts and type its new **Height**: 1225 for a size 100.
-2. Click **Hole line**, then Shift-click **Middle hole**. In *Move by*, type the same difference in **Up**,
+2. Click **Hole line**, then Shift-click **Middle hole**. Open *Move by*, type the same difference in **Up**,
    50, and press **Move**. For a smaller size, type it with a minus.
 
 **If the second step is forgotten, the app may say nothing**: at 50 mm shorter or 100 mm longer it reports no

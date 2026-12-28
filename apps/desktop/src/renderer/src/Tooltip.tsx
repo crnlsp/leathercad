@@ -23,9 +23,9 @@ const DELAY_MS = 500;
  *
  * It replaces the native `title` (F.1), which is slow, unstyled, invisible to
  * keyboard users and absent on touch — and on a disabled control does not
- * appear at all, which is where the app most needed it. A disabled control
- * says why through `ReasonedButton` instead; this is for what an enabled one
- * does.
+ * appear at all, which is where the app most needed it. A button that cannot
+ * act is `aria-disabled` instead (`ActionButton`), and its tooltip is why:
+ * pressing it shows that at once, so no refusal is silent (X1).
  *
  * Hover waits 500 ms so sweeping across the rail does not flicker; focus shows
  * at once, because someone tabbing has asked; Escape hides it wherever focus
@@ -46,7 +46,11 @@ export function Tooltip({
   text: string | null;
   /** The command whose key the tooltip shows, as a cap after the text. */
   keys?: CommandId;
-  children: ReactElement<{ 'aria-label'?: string; 'aria-description'?: string }>;
+  children: ReactElement<{
+    'aria-label'?: string;
+    'aria-description'?: string;
+    'aria-disabled'?: boolean;
+  }>;
 }) {
   const keyLabel = useKeyLabel();
   const anchor = useRef<HTMLSpanElement>(null);
@@ -148,6 +152,10 @@ export function Tooltip({
         if (event.target.matches(':focus-visible')) show();
       }}
       onBlur={hide}
+      onClick={() => {
+        // Pressed, and refused: why, without the wait.
+        if (children.props['aria-disabled'] === true) show();
+      }}
     >
       {/* An icon's tooltip that repeats its name describes nothing more. */}
       {description === children.props['aria-label']
@@ -165,11 +173,11 @@ export function Tooltip({
  * It sits beside a `<label>`, never inside one, or its name would join the
  * control's.
  */
-export function HelpTip({ text }: { text: string }) {
+export function HelpTip({ text, testId }: { text: string; testId?: string }) {
   const { t } = useI18n();
   return (
     <Tooltip text={text}>
-      <button type="button" className="help-tip" aria-label={t('panels.help')}>
+      <button type="button" className="help-tip" data-testid={testId} aria-label={t('panels.help')}>
         <Icon of="help" size={14} />
       </button>
     </Tooltip>

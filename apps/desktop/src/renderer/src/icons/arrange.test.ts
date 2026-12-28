@@ -17,16 +17,14 @@ const uprightAxis = 'd="M8 1.5v13"';
 const turned = 'transform="rotate(90 8 8)"';
 
 describe('the faces of Flip and Mirror', () => {
-  for (const [name, icons] of [
+  it.each([
     ['Flip', FLIP_ICON],
     ['Mirror', MIRROR_ICON],
-  ] as const) {
-    it(`${name} ↔ is drawn about an upright axis, and ↕ about a level one`, () => {
-      expect(markup(icons.horizontal)).toContain(uprightAxis);
-      expect(markup(icons.horizontal)).not.toContain(turned);
-      expect(markup(icons.vertical)).toContain(turned);
-    });
-  }
+  ])('%s ↔ is drawn about an upright axis, and ↕ about a level one', (_, faces) => {
+    expect(markup(faces.horizontal)).toContain(uprightAxis);
+    expect(markup(faces.horizontal)).not.toContain(turned);
+    expect(markup(faces.vertical)).toContain(turned);
+  });
 
   it('Flip fills the piece that moves; Mirror draws both, filling neither', () => {
     expect(markup(FLIP_ICON.horizontal)).toContain('fill="currentColor"');

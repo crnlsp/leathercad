@@ -1,10 +1,10 @@
 import { isPartVisible } from '@leathercad/document';
-import { materialOf, turnedOver, type Feature, type Part, type Project } from '@leathercad/domain';
+import { materialOf, type Feature, type Part, type Project } from '@leathercad/domain';
 import type { Path } from '@leathercad/geometry';
 import { thumbnailPath } from '@leathercad/render';
 import type { MouseEvent, ReactNode } from 'react';
 
-import type { MessageKey, Translate } from '../../shared/i18n.js';
+import type { MessageKey } from '../../shared/i18n.js';
 
 import { useI18n } from './i18n.js';
 import { Icon } from './icons/Icon.js';
@@ -14,6 +14,7 @@ import { KeyCap } from './keyCaps.js';
 import type { CommandId } from './keymap.js';
 import type { Panel } from './panelLayout.js';
 import { selectedCount } from './propertyFacts.js';
+import { pieceName } from './pieceName.js';
 import { manySelectedText } from './selectionWords.js';
 import { resolvedFor } from './sheets.js';
 import { Tooltip } from './Tooltip.js';
@@ -201,21 +202,6 @@ export function PartsStrip({
       })}
     </aside>
   );
-}
-
-/** "Card pocket ×2", as the board's caption names it (R-01). */
-export function pieceName(part: Part, t: Translate): string {
-  const turned = turnedOver(part);
-  if (turned > 0) {
-    return t('caption.cutMirrored', {
-      name: part.name,
-      drawn: part.quantity - turned,
-      turned,
-    });
-  }
-  return part.quantity > 1
-    ? t('caption.cut', { name: part.name, quantity: part.quantity })
-    : part.name;
 }
 
 /**

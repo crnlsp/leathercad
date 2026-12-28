@@ -10,6 +10,7 @@ import { exportPdf } from '../exportDialog.js';
 import { positionField, usedConfig } from '../launchApp.js';
 import { renameProject } from '../projectMenu.js';
 import { expectFeatures, expectPieces } from '../counts.js';
+import { labelledField } from '../propertyFields.js';
 
 /**
  * The README's pictures, taken from the real app: `pnpm docs:media`.
@@ -81,23 +82,12 @@ async function viewOf(window: Page): Promise<(xMm: number, yMm: number) => [numb
   ];
 }
 
-function field(window: Page, label: string) {
-  return (
-    window
-      .getByTestId('property-panel')
-      .locator('label', { hasText: new RegExp(`^${label}`) })
-      // A label's own field, never a checkbox beside it: "Cut" also starts
-      // "Cut as a mirrored pair" (Q21).
-      .locator('input:not([type=checkbox])')
-  );
-}
-
 /** Types a value the way a person does, so the demo shows it being typed. */
 async function type(window: Page, label: string, value: number | string): Promise<void> {
-  await typeInto(field(window, label), value);
+  await typeInto(labelledField(window, label), value);
 }
 
-/** Where the piece goes, typed into *Arrange › Position*. */
+/** Where the piece goes, typed into *Position*. */
 async function place(window: Page, name: 'Left' | 'Bottom', value: number): Promise<void> {
   await typeInto(positionField(window, name), value);
 }
@@ -207,13 +197,7 @@ test('README media', async () => {
     await place(window, 'Bottom', 0);
     await type(window, 'Width', 200);
     await type(window, 'Height', 95);
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await type(window, corner, 5);
+    await type(window, 'Corners', 5);
     await fit(window);
     await pause(window);
 
@@ -243,13 +227,7 @@ test('README media', async () => {
     await place(window, 'Bottom', -110);
     await type(window, 'Width', 196);
     await type(window, 'Height', 91);
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await type(window, corner, 4);
+    await type(window, 'Corners', 4);
     await fit(window);
     at = await viewOf(window);
     await row(window, 'Lining', 'Outline').click();

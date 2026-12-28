@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Derivation, Problem } from '@leathercad/domain';
 
 import { useCornerFocus } from '../cornerFocus.js';
@@ -31,6 +31,7 @@ type Between = Extract<Offset['run'], { kind: 'between' }>;
  */
 export function StitchLineEditor({
   op,
+  length,
   onChange,
   anchors,
   sides,
@@ -39,6 +40,8 @@ export function StitchLineEditor({
   refusal,
 }: {
   op: Offset;
+  /** The length it came out as, which the margin decides. */
+  length: ReactNode;
   onChange: (op: Offset) => void;
   anchors: readonly number[];
   /** The runs named by the side they leave open, or null when the outline has no sides to name. */
@@ -95,6 +98,7 @@ export function StitchLineEditor({
         step={0.5}
         onCommit={(distanceMm) => change({ ...op, distanceMm })}
       />
+      {length}
       {canChooseRun && (
         <>
           <div className="field">

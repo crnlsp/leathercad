@@ -88,7 +88,9 @@
     "lock": "Zablokuj",
     "save": "Zapisz",
     "show": "Pokaż",
-    "unlock": "Odblokuj"
+    "unlock": "Odblokuj",
+    "yes": "Tak",
+    "no": "Nie"
   },
   "keys": {
     "Alt": "Alt",
@@ -835,7 +837,6 @@
     "notPrintedHeading": "Niedrukowane",
     "onTheSheets": "na arkuszach",
     "scale": "Skala",
-    "scaleLocked": "100 % · zablokowana",
     "sheet_one": "Arkusz",
     "sheet_few": "Arkusze",
     "sheet_many": "Arkusze",
@@ -846,12 +847,13 @@
     "asDrawn": "Jak na rysunku",
     "turned": "Obrót o 90°",
     "taped": "Do sklejenia",
-    "fitsOne": "Na jednym arkuszu, bez sklejania",
+    "fitsOne": "Niepotrzebne, mieści się na jednym arkuszu",
     "manySelected_one": "Zaznaczono {{count}} część. Wybierz jedną, aby zobaczyć jej miejsce na wydruku.",
     "manySelected_few": "Zaznaczono {{count}} części. Wybierz jedną, aby zobaczyć jej miejsce na wydruku.",
     "manySelected_many": "Zaznaczono {{count}} części. Wybierz jedną, aby zobaczyć jej miejsce na wydruku.",
     "manySelected_other": "Zaznaczono {{count}} części. Wybierz jedną, aby zobaczyć jej miejsce na wydruku.",
-    "measure": "Po wydrukowaniu zmierz prostokąt 100 × 5 mm u dołu arkusza."
+    "measure": "Po wydrukowaniu zmierz prostokąt 100 × 5 mm u dołu arkusza.",
+    "tape": "Sklejanie"
   },
   "tapedAcross": {
     "list": "Część {{name}} wymaga sklejenia arkuszy {{numbers}}.",
@@ -1071,17 +1073,11 @@
     "text-label": "Etykieta tekstowa"
   },
   "properties": {
-    "addAllowance": "Dodaj zapas na szew",
     "addAllowanceHint": "Krawędź cięcia na zewnątrz tej linii szycia, podążająca za jej kształtem",
-    "addHoleRow": "Dodaj rząd otworów",
     "addHoleRowHint": "Równomiernie rozmieszczone otwory wzdłuż tej linii, po jednym na każdym końcu — do paska, nitów lub sznurowania",
-    "addHoles": "Dodaj otwory",
     "addHolesHint": "Otwory wzdłuż linii w nominalnym rozstawie wybijaka",
-    "addOverallSize": "Dodaj wymiary całkowite",
     "addOverallSizeHint": "Szerokość i wysokość części od krawędzi do krawędzi. Przy zaokrąglonej części to więcej niż od narożnika do narożnika",
-    "addStitchLine": "Dodaj linię szycia",
     "addStitchLineHint": "Linia szycia odsunięta do wewnątrz od tej krawędzi, podążająca za jej zmianami",
-    "addSkiveBand": "Dodaj pas ścieniania",
     "addSkiveBandHint": "Miejsce, w którym skóra jest cieńsza wzdłuż tej krawędzi, aby warstwy łączyły się bez zgrubienia. Podąża za krawędzią, drukuje się jako kreskowanie i nigdy nie jest wycinane",
     "afterOutline": {
       "title": "Po narysowaniu obrysu",
@@ -1090,8 +1086,7 @@
       "note": "Zapisywane w sekcji {{tools}} w Ustawieniach. Używane przez opcję Linia szycia + zapas i następne kroki w nowej części."
     },
     "area": "Pole powierzchni",
-    "arrange": "Rozmieść",
-    "convertToPath": "Zamień na narysowaną ścieżkę",
+    "convertToPath": "Edytuj jako ścieżkę",
     "convertToPathNote": {
       "circle": "Przestanie być okręgiem: nie wpiszesz już środka ani średnicy, ale możesz rozciągnąć go do owalu i przesuwać jego punkty.",
       "arc": "Przestanie być łukiem: nie wpiszesz już promienia ani kąta łuku, ale możesz rozciągać go nierównomiernie i przesuwać jego punkty.",
@@ -1099,28 +1094,23 @@
     },
     "cut": "Wytnij",
     "cutName": "Wytnij, liczba sztuk",
-    "cutSuffix": "szt.",
-    "mirroredPair": "Wytnij jako lustrzaną parę",
+    "mirroredPair": "Lustrzana para",
     "mirroredPairNote": "Połowę wycina się z odwróconym wykrojem, na lewe i prawe. Wydrukowany arkusz informuje o tym pod częścią.",
     "grain": "Kierunek włókien",
     "grainName": "Kierunek włókien, w stopniach",
-    "grainNotSaid": "Nie podano",
     "thicknessName": "Grubość skóry",
     "drawing": "Rysowany prostokąt",
     "flipLabel": "Odwróć",
-    "foldMirror": "Odbij względem zgięcia",
-    "foldMirrorLabel": "Względem zgięcia",
-    "foldMirrorHint": "Powiązane odbicie względem {{fold}}, aktualizowane przy każdym przesunięciu zgięcia",
+    "foldMirror": "Względem zgięcia",
     "follows": "Podąża za",
     "frozenNote": "Zachowano z: {{source}}. Już nie podąża za tym źródłem.",
     "itsOriginal": "swoim oryginałem",
     "length": "Długość",
     "locked": "Zablokowane",
-    "lockedNote": "Zablokowane. Aby to zmienić, odblokuj w panelu Części.",
-    "manySelected_one": "Zaznaczono {{count}} element. Wybierz jeden, aby go edytować.",
-    "manySelected_few": "Zaznaczono {{count}} elementy. Wybierz jeden, aby go edytować.",
-    "manySelected_many": "Zaznaczono {{count}} elementów. Wybierz jeden, aby go edytować.",
-    "manySelected_other": "Zaznaczono {{count}} elementu. Wybierz jeden, aby go edytować.",
+    "manySelected_one": "Zaznaczono {{count}} element",
+    "manySelected_few": "Zaznaczono {{count}} elementy",
+    "manySelected_many": "Zaznaczono {{count}} elementów",
+    "manySelected_other": "Zaznaczono {{count}} elementu",
     "measured": "Zmierzono",
     "measures": "Mierzy",
     "mirrorFoldNote": "Odbija {{source}} względem {{fold}} i podąża za jednym i drugim. Nie można go przeciągać osobno.",
@@ -1129,7 +1119,6 @@
     "mirrors": "Odbija",
     "name": "Nazwa",
     "nothingSelected": "Nic nie zaznaczono. Rysuj narzędziem {{rectangle}} lub wybierz obiekt narzędziem {{select}}.",
-    "part": "Część",
     "piece": "Część",
     "perimeter": "Obwód",
     "problems_one": "Problem",
@@ -1138,42 +1127,33 @@
     "problems_other": "Problemy",
     "reads": "Pokazuje",
     "title": "Właściwości",
-    "where": "{{part}} · Wytnij ×{{quantity}}",
     "flip": {
-      "horizontal": "Odwróć ↔",
-      "vertical": "Odwróć ↕"
+      "horizontal": "Lewo–prawo",
+      "vertical": "Góra–dół"
     },
-    "flipHint": {
-      "horizontal": "Zamień stronę lewą z prawą, w miejscu. Nie powstaje żadne powiązanie.",
-      "vertical": "Zamień górę z dołem, w miejscu. Nie powstaje żadne powiązanie."
-    },
+    "flipHint": "Odwróć w miejscu. Nie powstaje żadne powiązanie.",
     "mirror": {
-      "horizontal": "Odbicie ↔",
-      "vertical": "Odbicie ↕"
+      "horizontal": "Z prawej",
+      "vertical": "Niżej"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "Powiązane odbicie po prawej, względem prawej krawędzi tej części. Podąża za kształtem tej części; linia odbicia pozostaje nieruchoma.",
-        "vertical": "Powiązane odbicie poniżej, względem dolnej krawędzi tej części. Podąża za kształtem tej części; linia odbicia pozostaje nieruchoma."
-      },
-      "piece": {
-        "horizontal": "Odbita kopia jako nowa część po prawej, względem prawej krawędzi tej części. Podąża za kształtem tej części; linia odbicia pozostaje nieruchoma.",
-        "vertical": "Odbita kopia jako nowa część poniżej, względem dolnej krawędzi tej części. Podąża za kształtem tej części; linia odbicia pozostaje nieruchoma."
-      }
-    },
-    "mirrorNote": {
-      "counterpart": "Odbicie tworzy powiązany odpowiednik.",
-      "piece": "Odbicie tworzy powiązaną część."
+      "counterpart": "Powiązane odbicie na tej samej części. Podąża za kształtem tego elementu.",
+      "piece": "Odbita kopia jako nowa część. Podąża za kształtem tej części."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, tylko wzorzec skali",
-      "sheets": "Arkusze"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, tylko wzorzec skali"
     },
-    "manyPartsSelected_one": "Zaznaczono {{count}} część. Zaznacz jedną, aby ją edytować.",
-    "manyPartsSelected_few": "Zaznaczono {{count}} części. Zaznacz jedną, aby ją edytować.",
-    "manyPartsSelected_many": "Zaznaczono {{count}} części. Zaznacz jedną, aby ją edytować.",
-    "manyPartsSelected_other": "Zaznaczono {{count}} części. Zaznacz jedną, aby ją edytować."
+    "manyPartsSelected_one": "Zaznaczono {{count}} część",
+    "manyPartsSelected_few": "Zaznaczono {{count}} części",
+    "manyPartsSelected_many": "Zaznaczono {{count}} części",
+    "manyPartsSelected_other": "Zaznaczono {{count}} części",
+    "add": "Dodaj",
+    "skiveBand": "Pas ścieniania",
+    "overallSize": "Wymiary całkowite",
+    "seamAllowance": "Zapas na szew",
+    "change": "Zmień",
+    "result": "Wynik"
   },
   "production": {
     "copied": "Skopiowano",
@@ -1181,18 +1161,14 @@
     "copyFailed": "Nie udało się skopiować",
     "copySummary": "Kopiuj podsumowanie",
     "cutList": "Lista krojenia",
-    "cutListCount_one": "{{count}} część",
-    "cutListCount_few": "{{count}} części",
-    "cutListCount_many": "{{count}} części",
-    "cutListCount_other": "{{count}} części",
     "figureHoles_one": "otwór",
     "figureHoles_few": "otwory",
     "figureHoles_many": "otworów",
     "figureHoles_other": "otworu",
-    "figurePieces_one": "część",
-    "figurePieces_few": "części",
-    "figurePieces_many": "części",
-    "figurePieces_other": "części",
+    "figurePieces_one": "do wycięcia",
+    "figurePieces_few": "do wycięcia",
+    "figurePieces_many": "do wycięcia",
+    "figurePieces_other": "do wycięcia",
     "figureThreadCaption": "nić",
     "hardware": "Okucia",
     "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} otwór przez zgięcie",
@@ -1222,7 +1198,8 @@
     "thread": "Nić",
     "threadRule": "Szacunkowo: {{factor}} × {{stitching}} szycia, zaokrąglone w górę do wielokrotności {{round}}.",
     "threadValue": "około {{length}} m",
-    "threadValueYards": "około {{length}} yd"
+    "threadValueYards": "około {{length}} yd",
+    "figureLeatherCaption": "skóra"
   },
   "legend": {
     "hide": "Ukryj legendę",
@@ -1391,7 +1368,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "Brak punktów do edycji",
-      "description": "Element {{featureName}} nie ma własnych punktów. Zmień wymiary kształtu we Właściwościach lub zamień go tam na narysowaną ścieżkę. Element pochodny podąża za tym, z czego powstał."
+      "description": "Element {{featureName}} nie ma własnych punktów. Zmień wymiary kształtu we Właściwościach lub wybierz tam „Edytuj jako ścieżkę”. Element pochodny podąża za tym, z czego powstał."
     },
     "NOT_A_SHAPE": {
       "title": "To już narysowana ścieżka",
@@ -1436,11 +1413,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Powstałby owal",
-      "description": "Nierównomierne rozciągnięcie okręgu lub łuku dałoby owal, a tym ten kształt być nie może. Skaluj go równomiernie lub najpierw zamień na narysowaną ścieżkę we Właściwościach."
+      "description": "Nierównomierne rozciągnięcie okręgu lub łuku dałoby owal, a tym ten kształt być nie może. Skaluj go równomiernie lub najpierw wybierz „Edytuj jako ścieżkę” we Właściwościach."
     },
     "WOULD_SHEAR": {
       "title": "Powstałoby pochylenie",
-      "description": "Rozciągnięcie obróconego prostokąta w jednym kierunku pochyliłoby go, a jego narożniki nie byłyby już proste. Obróć go z powrotem do 0°, skaluj równomiernie lub najpierw zamień na narysowaną ścieżkę we Właściwościach."
+      "description": "Rozciągnięcie obróconego prostokąta w jednym kierunku pochyliłoby go, a jego narożniki nie byłyby już proste. Obróć go z powrotem do 0°, skaluj równomiernie lub najpierw wybierz „Edytuj jako ścieżkę” we Właściwościach."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Litery zostałyby zniekształcone",
@@ -1895,7 +1872,10 @@
       "round": "Okrągły",
       "slit": "Szczelina",
       "stacked": "Wycinasz laserem dwie części składane licem do lica? W jednej z nich wybierz Odwrotne, aby szczeliny się nie krzyżowały.",
-      "standard": "Standardowe"
+      "standard": "Standardowe",
+      "shape": "Kształt otworu",
+      "saysRound": "Okrągły, {{diameter}}",
+      "saysSlit": "Szczelina, {{angle}}°"
     },
     "belowSmallest": "Najmniejsza dozwolona wartość to {{size}}. {{enter}} ją ustawi.",
     "lengthError": {
@@ -1929,7 +1909,9 @@
         "left": "Otwarte z lewej",
         "right": "Otwarte z prawej"
       }
-    }
+    },
+    "cornersDiffer": "różne",
+    "eachCorner": "Osobny promień dla każdego narożnika"
   },
   "fixes": {
     "shorten": "Skróć {{name}} o {{length}}",
@@ -1952,7 +1934,7 @@
     "change-hardware-type": "Zmień rodzaj okucia",
     "change-marking-purpose": "Zmień przeznaczenie oznaczenia",
     "change-paper": "Zmień papier",
-    "convert-to-path": "Zamień na narysowaną ścieżkę",
+    "convert-to-path": "Edytuj jako ścieżkę",
     "delete": "Usuń {{what}}",
     "deleteKeepFrozen": "Usuń {{what}}, zachowaj {{frozen}}",
     "deleteWithDependents_one": "Usuń {{what}} i {{count}} element zależny",
@@ -2099,7 +2081,7 @@
     }
   },
   "pocket": {
-    "title": "Wymiary szycia",
+    "title": "Miejsce wewnątrz",
     "width": "Szerokość między liniami szycia",
     "depth": "Głębokość szycia",
     "note": "Mierzone między osiami szycia. Głębokość liczy się od linii łączącej końce szycia; otwarcie może być wyżej.",
@@ -2120,7 +2102,9 @@
       "down": "{{depth}} poniżej krawędzi części {{piece}}, {{rise}} powyżej końców szycia; podano {{content}}.",
       "unbuilt": "Nie sprawdzono, dopóki linia szycia nie zostanie wyznaczona.",
       "note": "Sprawdza tylko szycie, a nie grubość skóry ani naciąg nici: zostaw na nie luz na szerokości kieszeni. Z opcją „Mieści się w całości” zawartość musi zmieścić się poniżej otwarcia; bez niej głębokość jest tylko pokazywana."
-    }
+    },
+    "across": "Między liniami",
+    "down": "Głębokość"
   },
   "fold": {
     "with": "Zgina się z",
@@ -2341,9 +2325,6 @@
     "horizontal": "Prowadnica pozioma",
     "vertical": "Prowadnica pionowa",
     "item": "Prowadnica {{number}}",
-    "x": "Prowadnica x",
-    "y": "Prowadnica y",
-    "angle": "Kąt prowadnicy",
     "delete": "Usuń prowadnicę",
     "placeHint": "Kliknięcie umieszcza prowadnicę poziomą",
     "verticalHint": "umieszcza prowadnicę pionową",
@@ -2351,7 +2332,7 @@
     "selected": "Prowadnica zaznaczona",
     "parallel": {
       "title": "Prowadnica równoległa",
-      "distance": "Odległość równoległa",
+      "distance": "Odległość",
       "above": "Dodaj powyżej",
       "below": "Dodaj poniżej",
       "left": "Dodaj po lewej",
@@ -2374,7 +2355,7 @@
     "notMoved": "Wróciło na swoje miejsce."
   },
   "arrange": {
-    "title": "Wyrównaj i rozmieść",
+    "title": "Wyrównaj",
     "help": "Wyrównuje zaznaczenie według zewnętrznych krawędzi. Część przesuwa się w całości. Równe odstępy pozostawiają skrajne obiekty na miejscu.",
     "position": "Położenie",
     "left": "Lewa krawędź",
@@ -2409,6 +2390,20 @@
       "unresolved": "Nie udało się wyznaczyć części zaznaczenia.",
       "linked": "Te elementy podążają za sobą. Rozmieść niezależne części lub przesuń ich źródło.",
       "order": "Przy tych rozmiarach równe odstępy wymagają zmiany kolejności. Odsuń skrajne elementy dalej od siebie."
+    },
+    "face": {
+      "x": {
+        "min": "Lewo",
+        "centre": "Środek",
+        "max": "Prawo",
+        "distribute": "Rozłóż"
+      },
+      "y": {
+        "min": "Dół",
+        "centre": "Środek",
+        "max": "Góra",
+        "distribute": "Rozłóż"
+      }
     }
   },
   "seams": {
@@ -2447,11 +2442,11 @@
     "marksEvery": "Co kilka par…",
     "marksStep": "Znak co",
     "marksStepSuffix": "par",
-    "markedEnds": "Oznaczono przy pierwszej i ostatniej parze",
     "markedEvery_one": "Oznaczono przy każdej parze",
     "markedEvery_few": "Oznaczono co {{count}} pary",
     "markedEvery_many": "Oznaczono co {{count}} par",
-    "markedEvery_other": "Oznaczono co {{count}} pary"
+    "markedEvery_other": "Oznaczono co {{count}} pary",
+    "sewTo": "Zszyj z…"
   },
   "svgImport": {
     "openTitle": "Importuj wykrój SVG",

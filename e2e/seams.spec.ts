@@ -67,6 +67,9 @@ test('sew two hole sets inline, cancel, commit, edit and unsew in single undo st
       'next',
     );
     await panel.getByTestId('seam-cancel').click();
+    // Off the fix the drift offers, which the panel brings under the pointer:
+    // pointed at, it is previewed (9.17).
+    await window.getByTestId('property-header').hover();
     await expect(panel.getByTestId('seam-verdict')).toHaveText(/11 = 11 holes · drift 0.61 mm/);
     await panel.getByTestId('seam-edit').click();
     await choose(

@@ -339,12 +339,12 @@ describe('the message catalogue, in English', () => {
     [
       problem('WOULD_BECOME_ELLIPSE', { shape: 'circle' }),
       'Stretching a circle or arc unevenly would make an oval, which it can’t be. ' +
-        'Scale it evenly, or convert it to a drawn path in Properties first.',
+        'Scale it evenly, or choose Edit as path in Properties first.',
     ],
     [
       problem('WOULD_SHEAR', {}),
       'Stretching a turned rectangle one way would skew it, and its corners would no longer be ' +
-        'square. Turn it back to 0°, scale it evenly, or convert it to a drawn path in Properties first.',
+        'square. Turn it back to 0°, scale it evenly, or choose Edit as path in Properties first.',
     ],
     [problem('TRANSFORM_FLATTENS', {}), 'That would flatten the shape to nothing.'],
     [

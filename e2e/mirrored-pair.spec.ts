@@ -22,8 +22,11 @@ test('cut the pocket as a mirrored pair: Parts and the summary say 1 + 1 mirrore
     await window.getByTestId('part-heading-pocket').click();
     const panel = window.getByTestId('property-panel');
     const pair = panel.getByTestId('part-mirrored-pair');
-    await expect(pair).toHaveAccessibleName('Cut as a mirrored pair');
+    await expect(pair).toHaveAccessibleName('Mirrored pair');
     await expect(pair).not.toBeChecked();
+    // The box says what it means; its words turn it too.
+    await pair.hover();
+    await expect(window.getByRole('tooltip')).toContainText('Half are cut');
 
     await pair.check();
     await expect(window.getByTestId('part-heading-pocket')).toContainText('1 + 1 mirrored');
@@ -38,7 +41,7 @@ test('cut the pocket as a mirrored pair: Parts and the summary say 1 + 1 mirrore
     // With nothing selected, the summary counts the pair as two to cut.
     await window.keyboard.press('Escape');
     const summary = panel.getByTestId('production-summary');
-    await expect(summary.getByTestId('production-pieces')).toHaveText('3pieces');
+    await expect(summary.getByTestId('production-pieces')).toHaveText('3to cut');
     await expect(
       summary.getByTestId('production-cut-list').getByRole('img', { name: '1 + 1 mirrored' }),
     ).toBeVisible();

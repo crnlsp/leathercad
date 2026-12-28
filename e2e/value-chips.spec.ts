@@ -159,14 +159,7 @@ test('by keyboard alone: Enter opens the sizes, Tab goes on, a corner too large 
     await expect(note).toHaveCount(0);
     await expect(field(window, 'corner')).toHaveValue('30');
     const panel = window.getByTestId('property-panel');
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ]) {
-      await expect(panel.getByLabel(corner)).toHaveValue('30');
-    }
+    await expect(panel.getByLabel(/^Corners/)).toHaveValue('30');
 
     // Three values, three steps to undo; Esc changed nothing.
     await window.keyboard.press('Enter');
@@ -304,6 +297,18 @@ test('Properties refuses a corner larger than fits, the same way (U.14)', async 
   await withSample(async (window) => {
     await window.getByTestId('feature-row-outer-outline').click();
     const panel = window.getByTestId('property-panel');
+    // One radius for all four: the most is half the height, as on the board.
+    const corners = panel.getByLabel(/^Corners/);
+    await corners.fill('60');
+    await corners.press('Enter');
+    await expect(corners).toHaveAccessibleDescription(
+      /Corner radius is more than half the height \(47\.5\)\. Enter uses 47\.5\.$/,
+    );
+    await corners.press('Escape');
+    await expect(corners).toHaveValue('5');
+
+    // And one for each, which the button beside it opens.
+    await panel.getByTestId('each-corner').click();
     const topLeft = panel.getByLabel('Top-left corner radius');
     // The other corners are 5: the left side, 95 tall, leaves this one 90.
     await topLeft.fill('95');
@@ -413,14 +418,7 @@ test('a width or height its corners do not fit in is refused, on the board and i
     await expect(field(window, 'height')).toHaveValue('10');
 
     // Stored as drawn: the corners are still the 5 mm typed.
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ]) {
-      await expect(panel.getByLabel(corner)).toHaveValue('5');
-    }
+    await expect(panel.getByLabel(/^Corners/)).toHaveValue('5');
     // Two sizes accepted, two steps back; the refusals were none.
     for (let step = 0; step < 2; step++) await window.getByTestId('undo').click();
     await expect(field(window, 'width')).toHaveValue('200');

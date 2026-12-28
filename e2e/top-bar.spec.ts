@@ -373,7 +373,9 @@ test('the paper button, the Sheets tab and the job totals count the same sheets 
       if (count !== null) await expect(button).toHaveAttribute('data-sheets', count);
       const sheets = (await button.getAttribute('data-sheets')) ?? '';
       expect(await shown(window, 'view-sheets')).toBe(`Sheets ${sheets}`);
-      await expect(window.getByTestId('job-sheets')).toContainText(`Sheets${sheets} · ${paper}`);
+      await expect(window.getByTestId('job-sheets')).toContainText(
+        new RegExp(`^${sheets} sheets? · ${paper}`),
+      );
     }
     // The popover says it too, and takes the maker to the sheets.
     await window.getByTestId('paper-button').click();
@@ -381,7 +383,7 @@ test('the paper button, the Sheets tab and the job totals count the same sheets 
     await expect(window.getByTestId('paper-summary')).toHaveText(
       /^\d+ sheets? · (.+ taped|nothing taped)$/,
     );
-    await expect(window.getByTestId('scale')).toHaveText('Scale100 % · locked');
+    await expect(window.getByTestId('scale')).toHaveText('Scale100 %Locked');
     await window.getByTestId('see-sheets').click();
     await expect(window.getByTestId('paper-popover')).toHaveCount(0);
     await expect(window.getByTestId('editor-canvas')).toHaveAttribute('data-view', 'sheets');

@@ -39,13 +39,13 @@ import type { Translate } from '../../shared/i18n.js';
 import { useI18n } from './i18n.js';
 import { IS_MAC, useKeysInSentences } from './keyCaps.js';
 import { addsToSelection, keysOf, matches, type CommandId } from './keymap.js';
-import { MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
 import { ToolIcon } from './icons/ToolIcon.js';
 import type { PointerValue } from './pointerValue.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
 import { MenuButton } from './Menu.js';
-import { PieceThumbnail, pieceName, pressOf } from './PanelFold.js';
+import { PieceThumbnail, pressOf } from './PanelFold.js';
+import { pieceName } from './pieceName.js';
 import {
   featureKey,
   partKey,
@@ -773,7 +773,7 @@ function FeatureRow({
                 {isFoldMirrored(feature) ? (
                   <FeatureMark mark="mirror-across-fold" size={14} />
                 ) : (
-                  <Icon of={MIRROR_ICON.horizontal} size={14} />
+                  <Icon of="mirror-lr" size={14} />
                 )}
               </span>
             </Tooltip>

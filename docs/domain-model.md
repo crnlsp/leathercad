@@ -835,7 +835,7 @@ that names it fails with `ANCHOR_MISSING`.
 ### 4.8 Converting a shape to a drawn path — built 3.12
 
 X9 refuses a transform a shape's parameters cannot say — a circle squashed, an arc stretched, a
-turned rectangle sheared. *Convert to drawn path* is the way past it that the maker asks for:
+turned rectangle sheared. *Edit as path* is the way past it that the maker asks for:
 `convertToPath(id)` replaces a `shape` source with a `path` source holding exactly `pathForShape`'s
 output. Nothing is drawn differently, and nothing is detached (X3):
 
@@ -1208,8 +1208,8 @@ table and no longer a sentence — the sentence had gone four slices out of date
 | `FEATURE_MISSING` | interaction | X1 | Commands |
 | `NOT_DERIVED` | interaction | X1 | Commands |
 | `NOT_A_DRAWN_PATH` | interaction | X1 | Point-editing commands |
-| `NOT_A_SHAPE` | interaction | X1 | *Convert to drawn path* (3.12) |
-| `HOLE_STAYS_ROUND` | interaction | X1 | *Convert to drawn path* (3.12) |
+| `NOT_A_SHAPE` | interaction | X1 | *Edit as path* (3.12) |
+| `HOLE_STAYS_ROUND` | interaction | X1 | *Edit as path* (3.12) |
 | `FOLD_ALLOWANCE_REFUSED` | interaction | X1 | *Add allowance* (9.1b) |
 | `FOLD_ALLOWANCE_APPLIED` | interaction | X1 | Point-editing commands; Scale (9.1b) |
 | `GUSSET_FIT_REFUSED` | interaction | X1 | *Fit gusset* (9.1c) |

@@ -155,15 +155,16 @@ async function rowLayouts(window: Page) {
 
 test('every row is 28 px, or holds its second line whole: nothing clipped, nothing overlapping', async () => {
   await withSample(async (window, app) => {
-    // The rows that take a second line, by the maintainer's accepted layout
-    // (#90): the deepest "Stitch holes" and "Cut-out mirrored" wrap between
-    // their words, and "Card pocket ×2" puts its actions and marks below.
-    const tall = [
+    // The rows that take a second line where Parts is at its narrower width,
+    // 208 px (#90): the deepest "Stitch holes" and "Cut-out mirrored" wrap
+    // between their words, and "Card pocket ×2" puts its actions and marks
+    // below. At 224 px each has the room for one line.
+    const narrow = [
       'feature-row-outer-holes',
       'feature-row-lining-slot-mirrored',
       'part-heading-pocket',
     ];
-    const check = async (state: string): Promise<void> => {
+    const check = async (state: string, tall: readonly string[]): Promise<void> => {
       const rows = await rowLayouts(window);
       expect(rows.length, state).toBe(15);
       for (const row of rows) {
@@ -185,7 +186,8 @@ test('every row is 28 px, or holds its second line whole: nothing clipped, nothi
       expect(
         rows.filter((row) => row.height !== 28).map((row) => row.row),
         state,
-      ).toEqual(tall); // What was measured: the pocket's name, pill, thumbnail, fold, eye and
+      ).toEqual(tall);
+      // What was measured: the pocket's name, pill, thumbnail, fold, eye and
       // menu — and, hidden, its crossed printer.
       const pocket = rows.find((row) => row.row === 'part-heading-pocket')!;
       expect(pocket.found, state).toEqual(
@@ -201,14 +203,14 @@ test('every row is 28 px, or holds its second line whole: nothing clipped, nothi
       if (state.includes('hidden')) expect(pocket.found, state).toContain('mark at the end 1');
       const holes = rows.find((row) => row.row === 'feature-row-outer-holes')!;
       expect(holes.found, state).toEqual(
-        expect.arrayContaining(['name 1', 'name 2', 'mark 1', 'count 1', 'action 1', 'action 2']),
+        expect.arrayContaining(['name 1', 'mark 1', 'count 1', 'action 1', 'action 2']),
       );
     };
 
     for (const width of [1440, 1024]) {
       await resizeWindow(app, window, width, 900);
       await window.getByTestId('status-bar').hover();
-      await check(`${String(width)} px, at rest`);
+      await check(`${String(width)} px, at rest`, width === 1440 ? [] : narrow);
     }
     // The pocket hidden: its crossed eye and crossed printer both show.
     await piece(window, 'pocket').hover();
@@ -217,7 +219,10 @@ test('every row is 28 px, or holds its second line whole: nothing clipped, nothi
     for (const width of [1024, 1440]) {
       await resizeWindow(app, window, width, 900);
       await window.getByTestId('status-bar').hover();
-      await check(`${String(width)} px, the pocket hidden`);
+      await check(
+        `${String(width)} px, the pocket hidden`,
+        width === 1440 ? ['part-heading-pocket'] : narrow,
+      );
     }
   });
 });

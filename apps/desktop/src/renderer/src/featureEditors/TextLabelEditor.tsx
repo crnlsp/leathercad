@@ -22,7 +22,7 @@ export function TextLabelEditor({
   const { t } = useI18n();
   return (
     <>
-      <label className="field">
+      <label className="field wide">
         <span className="field-label">{t('editor.text')}</span>
         <input
           data-testid="label-text"

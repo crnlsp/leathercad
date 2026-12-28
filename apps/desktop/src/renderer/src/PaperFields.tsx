@@ -3,6 +3,7 @@ import { PAPER_NAMES, type Orientation, type PaperName, type Project } from '@le
 import { useId } from 'react';
 
 import { useI18n } from './i18n.js';
+import { Icon } from './icons/Icon.js';
 import { Select } from './Select.js';
 import { describeChoice } from './sheetWords.js';
 import { paperOptionsFor, type PaperOption } from './sheets.js';
@@ -35,7 +36,10 @@ export function PaperFields({
   options?: readonly PaperOption[];
   /** Keeps apart the ones that can be on screen together. */
   testPrefix?: string;
-  /** Under a heading that already says *Paper*, which the field then does not say again (U.33). */
+  /**
+   * Properties on the Sheets view: under a heading that already says *Paper*, so
+   * the field says *Size* (U.33), and each way up is drawn as well as named.
+   */
   headed?: boolean;
 }) {
   const i18n = useI18n();
@@ -55,7 +59,7 @@ export function PaperFields({
   return (
     <>
       <div className="field">
-        {!headed && <span className="field-label">{t('sheets.paper')}</span>}
+        <span className="field-label">{t(headed ? 'editor.size' : 'sheets.paper')}</span>
         <Select
           testId={`${testPrefix}paper`}
           label={t('sheets.paper')}
@@ -88,6 +92,11 @@ export function PaperFields({
                   disabled={options !== undefined && option === undefined}
                   onClick={() => onChange({ paper, orientation: way })}
                 >
+                  {headed && (
+                    <span className={`paper-${way}`}>
+                      <Icon of="paper" />
+                    </span>
+                  )}
                   {t(`printPreview.${way}`)}
                 </button>
               </Tooltip>
@@ -128,7 +137,11 @@ export function ProjectPaper({
       />
       <div className="field" data-testid={`${testPrefix}scale`}>
         <span className="field-label">{t('sheetsView.scale')}</span>
-        <span className="field-value">{t('sheetsView.scaleLocked')}</span>
+        <span className="field-value">
+          {t('sheetsView.fullScale')}
+          <Icon of="locked" size={14} />
+          <span className="visually-hidden">{t('properties.locked')}</span>
+        </span>
       </div>
     </>
   );

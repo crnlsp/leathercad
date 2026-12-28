@@ -178,14 +178,15 @@ test('a diagonal construction guide and its exact controls', async () => {
     // Level, it has only a y; turned, an x too (X8). The angle typed again
     // last, so focus ends where it always has.
     for (const [label, value] of [
-      ['Guide y', '40'],
-      ['Guide angle', '45'],
-      ['Guide x', '60'],
-      ['Guide angle', '45'],
+      ['Bottom', '40'],
+      ['Angle', '45'],
+      ['Left', '60'],
+      ['Angle', '45'],
     ]) {
       if (label === undefined || value === undefined) throw new Error('missing guide field');
-      await window.getByLabel(label).fill(value);
-      await window.getByLabel(label).press('Enter');
+      const field = window.getByTestId('guide-editor').getByLabel(label);
+      await field.fill(value);
+      await field.press('Enter');
     }
     await pointerAway(window);
     await blankVersion(window);
@@ -272,6 +273,8 @@ test('a hole set’s holes as each style of iron cuts them, close up (9.26)', as
     await window.getByTestId('zoom-fit').click();
 
     const holeSet = window.locator('[data-testid^="feature-row-"]', { hasText: 'Stitch holes' });
+    // Its shape is folded away until it is asked for.
+    const tooth = panel.getByTestId('tooth-toggle');
     const length = panel.getByRole('textbox', { name: /^Length/ });
     const scenes: [string, () => Promise<void>][] = [
       // The starter iron, a French one: F.7's slit.
@@ -280,12 +283,19 @@ test('a hole set’s holes as each style of iron cuts them, close up (9.26)', as
       [
         'tooth-japanese-inverse.png',
         async () => {
+          await tooth.click();
           await length.fill('2.387');
           await length.press('Enter');
           await choose(panel.getByTestId('tooth-lean'), 'inverse');
         },
       ],
-      ['tooth-round.png', () => choose(panel.getByTestId('tooth-shape'), 'round')],
+      [
+        'tooth-round.png',
+        async () => {
+          await tooth.click();
+          await choose(panel.getByTestId('tooth-shape'), 'round');
+        },
+      ],
     ];
     for (const [name, set] of scenes) {
       await holeSet.click();

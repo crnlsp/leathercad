@@ -32,13 +32,7 @@ test('draw roughly, then type exact millimetres', async () => {
     await placeAt(window, 'Bottom', 0);
     await setField('Width', '105');
     await setField('Height', '75');
-    for (const corner of [
-      'Top-left corner radius',
-      'Top-right corner radius',
-      'Bottom-left corner radius',
-      'Bottom-right corner radius',
-    ])
-      await setField(corner, '8');
+    await setField('Corners', '8');
 
     // 2(105-16) + 2(75-16) + 2·pi·8 = 346.2655, computed by the geometry
     // engine rather than by the panel.

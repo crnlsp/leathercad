@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { placeAt, positionField, withApp } from './launchApp.js';
 import { expectFeatures, expectPieces } from './counts.js';
+import { flip, mirror, openMirror } from './propertyFields.js';
 
 /** Flipping a piece, and counterparts that follow the original (ADR 0012). */
 
@@ -30,9 +31,10 @@ test('flipping a panel mirrors it, rather than turning it round', async () => {
     await set('Width', '100');
     await set('Height', '60');
     // One rounded corner, so the flip has something to carry across.
+    await panel.getByTestId('each-corner').click();
     await set('Bottom-left corner radius', '8');
 
-    await window.getByTestId('flip-horizontal').click();
+    await flip(window, 'horizontal');
 
     // The piece stays on its own footprint. Either spelling: a field the user
     // typed keeps their text until the model gives it a new number.
@@ -66,7 +68,7 @@ test('a mirrored counterpart stays matched to the piece it came from', async () 
     await expectFeatures(window, '1');
 
     const panel = window.getByTestId('property-panel');
-    await panel.getByTestId('mirror-horizontal').click();
+    await mirror(window, 'horizontal');
 
     // An outline is the piece itself, so its counterpart is a second piece — a
     // part of its own, since a piece of leather has one edge (Q8) — and it is
@@ -76,12 +78,11 @@ test('a mirrored counterpart stays matched to the piece it came from', async () 
     await expect(window.getByTestId('parts-list')).toContainText('mirrored');
 
     // A selected counterpart never reads as an ordinary independent feature:
-    // it is badged, its relationship is named, and the note says what the
+    // its relationship is named under its name, and the note says what the
     // fixed mirror line means before the maker meets it by accident.
-    await expect(panel.getByTestId('mirrored-badge')).toBeVisible();
-    await expect(panel).toContainText('Mirrors');
-    await expect(panel.getByTestId('mirror-note')).toContainText('opposite way');
-    await expect(panel.getByTestId('mirror-note')).toContainText('changes the gap');
+    await expect(panel.getByTestId('property-header')).toContainText('Mirrors');
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/opposite way/);
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/changes the gap/);
     await expect(panel.getByTestId('follows')).toBeVisible();
 
     // And it is marked in the dependency tree too, where it nests under the
@@ -144,10 +145,10 @@ test('the wallet scenario: card slots mirrored across a fold that then moves', a
     await expectFeatures(window, '3');
 
     // Fold it across the crease.
-    await panel.getByTestId('mirror-across-fold').click();
+    await mirror(window, 'across-fold');
     await expectFeatures(window, '4');
-    await expect(panel.getByTestId('mirror-note')).toContainText(/Mirrors .* across/);
-    await expect(panel.getByTestId('mirrored-badge')).toBeVisible();
+    await expect(panel.getByTestId('mirror-note')).toHaveAccessibleDescription(/Mirrors .* across/);
+    await expect(panel.getByTestId('property-header')).toContainText('Mirrors');
     await expect(window.getByTestId('problems-panel')).toContainText('Nothing to fix');
 
     // The counterpart cannot be dragged: it is placed by the fold.
@@ -185,9 +186,10 @@ test('an outline cannot be completed by mirroring it across its own fold', async
     await window.getByTestId('tool-select').click();
     await window.getByTestId('parts-list').locator('[data-testid^="feature-row-"]').first().click();
 
+    await openMirror(window);
     const fold = panel.getByTestId('mirror-across-fold');
     await expect(fold).toBeDisabled();
-    // Said under Arrange's Mirror row, and read out with the button (R-05).
+    // Said under the way it refuses, and read out with it (R-05).
     await expect(fold).toHaveAccessibleDescription(/one edge|second piece/i);
   });
 });

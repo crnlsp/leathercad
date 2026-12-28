@@ -63,7 +63,7 @@ test('a seam allowance can be added to a stitch line drawn earlier', async () =>
     // already has an edge (S5).
     await window.getByTestId('add-stitch-line').click();
     await expect(panel.getByTestId('add-allowance')).toBeDisabled();
-    await expect(panel.getByTestId('add-allowance-reason')).toContainText(/outline|edge/i);
+    await expect(panel.getByTestId('add-allowance')).toHaveAccessibleDescription(/outline|edge/i);
 
     // Draw a stitch line on a part of its own, and it can.
     await window.getByTestId('tool-rectangle').click();

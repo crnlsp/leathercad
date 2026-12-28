@@ -9,7 +9,7 @@ import type { Refusal } from '../outlineSizes.js';
 type Circle = Extract<ParametricShape, { type: 'circle' }>;
 
 /**
- * Its diameter — where it is, *Arrange* says (QA U9).
+ * Its diameter — where it is, *Position* says (QA U9).
  *
  * The record stores a radius; the panel asks for a diameter, because that is
  * the number stamped on a punch and printed in a hardware catalogue — the same

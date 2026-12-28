@@ -30,12 +30,12 @@ test('mark a seam every 6th pair from Properties, in one undo step, and save it 
     await expectNoViolations(window, 'alignment marks in the seam panel');
     await window.screenshot({ path: test.info().outputPath('marks-preview.png') });
     await panel.getByTestId('seam-commit').click();
-    await expect(left.getByTestId('seam-marked')).toHaveText('Marked every 6 pairs');
+    await expect(left.getByTestId('seam-marked')).toHaveText('Every 6 pairs');
 
     await window.getByTestId('undo').click();
     await expect(left.getByTestId('seam-marked')).toHaveCount(0);
     await window.getByTestId('redo').click();
-    await expect(left.getByTestId('seam-marked')).toHaveText('Marked every 6 pairs');
+    await expect(left.getByTestId('seam-marked')).toHaveText('Every 6 pairs');
 
     await window.keyboard.press('ControlOrMeta+S');
     await expect(window.getByTestId('announce-save')).toHaveText('Saved');

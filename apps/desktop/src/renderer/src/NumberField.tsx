@@ -63,10 +63,10 @@ export function NumberField({
   min,
   step = 1,
   suffix,
+  prefix,
   disabled = false,
   precision = 2,
   hideLabel = false,
-  glyph,
   accessibleName,
   refuse,
 }: {
@@ -80,13 +80,13 @@ export function NumberField({
   step?: number;
   /** What stands beside it. Absent, a length in the maker's unit; 'mm', one always in mm; else no length. */
   suffix?: string | undefined;
+  /** What stands before it, close: the × of how many to cut. */
+  prefix?: string;
   disabled?: boolean;
   /** The most decimals it shows; for a length, those it has in millimetres. */
   precision?: number;
   /** Named for a screen reader only, where a column heading or a setting's name says it (U.13). */
   hideLabel?: boolean;
-  /** What is seen in the label's place, when `label` is too long to show: "↖" for "Top-left corner radius" (X40). */
-  glyph?: string;
   /** The input's name where the label plus its suffix reads as another meaning: "Cut off" (U10). */
   accessibleName?: string;
   /** Why a value that reads cannot be stored as it is, and what to store instead (U.14). */
@@ -169,15 +169,9 @@ export function NumberField({
 
   return (
     <label className="field">
-      <span className={hideLabel || glyph !== undefined ? 'visually-hidden' : 'field-label'}>
-        {label}
-      </span>
-      {glyph !== undefined && (
-        <span className="field-label" aria-hidden="true">
-          {glyph}
-        </span>
-      )}
+      <span className={hideLabel ? 'visually-hidden' : 'field-label'}>{label}</span>
       <span className="field-input">
+        {prefix !== undefined && <span className="field-prefix">{prefix}</span>}
         <input
           type="text"
           inputMode={isLength ? 'text' : 'decimal'}

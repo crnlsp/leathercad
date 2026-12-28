@@ -12,6 +12,7 @@ import { choosePaper, fromProjectMenu } from './projectMenu.js';
 import { expectPieces } from './counts.js';
 import { shownIn } from './select.js';
 import { pageCount } from './pdfInfo.js';
+import { labelledField } from './propertyFields.js';
 
 /**
  * Slice 6.4a: choose the paper.
@@ -23,16 +24,9 @@ import { pageCount } from './pdfInfo.js';
  * kept with the project.
  */
 
-function field(window: Page, label: string) {
-  return window
-    .getByTestId('property-panel')
-    .locator('label', { hasText: new RegExp(`^${label}`) })
-    .locator('input');
-}
-
 async function type(window: Page, label: string, value: number): Promise<void> {
-  await field(window, label).fill(String(value));
-  await field(window, label).press('Enter');
+  await labelledField(window, label).fill(String(value));
+  await labelledField(window, label).press('Enter');
 }
 
 /** The sheet size pdfinfo reads from the file, in points. */

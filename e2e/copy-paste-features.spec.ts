@@ -8,7 +8,7 @@ import {
   featureCount,
   expectNothingSelected,
 } from './counts.js';
-import { position, field, type } from './propertyFields.js';
+import { openMoveBy, position, field, type } from './propertyFields.js';
 
 /**
  * Slice 8.8b-4: features copied into a piece, and duplicated and stepped
@@ -42,6 +42,7 @@ test('three card slots stepped 15 mm down the lining: duplicate, move 15 mm, Ctr
     await expectPieces(window, '3');
     await expect.poll(() => bottom(window)).toBe(first);
 
+    await openMoveBy(window);
     await type(window, 'Right', '0');
     await type(window, 'Up', '-15');
     await position(window).getByTestId('move-by').click();

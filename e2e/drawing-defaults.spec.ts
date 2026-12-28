@@ -210,9 +210,8 @@ test('row 3 leads with Draw as, grouped, and leaves the tool’s name to the rai
       (await edge(window.getByRole('main'))) + 12,
     );
 
-    await expect(
-      bar.getByTestId('tool-options').locator('.draw-as-label, .draw-group-name'),
-    ).toHaveText(['Draw as', 'Cut', 'Stitch', 'Mark']);
+    // Its name is outside the well, so it is not taken for a choice in it.
+    await expect(bar.locator('.draw-as-choices .draw-as-label')).toHaveCount(0);
     for (const group of ['Cut', 'Stitch', 'Mark']) {
       await expect(bar.getByRole('group', { name: group })).toBeVisible();
     }
@@ -221,10 +220,16 @@ test('row 3 leads with Draw as, grouped, and leaves the tool’s name to the rai
     await cutOut.hover();
     await expect(window.getByRole('tooltip')).toHaveText('A hole in the selected piece');
     await expect(cutOut).toHaveAccessibleDescription('A hole in the selected piece');
-    for (const mode of ['outline', 'cut-out', 'stitch', 'stitch-allowance', 'fold', 'marking']) {
-      await expect(window.getByTestId(`draw-as-${mode}`).locator('.line-sample'), mode).toHaveCount(
-        1,
-      );
+    // Each has its line's mark, in the words' own colour until it is chosen.
+    const coloured = (mode: string): Locator =>
+      window
+        .getByTestId(`draw-as-${mode}`)
+        .locator('.feature-mark [stroke]:not([stroke="currentColor"], [stroke="none"])');
+    await window.getByTestId('draw-as-stitch').click();
+    await expect(coloured('stitch')).not.toHaveCount(0);
+    for (const mode of ['outline', 'cut-out', 'stitch-allowance', 'fold', 'marking']) {
+      await expect(window.getByTestId(`draw-as-${mode}`).locator('.feature-mark')).toBeVisible();
+      await expect(coloured(mode), mode).toHaveCount(0);
     }
 
     // A tool with no options leaves the row there, empty, so the board never moves.

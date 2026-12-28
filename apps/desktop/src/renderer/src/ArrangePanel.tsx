@@ -18,10 +18,13 @@ import { written } from '../../shared/lengths.js';
 import { useI18n } from './i18n.js';
 import { ARRANGE_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
+import { Disclosure } from './Disclosure.js';
 import { useKeysInSentences } from './keyCaps.js';
 import { NumberField } from './NumberField.js';
 import { describeProblem } from './problemText.js';
-import { HelpTip, Tooltip } from './Tooltip.js';
+import { SewTile } from './SewTile.js';
+import { Tile, Tiles } from './Tiles.js';
+import { HelpTip } from './Tooltip.js';
 
 const AXES: readonly ArrangeAxis[] = ['x', 'y'];
 const MODES: readonly ArrangeMode[] = ['min', 'centre', 'max', 'distribute'];
@@ -30,13 +33,15 @@ export function ArrangePanel({
   store,
   project,
   ids,
+  onSew = null,
 }: {
   store: DocumentStore;
   project: Project;
   ids: readonly string[];
+  /** Sews what is selected, when two hole sets are; null when it cannot be. */
+  onSew?: (() => void) | null;
 }) {
   const { t } = useI18n();
-  const reasonId = useId();
   // The eight checks cost a few milliseconds on a large selection, and a drag
   // makes a new project on every pointer move. Nothing here can be pressed
   // mid-gesture, so they are asked again only once it settles — the same hold
@@ -57,64 +62,64 @@ export function ArrangePanel({
       ),
     [checked],
   );
+  const why = (axis: ArrangeAxis, mode: ArrangeMode): string | null => {
+    const refusal = refusals.get(`${axis}-${mode}`) ?? null;
+    if (refusal === null) return null;
+    if (refusal.kind === 'transform') return describeProblem(refusal.problem, t);
+    return refusal.kind === 'count'
+      ? t('arrange.reason.count', { count: refusal.minimum })
+      : t(`arrange.reason.${refusal.kind}`);
+  };
+  // None of it can be moved, and Position has just said why: eight tiles that
+  // each say it again are no help.
+  const held =
+    moveRefusal(checked.project, checked.ids) !== null &&
+    [...refusals.values()].every((refusal) => refusal !== null);
   return (
-    <section className="panel-section" data-testid="arrange-panel">
-      <h3 className="panel-heading">
-        {t('arrange.title')}
-        <HelpTip text={t('arrange.help')} />
-      </h3>
+    <>
+      {/* First, for two hole sets: they follow their lines, so sewing them is
+          the one thing here that can be done with the pair. */}
+      {onSew !== null && (
+        <section className="panel-group">
+          <h3 className="panel-heading">{t('seams.title')}</h3>
+          <Tiles>
+            <SewTile onSew={onSew} both />
+          </Tiles>
+        </section>
+      )}
       <PositionFields store={store} project={project} ids={ids} />
-      {AXES.map((axis) => {
-        const reasons = MODES.map((mode) => {
-          const refusal = refusals.get(`${axis}-${mode}`) ?? null;
-          return refusal === null
-            ? null
-            : refusal.kind === 'transform'
-              ? describeProblem(refusal.problem, t)
-              : refusal.kind === 'count'
-                ? t('arrange.reason.count', { count: refusal.minimum })
-                : t(`arrange.reason.${refusal.kind}`);
-        });
-        // A reason shared by the row — too few pieces, say — is said once,
-        // beneath it, as ReasonedRow says Flip's and Mirror's.
-        const sentences = [...new Set(reasons.filter((reason) => reason !== null))];
-        const idFor = (reason: string) =>
-          `${reasonId}-${axis}-${String(sentences.indexOf(reason))}`;
-        return (
-          <div key={axis} className="reasoned-row arrange-row">
-            <div className="toolbar" role="group" aria-label={t(`arrange.row.${axis}`)}>
-              <span className="field-label" aria-hidden="true">
-                {t(`arrange.row.${axis}`)}
-              </span>
-              {MODES.map((mode, index) => {
-                const reason = reasons[index] ?? null;
+      {!held && (
+        <section className="panel-group" data-testid="arrange-panel">
+          <h3 className="panel-heading">
+            {t('arrange.title')}
+            <HelpTip text={t('arrange.help')} />
+          </h3>
+          <Tiles dense>
+            {AXES.flatMap((axis) =>
+              MODES.map((mode) => {
                 const name = t(`arrange.${axis}.${mode}`);
+                const face = t(`arrange.face.${axis}.${mode}`);
+                // Whoever speaks to the app says the word on the tile, so its name has it.
+                const said = name.toLocaleLowerCase().includes(face.toLocaleLowerCase());
                 return (
-                  <Tooltip key={mode} text={reason === null ? name : null}>
-                    <button
-                      type="button"
-                      className="tool icon-only"
-                      data-testid={`arrange-${axis}-${mode}`}
-                      aria-label={name}
-                      disabled={reason !== null}
-                      aria-describedby={reason === null ? undefined : idFor(reason)}
-                      onClick={() => store.dispatch(arrangeFeatures(ids, axis, mode))}
-                    >
-                      <Icon of={ARRANGE_ICON[axis][mode]} />
-                    </button>
-                  </Tooltip>
+                  <Tile
+                    key={`${axis}-${mode}`}
+                    testId={`arrange-${axis}-${mode}`}
+                    icon={<Icon of={ARRANGE_ICON[axis][mode]} size={18} />}
+                    label={said ? name : `${face}: ${name}`}
+                    hint={name}
+                    reason={why(axis, mode)}
+                    onClick={() => store.dispatch(arrangeFeatures(ids, axis, mode))}
+                  >
+                    {face}
+                  </Tile>
                 );
-              })}
-            </div>
-            {sentences.map((sentence) => (
-              <p key={sentence} id={idFor(sentence)} className="reason">
-                {sentence}
-              </p>
-            ))}
-          </div>
-        );
-      })}
-    </section>
+              }),
+            )}
+          </Tiles>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -126,17 +131,24 @@ export function ArrangePanel({
  * for a circle were its centre where these are its box (QA U9).
  *
  * Two groups rather than one field taking a `+`, because −12 is as much a
- * place as a move. Each is one command and one undo step; the fields take the
- * sums and units every length field takes, and quantise them (U.15).
+ * place as a move; Move by is asked for less, so it opens when it is. Each is
+ * one command and one undo step; the fields take the sums and units every
+ * length field takes, and quantise them (U.15).
+ *
+ * What cannot be moved shows where it is, to be read, and says what to move
+ * instead; there is no Move by to offer it.
  */
 export function PositionFields({
   store,
   project,
   ids,
+  reasonSaid = false,
 }: {
   store: DocumentStore;
   project: Project;
   ids: readonly string[];
+  /** The panel already says why it cannot move, so only a screen reader hears it again. */
+  reasonSaid?: boolean;
 }) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
@@ -145,6 +157,7 @@ export function PositionFields({
   // What is typed to move by is the field's own until Move uses it, and stays
   // there after, so a second Move goes as far again.
   const [by, setBy] = useState({ x: 0, y: 0 });
+  const [moving, setMoving] = useState(false);
   const box = selectionBox(project, ids);
   if (box === null) return null;
   const refusal = moveRefusal(project, ids);
@@ -165,32 +178,46 @@ export function PositionFields({
   // A second Move goes as far again, which may be too far.
   const tooFar = farthest('x', by.x) !== null || farthest('y', by.y) !== null;
   return (
-    <div className="position-fields" data-testid="position-fields">
+    <section className="panel-group" data-testid="position-fields">
+      <div className="panel-heading">
+        <h3>{t('arrange.position')}</h3>
+        {refusal === null && (
+          <Disclosure
+            heading
+            testId="move-by-toggle"
+            label={t('arrange.moveBy')}
+            open={moving}
+            onOpen={setMoving}
+          />
+        )}
+      </div>
+      <fieldset className="cells" disabled={refusal !== null} aria-describedby={describedBy}>
+        <legend className="visually-hidden">{t('arrange.position')}</legend>
+        <NumberField
+          label={t('arrange.left')}
+          value={box.minX}
+          refuse={refusePlace('x')}
+          onCommit={(x) => store.dispatch(placeFeatures(ids, 'x', x))}
+        />
+        <NumberField
+          label={t('arrange.bottom')}
+          value={box.minY}
+          refuse={refusePlace('y')}
+          onCommit={(y) => store.dispatch(placeFeatures(ids, 'y', y))}
+        />
+      </fieldset>
       {refusal !== null && (
-        <p id={reasonId} className="reason" data-testid="position-reason">
+        <p
+          id={reasonId}
+          className={reasonSaid ? 'visually-hidden' : 'reason'}
+          data-testid="position-reason"
+        >
           {describeProblem(refusal, t)}
         </p>
       )}
-      <fieldset className="field-group" disabled={refusal !== null} aria-describedby={describedBy}>
-        <legend className="panel-heading small">{t('arrange.position')}</legend>
-        <div className="field-pair">
-          <NumberField
-            label={t('arrange.left')}
-            value={box.minX}
-            refuse={refusePlace('x')}
-            onCommit={(x) => store.dispatch(placeFeatures(ids, 'x', x))}
-          />
-          <NumberField
-            label={t('arrange.bottom')}
-            value={box.minY}
-            refuse={refusePlace('y')}
-            onCommit={(y) => store.dispatch(placeFeatures(ids, 'y', y))}
-          />
-        </div>
-      </fieldset>
-      <fieldset className="field-group" disabled={refusal !== null} aria-describedby={describedBy}>
-        <legend className="panel-heading small">{t('arrange.moveBy')}</legend>
-        <div className="field-pair">
+      {refusal === null && moving && (
+        <fieldset className="cells">
+          <legend className="visually-hidden">{t('arrange.moveBy')}</legend>
           <NumberField
             label={t('arrange.right')}
             value={by.x}
@@ -203,22 +230,23 @@ export function PositionFields({
             refuse={refuseMove('y')}
             onCommit={(y) => setBy({ ...by, y })}
           />
-        </div>
-        <button
-          className="tool"
-          data-testid="move-by"
-          disabled={(approxZero(by.x) && approxZero(by.y)) || tooFar}
-          aria-describedby={tooFar ? farReasonId : undefined}
-          onClick={() => store.dispatch(moveFeaturesBy(ids, by))}
-        >
-          {t('arrange.move')}
-        </button>
-        {tooFar && (
-          <p id={farReasonId} className="reason" data-testid="move-by-reason">
-            {t('arrange.moveBeyondLimit', { limit: written(COORDINATE_LIMIT_MM) })}
-          </p>
-        )}
-      </fieldset>
-    </div>
+          <button
+            type="button"
+            className="tool"
+            data-testid="move-by"
+            disabled={(approxZero(by.x) && approxZero(by.y)) || tooFar}
+            aria-describedby={tooFar ? farReasonId : undefined}
+            onClick={() => store.dispatch(moveFeaturesBy(ids, by))}
+          >
+            {t('arrange.move')}
+          </button>
+          {tooFar && (
+            <p id={farReasonId} className="reason" data-testid="move-by-reason">
+              {t('arrange.moveBeyondLimit', { limit: written(COORDINATE_LIMIT_MM) })}
+            </p>
+          )}
+        </fieldset>
+      )}
+    </section>
   );
 }

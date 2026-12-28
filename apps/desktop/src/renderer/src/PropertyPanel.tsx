@@ -12,7 +12,9 @@ import {
   mirrorAxisFor,
   mirrorFeatures,
   mirrorRefusal,
+  moveRefusal,
   renameFeature,
+  setFeatureLocked,
   setSource,
   setPartName,
   setPartGrain,
@@ -21,8 +23,8 @@ import {
   setPartQuantity,
   selectedFeatureIds,
 } from '@leathercad/document';
-import type { Diagnostic, Feature, Part, Project } from '@leathercad/domain';
-import type { FlipAxis, MirrorDirection } from '@leathercad/document';
+import type { Diagnostic, Feature, Part, Problem, Project } from '@leathercad/domain';
+import type { MirrorDirection } from '@leathercad/document';
 import type { SizeDraft } from '@leathercad/editor';
 import { PathOps } from '@leathercad/geometry';
 import { followRefusal, isHolesAlongALine, type ResolvedFeature } from '@leathercad/domain';
@@ -36,7 +38,7 @@ import type { Translate } from '../../shared/i18n.js';
 import { THICKNESS_UNIT, reading, typed } from '../../shared/lengths.js';
 import { pieceArea } from './areaText.js';
 import { useI18n } from './i18n.js';
-import { KeyCap, useKeysInSentences } from './keyCaps.js';
+import { useKeysInSentences } from './keyCaps.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, type MakerTools } from './irons.js';
 import { allowanceCommand, derive, holesCommand, stitchLineCommand } from './nextSteps.js';
 import { NumberField } from './NumberField.js';
@@ -45,15 +47,22 @@ import { GuidesPanel } from './GuidesPanel.js';
 import { ArrangePanel, PositionFields } from './ArrangePanel.js';
 import { ProblemSection } from './ProblemSection.js';
 import { ProductionSummary } from './ProductionSummary.js';
-import { jobTotals, selectedCount, trailOf } from './propertyFacts.js';
-import { manySelectedText } from './selectionWords.js';
-import { ReasonedButton, ReasonedRow, type ReasonedButtonProps } from './ReasonedButton.js';
+import { jobTotals, selectedCount } from './propertyFacts.js';
+import { headerTrail, manySelectedText } from './selectionWords.js';
+import { Quantity } from './Quantity.js';
+import { SewTile } from './SewTile.js';
 import { resolvedFor } from './sheets.js';
-import { FeatureEditor } from './featureEditors/index.js';
+import { ConvertToPath, FeatureEditor } from './featureEditors/index.js';
+import { HolesResult } from './featureEditors/HolesResult.js';
+import { CheckField } from './CheckField.js';
+import { DeleteFooter } from './DeleteFooter.js';
 import { FLIP_ICON, MIRROR_ICON } from './icons/arrange.js';
 import { Icon } from './icons/Icon.js';
+import type { Mark } from './icons/markFor.js';
 import { FeatureMark, MarkOf } from './icons/marks.js';
 import { Select } from './Select.js';
+import { MenuTile, Tile, Tiles, type TileChoice } from './Tiles.js';
+import { TitleField } from './TitleField.js';
 
 /**
  * Exact numeric editing for whatever is selected.
@@ -64,6 +73,7 @@ import { Select } from './Select.js';
 export function PropertyPanel({
   store,
   project,
+  name,
   selected,
   selectedParts,
   diagnostics,
@@ -77,10 +87,18 @@ export function PropertyPanel({
   sizing = null,
   toggle,
   seamPanel,
+  sewing = false,
+  onSew = null,
 }: {
   seamPanel?: ReactNode;
+  /** A seam is being sewn: its fields come first, before the feature's own. */
+  sewing?: boolean;
+  /** Starts a seam from what is selected; null when nothing selected can be sewn. */
+  onSew?: (() => void) | null;
   store: DocumentStore;
   project: Project;
+  /** What the project's tab is called: with nothing selected, the panel's title. */
+  name: string;
   selected: ReadonlySet<string>;
   /** Parts picked by their headings (Q29): shown as the part, not as nothing. */
   selectedParts: ReadonlySet<string>;
@@ -123,6 +141,11 @@ export function PropertyPanel({
   }
 
   if (found === null) {
+    const { guide } = store.getState().selection;
+    const many = selected.size > 1 || parts.length > 1;
+    const nothing = selected.size === 0 && parts.length === 0;
+    // The job is what Properties is about while nothing else is.
+    const job = nothing && guide === undefined && sizing === null && project.parts.length > 0;
     return (
       <aside
         className="panel properties"
@@ -130,59 +153,60 @@ export function PropertyPanel({
         data-testid="property-panel"
         aria-label={t('properties.title')}
       >
-        <header className="panel-header">
-          <h2 className="header-name panel-label">{t('properties.title')}</h2>
-          {toggle}
-        </header>
+        {job ? (
+          <JobHeader project={project} name={name} toggle={toggle} />
+        ) : (
+          <header className="panel-header" data-testid="property-header">
+            <h2 className="header-name">
+              {guide !== undefined
+                ? t('guides.selected')
+                : many
+                  ? manySelectedText(selectedCount(project, selected, selectedParts), t)
+                  : sizing !== null
+                    ? t('properties.drawing')
+                    : t('properties.title')}
+            </h2>
+            {toggle}
+          </header>
+        )}
         {seamPanel}
-        <p className="panel-empty">
-          {store.getState().selection.guide !== undefined
-            ? t('guides.selected')
-            : selected.size > 1 || parts.length > 1
-              ? manySelectedText(selectedCount(project, selected, selectedParts), t)
-              : t('properties.nothingSelected', keys)}
-        </p>
-        {(selected.size > 1 || parts.length > 1) && (
+        {nothing && guide === undefined && sizing === null && !job && (
+          <p className="panel-empty">{t('properties.nothingSelected', keys)}</p>
+        )}
+        {/* While a seam is being made it is the one thing here to finish. */}
+        {many && !sewing && (
           <ArrangePanel
             store={store}
             project={project}
             ids={selectedFeatureIds(project, store.getState().selection)}
+            onSew={onSew}
           />
         )}
-        {selected.size === 0 &&
-          parts.length === 0 &&
-          (guidesMode || (project.guides?.length ?? 0) > 0) && (
-            <GuidesPanel store={store} project={project} nextId={nextId} />
-          )}
         {sizing !== null && selected.size === 0 && (
-          <section className="panel-section" data-testid="drawing-sizes">
-            <div className="panel-heading">{t('properties.drawing')}</div>
-            {(
-              [
-                ['width', t('editor.width'), sizing.width],
-                ['height', t('editor.height'), sizing.height],
-                ['corner', t('toolOptions.cornerRadius'), sizing.corner],
-              ] as const
-            ).map(([name, label, value]) => (
-              <div className="readout" key={name}>
-                <span>{label}</span>
-                <b data-testid={`drawing-${name}`}>{length(typed(value))}</b>
-              </div>
-            ))}
+          <section className="panel-group" data-testid="drawing-sizes">
+            <div className="cells">
+              {(
+                [
+                  ['width', t('editor.width'), sizing.width],
+                  ['height', t('editor.height'), sizing.height],
+                  ['corner', t('toolOptions.cornerRadius'), sizing.corner],
+                ] as const
+              ).map(([name, label, value]) => (
+                <div className="readout" key={name}>
+                  <span>{label}</span>
+                  <b data-testid={`drawing-${name}`}>
+                    <Quantity of={length(typed(value))} />
+                  </b>
+                </div>
+              ))}
+            </div>
           </section>
         )}
-        {drawingPiece && selected.size === 0 && parts.length === 0 && (
-          <AfterTheOutline tools={tools} onTools={onTools} />
+        {drawingPiece && nothing && <AfterTheOutline tools={tools} onTools={onTools} />}
+        {job && <ProductionSummary project={project} name={name} />}
+        {nothing && (guidesMode || (project.guides?.length ?? 0) > 0) && (
+          <GuidesPanel store={store} project={project} nextId={nextId} />
         )}
-        {sizing === null &&
-          selected.size === 0 &&
-          parts.length === 0 &&
-          project.parts.length > 0 && (
-            <>
-              <JobTotals project={project} />
-              <ProductionSummary project={project} />
-            </>
-          )}
       </aside>
     );
   }
@@ -195,11 +219,23 @@ export function PropertyPanel({
   // The piece is its outline (Q28): selecting it is selecting the piece, so
   // its name and how many to cut are asked here and nowhere else (R-05).
   const isOutline = feature.kind === 'cut-contour' && feature.role === 'outer';
+  const isOffset = feature.source.kind === 'derived' && feature.source.op.type === 'offset';
+  const measured = resolved?.ok === true && (
+    <Measured project={project} feature={feature} resolved={resolved} />
+  );
+  // What follows something else is where that puts it: its position is not a
+  // question to ask here, and the line under its name says what to move.
+  const followsAlong = feature.source.kind === 'derived' && !feature.locked;
 
   /*
     R-05's order, the order of the work: what it is made of and what that came
-    out as; then what it is called and what it follows; then what to make
-    from it next; then arranging it; and deleting it last, alone at the foot.
+    out as; where it is; the piece it is, for an outline; what to make from it
+    next; what to change about it; and deleting it last, alone at the foot.
+
+    Two shapes only, so what a thing is can be told before it is read. Values
+    stand together in one joined grid (`.cells`), dark where they are typed and
+    level with the panel where they are only read. Actions are tiles, an icon
+    over a word, one size to a row.
   */
   return (
     <aside
@@ -209,88 +245,78 @@ export function PropertyPanel({
       aria-label={t('properties.title')}
     >
       {/*
-        What is selected stays in view however far the fields scroll: its mark,
-        its name and what it is (UI Foundations §7.1) — named by the same mark
-        the parts tree uses (F.6) — and under it, where it is: the piece, how
-        many are cut, and the chain it follows.
+        What is selected stays in view however far the fields scroll: its mark
+        — the one the parts tree uses (F.6) — and its name, which is typed
+        here; and under it, where it is and whether it is held.
       */}
       <header className="panel-header" data-testid="property-header">
-        <span className="panel-label">{t('properties.title')}</span>
         <MarkOf feature={feature} />
-        <h2 className="header-name">{feature.name}</h2>
-        {isMirrored(feature) && (
-          // So a selected counterpart never reads as an ordinary independent
-          // feature. What it *is* belongs beside its name, not three fields
-          // down.
-          <span className="badge" data-testid="mirrored-badge">
-            {t('properties.mirrors')}
-          </span>
-        )}
-        {feature.locked && (
-          <span className="badge" data-testid="locked-badge">
-            {t('properties.locked')}
-          </span>
+        <h2 className="visually-hidden">{isOutline ? part.name : feature.name}</h2>
+        {isOutline ? (
+          <PieceTitle store={store} part={part} label={t('properties.piece')} />
+        ) : (
+          <TitleField
+            testId="feature-name"
+            label={t('properties.name')}
+            value={feature.name}
+            disabled={feature.locked}
+            onName={(name) => store.dispatch(renameFeature(feature.id, name))}
+          />
         )}
         {toggle}
-        <p className="header-trail" data-testid="property-trail">
-          {[
-            t('properties.where', { part: part.name, quantity: part.quantity }),
-            ...trailOf(project, feature),
-            t(`featureKind.${kindOf(feature)}`),
-          ].join(' › ')}
-        </p>
+        <div className="header-trail">
+          {feature.source.kind === 'derived' ? (
+            // What it comes from is where it is, so the line under the name is
+            // both, and the one place either is said or changed.
+            <FollowsField store={store} project={project} feature={feature} />
+          ) : (
+            <p data-testid="property-trail">{headerTrail(project, part, feature, t).join(' › ')}</p>
+          )}
+          {feature.locked && (
+            // The way out beside the state, rather than a sentence about where it is.
+            <span className="locked-state">
+              <Icon of="locked" size={12} />
+              <span data-testid="locked-badge">{t('properties.locked')}</span>
+              <button
+                type="button"
+                className="link-button"
+                data-testid="unlock-feature"
+                onClick={() => store.dispatch(setFeatureLocked([feature.id], false))}
+              >
+                {t('actions.unlock')}
+              </button>
+            </span>
+          )}
+        </div>
       </header>
 
-      {seamPanel}
+      {sewing && seamPanel}
       <div className="panel-group">
-        {/*
+        <div className="cells">
+          {/*
           A `fieldset` rather than a `disabled` on each control: every field in
           here, and every field a later editor adds, is disabled by the fact of
           the lock rather than by remembering to ask. Without it the panel
           offers a width box on a locked outline, the user types 120, presses
-          Enter, and nothing happens with nothing said (S7, X1).
+          Enter, and nothing happens with nothing said (S7, X1). Disabled, a
+          field loses its well and is only read.
         */}
-        <fieldset className="field-group" disabled={feature.locked}>
-          {feature.locked && (
-            <p className="panel-note" data-testid="locked-note">
-              {t('properties.lockedNote')}
-            </p>
-          )}
-          <FeatureEditor
-            store={store}
-            feature={feature}
-            holes={resolved?.ok === true ? resolved.holes : undefined}
-            lineIsOpen={resolved?.ok === true && !resolved.path.closed}
-            spacingReported={
-              problems.find((d) => d.problem.code === 'HOLE_SPACING_DEVIATION')?.severity
-            }
-            irons={tools.irons}
-          />
-        </fieldset>
-
-        {resolved?.ok === true && (
-          <Measured project={project} feature={feature} resolved={resolved} />
-        )}
-
-        {resolved?.ok === true && feature.kind === 'stitch-hole-set' && (
-          <PocketReading path={resolved.path} />
-        )}
-        {resolved !== undefined && feature.kind === 'stitch-line' && (
-          // What it holds is the stitch line's, so it is said here and not on its holes;
-          // and while the line fails to build, it is still shown, to be seen and taken away (L3).
-          <PocketReading
-            path={resolved.ok ? resolved.path : null}
-            stated={feature.holds !== undefined}
-          >
-            <PocketRequirementEditor
+          <fieldset className="field-group" disabled={feature.locked}>
+            <FeatureEditor
               store={store}
               feature={feature}
-              piece={part.name}
-              path={resolved.ok ? resolved.path : null}
-              outline={outlineOf(resolvedFor(project).parts.find((p) => p.part.id === part.id))}
-              makerEaseMm={tools.pocketEaseMm}
+              lineIsOpen={resolved?.ok === true && !resolved.path.closed}
+              irons={tools.irons}
+              length={isOffset ? measured : null}
             />
-          </PocketReading>
+          </fieldset>
+
+          {!isOffset && measured}
+        </div>
+        {feature.frozenFrom !== undefined && (
+          <p className="panel-note" data-testid="frozen-note">
+            {t('properties.frozenNote', { source: feature.frozenFrom })}
+          </p>
         )}
 
         <ProblemSection
@@ -303,58 +329,49 @@ export function PropertyPanel({
         />
       </div>
 
-      <div className="panel-group" data-testid="property-identity">
-        <fieldset className="field-group" disabled={feature.locked}>
-          <label className="field">
-            <span className="field-label">{t('properties.name')}</span>
-            <span className="field-input">
-              <input
-                type="text"
-                value={feature.name}
-                onChange={(event) => store.dispatch(renameFeature(feature.id, event.target.value))}
-              />
-            </span>
-          </label>
+      {resolved?.ok === true && resolved.holes !== undefined && (
+        <HolesResult
+          feature={feature}
+          holes={resolved.holes}
+          reported={problems.find((d) => d.problem.code === 'HOLE_SPACING_DEVIATION')?.severity}
+        />
+      )}
 
-          {feature.source.kind === 'derived' && (
-            <FollowsField store={store} project={project} feature={feature} />
-          )}
+      {!sewing && seamPanel}
 
-          {feature.frozenFrom !== undefined && (
-            <p className="panel-note" data-testid="frozen-note">
-              {t('properties.frozenNote', { source: feature.frozenFrom })}
-            </p>
-          )}
+      {resolved?.ok === true && feature.kind === 'stitch-hole-set' && (
+        <PocketReading path={resolved.path} />
+      )}
+      {resolved !== undefined && feature.kind === 'stitch-line' && (
+        // What it holds is the stitch line's, so it is said here and not on its holes;
+        // and while the line fails to build, it is still shown, to be seen and taken away (L3).
+        <PocketReading
+          path={resolved.ok ? resolved.path : null}
+          stated={feature.holds !== undefined}
+        >
+          <PocketRequirementEditor
+            store={store}
+            feature={feature}
+            piece={part.name}
+            path={resolved.ok ? resolved.path : null}
+            outline={outlineOf(resolvedFor(project).parts.find((p) => p.part.id === part.id))}
+            makerEaseMm={tools.pocketEaseMm}
+          />
+        </PocketReading>
+      )}
 
-          {feature.kind !== 'text-label' &&
-            feature.source.kind === 'derived' &&
-            feature.source.op.type === 'mirror' && (
-              /*
-                The relationship, stated rather than discovered. A maker who
-                moves the original and watches the counterpart go the *other*
-                way needs to know that before it happens, not after — the
-                mirror line is fixed, which is what makes the pair
-                predictable. The axis and glide themselves are never shown:
-                "where it is" is said by dragging it.
-              */
-              <p className="panel-note" data-testid="mirror-note">
-                {/* One word per relationship (F.1): Mirrors, and Mirrors … across. */}
-                {feature.source.op.axis.kind === 'fold'
-                  ? t('properties.mirrorFoldNote', {
-                      source: sourceNameOf(project, feature.source.sourceId, t),
-                      fold: sourceNameOf(project, feature.source.op.axis.foldId, t),
-                    })
-                  : t('properties.mirrorLineNote', {
-                      source: sourceNameOf(project, feature.source.sourceId, t),
-                    })}
-              </p>
-            )}
-        </fieldset>
+      {(!followsAlong || moveRefusal(project, [feature.id]) === null) && (
+        <PositionFields
+          store={store}
+          project={project}
+          ids={[feature.id]}
+          reasonSaid={feature.locked}
+        />
+      )}
 
-        {isOutline && <PartFields store={store} part={part} underOutline />}
-      </div>
+      {isOutline && <PartFields store={store} part={part} />}
 
-      <DeriveActions
+      <AddActions
         store={store}
         project={project}
         part={part}
@@ -363,38 +380,29 @@ export function PropertyPanel({
         tools={tools}
       />
 
-      <section className="panel-group arrange" data-testid="arrange">
-        <div className="panel-heading">{t('properties.arrange')}</div>
-        <PositionFields store={store} project={project} ids={[feature.id]} />
-        {/*
-          Flipping the piece itself, about its own centre — it stays where it
-          is and faces the other way, and nothing is linked afterwards. Asked
-          before the gesture is offered, from the same query the command
-          checks, so a button that would do nothing says why instead (X1).
-        */}
-        <ReasonedRow
-          label={t('properties.flipLabel')}
-          buttons={[
-            flipButton(store, project, [feature.id], 'horizontal', t),
-            flipButton(store, project, [feature.id], 'vertical', t),
-          ]}
-        />
-        {/*
-          Mirror is the other thing entirely: flip changes this piece, mirror
-          makes a counterpart that stays matched to it (ADR 0012). Side by side
-          because that is where the maker looks for both, and named differently
-          because they are not variants of each other. Across fold is the only
-          one that keeps following something, so it carries its words.
-        */}
-        <ReasonedRow
-          label={t('properties.mirrorLabel')}
-          help={t(`properties.mirrorNote.${isOutline ? 'piece' : 'counterpart'}`)}
-          buttons={[
-            mirrorButton(store, project, feature, 'horizontal', nextId, t),
-            mirrorButton(store, project, feature, 'vertical', nextId, t),
-            ...foldMirrorButton(store, project, part, feature, nextId, t),
-          ]}
-        />
+      <section className="panel-group" data-testid="change-actions">
+        <h3 className="panel-heading">{t('properties.change')}</h3>
+        <Tiles>
+          <MirrorTile
+            store={store}
+            project={project}
+            part={part}
+            feature={feature}
+            nextId={nextId}
+          />
+          <MenuTile
+            testId="flip"
+            align="end"
+            icon={<Icon of="flip-lr" size={18} />}
+            words={t('properties.flipLabel')}
+            hint={t('properties.flipHint')}
+            choices={flipChoices(store, project, [feature.id], t)}
+          />
+          {feature.kind !== 'text-label' && feature.source.kind === 'shape' && (
+            <ConvertToPath store={store} feature={feature} shape={feature.source.shape} />
+          )}
+          {onSew !== null && !sewing && <SewTile onSew={onSew} />}
+        </Tiles>
       </section>
 
       {/*
@@ -416,121 +424,103 @@ export function PropertyPanel({
 
 /**
  * The job, with nothing selected (R-05, the spec's §7 question 4): its name and
- * the sheets to print, "2 · A4, portrait". What to cut and punch is the
+ * the sheets to print, "2 sheets · A4, portrait". What to cut and punch is the
  * Summary's, under it.
  */
-function JobTotals({ project }: { project: Project }) {
+function JobHeader({
+  project,
+  name,
+  toggle,
+}: {
+  project: Project;
+  name: string;
+  toggle: ReactNode;
+}) {
   const { t } = useI18n();
   const job = jobTotals(project);
   const paper = {
     paper: job.paper,
     orientation: t(`sheets.orientation.${job.orientation}`),
   };
-
   return (
-    <section className="panel-group job" data-testid="job-totals">
-      <div className="panel-heading">
-        {project.name.trim() === '' ? t('app.untitled') : project.name}
+    <header className="panel-header" data-testid="job-totals">
+      <h2 className="header-name">{name}</h2>
+      {toggle}
+      <div className="header-trail">
+        <p data-testid="job-sheets">
+          {t('sheetsView.sheetCount', { count: job.sheets })}
+          {' · '}
+          {t(job.scaleCheckOnly ? 'properties.job.scaleCheckOnly' : 'properties.job.paper', paper)}
+        </p>
       </div>
-      <div className="job-row" data-testid="job-sheets">
-        <span className="field-label">{t('properties.job.sheets')}</span>
-        <span className="job-value">
-          <b>{job.sheets}</b>
-          <span className="job-detail">
-            {' · '}
-            {t(
-              job.scaleCheckOnly ? 'properties.job.scaleCheckOnly' : 'properties.job.paper',
-              paper,
-            )}
-          </span>
-        </span>
-      </div>
-    </section>
+    </header>
+  );
+}
+
+/** A piece's name, typed as the panel's title: its own panel's, and its outline's. */
+function PieceTitle({ store, part, label }: { store: DocumentStore; part: Part; label: string }) {
+  return (
+    <TitleField
+      testId="part-name"
+      label={label}
+      value={part.name}
+      onName={(name) => store.dispatch(setPartName(part.id, name))}
+    />
   );
 }
 
 /**
- * A part's own fields: what it is called and how many to cut.
- *
- * Under an outline (`underOutline`) they follow the outline's own Name, so the
- * piece's is labelled *Piece* and the heading goes: two fields both called
- * Name, one renaming the outline and one the piece, invite typing into the
- * wrong one.
+ * A piece's own fields: how many to cut, and its leather. The same group, in the
+ * same place, whether its outline is picked or the piece whole.
  */
-function PartFields({
-  store,
-  part,
-  underOutline = false,
-}: {
-  store: DocumentStore;
-  part: Part;
-  underOutline?: boolean;
-}) {
+function PartFields({ store, part }: { store: DocumentStore; part: Part }) {
   const { t } = useI18n();
-  const pairId = useId();
   return (
-    <section className="panel-section">
-      {!underOutline && <div className="panel-heading">{t('properties.part')}</div>}
-      <label className="field">
-        <span className="field-label">
-          {underOutline ? t('properties.piece') : t('properties.name')}
-        </span>
-        <span className="field-input">
-          <input
-            type="text"
-            data-testid="part-name"
-            value={part.name}
-            onChange={(event) => store.dispatch(setPartName(part.id, event.target.value))}
-          />
-        </span>
-      </label>
-      <NumberField
-        label={t('properties.cut')}
-        value={part.quantity}
-        suffix={t('properties.cutSuffix')}
-        accessibleName={t('properties.cutName')}
-        min={1}
-        precision={0}
-        onCommit={(value) => store.dispatch(setPartQuantity(part.id, value))}
-      />
-      {/* A div, not a label: the (?) inside would join the box's name. */}
-      <div className="field">
-        <span className="field-label">
-          <label htmlFor={pairId}>{t('properties.mirroredPair')}</label>
-          <HelpTip text={t('properties.mirroredPairNote')} />
-        </span>
-        <input
-          id={pairId}
-          type="checkbox"
-          data-testid="part-mirrored-pair"
+    <section className="panel-group" data-testid="part-fields">
+      <h3 className="panel-heading">{t('properties.piece')}</h3>
+      <div className="cells">
+        <NumberField
+          label={t('properties.cut')}
+          value={part.quantity}
+          prefix="×"
+          suffix=""
+          accessibleName={t('properties.cutName')}
+          min={1}
+          precision={0}
+          onCommit={(value) => store.dispatch(setPartQuantity(part.id, value))}
+        />
+        <CheckField
+          label={t('properties.mirroredPair')}
+          hint={t('properties.mirroredPairNote')}
+          testId="part-mirrored-pair"
           checked={part.mirroredPair === true}
-          onChange={(event) => store.dispatch(setPartMirroredPair(part.id, event.target.checked))}
+          onChange={(paired) => store.dispatch(setPartMirroredPair(part.id, paired))}
+        />
+        {/* How thick its leather is (9.1a, E1), or blank for not said: a fold's allowance reads it. */}
+        <NumberField
+          label={t('editor.thickness')}
+          value={part.leatherThicknessMm ?? null}
+          accessibleName={t('properties.thicknessName')}
+          placeholder={t('editor.notSet')}
+          // Leather has thickness: none is said by clearing the field, not by 0.
+          min={0.1}
+          step={0.2}
+          suffix={THICKNESS_UNIT}
+          onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
+          onClear={() => store.dispatch(setPartThickness(part.id, null))}
+        />
+        {/* Which way the grain runs (9.22): an angle, or blank for not said. */}
+        <NumberField
+          label={t('properties.grain')}
+          value={part.grainDeg ?? null}
+          suffix="°"
+          accessibleName={t('properties.grainName')}
+          placeholder={t('editor.notSet')}
+          precision={1}
+          onCommit={(value) => store.dispatch(setPartGrain(part.id, value))}
+          onClear={() => store.dispatch(setPartGrain(part.id, null))}
         />
       </div>
-      {/* Which way the grain runs (9.22): an angle, or blank for not said. */}
-      <NumberField
-        label={t('properties.grain')}
-        value={part.grainDeg ?? null}
-        suffix="°"
-        accessibleName={t('properties.grainName')}
-        placeholder={t('properties.grainNotSaid')}
-        precision={1}
-        onCommit={(value) => store.dispatch(setPartGrain(part.id, value))}
-        onClear={() => store.dispatch(setPartGrain(part.id, null))}
-      />
-      {/* How thick its leather is (9.1a, E1), or blank for not said: a fold's allowance reads it. */}
-      <NumberField
-        label={t('editor.thickness')}
-        value={part.leatherThicknessMm ?? null}
-        accessibleName={t('properties.thicknessName')}
-        placeholder={t('editor.notSet')}
-        // Leather has thickness: none is said by clearing the field, not by 0.
-        min={0.1}
-        step={0.2}
-        suffix={THICKNESS_UNIT}
-        onCommit={(value) => store.dispatch(setPartThickness(part.id, value))}
-        onClear={() => store.dispatch(setPartThickness(part.id, null))}
-      />
     </section>
   );
 }
@@ -572,8 +562,8 @@ function PartProperties({
   // The piece's size is its outline's: the leather it takes.
   const measured = outline !== undefined && resolved?.ok === true;
 
-  // The feature panel's order (R-05): what it came out as, what it is
-  // called, arranging it, and deleting it last.
+  // The feature panel's order (R-05): what it came out as, where it is, how it
+  // is cut, changing it, and deleting it last.
   return (
     <aside
       className="panel properties"
@@ -582,16 +572,20 @@ function PartProperties({
       aria-label={t('properties.title')}
     >
       <header className="panel-header" data-testid="property-header">
-        <span className="panel-label">{t('properties.title')}</span>
         <FeatureMark mark="piece" />
-        <h2 className="header-name">{part.name}</h2>
+        <h2 className="visually-hidden">{part.name}</h2>
+        <PieceTitle store={store} part={part} label={t('properties.name')} />
         {toggle}
       </header>
 
       {seamPanel}
       {(measured || problems.length > 0) && (
         <div className="panel-group">
-          {measured && <Measured project={project} feature={outline} resolved={resolved} />}
+          {measured && (
+            <div className="cells">
+              <Measured project={project} feature={outline} resolved={resolved} />
+            </div>
+          )}
           <ProblemSection
             store={store}
             diagnostics={diagnostics}
@@ -602,21 +596,28 @@ function PartProperties({
         </div>
       )}
 
-      <div className="panel-group">
-        <PartFields store={store} part={part} />
-      </div>
+      {ids.length > 0 && <PositionFields store={store} project={project} ids={ids} />}
+
+      <PartFields store={store} part={part} />
 
       {ids.length > 0 && (
-        <section className="panel-group arrange" data-testid="arrange">
-          <div className="panel-heading">{t('properties.arrange')}</div>
-          <PositionFields store={store} project={project} ids={ids} />
-          <ReasonedRow
-            label={t('properties.flipLabel')}
-            buttons={[
-              flipButton(store, project, ids, 'horizontal', t),
-              flipButton(store, project, ids, 'vertical', t),
-            ]}
-          />
+        <section className="panel-group" data-testid="change-actions">
+          <h3 className="panel-heading">{t('properties.flipLabel')}</h3>
+          <Tiles>
+            {/* The one thing to change about a whole piece, so its two ways are the tiles. */}
+            {flipChoices(store, project, ids, t).map((way) => (
+              <Tile
+                key={way.id}
+                testId={way.id}
+                icon={<Icon of={way.icon} size={18} />}
+                hint={t('properties.flipHint')}
+                reason={way.reason}
+                onClick={way.onChoose}
+              >
+                {way.label}
+              </Tile>
+            ))}
+          </Tiles>
         </section>
       )}
 
@@ -646,143 +647,107 @@ function sourceNameOf(project: Project, sourceId: string, t: Translate): string 
   return found?.name ?? t('properties.itsOriginal');
 }
 
-/** A counterpart that stays matched, or saying why one cannot be made. */
-function mirrorButton(
-  store: DocumentStore,
-  project: Project,
-  feature: Feature,
-  axis: MirrorDirection,
-  nextId: () => string,
-  t: Translate,
-): ReasonedButtonProps {
-  const horizontal = axis === 'horizontal';
+/**
+ * *Mirror copy*: a counterpart that stays matched to this one (ADR 0012), to
+ * the right, below, or across the fold.
+ *
+ * Across the fold is offered only when the part has **exactly one** fold line,
+ * because the fold is an explicit dependency and never a
+ * guess: a mirror about the wrong crease is not visibly wrong until the leather
+ * is cut. With several folds the maker has to say which, which is 4.8b's
+ * selection path rather than this shortcut.
+ */
+function MirrorTile({
+  store,
+  project,
+  part,
+  feature,
+  nextId,
+}: {
+  store: DocumentStore;
+  project: Project;
+  part: Part;
+  feature: Feature;
+  nextId: () => string;
+}) {
+  const { t } = useI18n();
+  const [fold, another] = part.features.filter((candidate) => candidate.kind === 'fold-line');
   // An outline is the piece itself: its counterpart is a second piece, so it
   // goes into a part of its own (a piece of leather has one edge).
   const wholePiece = feature.kind === 'cut-contour' && feature.role === 'outer';
-  return {
-    testId: horizontal ? 'mirror-horizontal' : 'mirror-vertical',
+  const beside = (axis: MirrorDirection): TileChoice => ({
+    id: `mirror-${axis}`,
+    label: t(`properties.mirror.${axis}`),
+    icon: MIRROR_ICON[axis],
     reason: mirrorRefusal(project, [feature.id], axis),
-    hint: t(`properties.mirrorHint.${wholePiece ? 'piece' : 'counterpart'}.${axis}`),
-    onClick: () => {
+    onChoose: () => {
       const placement = mirrorAxisFor(project, [feature.id], axis);
       if (placement === null) return;
       const id = nextId();
       store.dispatch(mirrorFeatures([feature.id], [id], placement, [nextId()]));
       store.select([id]);
     },
-    label: t(`properties.mirror.${axis}`),
-    children: <Icon of={MIRROR_ICON[axis]} />,
-  };
-}
-
-/**
- * Folding a feature across a fold line — the symmetry that keeps working.
- *
- * Offered only when the part has **exactly one** fold line, and named after
- * it, because the fold is an explicit dependency and never a guess: a mirror
- * about the wrong crease is not visibly wrong until the leather is cut. With
- * several folds the maker has to say which, which is 4.8b's selection path
- * rather than this shortcut. In Mirror's row, so its reason joins theirs.
- */
-function foldMirrorButton(
-  store: DocumentStore,
-  project: Project,
-  part: Part,
-  feature: Feature,
-  nextId: () => string,
-  t: Translate,
-): ReasonedButtonProps[] {
-  const folds = part.features.filter((candidate) => candidate.kind === 'fold-line');
-  if (folds.length !== 1) return [];
-
-  const fold = folds[0]!;
-
-  return [
-    {
-      testId: 'mirror-across-fold',
-      reason: foldMirrorRefusal(project, [feature.id], fold.id),
-      hint: t('properties.foldMirrorHint', { fold: fold.name }),
-      onClick: () => {
-        const id = nextId();
-        store.dispatch(mirrorAcrossFold([feature.id], [id], fold.id));
-        store.select([id]);
-      },
-      // "Across fold" beside the row's "Mirror"; named in full, which holds
-      // the words it shows.
-      label: t('properties.foldMirror'),
-      children: (
-        <>
-          <FeatureMark mark="mirror-across-fold" />
-          {t('properties.foldMirrorLabel')}
-        </>
-      ),
-    },
-  ];
-}
-
-/**
- * Removing the piece or the feature, or saying why it cannot be removed —
- * alone in a footer under a rule, red, with its glyph and its key (R-05), and
- * in view however far the fields above it scroll. Deleting is one step of
- * undo, and asks first when something depends on it (ADR 0009).
- */
-function DeleteFooter({
-  testId,
-  reason,
-  onClick,
-  children,
-}: Pick<ReasonedButtonProps, 'testId' | 'reason' | 'onClick' | 'children'>) {
+  });
   return (
-    <footer className="panel-footer">
-      <ReasonedButton
-        testId={testId}
-        variant="destructive"
-        // Over what the delete would take with it, as the command asks: a
-        // locked stitch line behind this outline refuses it too, and a button
-        // left enabled then did nothing (Q29).
-        reason={reason}
-        onClick={onClick}
-      >
-        <Icon of="delete" />
-        {children}
-        <span className="footer-key" aria-hidden>
-          <KeyCap command="delete" />
-        </span>
-      </ReasonedButton>
-    </footer>
+    <MenuTile
+      testId="mirror"
+      icon={<Icon of="mirror-fold" size={18} />}
+      words={t('properties.mirrorLabel')}
+      hint={t(`properties.mirrorHint.${wholePiece ? 'piece' : 'counterpart'}`)}
+      choices={[
+        beside('horizontal'),
+        beside('vertical'),
+        ...(fold === undefined || another !== undefined
+          ? []
+          : [
+              {
+                id: 'mirror-across-fold',
+                label: t('properties.foldMirror'),
+                icon: 'mirror-fold',
+                reason: foldMirrorRefusal(project, [feature.id], fold.id),
+                onChoose: () => {
+                  const id = nextId();
+                  store.dispatch(mirrorAcrossFold([feature.id], [id], fold.id));
+                  store.select([id]);
+                },
+              } as const,
+            ]),
+      ]}
+    />
   );
 }
 
-/** Mirroring the piece about its own centre, or saying why it cannot be. */
-function flipButton(
+/**
+ * Turning what is selected over about its own centre, each way it can be, or
+ * why it cannot: asked of the same query the command checks (X1).
+ */
+function flipChoices(
   store: DocumentStore,
   project: Project,
   ids: readonly string[],
-  axis: FlipAxis,
   t: Translate,
-): ReasonedButtonProps {
-  return {
-    testId: axis === 'horizontal' ? 'flip-horizontal' : 'flip-vertical',
-    reason: flipRefusal(project, ids, axis),
-    hint: t(`properties.flipHint.${axis}`),
-    onClick: () => store.dispatch(flipFeatures(ids, axis)),
+): readonly TileChoice[] {
+  return (['horizontal', 'vertical'] as const).map((axis) => ({
+    id: `flip-${axis}`,
     label: t(`properties.flip.${axis}`),
-    children: <Icon of={FLIP_ICON[axis]} />,
-  };
+    icon: FLIP_ICON[axis],
+    reason: flipRefusal(project, ids, axis),
+    onChoose: () => store.dispatch(flipFeatures(ids, axis)),
+  }));
 }
 
 /**
- * What can be derived from what is selected.
+ * What can be made from what is selected, each by the mark of the line it adds.
  *
  * Actions, not modes: each one fires once and finishes, so by the tool
  * palette's own rule they belong here in the selection scope rather than in
  * the mode rail. They appear only where they mean something — you cannot put
  * holes on an outline, only on the stitch line that follows it, and a row of
  * punched holes goes on a marking line drawn for it (4.14). Between what
- * the selection is called and arranging it (R-05), in the order the work
+ * the selection is and arranging it (R-05), in the order the work
  * goes: stitch line, holes, seam allowance (R-14).
  */
-function DeriveActions({
+function AddActions({
   store,
   project,
   part,
@@ -798,135 +763,116 @@ function DeriveActions({
   tools: MakerTools;
 }) {
   const { t } = useI18n();
-  if (feature.kind === 'cut-contour') {
-    return (
-      <div className="panel-group">
-        <ReasonedButton
-          testId="add-stitch-line"
-          reason={null}
-          hint={t('properties.addStitchLineHint')}
-          // The maker's margin, from My tools (U.13): values come from the
-          // maker's settings, never a constant here (D7, X8). The selection
-          // bar's step runs the same (U.17).
-          onClick={() =>
-            derive(store, nextId, (id) => stitchLineCommand(part.id, feature.id, id, tools))
-          }
-        >
-          {t('properties.addStitchLine')}
-        </ReasonedButton>
-        <ReasonedButton
-          testId="add-skive-band"
-          reason={null}
-          hint={t('properties.addSkiveBandHint')}
-          onClick={() => derive(store, nextId, (id) => addSkiveBand(part.id, id, feature.id))}
-        >
-          {t('properties.addSkiveBand')}
-        </ReasonedButton>
-        <ReasonedButton
-          testId="add-overall-size"
-          reason={null}
-          hint={t('properties.addOverallSizeHint')}
-          // Two dimensions in one step (Q15), both selected, as one is after
-          // the Measure tool.
-          onClick={() => {
-            const width = nextId();
-            const height = nextId();
-            store.dispatch(addOverallSize(feature.id, width, height));
-            store.select([width, height]);
-          }}
-        >
-          {t('properties.addOverallSize')}
-        </ReasonedButton>
-      </div>
-    );
-  }
-
-  if (feature.kind === 'stitch-line') {
-    return (
-      <div className="panel-group">
-        <ReasonedButton
-          testId="add-stitch-holes"
-          reason={null}
-          hint={t('properties.addHolesHint')}
-          // Likewise the iron: the maker's default, its pitch and its name.
-          onClick={() =>
-            derive(store, nextId, (id) => holesCommand(part.id, feature.id, id, tools))
-          }
-        >
-          {t('properties.addHoles')}
-        </ReasonedButton>
-        <AllowanceButton
-          store={store}
-          part={part}
-          feature={feature}
-          project={project}
-          nextId={nextId}
-          tools={tools}
-        />
-      </div>
-    );
-  }
-
-  // Not along a skive band (9.21): its line is where the thinning stops, not
-  // a line to punch along.
-  if (
-    feature.kind === 'marking-line' &&
-    !(feature.source.kind === 'derived' && feature.source.op.type === 'skive-band')
-  ) {
-    return (
-      <div className="panel-group">
-        <ReasonedButton
-          testId="add-hole-row"
-          reason={null}
-          hint={t('properties.addHoleRowHint')}
-          onClick={() => derive(store, nextId, (id) => addHoleRow(part.id, id, feature.id))}
-        >
-          {t('properties.addHoleRow')}
-        </ReasonedButton>
-      </div>
-    );
-  }
-
-  return null;
+  const headingId = useId();
+  const actions: readonly AddAction[] =
+    feature.kind === 'cut-contour'
+      ? [
+          {
+            testId: 'add-stitch-line',
+            mark: 'stitch-line',
+            makes: t('featureKind.stitch-line'),
+            hint: t('properties.addStitchLineHint'),
+            // The maker's margin, from My tools (U.13): values come from the
+            // maker's settings, never a constant here (D7, X8). The selection
+            // bar's step runs the same (U.17).
+            add: () =>
+              derive(store, nextId, (id) => stitchLineCommand(part.id, feature.id, id, tools)),
+          },
+          {
+            testId: 'add-skive-band',
+            mark: 'marking',
+            makes: t('properties.skiveBand'),
+            hint: t('properties.addSkiveBandHint'),
+            add: () => derive(store, nextId, (id) => addSkiveBand(part.id, id, feature.id)),
+          },
+          {
+            testId: 'add-overall-size',
+            mark: 'measurement',
+            makes: t('properties.overallSize'),
+            hint: t('properties.addOverallSizeHint'),
+            // Two dimensions in one step (Q15), both selected, as one is after
+            // the Measure tool.
+            add: () => {
+              const width = nextId();
+              const height = nextId();
+              store.dispatch(addOverallSize(feature.id, width, height));
+              store.select([width, height]);
+            },
+          },
+        ]
+      : feature.kind === 'stitch-line'
+        ? [
+            {
+              testId: 'add-stitch-holes',
+              mark: 'stitch-holes',
+              makes: t('featureKind.stitch-hole-set'),
+              hint: t('properties.addHolesHint'),
+              // Likewise the iron: the maker's default, its pitch and its name.
+              add: () =>
+                derive(store, nextId, (id) => holesCommand(part.id, feature.id, id, tools)),
+            },
+            {
+              // Growing the cut edge outward from the stitching that defines
+              // it: the other thing a maker does to a stitch line, and drawing
+              // the stitching first and deciding on the edge after is the
+              // common order. It builds the identical derivation *Stitch +
+              // allowance* does.
+              testId: 'add-allowance',
+              mark: 'seam-allowance',
+              makes: t('properties.seamAllowance'),
+              hint: t('properties.addAllowanceHint'),
+              reason: allowanceRefusal(project, feature.id),
+              add: () =>
+                derive(store, nextId, (id) => allowanceCommand(part.id, feature.id, id, tools)),
+            },
+          ]
+        : // Not along a skive band (9.21): its line is where the thinning
+          // stops, not a line to punch along.
+          feature.kind === 'marking-line' &&
+            !(feature.source.kind === 'derived' && feature.source.op.type === 'skive-band')
+          ? [
+              {
+                testId: 'add-hole-row',
+                mark: 'hardware-hole',
+                makes: t('featureKind.hole-row'),
+                hint: t('properties.addHoleRowHint'),
+                add: () => derive(store, nextId, (id) => addHoleRow(part.id, id, feature.id)),
+              },
+            ]
+          : [];
+  if (actions.length === 0) return null;
+  return (
+    <div className="panel-group" data-testid="add-actions" role="group" aria-labelledby={headingId}>
+      <h3 className="panel-heading" id={headingId}>
+        {t('properties.add')}
+      </h3>
+      <Tiles>
+        {actions.map(({ testId, mark, makes, hint, reason = null, add }) => (
+          <Tile
+            key={testId}
+            testId={testId}
+            icon={<FeatureMark mark={mark} size={18} />}
+            hint={hint}
+            reason={reason}
+            onClick={add}
+          >
+            {makes}
+          </Tile>
+        ))}
+      </Tiles>
+    </div>
+  );
 }
 
-/**
- * Growing the cut edge outward from the stitching that defines it.
- *
- * Offered beside *Add holes* because it is the other thing a maker does to a
- * stitch line, and because drawing the stitching first and deciding on the
- * edge after is the common order — not every pocket starts life in *Stitch +
- * allowance* mode. It builds the identical derivation that mode does.
- */
-function AllowanceButton({
-  store,
-  project,
-  part,
-  feature,
-  nextId,
-  tools,
-}: {
-  store: DocumentStore;
-  project: Project;
-  part: Part;
-  feature: Feature;
-  nextId: () => string;
-  /** The maker's margin (U.13), which a seam allowance grows by too. */
-  tools: MakerTools;
-}) {
-  const { t } = useI18n();
-  return (
-    <ReasonedButton
-      testId="add-allowance"
-      reason={allowanceRefusal(project, feature.id)}
-      hint={t('properties.addAllowanceHint')}
-      onClick={() =>
-        derive(store, nextId, (id) => allowanceCommand(part.id, feature.id, id, tools))
-      }
-    >
-      {t('properties.addAllowance')}
-    </ReasonedButton>
-  );
+/** One thing *Add* offers: what it makes, by its mark and name, and how. */
+interface AddAction {
+  readonly testId: string;
+  readonly mark: Mark;
+  /** The word on the button, which is its name: *Add* is the group's. */
+  readonly makes: string;
+  readonly hint: string;
+  readonly reason?: Problem | null;
+  readonly add: () => void;
 }
 
 function findSelected(
@@ -940,16 +886,6 @@ function findSelected(
     if (feature !== undefined) return { part, feature };
   }
   return null;
-}
-
-/**
- * What a feature is, for its heading: in the maker's words, the ones the
- * drawing modes already use — not the model's "cut line (outer)" beside a
- * feature named "Outline" (F.1). A cut contour is two things to a maker.
- */
-function kindOf(feature: Feature): Exclude<Feature['kind'], 'cut-contour'> | 'outline' | 'cut-out' {
-  if (feature.kind !== 'cut-contour') return feature.kind;
-  return feature.role === 'outer' ? 'outline' : 'cut-out';
 }
 
 /**
@@ -983,23 +919,39 @@ function FollowsField({
       .map((candidate) => ({ id: candidate.id, label: `${part.name} › ${candidate.name}` })),
   );
 
+  /*
+    A maker who moves the original and watches the counterpart go the *other*
+    way needs to be able to find out why: the mirror line is fixed, which is
+    what makes the pair predictable. The axis and glide themselves are never
+    shown: "where it is" is said by dragging it.
+  */
+  const { op } = feature.source;
+  const source = sourceNameOf(project, current, t);
+  const why =
+    op.type !== 'mirror'
+      ? null
+      : op.axis.kind === 'fold'
+        ? t('properties.mirrorFoldNote', { source, fold: sourceNameOf(project, op.axis.foldId, t) })
+        : t('properties.mirrorLineNote', { source });
+
   // Named for the relationship it actually is, one word each (F.1): a stitch
   // line Follows its outline; a counterpart Mirrors its original.
   const mirrored = isMirrored(feature);
 
+  const label = mirrored ? t('properties.mirrors') : t('properties.follows');
+
   return (
-    <div className="field">
-      <span className="field-label">
-        {mirrored ? t('properties.mirrors') : t('properties.follows')}
-      </span>
+    <fieldset className="trail-field" disabled={feature.locked}>
+      <span>{label}</span>
       <Select
         testId="follows"
-        label={mirrored ? t('properties.mirrors') : t('properties.follows')}
+        label={label}
         value={current}
         options={options.map((option) => ({ value: option.id, label: option.label }))}
         onChange={(source) => store.dispatch(setSource(feature.id, source))}
       />
-    </div>
+      {why !== null && <HelpTip testId="mirror-note" text={why} />}
+    </fieldset>
   );
 }
 
@@ -1045,9 +997,13 @@ function Measured({
         <div className="readout key">
           <span>{t('properties.reads')}</span>
           <b data-testid="dimension-value">
-            {resolved.text === undefined
-              ? '—'
-              : `${dimensionNumber(resolved.text.layout.text, resolved.path, source, units.length)} ${units.length}`}
+            {resolved.text === undefined ? (
+              '—'
+            ) : (
+              <Quantity
+                of={`${dimensionNumber(resolved.text.layout.text, resolved.path, source, units.length)} ${units.length}`}
+              />
+            )}
           </b>
         </div>
         <div className="readout">
@@ -1059,13 +1015,14 @@ function Measured({
   }
 
   const length = (
-    <b data-testid="measured-length">{written(reading(PathOps.length(resolved.path)))}</b>
+    <b data-testid="measured-length">
+      <Quantity of={written(reading(PathOps.length(resolved.path)))} />
+    </b>
   );
   // A skive band's path is its inner edge: what it encloses is not the band.
   if (!resolved.path.closed || feature.kind === 'stitch-line' || resolved.edge !== undefined) {
     return (
-      <section className="panel-section">
-        <div className="panel-heading">{t('properties.measured')}</div>
+      <section className="panel-section" aria-label={t('properties.measured')}>
         <div className="readout">
           <span>{t('properties.length')}</span>
           {length}
@@ -1075,15 +1032,16 @@ function Measured({
   }
 
   return (
-    <section className="panel-section">
-      <div className="panel-heading">{t('properties.measured')}</div>
+    <section className="panel-section" aria-label={t('properties.measured')}>
       <div className="readout">
         <span>{t('properties.perimeter')}</span>
         {length}
       </div>
       <div className="readout">
         <span>{t('properties.area')}</span>
-        <b>{pieceArea(PathOps.area(resolved.path), units.length)}</b>
+        <b>
+          <Quantity of={pieceArea(PathOps.area(resolved.path), units.length)} />
+        </b>
       </div>
     </section>
   );
@@ -1106,33 +1064,35 @@ function AfterTheOutline({
   const { t } = useI18n();
   return (
     <section className="panel-group" data-testid="drawing-defaults">
-      <div className="panel-heading">
+      <h3 className="panel-heading">
         {t('properties.afterOutline.title')}
         <HelpTip text={t('properties.afterOutline.note', { tools: t('settings.section.tools') })} />
+      </h3>
+      <div className="cells">
+        <NumberField
+          label={t('properties.afterOutline.stitchLine')}
+          value={tools.stitchMarginMm}
+          min={MARGIN_MIN_MM}
+          step={MARGIN_STEP_MM}
+          onCommit={(stitchMarginMm) => onTools({ stitchMarginMm })}
+        />
+        {tools.irons.length === 0 ? (
+          <p className="panel-note">{t('settings.tools.noIrons')}</p>
+        ) : (
+          <div className="field">
+            <span className="field-label">{t('properties.afterOutline.holes')}</span>
+            <span className="field-input">
+              <Select
+                testId="drawing-iron"
+                label={t('properties.afterOutline.holes')}
+                value={tools.defaultIronId ?? ''}
+                options={tools.irons.map((iron) => ({ value: iron.id, label: iron.name }))}
+                onChange={(defaultIronId) => onTools({ defaultIronId })}
+              />
+            </span>
+          </div>
+        )}
       </div>
-      <NumberField
-        label={t('properties.afterOutline.stitchLine')}
-        value={tools.stitchMarginMm}
-        min={MARGIN_MIN_MM}
-        step={MARGIN_STEP_MM}
-        onCommit={(stitchMarginMm) => onTools({ stitchMarginMm })}
-      />
-      {tools.irons.length === 0 ? (
-        <p className="panel-note">{t('settings.tools.noIrons')}</p>
-      ) : (
-        <div className="field">
-          <span className="field-label">{t('properties.afterOutline.holes')}</span>
-          <span className="field-input">
-            <Select
-              testId="drawing-iron"
-              label={t('properties.afterOutline.holes')}
-              value={tools.defaultIronId ?? ''}
-              options={tools.irons.map((iron) => ({ value: iron.id, label: iron.name }))}
-              onChange={(defaultIronId) => onTools({ defaultIronId })}
-            />
-          </span>
-        </div>
-      )}
     </section>
   );
 }

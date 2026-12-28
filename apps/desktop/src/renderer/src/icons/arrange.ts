@@ -3,13 +3,11 @@ import type { ArrangeAxis, ArrangeMode, FlipAxis, MirrorDirection } from '@leath
 import type { IconName } from './names.js';
 
 /**
- * The faces of Flip and Mirror (R-05), wherever they are offered: Arrange in
- * Properties, and the right-click menu.
- *
- * Both are drawn about an axis in the fold's rhythm. Flip turns the piece
- * itself over, so one side is solid and the other open, where it goes; Mirror
- * makes a counterpart, so both sides are drawn. `horizontal` is left to right,
- * about an upright axis, for both.
+ * The faces of Flip and Mirror copy, wherever they are offered: Properties and
+ * the right-click menu. Drawn about an axis in the fold's rhythm. Flip turns the
+ * piece itself over, so one side is solid and the other open, where it goes;
+ * Mirror copy leaves the piece and adds its counterpart, so both are drawn
+ * alike. `horizontal` is left to right, about an upright axis.
  */
 export const FLIP_ICON: Readonly<Record<FlipAxis, IconName>> = {
   horizontal: 'flip-lr',

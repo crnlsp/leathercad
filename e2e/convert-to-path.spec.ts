@@ -4,7 +4,7 @@ import { expectNoViolations, withApp } from './launchApp.js';
 
 /**
  * 3.12: a circle cannot be squashed (3.7, X9), and the refusal says where the
- * way out is. *Convert to drawn path* in Properties says plainly what it costs
+ * way out is. *Edit as path* in Properties says plainly what it costs
  * — it stops being a circle — draws exactly what the circle drew, and after it
  * the same squash works. Each is one step of undo.
  */
@@ -32,13 +32,14 @@ test('a circle converted to a drawn path can be squashed, and undo brings the ci
     // Refused, and the reason names the way out while the drag is still on.
     await squash();
     await expect(window.getByTestId('tool-notice')).toContainText(/oval/i);
-    await expect(window.getByTestId('tool-notice')).toContainText(/drawn path/i);
+    await expect(window.getByTestId('tool-notice')).toContainText('Edit as path');
     await window.mouse.up();
     await expect(diameter).toHaveValue(typed);
 
-    // The cost is said beside the button, not hidden in a tooltip.
+    // The cost is said as soon as the button is pointed at, before it is pressed.
     await window.getByTestId('tool-select').click();
-    await expect(panel.getByTestId('convert-to-path-note')).toContainText(/stops being a circle/i);
+    await panel.getByTestId('convert-to-path').hover();
+    await expect(window.getByRole('tooltip')).toContainText(/stops being a circle/i);
     await expectNoViolations(window, 'a circle offering to become a drawn path');
     await panel.getByTestId('convert-to-path').click();
 

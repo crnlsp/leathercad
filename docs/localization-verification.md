@@ -499,3 +499,15 @@ English changed after it was translated.
   physical print was made: no print accuracy is claimed.
 - Windows and macOS dialogs' own buttons, a screen reader's reading and right-to-left layouts are
   outside this check.
+
+## Properties and *Draw as* redrawn — 2026-12-27
+
+Some 65 messages in each of the six languages, new or reworded with the
+[panel](superpowers/specs/2026-12-27-properties-panel-design.md): mostly the one word on a tile, and
+the captions under a figure. Prepared with AI assistance; **no native speaker and no leatherworker
+has reviewed them**, and no second reader or dictionary was run on them. A native speaker should look
+first at the words that had to be one or two: *Spread* for equal gaps, *Line up*, *Room inside*, *Edit
+as path* and *Sew to…*.
+
+**In the app,** at 1440 × 900: every row of the bifold's Parts was picked in each of the seven
+languages, and nothing in Properties was cut or ran past its edge.

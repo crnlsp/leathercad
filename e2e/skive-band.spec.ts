@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { expectFeatures } from './counts.js';
 import { drawAPanel, expectNoViolations, withApp } from './launchApp.js';
+import { shownIn } from './select.js';
 
 /**
- * 9.21: an outline offers *Add skive band*. The band follows the edge, reads
+ * 9.21: an outline offers *Add › Skive band*. The band follows the edge, reads
  * its width and the thickness left in Properties, and every change is one
  * step of undo — the band itself included.
  */
@@ -22,7 +23,7 @@ test('an outline takes a skive band, edited in Properties and undone a step at a
     await panel.getByTestId('add-skive-band').click();
     await expectFeatures(window, '2');
     await expect(panel.getByRole('heading', { name: 'Skive' })).toBeVisible();
-    await expect(panel.getByTestId('property-trail')).toHaveText(/› Marking line$/);
+    await expect(shownIn(panel.getByTestId('follows'))).toHaveText(/› Outline$/);
     await expect(field('Width')).toHaveValue('10');
     await expect(field('Thickness left')).toHaveValue('0.6');
     // Its line is the band's inner edge: it reads a length, and no area.

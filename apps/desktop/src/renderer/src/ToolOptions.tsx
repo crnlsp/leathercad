@@ -1,5 +1,5 @@
 import type { DrawMode, EditPointsOptions, HardwareOptions } from '@leathercad/editor';
-import { useId, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { toolSize, typed } from '../../shared/lengths.js';
@@ -37,8 +37,11 @@ const DRAW_MODES: readonly DrawMode[] = DRAW_GROUPS.flatMap((entry) => entry.mod
  * what a click *does*, it changes what the drawn line is *called*, and for
  * Select, Rotate or Scale that is a setting with no effect. A fold line can be
  * drawn with any of the five drawing tools, so a tool per combination would be
- * fifteen buttons for three ideas. Its choices come in the workshop's groups,
- * Cut · Stitch · Mark (MS.5), as many of them as `fit` has room for (MS.7).
+ * fifteen buttons for three ideas. Its choices are a box each, in the
+ * workshop's groups — cut, stitch, mark (MS.5) — with a wider space between
+ * groups and each group named for a screen reader; *Draw as* is plain text
+ * before them, so it is never taken for a choice. They become a select where
+ * `fit` has no room for them (MS.7).
  * Hardware asks its own question here.
  */
 export function ToolOptions({
@@ -62,7 +65,6 @@ export function ToolOptions({
   fit: WorkRowFit;
 }) {
   const { t, length } = useI18n();
-  const groupId = useId();
   // The radius R rounds a picked corner to (3.9d). Asked here rather than
   // after the key, so rounding stays one keystroke, like the punch size.
   if (toolId === 'points') {
@@ -83,66 +85,54 @@ export function ToolOptions({
     if (!DRAWING_TOOL_IDS.has(toolId)) {
       return <div className="tool-options" data-testid="tool-options" />;
     }
-    /** A choice's face: the line it makes, in its colour and dash on the board, and its word. */
-    const face = (mode: DrawMode) => (
+    /**
+     * A choice's face: the line it makes and its word. Its mark is drawn in the
+     * text's colour, as the rail's icons are; only the chosen one takes the
+     * colour its line has on the board, so the row has one coloured thing in it.
+     */
+    const face = (mode: DrawMode, chosen: boolean) => (
       <>
-        <span className="line-sample">
-          <FeatureMark mark={MARK_OF[mode]} plane="ground" />
-        </span>
+        <FeatureMark mark={MARK_OF[mode]} tone={chosen ? 'role' : 'current'} />
         {t(`drawMode.${mode}`)}
       </>
     );
     return (
       <>
         <div className="tool-options drawing-options" data-testid="tool-options">
+          <span className="draw-as-label">{t('toolOptions.drawAs')}</span>
           {fit.choices === 'select' ? (
-            <div className="draw-as-select">
-              <span className="field-label">{t('toolOptions.drawAs')}</span>
-              <Select
-                testId="draw-as-select"
-                label={t('toolOptions.drawAs')}
-                value={drawAs}
-                options={DRAW_MODES.map((mode) => ({ value: mode, label: t(`drawMode.${mode}`) }))}
-                onChange={onDrawAs}
-              />
-            </div>
+            <Select
+              testId="draw-as-select"
+              label={t('toolOptions.drawAs')}
+              value={drawAs}
+              options={DRAW_MODES.map((mode) => ({ value: mode, label: t(`drawMode.${mode}`) }))}
+              onChange={onDrawAs}
+            />
           ) : (
-            <>
-              <span className="draw-as-label">{t('toolOptions.drawAs')}</span>
+            <div className="draw-as-choices">
               {DRAW_GROUPS.map(({ group, modes }) => (
                 <div
                   key={group}
                   className="draw-group"
                   role="group"
-                  aria-labelledby={`${groupId}-${group}`}
+                  aria-label={t(`drawGroup.${group}`)}
                 >
-                  {/* Given way, the name still names the group to a screen reader. */}
-                  <span
-                    className={
-                      fit.groupNames ? 'draw-group-name' : 'draw-group-name visually-hidden'
-                    }
-                    id={`${groupId}-${group}`}
-                  >
-                    {t(`drawGroup.${group}`)}
-                  </span>
-                  <div className="draw-group-box">
-                    {modes.map((mode) => (
-                      <Tooltip key={mode} text={t(`drawModeTip.${mode}`)}>
-                        <button
-                          type="button"
-                          className={mode === drawAs ? 'chip active' : 'chip'}
-                          data-testid={`draw-as-${mode}`}
-                          aria-pressed={mode === drawAs}
-                          onClick={() => onDrawAs(mode)}
-                        >
-                          {face(mode)}
-                        </button>
-                      </Tooltip>
-                    ))}
-                  </div>
+                  {modes.map((mode) => (
+                    <Tooltip key={mode} text={t(`drawModeTip.${mode}`)}>
+                      <button
+                        type="button"
+                        className={mode === drawAs ? 'chip active' : 'chip'}
+                        data-testid={`draw-as-${mode}`}
+                        aria-pressed={mode === drawAs}
+                        onClick={() => onDrawAs(mode)}
+                      >
+                        {face(mode, mode === drawAs)}
+                      </button>
+                    </Tooltip>
+                  ))}
                 </div>
               ))}
-            </>
+            </div>
           )}
         </div>
         {/* The same choices with nothing given way, laid out and never seen nor
@@ -150,18 +140,17 @@ export function ToolOptions({
         <div className="draw-as-measure" aria-hidden="true" inert>
           <div className="tool-options drawing-options draw-as-copy">
             <span className="draw-as-label">{t('toolOptions.drawAs')}</span>
-            {DRAW_GROUPS.map(({ group, modes }) => (
-              <div key={group} className="draw-group">
-                <span className="draw-group-name">{t(`drawGroup.${group}`)}</span>
-                <div className="draw-group-box">
+            <div className="draw-as-choices">
+              {DRAW_GROUPS.map(({ group, modes }) => (
+                <div key={group} className="draw-group">
                   {modes.map((mode) => (
                     <button key={mode} type="button" className="chip" tabIndex={-1}>
-                      {face(mode)}
+                      {face(mode, false)}
                     </button>
                   ))}
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </>
@@ -198,7 +187,7 @@ export function ToolOptions({
 }
 
 /** Everything shown: before the first measure, and while the row has room. */
-const WHOLE_ROW: WorkRowFit = { allKeys: true, groupNames: true, choices: 'chips' };
+const WHOLE_ROW: WorkRowFit = { allKeys: true, choices: 'chips' };
 
 /**
  * What row 3 keeps on a narrow window (MS.7): `fitWorkRow` over the widths of
@@ -236,41 +225,24 @@ export function useWorkRowFit(
         (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
       const width = (element: Element | null): number =>
         element === null ? 0 : element.getBoundingClientRect().width;
-      let drawAs = 0;
-      let groupNames = 0;
-      let choices = 0;
-      const groups = copy === null ? [] : [...copy.querySelectorAll('.draw-group')];
-      if (copy !== null && groups[0] !== undefined) {
-        const { left, width: whole } = copy.getBoundingClientRect();
-        // The label, its margin and the gap after it: up to the first group.
-        drawAs = groups[0].getBoundingClientRect().left - left;
-        // Each name and the gap after it: up to its box.
-        for (const group of groups) {
-          const name = group.querySelector('.draw-group-name');
-          const box = group.querySelector('.draw-group-box');
-          if (name !== null && box !== null) {
-            groupNames += box.getBoundingClientRect().left - name.getBoundingClientRect().left;
-          }
-        }
-        choices = whole - drawAs - groupNames;
-      }
+      // The label and the gap after it: up to the first choice.
+      const choicesOf = copy?.querySelector('.draw-as-choices') ?? null;
+      const drawAs =
+        copy === null || choicesOf === null
+          ? 0
+          : choicesOf.getBoundingClientRect().left - copy.getBoundingClientRect().left;
       const next = fitWorkRow(
         {
           // The gap after the options, and the row's padding.
           frame: Math.ceil(gap + padding),
           drawAs: Math.ceil(drawAs),
-          groupNames: Math.ceil(groupNames),
-          choices: Math.ceil(choices),
+          choices: Math.ceil(width(choicesOf)),
           allKeys: Math.ceil(width(keys)),
         },
         Math.floor(row.clientWidth),
       );
       setFit((previous) =>
-        previous.allKeys === next.allKeys &&
-        previous.groupNames === next.groupNames &&
-        previous.choices === next.choices
-          ? previous
-          : next,
+        previous.allKeys === next.allKeys && previous.choices === next.choices ? previous : next,
       );
     };
     measure();

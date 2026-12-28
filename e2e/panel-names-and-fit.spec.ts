@@ -30,12 +30,14 @@ test('the eye is named for what it does and is not also "pressed" (U8)', async (
   });
 });
 
-test('the Cut field is named by its meaning, not by its "off" (U10)', async () => {
+test('the Cut field is named by its meaning, not by its "×" (U10)', async () => {
   await withSample(async (window) => {
     await piece(window, 'pocket').click();
     const field = window.getByRole('textbox', { name: 'Cut, number of pieces' });
     await expect(field).toHaveValue('2');
-    await expect(window.getByText('off', { exact: true })).toBeVisible();
+    await expect(
+      window.getByTestId('property-panel').locator('.field-input', { hasText: '×' }),
+    ).toBeVisible();
   });
 });
 
@@ -54,7 +56,7 @@ for (const [width, height] of [
   [1440, 900],
   [860, 600],
 ] as const) {
-  test(`the mirrored-pair box sits beside its words at ${String(width)} × ${String(height)} (U18)`, async () => {
+  test(`the mirrored-pair box sits under its name, like any value, at ${String(width)} × ${String(height)} (U18)`, async () => {
     await withSample(async (window, app) => {
       await resizeWindow(app, window, width, height);
       const narrow = width < 1000;
@@ -67,11 +69,14 @@ for (const [width, height] of [
       await piece(window, 'pocket').click();
       if (narrow) await window.getByTestId('toggle-properties').click();
       const box = window.getByTestId('part-mirrored-pair');
-      const label = box.locator('xpath=preceding-sibling::span[1]');
-      const [b, l] = await Promise.all([box.boundingBox(), label.boundingBox()]);
-      const apart = Math.abs(b!.y + b!.height / 2 - (l!.y + l!.height / 2));
-      expect(apart, 'the box is on the label’s line').toBeLessThan(l!.height / 2);
-      expect(l!.height, 'the label is one line').toBeLessThan(24);
+      const name = window
+        .getByTestId('property-panel')
+        .locator('label', { hasText: 'Mirrored pair' });
+      const [b, n] = await Promise.all([box.boundingBox(), name.boundingBox()]);
+      expect(b!.x, 'the box starts where its name does').toBeCloseTo(n!.x, 0);
+      expect(b!.y, 'and is under it').toBeGreaterThanOrEqual(n!.y + n!.height);
+      expect(b!.y - (n!.y + n!.height), 'next to it').toBeLessThan(8);
+      expect(n!.height, 'the name is one line').toBeLessThan(24);
     });
   });
 }

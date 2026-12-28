@@ -109,7 +109,7 @@ test('the parts panel shows what follows what, and locks it down', async () => {
     // opening a dialog about a delete that was never going to happen.
     const remove = window.getByTestId('property-panel').getByTestId('delete-feature');
     await expect(remove).toBeDisabled();
-    await expect(window.getByTestId('delete-feature-reason')).toContainText(/locked/i);
+    await expect(remove).toHaveAccessibleDescription(/locked/i);
 
     // Unlock, and it deletes as it always did.
     await outline.click();

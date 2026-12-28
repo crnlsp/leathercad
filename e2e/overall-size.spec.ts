@@ -5,7 +5,7 @@ import { expectFeatures } from './counts.js';
 
 /**
  * Q15: a piece's overall size is something the maker asks for. A selected
- * outline offers *Add overall size*, which dimensions its width and height
+ * outline offers *Add › Overall size*, which dimensions its width and height
  * edge to edge in one step of undo; a dimension between two corners still
  * measures between those corners.
  */

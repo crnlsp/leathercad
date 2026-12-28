@@ -57,7 +57,7 @@ says [how well each system is supported](docs/getting-started.md#supported-syste
 
 1. **Draw roughly, then type it exactly.** Drag out a rectangle, then make it 200 × 95 mm with 5 mm
    corners.
-2. **Stitch it.** *Add stitch line* follows the edge; *Add holes* places them at your iron's pitch.
+2. **Stitch it.** *Add › Stitch line* follows the edge; *Add › Stitch holes* places them at your iron's pitch.
 3. **Fold it.** A fold line shows which way it folds.
 4. **Add the rest.** A lining, and a card pocket with a thumb scoop, marked *cut 2*.
 5. **Check the paper, then print.** The Sheets view shows every piece where the PDF will put it.

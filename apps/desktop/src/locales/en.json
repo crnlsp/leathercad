@@ -86,7 +86,9 @@
     "lock": "Lock",
     "save": "Save",
     "show": "Show",
-    "unlock": "Unlock"
+    "unlock": "Unlock",
+    "yes": "Yes",
+    "no": "No"
   },
   "keys": {
     "Alt": "Alt",
@@ -812,7 +814,6 @@
     "notPrintedHeading": "Not printed",
     "onTheSheets": "on the sheets",
     "scale": "Scale",
-    "scaleLocked": "100 % · locked",
     "sheet_one": "Sheet",
     "sheet_other": "Sheets",
     "sheetsOf": "{{sheets}} of {{count}}",
@@ -821,10 +822,12 @@
     "asDrawn": "As drawn",
     "turned": "Turned 90°",
     "taped": "Taped",
-    "fitsOne": "Fits one sheet, no tape",
+    "fitsOne": "None, it fits one sheet",
     "manySelected_one": "{{count}} piece selected. Pick one to see where it prints.",
     "manySelected_other": "{{count}} pieces selected. Pick one to see where it prints.",
-    "measure": "After printing, measure the 100 × 5 mm box at the foot of a sheet."
+    "measure": "After printing, measure the 100 × 5 mm box at the foot of a sheet.",
+    "tape": "Tape",
+    "fullScale": "100 %"
   },
   "tapedAcross": {
     "list": "{{name}} is taped across sheets {{numbers}}.",
@@ -1014,17 +1017,12 @@
     "text-label": "Text label"
   },
   "properties": {
-    "addAllowance": "Add seam allowance",
+    "add": "Add",
     "addAllowanceHint": "A cut edge outside this stitch line, that follows its shape",
-    "addHoleRow": "Add a row of holes",
     "addHoleRowHint": "Evenly spaced holes along this line, one at each end — for belt holes, rivets or lacing",
-    "addHoles": "Add holes",
     "addHolesHint": "Holes along this line, at the pitch of your iron",
-    "addOverallSize": "Add overall size",
     "addOverallSizeHint": "The piece’s width and height, edge to edge. On a rounded piece this is more than corner to corner",
-    "addStitchLine": "Add stitch line",
     "addStitchLineHint": "A stitch line set in from this edge, that follows it when it changes",
-    "addSkiveBand": "Add skive band",
     "addSkiveBandHint": "Where the leather is thinned along this edge, so layers meet without a lump. It follows the edge, prints hatched and is never cut",
     "afterOutline": {
       "title": "After the outline",
@@ -1033,84 +1031,67 @@
       "note": "Saved to {{tools}} in Settings. Used by Stitch line + allowance and the next steps on a new piece."
     },
     "area": "Area",
-    "arrange": "Arrange",
-    "convertToPath": "Convert to drawn path",
+    "convertToPath": "Edit as path",
     "convertToPathNote": {
-      "circle": "It stops being a circle: you can’t type its centre or diameter any more, but you can stretch it into an oval and move its points.",
-      "arc": "It stops being an arc: you can’t type its radius or sweep any more, but you can stretch it unevenly and move its points.",
-      "rect": "It stops being a rectangle: you can’t type its width, height or corners any more, but you can shear it and move its points."
+      "circle": "Gives it points you can move, and lets you stretch it into an oval. It stops being a circle: its diameter can’t be typed any more.",
+      "arc": "Gives it points you can move, and lets you stretch it unevenly. It stops being an arc: its radius and sweep can’t be typed any more.",
+      "rect": "Gives it points you can move, and lets you shear it. It stops being a rectangle: its width, height and corners can’t be typed any more."
     },
     "cut": "Cut",
     "cutName": "Cut, number of pieces",
-    "cutSuffix": "off",
-    "mirroredPair": "Cut as a mirrored pair",
+    "mirroredPair": "Mirrored pair",
     "mirroredPairNote": "Half are cut with the template turned over, for lefts and rights. The printed sheet says so under the piece.",
     "grain": "Grain",
     "grainName": "Grain direction, in degrees",
-    "grainNotSaid": "Not said",
     "thicknessName": "Leather thickness",
     "drawing": "Rectangle being drawn",
     "flipLabel": "Flip",
-    "foldMirror": "Mirror across fold",
-    "foldMirrorLabel": "Across fold",
-    "foldMirrorHint": "A counterpart across {{fold}}, which re-mirrors whenever that fold moves",
+    "foldMirror": "Across the fold",
     "follows": "Follows",
     "frozenNote": "Kept from {{source}}, which it no longer follows.",
     "itsOriginal": "its original",
     "length": "Length",
     "locked": "Locked",
-    "lockedNote": "Locked. Unlock it in Parts to change it.",
-    "manySelected_one": "{{count}} feature selected. Select one to edit it.",
-    "manySelected_other": "{{count}} features selected. Select one to edit it.",
+    "manySelected_one": "{{count}} feature selected",
+    "manySelected_other": "{{count}} features selected",
     "measured": "Measured",
     "measures": "Measures",
     "mirrorFoldNote": "Mirrors {{source}} across {{fold}}, and follows both. It can’t be dragged on its own.",
-    "mirrorLabel": "Mirror",
+    "mirrorLabel": "Mirror copy",
     "mirrorLineNote": "Mirrors {{source}} across a fixed line, so moving {{source}} moves this the opposite way, and resizing it changes the gap. Drag this piece to place the pair.",
     "mirrors": "Mirrors",
     "name": "Name",
     "nothingSelected": "Nothing selected. Draw with {{rectangle}}, or pick something with {{select}}.",
-    "part": "Part",
     "piece": "Piece",
     "perimeter": "Perimeter",
     "problems_one": "Problem",
     "problems_other": "Problems",
     "reads": "Reads",
     "title": "Properties",
-    "where": "{{part}} · Cut ×{{quantity}}",
     "flip": {
-      "horizontal": "Flip ↔",
-      "vertical": "Flip ↕"
+      "horizontal": "Left–right",
+      "vertical": "Up–down"
     },
-    "flipHint": {
-      "horizontal": "Turn it over left to right, in place. Nothing stays linked.",
-      "vertical": "Turn it over top to bottom, in place. Nothing stays linked."
-    },
+    "flipHint": "Turn it over, in place. Nothing stays linked.",
     "mirror": {
-      "horizontal": "Mirror ↔",
-      "vertical": "Mirror ↕"
+      "horizontal": "To the right",
+      "vertical": "Below"
     },
     "mirrorHint": {
-      "counterpart": {
-        "horizontal": "A linked counterpart to the right, mirrored across this piece's right edge. It follows this piece's shape; the mirror line stays put.",
-        "vertical": "A linked counterpart below, mirrored across this piece's bottom edge. It follows this piece's shape; the mirror line stays put."
-      },
-      "piece": {
-        "horizontal": "A mirrored copy as a new part, to the right, across this piece's right edge. It follows this piece's shape; the mirror line stays put.",
-        "vertical": "A mirrored copy as a new part, below, across this piece's bottom edge. It follows this piece's shape; the mirror line stays put."
-      }
-    },
-    "mirrorNote": {
-      "counterpart": "Mirror makes a linked counterpart.",
-      "piece": "Mirror makes a counterpart piece."
+      "counterpart": "A linked counterpart on the same piece. It follows this one’s shape.",
+      "piece": "A mirrored copy as a new part. It follows this piece’s shape."
     },
     "job": {
       "paper": "{{paper}}, {{orientation}}",
-      "scaleCheckOnly": "{{paper}}, {{orientation}}, scale check only",
-      "sheets": "Sheets"
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, scale check only"
     },
-    "manyPartsSelected_one": "{{count}} piece selected. Select one to edit it.",
-    "manyPartsSelected_other": "{{count}} pieces selected. Select one to edit it."
+    "manyPartsSelected_one": "{{count}} piece selected",
+    "manyPartsSelected_other": "{{count}} pieces selected",
+    "overallSize": "Overall size",
+    "seamAllowance": "Allowance",
+    "skiveBand": "Skive band",
+    "change": "Change",
+    "result": "Result"
   },
   "production": {
     "copied": "Copied",
@@ -1118,14 +1099,11 @@
     "copyFailed": "Couldn’t copy",
     "copySummary": "Copy summary",
     "cutList": "Cut list",
-    "cutListCount_one": "{{count}} piece",
-    "cutListCount_other": "{{count}} pieces",
     "figureHoles_one": "hole",
     "figureHoles_other": "holes",
-    "figureLeatherFeet": "ft²",
-    "figureLeatherUnit": "dm²",
-    "figurePieces_one": "piece",
-    "figurePieces_other": "pieces",
+    "figureLeatherFeet": "{{area}} ft²",
+    "figurePieces_one": "to cut",
+    "figurePieces_other": "to cut",
     "figureThread": "{{length}} m",
     "figureThreadYards": "{{length}} yd",
     "figureThreadCaption": "thread",
@@ -1154,7 +1132,9 @@
     "thread": "Thread",
     "threadRule": "An estimate: {{factor}} × {{stitching}} of stitching, rounded up to the next {{round}}.",
     "threadValue": "about {{length}} m",
-    "threadValueYards": "about {{length}} yd"
+    "threadValueYards": "about {{length}} yd",
+    "figureLeather": "{{area}} dm²",
+    "figureLeatherCaption": "leather"
   },
   "legend": {
     "hide": "Hide the legend",
@@ -1290,7 +1270,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "A piece has one edge",
-      "description": "{{partName}} already has an outline, and a piece of leather has one edge, so it can’t be finished by mirroring across a fold. That is for what’s inside a piece: slots, stitching, hardware. Draw the whole outline, or mirror the part to make a second piece."
+      "description": "{{partName}} has its outline, and a piece of leather has one edge. For a second piece, mirror it to the right or below."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Placed by its fold",
@@ -1319,7 +1299,7 @@
     },
     "NOT_A_DRAWN_PATH": {
       "title": "No points to edit",
-      "description": "{{featureName}} has no points of its own. Change a shape’s sizes in Properties, or convert it to a drawn path there. A derived feature follows what it was made from."
+      "description": "{{featureName}} has no points of its own. Change a shape’s sizes in Properties, or choose Edit as path there. A derived feature follows what it was made from."
     },
     "NOT_A_SHAPE": {
       "title": "Already drawn",
@@ -1364,11 +1344,11 @@
     },
     "WOULD_BECOME_ELLIPSE": {
       "title": "Would become an oval",
-      "description": "Stretching a circle or arc unevenly would make an oval, which it can’t be. Scale it evenly, or convert it to a drawn path in Properties first."
+      "description": "Stretching a circle or arc unevenly would make an oval, which it can’t be. Scale it evenly, or choose Edit as path in Properties first."
     },
     "WOULD_SHEAR": {
       "title": "Would skew",
-      "description": "Stretching a turned rectangle one way would skew it, and its corners would no longer be square. Turn it back to 0°, scale it evenly, or convert it to a drawn path in Properties first."
+      "description": "Stretching a turned rectangle one way would skew it, and its corners would no longer be square. Turn it back to 0°, scale it evenly, or choose Edit as path in Properties first."
     },
     "TEXT_WOULD_DISTORT": {
       "title": "Would distort the letters",
@@ -1792,7 +1772,7 @@
     "tooth": {
       "angle": "Angle",
       "blade": "Blade",
-      "holes": "Holes",
+      "holes": "Shape",
       "inverse": "Inverse",
       "lean": "Lean",
       "length": "Length",
@@ -1800,7 +1780,10 @@
       "round": "Round",
       "slit": "Slit",
       "stacked": "Laser-cutting two pieces stacked face to face? Choose Inverse on one of them, so their slits do not cross.",
-      "standard": "Standard"
+      "standard": "Standard",
+      "shape": "Hole shape",
+      "saysRound": "Round, {{diameter}}",
+      "saysSlit": "Slit, {{angle}}°"
     },
     "belowSmallest": "The smallest this takes is {{size}}. {{enter}} uses it.",
     "lengthError": {
@@ -1834,7 +1817,9 @@
         "left": "Open on the left",
         "right": "Open on the right"
       }
-    }
+    },
+    "cornersDiffer": "differ",
+    "eachCorner": "A radius for each corner"
   },
   "fixes": {
     "shorten": "Shorten {{name}} by {{length}}",
@@ -1858,7 +1843,7 @@
     "change-fastener": "Change hardware",
     "change-marking-purpose": "Change marking purpose",
     "change-paper": "Change paper",
-    "convert-to-path": "Convert to drawn path",
+    "convert-to-path": "Edit as path",
     "delete": "Delete {{what}}",
     "deleteKeepFrozen": "Delete {{what}}, keep {{frozen}}",
     "deleteWithDependents_one": "Delete {{what}} and {{count}} dependent",
@@ -1975,7 +1960,7 @@
     }
   },
   "pocket": {
-    "title": "Stitching dimensions",
+    "title": "Room inside",
     "width": "Width between stitch lines",
     "depth": "Stitch depth",
     "value": "{{value}}",
@@ -1997,7 +1982,9 @@
       "down": "{{depth}} below {{piece}}'s edge, {{rise}} above the stitch ends; {{content}} stated.",
       "unbuilt": "Not checked until the stitch line builds.",
       "note": "Checks the stitching only, not the leather’s thickness or the thread’s pull: leave ease across the pocket for those. With Holds it fully, the contents must fit below the opening; without it, depth is only shown."
-    }
+    },
+    "across": "Between lines",
+    "down": "Depth"
   },
   "firstPiece": {
     "title": "Make your first piece",
@@ -2246,9 +2233,6 @@
     "horizontal": "Horizontal guide",
     "vertical": "Vertical guide",
     "item": "Guide {{number}}",
-    "x": "Guide x",
-    "y": "Guide y",
-    "angle": "Guide angle",
     "delete": "Delete guide",
     "placeHint": "Click places a horizontal guide",
     "verticalHint": "places a vertical guide",
@@ -2256,7 +2240,7 @@
     "selected": "Guide selected",
     "parallel": {
       "title": "Parallel guide",
-      "distance": "Parallel distance",
+      "distance": "Distance",
       "above": "Add above",
       "below": "Add below",
       "left": "Add left",
@@ -2280,7 +2264,7 @@
     "notMoved": "Put back where it was."
   },
   "arrange": {
-    "title": "Align and distribute",
+    "title": "Line up",
     "help": "Lines up the selection by its outer edges. A piece moves whole. Equal gaps keeps the outer items in place.",
     "position": "Position",
     "left": "Left",
@@ -2313,6 +2297,20 @@
       "unresolved": "Part of the selection couldn’t be built.",
       "linked": "These items follow one another. Arrange independent pieces, or move their source instead.",
       "order": "These sizes cannot have equal gaps without reordering. Move the outer items farther apart."
+    },
+    "face": {
+      "x": {
+        "min": "Left",
+        "centre": "Centre",
+        "max": "Right",
+        "distribute": "Spread"
+      },
+      "y": {
+        "min": "Bottom",
+        "centre": "Middle",
+        "max": "Top",
+        "distribute": "Spread"
+      }
     }
   },
   "seams": {
@@ -2342,7 +2340,6 @@
     "sew": "Sew",
     "save": "Save seam",
     "cancel": "Cancel",
-    "partners": "{{a}} · {{b}}",
     "show": "Show seam",
     "edit": "Edit",
     "unsew": "Unsew",
@@ -2353,9 +2350,9 @@
     "marksEvery": "Every few pairs…",
     "marksStep": "Mark every",
     "marksStepSuffix": "pairs",
-    "markedEnds": "Marked at the first and last pair",
-    "markedEvery_one": "Marked at every pair",
-    "markedEvery_other": "Marked every {{count}} pairs"
+    "markedEvery_one": "Every pair",
+    "markedEvery_other": "Every {{count}} pairs",
+    "sewTo": "Sew to…"
   },
   "svgImport": {
     "openTitle": "Import an SVG pattern",

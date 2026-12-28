@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { drawAPanel, withApp } from './launchApp.js';
 import { expectPieces } from './counts.js';
-import { position, field, type } from './propertyFields.js';
+import { openMoveBy, position, field, type } from './propertyFields.js';
 
 /**
  * Slice 8.8b-3: Ctrl+D right after a duplicate that was then moved repeats
@@ -21,6 +21,7 @@ async function duplicate(window: Page): Promise<void> {
 
 /** Moves the selection 15 mm down with Move by, typed. */
 async function moveDown(window: Page): Promise<void> {
+  await openMoveBy(window);
   await type(window, 'Right', '0');
   await type(window, 'Up', '-15');
   await position(window).getByTestId('move-by').click();

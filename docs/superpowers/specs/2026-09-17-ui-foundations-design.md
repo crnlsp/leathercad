@@ -321,6 +321,11 @@ the panel currently puts the sentence in a native `title` on a **disabled** elem
 unstyled, invisible to keyboard users and absent on touch. X1 says no refusal is silent; this is a
 whole class of silent refusals.
 
+> **Since 1.9** the reason is the button's own tooltip and its description, not a line beneath it:
+> the button is refused (`aria-disabled`), not `disabled`, so it is still pointed at, focused and
+> pressed. The lines beneath filled Properties with paragraphs nobody read
+> ([the redesign](2026-12-27-properties-panel-design.md)).
+
 ```
 interface ReasonedButtonProps {
   label: string;

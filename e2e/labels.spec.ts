@@ -116,16 +116,17 @@ test('a label cannot be flipped, and the button says why', async () => {
     await expect(panel.getByTestId('label-text')).toHaveValue('Text');
 
     // Offered, but not as something that would quietly do nothing.
-    await expect(panel.getByTestId('flip-horizontal')).toBeDisabled();
-    // And it says why where it can be read, not in a tooltip on a control that
-    // cannot be hovered (F.1) — once for the pair, since both share the reason.
-    const flipRow = panel.locator('.reasoned-row', { has: window.getByTestId('flip-horizontal') });
-    const reason = flipRow.getByTestId('reason');
-    await expect(reason).toHaveCount(1);
-    await expect(reason).toBeVisible();
+    const flip = panel.getByTestId('flip');
+    await expect(flip).toBeDisabled();
+    // And it says why where it can be reached: the button still takes the
+    // pointer and the focus, and both bring the reason up (F.1).
+    await expect(flip).toHaveAccessibleDescription(/.+/);
+    await flip.hover();
+    await expect(window.getByRole('tooltip')).toBeVisible();
+    await window.keyboard.press('Escape');
 
     // The panel still flips the panel itself.
     await window.getByTestId('parts-list').getByText('Outline').click();
-    await expect(panel.getByTestId('flip-horizontal')).toBeEnabled();
+    await expect(flip).toBeEnabled();
   });
 });
