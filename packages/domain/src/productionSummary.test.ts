@@ -1,5 +1,13 @@
 import { EPS_AREA, EPS_LENGTH, approxEq } from '@leathercad/core';
-import { MatOps, PathOps, Shapes, polyline, uniformRadii, type Path } from '@leathercad/geometry';
+import {
+  MatOps,
+  PathOps,
+  Shapes,
+  polyline,
+  uniformRadii,
+  type Path,
+  type Vec2,
+} from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -261,7 +269,13 @@ describe('the production summary (9.12)', () => {
       },
     };
     const ACROSS: MirrorAxis = { kind: 'fold', foldId: 'fold' };
-    const BESIDE: MirrorAxis = { kind: 'line', origin: { x: 50, y: 0 }, angleRad: Math.PI / 2 };
+    const upright = (x: number): MirrorAxis => ({
+      kind: 'line',
+      origin: { x, y: 0 },
+      angleRad: Math.PI / 2,
+    });
+    /** Not the fold's line, so what it mirrors does not meet when the piece is folded. */
+    const BESIDE = upright(55);
     const mirrored = <F extends Feature>(of: F, id: string, axis: MirrorAxis): Feature =>
       ({
         ...of,
@@ -350,6 +364,157 @@ describe('the production summary (9.12)', () => {
       const one = [{ ...LINE_24, holes: 2, pieces: 2 }];
       expect(fob(snap, { ...pair, visible: false })).toEqual(one);
       expect(fob({ ...snap, visible: false }, pair)).toEqual(one);
+    });
+
+    it('a pair across a fold and its mirrored copy beside it are two', () => {
+      // What Mirror copy makes of each half: the copy of b mirrors b, not the
+      // copy of a, though those two are the ones that meet.
+      const below: MirrorAxis = { kind: 'line', origin: { x: 0, y: 14 }, angleRad: 0 };
+      const a = named('a', 20, LINE_24);
+      const b = mirrored(a, 'b', ACROSS);
+      const copies = [mirrored(a, 'a2', below), mirrored(b, 'b2', below)];
+      const fob = (...holes: Feature[]) => listOf(piece('Fob', 1, cut('fob'), fold, ...holes));
+      expect(fob(a, b, ...copies)).toEqual([{ ...LINE_24, holes: 4, pieces: 2 }]);
+      // Without a, b's hole takes one of its own.
+      expect(fob({ ...a, visible: false }, b, ...copies)).toEqual([
+        { ...LINE_24, holes: 3, pieces: 2 },
+      ]);
+    });
+
+    it('a pair mirrored about the line its fold is on meets across it, a file’s rounding aside', () => {
+      const snap = named('a', 20, LINE_24);
+      const pair = (axis: MirrorAxis, folds: Feature = fold) =>
+        listOf(piece('Fob', 1, cut('fob'), folds, snap, mirrored(snap, 'b', axis)))[0]?.pieces;
+      expect(pair(upright(50))).toBe(1);
+
+      // A fold not square to the piece, whose angle a file keeps to six decimals.
+      const angleRad = 1.234_567_4;
+      const far = { x: 50 + 400 * Math.cos(angleRad), y: 400 * Math.sin(angleRad) };
+      const slanted = {
+        ...fold,
+        source: { kind: 'path', path: polyline([{ x: 50, y: 0 }, far], false) },
+      } as Feature;
+      expect(pair({ kind: 'line', origin: far, angleRad: 1.234_567 }, slanted)).toBe(1);
+      expect(pair(upright(50), slanted)).toBe(2);
+    });
+
+    it('two holes drawn apart that would meet across a fold are two, until one is ticked', () => {
+      const pair = (own: Partial<HardwareHole>) =>
+        listOf(
+          piece('Fob', 1, cut('fob'), fold, named('a', 20, LINE_24), named('b', 80, LINE_24, own)),
+        );
+      expect(pair({})).toEqual([{ ...LINE_24, holes: 2, pieces: 2 }]);
+      expect(pair(elsewhere)).toEqual([{ ...LINE_24, holes: 2, pieces: 1 }]);
+    });
+
+    it('one rivet goes through every layer of a piece folded twice', () => {
+      const second = {
+        ...fold,
+        id: 'fold-2',
+        source: {
+          kind: 'path',
+          path: polyline(
+            [
+              { x: 0, y: 20 },
+              { x: 100, y: 20 },
+            ],
+            false,
+          ),
+        },
+      } as Feature;
+      const a = named('a', 20, RIVET_9);
+      const b = mirrored(a, 'b', ACROSS);
+      const c = mirrored(b, 'c', { kind: 'fold', foldId: 'fold-2' });
+      expect(listOf(piece('Tab', 1, cut('tab'), fold, second, a, b, c))).toEqual([
+        { ...RIVET_9, holes: 3, pieces: 1 },
+      ]);
+    });
+
+    it('counts a fold’s pairs once whichever half was drawn, in any order', () => {
+      const hole = fc.record({
+        /** How the other half was made, when there is one. */
+        pair: fc.constantFrom('fold', 'line', null),
+        drawnBeyond: fc.boolean(),
+        copied: fc.boolean(),
+        fastener: fc.constantFrom(LINE_24, RIVET_9),
+      });
+      fc.assert(
+        fc.property(
+          fc.array(hole, { minLength: 1, maxLength: 5 }),
+          fc.double({ min: 0.1, max: Math.PI - 0.1, noNaN: true }),
+          fc.infiniteStream(fc.nat()),
+          (drawn, angleRad, order) => {
+            const centre = { x: 50, y: 20 };
+            const along = { x: Math.cos(angleRad) * 30, y: Math.sin(angleRad) * 30 };
+            const crease: Feature = {
+              ...base('fold', 'Fold'),
+              kind: 'fold-line',
+              direction: 'valley',
+              source: {
+                kind: 'path',
+                path: polyline(
+                  [
+                    { x: centre.x - along.x, y: centre.y - along.y },
+                    { x: centre.x + along.x, y: centre.y + along.y },
+                  ],
+                  false,
+                ),
+              },
+            };
+            const across = MatOps.fromMirror(centre, angleRad);
+            // Along the crease, 25 mm to its left; a copy is 7 mm further along.
+            const at = (alongMm: number): Vec2 =>
+              MatOps.apply(
+                MatOps.compose(MatOps.fromRotation(angleRad), MatOps.fromTranslation(centre)),
+                {
+                  x: alongMm,
+                  y: 25,
+                },
+              );
+            const square = (alongMm: number): MirrorAxis => ({
+              kind: 'line',
+              origin: at(alongMm + 3.5),
+              angleRad: angleRad + Math.PI / 2,
+            });
+
+            const bought = { [LINE_24.name]: 0, [RIVET_9.name]: 0 };
+            const features = drawn.flatMap(({ pair, drawnBeyond, copied, fastener }, i) => {
+              const spot = 20 * i - 50;
+              const [a, b] = [`a${String(i)}`, `b${String(i)}`];
+              const first = {
+                ...named(a, 0, fastener),
+                source: {
+                  kind: 'path',
+                  path: Shapes.circle(drawnBeyond ? MatOps.apply(across, at(spot)) : at(spot), 2),
+                },
+              } as Feature;
+              const halves =
+                pair === null
+                  ? [first]
+                  : [
+                      first,
+                      mirrored(
+                        first,
+                        b,
+                        pair === 'fold' ? ACROSS : { kind: 'line', origin: centre, angleRad },
+                      ),
+                    ];
+              bought[fastener.name]! += copied ? 2 : 1;
+              return copied
+                ? [...halves, ...halves.map((half) => mirrored(half, `${half.id}-2`, square(spot)))]
+                : halves;
+            });
+            const shuffled = [...features, crease]
+              .map((feature) => [order.next().value as number, feature] as const)
+              .sort(([a], [b]) => a - b)
+              .map(([, feature]) => feature);
+
+            const list = listOf(piece('Wallet', 1, cut('wallet'), ...shuffled));
+            for (const line of list) expect(line.pieces).toBe(bought[line.name!]);
+            expect(list.reduce((n, line) => n + line.holes, 0)).toBe(features.length);
+          },
+        ),
+      );
     });
 
     it('a mirrored hole reads the tick from its original, and not one of its own', () => {

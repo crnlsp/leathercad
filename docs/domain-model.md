@@ -283,10 +283,14 @@ hole, a counterpart's from its original.
   is listed by its type and its diameter, as before 9.3a.
 - **Every piece cut counts**, and every hole of a row once the row says its hardware. Without it a row is a
   row of holes, as a belt's are, and nothing is bought for it.
-- **One piece of hardware through two holes counts once** in two cases: the pair that meets across a fold,
-  which the model knows, and a hole the maker ticks *Counted with another hole* (`countedElsewhere`,
-  `setCountedElsewhere`). Two pieces lying over each other on the board say nothing: a guess would sometimes
-  be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to buy.
+- **One piece of hardware through two holes counts once** in two cases: a hole and a counterpart that a
+  straight fold of their piece lays on each other (`hardwareThrough`), and a hole the maker ticks *Counted
+  with another hole* (`countedElsewhere`, `setCountedElsewhere`). Which holes a fold lays on each other is
+  read from where they are, hole by hole and only among the shown ones that share an original: of a pair and
+  its copy beside it, each copy mirrors its own half, and the two copies still meet. Holes drawn apart say
+  nothing by lying where they would meet, nor do two pieces over each other on the board: a guess would
+  sometimes be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to
+  buy.
 
 **Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).

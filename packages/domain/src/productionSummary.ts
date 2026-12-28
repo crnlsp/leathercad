@@ -1,10 +1,12 @@
 import { EPS_LENGTH, cleanName, quantise, type Mm } from '@leathercad/core';
-import { PathOps, type Path } from '@leathercad/geometry';
+import { MatOps, PathOps, RectOps, Vec2Ops, type Mat2x3, type Path } from '@leathercad/geometry';
 
-import type { ResolvedProject } from './evaluate.js';
+import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
 import type { FeatureId, HardwareHole, PartId } from './feature.js';
+import { hardwareThrough } from './foldedTogether.js';
+import { straightLineOf } from './foldOpening.js';
 import { hardwareOriginals, isPunched, type PunchedFeature } from './hardware.js';
-import { materialOf } from './material.js';
+import { materialOf, punchedBy, type PunchedHole } from './material.js';
 import { turnedOver } from './mirroredPair.js';
 import { resolveSeam } from './seams.js';
 
@@ -47,8 +49,8 @@ export type HardwareLine = HardwareKind & {
   /** Every hole it goes in, every piece cut included. */
   readonly holes: number;
   /**
-   * How many to buy: a hole counted with another adds none, nor does the second
-   * of a pair that meets across a fold. **0** when each of its holes is counted
+   * How many to buy: a hole counted with another adds none, nor does one that a
+   * fold lays on its counterpart (`hardwareThrough`). **0** when each of its holes is counted
    * with another: a line still, since a maker may have said so of both.
    */
   readonly pieces: number;
@@ -92,9 +94,8 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
     );
     if (outer === undefined || !outer.ok || !outer.feature.visible || !outer.path.closed) continue;
 
-    const shown = new Set(
-      part.features.flatMap((e) => (e.ok && e.feature.visible ? [e.feature.id] : [])),
-    );
+    // Each hole with its counterparts, whose hardware is their original's (9.3a).
+    const punched = new Map<FeatureId, PunchedGroup>();
     let holes = 0;
     for (const entry of part.features) {
       if (!entry.ok || !entry.feature.visible) continue;
@@ -102,21 +103,28 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
       if (entry.feature.kind === 'stitch-hole-set') {
         sets.set(entry.feature.id, { lengthMm: PathOps.length(entry.path), quantity });
       } else if (isPunched(entry.feature)) {
-        // A pair is one kind of hardware: its original's (9.3a).
         const original = originalOf(entry.feature);
+        const group = punched.get(original.id);
+        if (group !== undefined) {
+          group.features.push(placesOf(entry));
+          continue;
+        }
         const kind = hardwareKind(original, entry.path);
-        if (kind === null) continue;
-        // A row's holes, or the one a hardware hole is.
-        const punched = (entry.holes?.count ?? 1) * quantity;
-        const counted = !meetsAcrossFold(entry.feature, shown) && !isCountedElsewhere(original);
-        const key = JSON.stringify(kind);
-        const known = hardware.get(key) ?? { ...kind, holes: 0, pieces: 0 };
-        hardware.set(key, {
-          ...known,
-          holes: known.holes + punched,
-          pieces: known.pieces + (counted ? punched : 0),
-        });
+        if (kind !== null)
+          punched.set(original.id, { original, kind, features: [placesOf(entry)] });
       }
+    }
+
+    const folds = foldsOf(part);
+    for (const { original, kind, features } of punched.values()) {
+      const key = JSON.stringify(kind);
+      const known = hardware.get(key) ?? { ...kind, holes: 0, pieces: 0 };
+      const toBuy = isCountedElsewhere(original) ? 0 : hardwareThrough(features, folds);
+      hardware.set(key, {
+        ...known,
+        holes: known.holes + sum(features, (each) => each.length) * quantity,
+        pieces: known.pieces + toBuy * quantity,
+      });
     }
 
     const material = materialOf(part);
@@ -148,6 +156,13 @@ export function productionSummary(resolved: ResolvedProject): ProductionSummary 
           THREAD_ROUND_MM,
     leatherMm2: sum(pieces, (p) => p.areaMm2 * p.quantity),
   };
+}
+
+/** The holes of one original in one piece: its own, and each counterpart's. */
+interface PunchedGroup {
+  readonly original: PunchedFeature;
+  readonly kind: HardwareKind;
+  readonly features: (readonly PunchedHole[])[];
 }
 
 interface StitchedSet {
@@ -220,16 +235,24 @@ function isCountedElsewhere(original: PunchedFeature): boolean {
 }
 
 /**
- * Holes that are the other side of a fold from ones already counted. Hidden,
- * those are not punched, and these take hardware of their own.
+ * Where a hardware hole or a row is punched. A hardware hole is one, whatever a
+ * file has drawn for it, so it is read from the box round it, as its size is.
  */
-function meetsAcrossFold({ source }: PunchedFeature, shown: ReadonlySet<FeatureId>): boolean {
-  return (
-    source.kind === 'derived' &&
-    source.op.type === 'mirror' &&
-    source.op.axis.kind === 'fold' &&
-    shown.has(source.sourceId)
-  );
+function placesOf(entry: Extract<ResolvedFeature, { ok: true }>): readonly PunchedHole[] {
+  if (entry.feature.kind === 'hole-row') return punchedBy(entry);
+  const box = PathOps.bbox(entry.path);
+  return box === null ? [] : [{ centre: RectOps.centre(box), radiusMm: RectOps.width(box) / 2 }];
+}
+
+/**
+ * A mirror about each fold the piece can be laid flat along: a bent one has no
+ * line. Hidden ones too, as every rule reads them.
+ */
+function foldsOf(part: ResolvedPart): readonly Mat2x3[] {
+  return part.features.flatMap((entry) => {
+    const line = entry.ok && entry.feature.kind === 'fold-line' ? straightLineOf(entry.path) : null;
+    return line === null ? [] : [MatOps.fromMirror(line.origin, Vec2Ops.angleOf(line.direction))];
+  });
 }
 
 function sum<T>(items: readonly T[], value: (item: T) => number): number {

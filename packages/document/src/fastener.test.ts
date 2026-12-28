@@ -9,7 +9,7 @@ import {
   productionSummary,
   type Fastener,
 } from '@leathercad/domain';
-import { PathOps } from '@leathercad/geometry';
+import { MatOps, PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -24,6 +24,7 @@ import {
   deleteFeatures,
   emptyDocument,
   mirrorAcrossFold,
+  mirrorAxisFor,
   mirrorFeatures,
   rectShape,
   renameFeature,
@@ -36,6 +37,7 @@ import {
   setShape,
   setSource,
   shapePart,
+  transformFeatures,
 } from './commands.js';
 import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
 import { DocumentStore } from './store.js';
@@ -474,6 +476,31 @@ describe('setCountedElsewhere (9.38)', () => {
     // A hole like any other now, so it can be unticked.
     store.dispatch(setCountedElsewhere('pair', false));
     expect(snaps()).toBe(1);
+  });
+
+  it('counts a pair across a fold once, however it was made', () => {
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    expect(snaps()).toBe(1);
+
+    // The fold does not come with a copy of the pair, which keeps the line it is on.
+    const { project } = store.getState().document;
+    const copied = copyFeatures(project, ['hole', 'pair']).copied;
+    const pasted = { features: ['hole-2', 'pair-2'], seams: [] };
+    store.dispatch(pasteFeatures(copied, pasted, 'flap', null, { x: 0, y: 12.5 }));
+    expect(feature('pair-2')).toMatchObject({ source: { op: { axis: { kind: 'line' } } } });
+    expect(snaps()).toBe(2);
+    store.undo();
+
+    // *Mirror copy* of each half makes two more that meet, neither mirroring the other.
+    for (const id of ['hole', 'pair']) {
+      const below = mirrorAxisFor(store.getState().document.project, [id], 'vertical')!;
+      store.dispatch(mirrorFeatures([id], [`${id}-2`], below));
+    }
+    expect(snaps()).toBe(2);
+    // Turned with their piece, they are what they were.
+    const all = ['cut', 'fold', 'hole', 'pair', 'hole-2', 'pair-2'];
+    store.dispatch(transformFeatures(all, MatOps.fromRotation(0.3)));
+    expect(snaps()).toBe(2);
   });
 
   it('is copied and pasted with its hole, its piece, or a mirrored hole left without its original', () => {
