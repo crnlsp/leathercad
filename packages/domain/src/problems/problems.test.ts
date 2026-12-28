@@ -111,6 +111,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   TEXT_WOULD_DISTORT: {},
   TEXT_WOULD_READ_BACKWARDS: {},
   NO_TARGET_PART: { what: 'line' },
+  HARDWARE_NOT_SIZED: { name: 'Line 20 snap' },
   TARGET_SPANS_PARTS: { what: 'line' },
   PARAMETER_INVALID: { ...named, parameter: 'width', requirement: 'finite', value: Number.NaN },
   OFFSET_COLLAPSED: { ...named, distanceMm: 60, side: 'inward' },

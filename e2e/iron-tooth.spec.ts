@@ -33,7 +33,7 @@ test('a round iron’s holes are cut as circles of its prong in a laser SVG (9.2
     const name = pane.locator('[data-testid^="iron-name-"]').last();
     await name.fill('Round prong 3.85');
     await name.press('Enter');
-    const row = pane.locator('tbody tr').last();
+    const row = pane.getByTestId('irons').locator('tbody tr').last();
     const pitch = row.getByLabel('Pitch of Round prong 3.85');
     await pitch.fill('3.85');
     await pitch.press('Enter');

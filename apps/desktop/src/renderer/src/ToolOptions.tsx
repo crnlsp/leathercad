@@ -1,14 +1,14 @@
-import type { DrawMode, EditPointsOptions, HardwareOptions } from '@leathercad/editor';
+import type { DrawMode, EditPointsOptions } from '@leathercad/editor';
 import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { toolSize, typed } from '../../shared/lengths.js';
 import { DRAW_GROUPS } from './drawModes.js';
+import { HardwareToolOptions, type HardwareChoosing } from './HardwareToolOptions.js';
 import { useI18n } from './i18n.js';
 import { useKeyLabel } from './keyCaps.js';
+import type { JustAHole } from './myHardware.js';
 import { NumberField } from './NumberField.js';
 
-import { HARDWARE_TYPES, PUNCH_SIZES_MM } from './punches.js';
 import { FeatureMark } from './icons/marks.js';
 import type { Mark } from './icons/markFor.js';
 import { DRAWING_TOOL_IDS } from './tools.js';
@@ -50,6 +50,7 @@ export function ToolOptions({
   onDrawAs,
   hardware,
   onHardware,
+  myHardware,
   points,
   onPoints,
   fit,
@@ -57,14 +58,16 @@ export function ToolOptions({
   toolId: string;
   drawAs: DrawMode;
   onDrawAs: (next: DrawMode) => void;
-  hardware: HardwareOptions;
-  onHardware: (next: HardwareOptions) => void;
+  /** Just a hole, for when nothing from the maker's list is chosen. */
+  hardware: JustAHole;
+  onHardware: (next: JustAHole) => void;
+  myHardware: HardwareChoosing;
   points: EditPointsOptions;
   onPoints: (next: EditPointsOptions) => void;
   /** What row 3 has room for (`useWorkRowFit`). */
   fit: WorkRowFit;
 }) {
-  const { t, length } = useI18n();
+  const { t } = useI18n();
   // The radius R rounds a picked corner to (3.9d). Asked here rather than
   // after the key, so rounding stays one keystroke, like the punch size.
   if (toolId === 'points') {
@@ -157,33 +160,7 @@ export function ToolOptions({
     );
   }
 
-  return (
-    <div className="tool-options" data-testid="tool-options">
-      <div className="field">
-        <span className="field-label">{t('toolOptions.punch')}</span>
-        <Select
-          testId="hardware-diameter"
-          label={t('toolOptions.punch')}
-          value={String(hardware.diameterMm)}
-          options={PUNCH_SIZES_MM.map((mm) => ({
-            value: String(mm),
-            label: length(toolSize(typed(mm))),
-          }))}
-          onChange={(mm) => onHardware({ ...hardware, diameterMm: Number(mm) })}
-        />
-      </div>
-      <div className="field">
-        <span className="field-label">{t('toolOptions.for')}</span>
-        <Select
-          testId="hardware-type"
-          label={t('toolOptions.for')}
-          value={hardware.hardwareType}
-          options={HARDWARE_TYPES.map((type) => ({ value: type, label: t(`hardware.${type}`) }))}
-          onChange={(hardwareType) => onHardware({ ...hardware, hardwareType })}
-        />
-      </div>
-    </div>
-  );
+  return <HardwareToolOptions hole={hardware} onHole={onHardware} choosing={myHardware} />;
 }
 
 /** Everything shown: before the first measure, and while the row has room. */

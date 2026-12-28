@@ -301,7 +301,7 @@
       "name": "Circle"
     },
     "hardware": {
-      "howTo": "Click to punch a hole in the selected part",
+      "howTo": "Snaps, rivets, eyelets, screws and studs · click to punch a hole in the selected part",
       "name": "Hardware"
     },
     "line": {
@@ -349,6 +349,9 @@
     "cornerRadius": "Corner radius",
     "drawAs": "Draw as",
     "for": "For",
+    "hole": "Hole",
+    "justAHole": "Just a hole",
+    "otherSize": "Other size…",
     "punch": "Punch"
   },
   "drawMode": {
@@ -518,17 +521,26 @@
     },
     "tools": {
       "actions": "Actions",
+      "addHardware": "Add hardware",
       "addIron": "Add iron",
       "default": "Default",
       "delete": "Delete",
+      "deleteHardwareNote": "Holes made for it keep their size and name",
       "deleteNote": "Hole sets made with it keep their pitch",
       "forNewPieces": "For new pieces",
+      "hardwareIntro": "Your own snaps, rivets and screws: what the Hardware tool and a hole’s Properties offer. Changing one here doesn’t change holes already punched.",
+      "holeOf": "Hole for {{name}}",
       "intro": "Your irons, and the values each new piece, stitch line and seam allowance starts with. Changing a value here doesn’t change what is already drawn.",
       "ironActions": "Actions for {{name}}",
       "irons": "Irons",
+      "kind": "Kind",
+      "kindOf": "Kind of {{name}}",
       "makeDefault": "Make {{name}} the default",
+      "measureYours": "Sizes differ by make, so measure yours and type any size you like. Punch the hole no wider than the post.",
       "name": "Name",
+      "newHardware": "Hardware {{number}}",
       "newIron": "Iron {{number}}",
+      "noHardware": "No hardware yet. The Hardware tool punches just a hole until you add some.",
       "noIrons": "No irons yet. A new hole set takes the project’s pitch until you add one.",
       "pitch": "Pitch",
       "pitchOf": "Pitch of {{name}}",
@@ -540,6 +552,7 @@
         "japanese": "Japanese",
         "round": "Round"
       },
+      "widthOf": "Widest part of {{name}}",
       "margin": {
         "name": "Stitch margin",
         "note": "How far in from the edge a new stitch line starts, and how far out a new seam allowance goes."
@@ -798,12 +811,16 @@
     "countedElsewhere": "Counted with another hole",
     "countedElsewhereNote": "One snap or rivet through two pieces is one to buy: tick this on one of its two holes.",
     "holeWider": "The hole is wider than this. Type the width again, or make the hole smaller.",
+    "keep": "Save to my hardware",
+    "mine": "My hardware",
     "name": "Hardware",
     "narrowerThanHole": "The hole is {{size}}, and hardware is at least as wide. {{enter}} uses {{size}}.",
     "needsName": "Kept once it has a name too.",
     "needsWidth": "Kept once it has a width too: measure yours across its widest part.",
+    "notListed": "Not in the list",
     "note": "The thin circle on the board is how wide it is. It is never printed or cut.",
     "remove": "Remove hardware",
+    "unsized": "{{name}} (no size yet)",
     "widerThanHardware": "{{name}} is {{size}}, and its hole is no wider. {{enter}} uses {{size}}.",
     "width": "Widest part"
   },
@@ -1436,6 +1453,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Would read backwards",
       "description": "A label cannot be mirrored — it would read backwards. Flip the shapes and leave the words, or retype them where you want them."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "No size yet",
+      "description": "{{name}} has no size yet. Type what is blank above the board: measure yours, as makes differ."
     },
     "NO_TARGET_PART": {
       "title": "No part selected",

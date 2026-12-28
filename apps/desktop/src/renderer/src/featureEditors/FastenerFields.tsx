@@ -28,10 +28,13 @@ const LACKS = {
 export function FastenerFields({
   hole,
   onChange,
+  onKeep,
   children,
 }: {
   hole: PunchedFeature;
   onChange: (fastener: Fastener | undefined) => void;
+  /** Keeps it in the maker's list (9.3b); null when it is there already. */
+  onKeep: (() => void) | null;
   /** What else is said of its hardware, above the way to take it off. */
   children?: ReactNode;
 }) {
@@ -86,6 +89,20 @@ export function FastenerFields({
         </p>
       )}
       {children}
+      {fastener !== undefined && onKeep !== null && (
+        <button
+          type="button"
+          className="tool"
+          data-testid="keep-hardware"
+          onClick={(event) => {
+            // The button goes once it is kept.
+            if (pressOf(event) === 'keyboard') restOnCellOf(nameInput.current);
+            onKeep();
+          }}
+        >
+          {t('fastener.keep')}
+        </button>
+      )}
       {fastener !== undefined && (
         <button
           type="button"

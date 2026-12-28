@@ -40,7 +40,12 @@ function shown(store: DocumentStore, id: string) {
     createElement(
       I18nProvider,
       { value: createI18n('en') },
-      createElement(FeatureEditor, { store, feature, irons: [] }),
+      createElement(FeatureEditor, {
+        store,
+        feature,
+        irons: [],
+        hardware: { items: [], onItems: () => {}, nextId: () => 'id' },
+      }),
     ),
   );
   return {

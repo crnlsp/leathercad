@@ -23,6 +23,7 @@ import {
   setFoldHardware,
   setFoldNesting,
   setHardwareType,
+  takeHardware,
   setLabelSize,
   setLabelText,
   setMarkingPurpose,
@@ -114,6 +115,12 @@ const SETTERS: Readonly<Record<string, () => Command>> = {
     setPocketRequirement('stitch', { content: { kind: 'id-1' }, easeMm: 2, fully: true }),
   setMarkingPurpose: () => setMarkingPurpose('mark', 'glue-area'),
   setHardwareType: () => setHardwareType('hole', 'snap'),
+  takeHardware: () =>
+    takeHardware('hole', {
+      hardwareType: 'snap',
+      radiusMm: 1.75,
+      fastener: { name: 'Line 24 snap', widthMm: 15 },
+    }),
 };
 
 describe('an edit that changes nothing leaves no undo step', () => {

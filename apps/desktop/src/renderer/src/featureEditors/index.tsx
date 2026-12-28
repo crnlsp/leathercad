@@ -13,6 +13,7 @@ import {
   setMarkingPurpose,
   setMeasurement,
   setShape,
+  takeHardware,
 } from '@leathercad/document';
 import { QUANTUM_MM, approxZero } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
@@ -28,7 +29,7 @@ import {
   type ParametricShape,
   type Project,
 } from '@leathercad/domain';
-import type { Iron } from '@leathercad/platform';
+import type { HardwareItem, Iron } from '@leathercad/platform';
 import type { JSX, ReactNode } from 'react';
 
 import { reading } from '../../../shared/lengths.js';
@@ -40,11 +41,13 @@ import { lockedRefusal } from '../outlineSizes.js';
 import { useI18n } from '../i18n.js';
 import { ToolIcon } from '../icons/ToolIcon.js';
 import { useKeysInSentences } from '../keyCaps.js';
+import { choiceOf, hardwareOf, isSized, withKept } from '../myHardware.js';
 import { Tile } from '../Tiles.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
 import { DiameterField } from './DiameterField.js';
 import { FastenerFields, HardwareReading } from './FastenerFields.js';
+import { FromMyHardware } from './FromMyHardware.js';
 import { FoldHardwareFields, FoldHardwareReading, LeatherThere } from './FoldHardwareFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
@@ -56,6 +59,13 @@ import { MeasurementEditor } from './MeasurementEditor.js';
 import { StitchHoleSetEditor } from './StitchHoleSetEditor.js';
 import { StitchLineEditor } from './StitchLineEditor.js';
 import { TextLabelEditor } from './TextLabelEditor.js';
+
+/** The maker's hardware as Properties reads and adds to it. */
+interface MyHardwareList {
+  readonly items: readonly HardwareItem[];
+  readonly onItems: (items: readonly HardwareItem[]) => void;
+  readonly nextId: () => string;
+}
 
 /**
  * The parameters of whatever is selected.
@@ -75,6 +85,7 @@ export function FeatureEditor({
   feature,
   lineIsOpen = false,
   irons,
+  hardware: mine,
   length = null,
 }: {
   store: DocumentStore;
@@ -83,6 +94,8 @@ export function FeatureEditor({
   lineIsOpen?: boolean;
   /** The maker's irons (U.13), for a hole set's Iron menu. */
   irons: readonly Iron[];
+  /** The maker's snaps, rivets and screws (9.3b): what a hole can be made for, and kept in. */
+  hardware: MyHardwareList;
   /** What a line set in from an edge came out as, read beside its margin, or how long a fold is. */
   length?: ReactNode;
 }) {
@@ -92,17 +105,37 @@ export function FeatureEditor({
   const own = ownParameters(store, feature, length);
   // Said of a hole drawn or placed from an edge, and of one kept when what it
   // mirrored was deleted; a counterpart reads its original's.
-  const hardware = feature.kind === 'hardware-hole' && !isMirrored(feature) && (
-    <FastenerFields
-      key={`fastener-${feature.id}`}
+  const listed = isPunched(feature) && !isMirrored(feature) && (
+    <FromMyHardware
       hole={feature}
-      onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
-    >
-      <CountedElsewhereField
+      items={mine.items}
+      onChoose={(item) => {
+        if (isSized(item)) store.dispatch(takeHardware(feature.id, choiceOf(item)));
+      }}
+    />
+  );
+  const keep =
+    isPunched(feature) && hardwareOf(mine.items, feature) === undefined
+      ? () => {
+          const kept = withKept(mine.items, feature, mine.nextId());
+          if (kept !== null) mine.onItems(kept);
+        }
+      : null;
+  const hardware = feature.kind === 'hardware-hole' && !isMirrored(feature) && (
+    <>
+      {listed}
+      <FastenerFields
+        onKeep={keep}
+        key={`fastener-${feature.id}`}
         hole={feature}
-        onChange={(elsewhere) => store.dispatch(setCountedElsewhere(feature.id, elsewhere))}
-      />
-    </FastenerFields>
+        onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+      >
+        <CountedElsewhereField
+          hole={feature}
+          onChange={(elsewhere) => store.dispatch(setCountedElsewhere(feature.id, elsewhere))}
+        />
+      </FastenerFields>
+    </>
   );
 
   // A label's parameters *are* its source: the words, where they sit and how
@@ -192,6 +225,8 @@ export function FeatureEditor({
             op={source.op}
             onChange={change}
             onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
+            onKeep={keep}
+            listed={listed}
           />
         ) : null;
       case 'from-edge': {

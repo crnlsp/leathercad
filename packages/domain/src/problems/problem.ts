@@ -412,6 +412,8 @@ export interface ProblemFacts {
   /** `what` is the thing being placed, so one code serves every tool. */
   readonly NO_TARGET_PART: { readonly what: PlacedThing };
   readonly TARGET_SPANS_PARTS: { readonly what: PlacedThing };
+  /** Hardware picked from the maker's list before its hole or its width was typed (9.3b). */
+  readonly HARDWARE_NOT_SIZED: { readonly name: string };
 
   // ——— Evaluation outcomes (E): a feature that did not resolve ———
   readonly PARAMETER_INVALID: About & {

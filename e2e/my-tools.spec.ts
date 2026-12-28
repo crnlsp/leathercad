@@ -43,7 +43,7 @@ test('a maker’s own iron becomes the default a new hole set takes, and is kept
     await expect(name).toBeFocused();
     await name.fill('Diamond 3.38');
     await name.press('Enter');
-    const row = pane.locator('tbody tr').last();
+    const row = pane.getByTestId('irons').locator('tbody tr').last();
     const pitch = row.getByLabel('Pitch of Diamond 3.38');
     await pitch.fill('3.38');
     await pitch.press('Enter');
@@ -64,7 +64,7 @@ test('a maker’s own iron becomes the default a new hole set takes, and is kept
   const second = await launch(configHome);
   try {
     const pane = await myTools(second.window);
-    const row = pane.locator('tbody tr').last();
+    const row = pane.getByTestId('irons').locator('tbody tr').last();
     await expect(row.getByTestId(/^iron-name-/)).toHaveValue('Diamond 3.38');
     await expect(row.getByRole('radio')).toBeChecked();
   } finally {

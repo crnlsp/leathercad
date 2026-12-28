@@ -7,6 +7,7 @@ import {
   isPunched,
   problemKey,
   productionSummary,
+  punchRadius,
   type Fastener,
 } from '@leathercad/domain';
 import { MatOps, PathOps } from '@leathercad/geometry';
@@ -37,6 +38,7 @@ import {
   setShape,
   setSource,
   shapePart,
+  takeHardware,
   transformFeatures,
 } from './commands.js';
 import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
@@ -404,6 +406,105 @@ describe('a mirrored hole reads its original’s hardware', () => {
       source: { op: { type: 'hole-row' } },
       fastener: rivet,
     });
+  });
+});
+
+describe('hardware from the maker’s list (9.3b)', () => {
+  const RIVET = {
+    hardwareType: 'rivet',
+    radiusMm: 1.5,
+    fastener: { name: 'Rivet 9 mm', widthMm: 9 },
+  } as const;
+  const radiusOf = (id: string) => {
+    const at = feature(id);
+    return isPunched(at) ? punchRadius(at) : null;
+  };
+
+  it('is punched as itself in one step: its hole, its cap and its name', () => {
+    const before = store.getState().document;
+    store.dispatch(addHardwareHole('flap', 'new', { x: 5, y: 5 }, 1.5, 'rivet', RIVET.fastener));
+    expect(feature('new')).toMatchObject({ name: 'Rivet 9 mm', fastener: RIVET.fastener });
+    expect(radiusOf('new')).toBe(1.5);
+    store.undo();
+    expect(store.getState().document).toBe(before);
+  });
+
+  it('is refused before it is punched when it would fall through its hole', () => {
+    const narrow = { name: 'Rivet', widthMm: 3 };
+    expect(() => addHardwareHole('flap', 'new', { x: 5, y: 5 }, 2, 'rivet', narrow)).toThrow(
+      RangeError,
+    );
+    expect(() => takeHardware('hole', { ...RIVET, radiusMm: 5 })).toThrow(RangeError);
+    for (const radiusMm of [0, -1, NaN]) {
+      expect(() => takeHardware('hole', { ...RIVET, radiusMm })).toThrow(RangeError);
+    }
+  });
+
+  it('changes type, size and hardware in one step, whichever is the wider', () => {
+    // From a hole no 9 mm rivet covers, and back: neither order of two commands would do both.
+    const big = {
+      hardwareType: 'other',
+      radiusMm: 6,
+      fastener: { name: 'Concho', widthMm: 30 },
+    } as const;
+    store.dispatch(takeHardware('hole', big));
+    expect(feature('hole')).toMatchObject({ hardwareType: 'other', name: 'Concho' });
+    expect(radiusOf('hole')).toBe(6);
+    store.dispatch(takeHardware('hole', RIVET));
+    expect(feature('hole')).toMatchObject({ hardwareType: 'rivet', name: 'Rivet 9 mm' });
+    expect(radiusOf('hole')).toBe(1.5);
+    store.undo();
+    expect(radiusOf('hole')).toBe(6);
+  });
+
+  it('sizes each hole of a row, which has no type, and leaves its pitch', () => {
+    const before = feature('row');
+    store.dispatch(takeHardware('row', RIVET));
+    expect(radiusOf('row')).toBe(1.5);
+    expect(feature('row')).not.toHaveProperty('hardwareType');
+    expect(feature('row')).toMatchObject({
+      source: { op: { ...(before.source as { op: object }).op, radiusMm: 1.5 } },
+      fastener: RIVET.fastener,
+    });
+  });
+
+  it('is changed at the original and never on its counterpart', () => {
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    const before = store.getState().document;
+    store.dispatch(takeHardware('pair', RIVET));
+    expect(store.getState().document).toBe(before);
+    store.dispatch(takeHardware('hole', RIVET));
+    expect(hardwareOf('pair').fastener).toEqual(RIVET.fastener);
+  });
+
+  it('sizes a counterpart kept without its original, where it stands', () => {
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    store.dispatch(deleteFeatures(['hole'], 'freeze-dependents'));
+    expect(feature('pair')).toMatchObject({ source: { kind: 'path' } });
+    store.dispatch(takeHardware('pair', RIVET));
+    // The hole was at (20, 30), and the fold is at x = 50.
+    const { source } = feature('pair');
+    if (source.kind !== 'shape' || source.shape.type !== 'circle') throw new Error('no circle');
+    expect(source.shape.radius).toBe(1.5);
+    expect(source.shape.centre.x).toBeCloseTo(80, 6);
+    expect(source.shape.centre.y).toBeCloseTo(30, 6);
+  });
+
+  it('keeps any hole and any hardware that covers it, on the storage grid', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.01, max: 50, noNaN: true }),
+        fc.double({ min: 0, max: 50, noNaN: true }),
+        (radiusMm, more) => {
+          const widthMm = radiusMm * 2 + more + 0.001;
+          store.dispatch(
+            takeHardware('hole', { ...RIVET, radiusMm, fastener: { name: 'Any', widthMm } }),
+          );
+          expect(radiusOf('hole')).toBeCloseTo(radiusMm, 3);
+          expect(hardwareOf('hole').fastener!.widthMm).toBeCloseTo(widthMm, 3);
+        },
+      ),
+    );
   });
 });
 

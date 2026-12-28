@@ -49,7 +49,6 @@ import {
   pointsUnderEdit,
   type DrawMode,
   type EditPointsOptions,
-  type HardwareOptions,
   type MoveReadout,
 } from '@leathercad/editor';
 
@@ -158,6 +157,7 @@ import { useProblemReport } from './useProblemReport.js';
 import { useI18n } from './i18n.js';
 import { RecoveryDialog } from './RecoveryDialog.js';
 import type { MakerTools } from './irons.js';
+import { toolHardware, type JustAHole } from './myHardware.js';
 import { SettingsDialog, type SettingsSection } from './SettingsDialog.js';
 import { IS_MAC } from './keyCaps.js';
 import { applyBindings, commandFor, keysOf, matches, type CommandId } from './keymap.js';
@@ -380,7 +380,7 @@ export function App({
   // here because both outlive the tool they configure: switching to the arc
   // tool and back must not silently put the user back on 'Cut'.
   const [drawAs, setDrawAs] = useState<DrawMode>('outline');
-  const [hardware, setHardware] = useState<HardwareOptions>(DEFAULT_HARDWARE);
+  const [hardware, setHardware] = useState<JustAHole>(DEFAULT_HARDWARE);
   const [pointOptions, setPointOptions] = useState<EditPointsOptions>(DEFAULT_EDIT_POINTS);
 
   // The frame's own state (UI Foundations §7.1–7.2). None of it is the
@@ -392,6 +392,7 @@ export function App({
     () => ({
       irons: preferences.irons,
       defaultIronId: preferences.defaultIronId,
+      hardware: preferences.hardware,
       stitchMarginMm: preferences.stitchMarginMm,
       leatherThicknessMm: preferences.leatherThicknessMm,
       pocketEaseMm: preferences.pocketEaseMm,
@@ -399,6 +400,7 @@ export function App({
     [
       preferences.irons,
       preferences.defaultIronId,
+      preferences.hardware,
       preferences.stitchMarginMm,
       preferences.leatherThicknessMm,
       preferences.pocketEaseMm,
@@ -2374,6 +2376,12 @@ export function App({
                     onDrawAs={setDrawAs}
                     hardware={hardware}
                     onHardware={setHardware}
+                    myHardware={{
+                      items: preferences.hardware,
+                      chosenId: preferences.lastHardwareId,
+                      onChoose: (lastHardwareId) => changePreferences({ lastHardwareId }),
+                      onItems: (next) => changePreferences({ hardware: next }),
+                    }}
                     points={pointOptions}
                     onPoints={setPointOptions}
                     fit={workFit}
@@ -2423,7 +2431,10 @@ export function App({
                     drawAs={drawAs}
                     makerDefaults={makerDefaults}
                     smartGuides={preferences.smartGuides}
-                    hardware={hardware}
+                    hardware={toolHardware(
+                      preferences.hardware.find(({ id }) => id === preferences.lastHardwareId),
+                      hardware,
+                    )}
                     pointOptions={pointOptions}
                     requestDelete={requestDelete}
                     requestDeletePart={requestDeletePart}

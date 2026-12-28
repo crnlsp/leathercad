@@ -25,6 +25,7 @@ import { Dialog } from './Dialog.js';
 import { Icon } from './icons/Icon.js';
 import { MARGIN_MIN_MM, MARGIN_STEP_MM, defaultIron, withoutIron } from './irons.js';
 import { MenuButton } from './Menu.js';
+import { HardwareTable } from './HardwareTable.js';
 import { focusAfter } from './menus.js';
 import { NameField } from './NameField.js';
 import { NumberField } from './NumberField.js';
@@ -471,6 +472,12 @@ function MyTools({ preferences, onPreferences, nextId }: Props) {
         <Icon of="plus" />
         {t('settings.tools.addIron')}
       </button>
+
+      <HardwareTable
+        items={preferences.hardware}
+        onItems={(hardware) => onPreferences({ hardware })}
+        nextId={nextId}
+      />
 
       <h3 className="settings-subhead">{t('settings.tools.forNewPieces')}</h3>
       <div className="setting">

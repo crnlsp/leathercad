@@ -35,6 +35,7 @@ export type {
   OpenDialogOptions,
   SaveDialogOptions,
   FileFilter,
+  HardwareItem,
   Iron,
   LeatherAreaUnit,
   MenuAction,
@@ -50,5 +51,5 @@ export type {
   UpdateStatus,
   Updater,
 } from './host.js';
-export { DEFAULT_PREFERENCES, FIRST_PIECE_STEPS, STARTER_IRONS } from './host.js';
+export { DEFAULT_PREFERENCES, FIRST_PIECE_STEPS, STARTER_HARDWARE, STARTER_IRONS } from './host.js';
 export { systemIdSource } from './systemIdSource.js';

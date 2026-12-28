@@ -2101,6 +2101,10 @@ const MARKING_NAMES: Readonly<Record<MarkingLine['purpose'], string>> = {
  * Takes a **radius**, like every other circle in the model. The panel and the
  * tool ask the user for a diameter and halve it before they get here, because
  * the punch is stamped with a diameter and the record holds one number.
+ *
+ * With `fastener`, the hole is for that piece of hardware from the start and
+ * named after it (9.3b), in the one step; what `setFastener` refuses is a
+ * `RangeError` here too.
  */
 export function addHardwareHole(
   partId: PartId,
@@ -2108,12 +2112,15 @@ export function addHardwareHole(
   centre: Vec2,
   radiusMm: Mm,
   hardwareType: HardwareHole['hardwareType'] = 'rivet',
+  fastener?: Fastener,
 ): Command {
+  const said = fastener === undefined ? undefined : saidFastener(fastener, radiusMm);
   return addFeature(partId, {
     id: featureId,
     kind: 'hardware-hole',
     hardwareType,
-    name: holeName(hardwareType, radiusMm),
+    ...(said === undefined ? {} : { fastener: said }),
+    name: said?.name ?? holeName(hardwareType, radiusMm),
     visible: true,
     locked: false,
     source: { kind: 'shape', shape: circleShape(centre, radiusMm) },
@@ -2364,6 +2371,23 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
     );
   }
 
+  const said = cleanFastener(fastener);
+  const { widthMm } = said;
+  return command(label, (document) =>
+    withHardware(document, id, (hole) => {
+      const next = { ...hole, fastener: said };
+      // A new width is held to the hole; a new name over the width it has is not.
+      const had = hole.fastener?.widthMm;
+      if (had !== undefined && approxEq(quantise(had), widthMm)) return next;
+      const radiusMm = punchRadius(hole);
+      if (radiusMm !== null) refuseNarrower(widthMm, radiusMm);
+      return next;
+    }),
+  );
+}
+
+/** Hardware as a hole keeps it: its name cleaned and its width quantised. */
+function cleanFastener(fastener: Fastener): Fastener {
   if (!isHardwareName(fastener.name)) {
     throw new RangeError('hardware needs a name, received a blank one');
   }
@@ -2372,23 +2396,74 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
       `hardware must be wider than nothing and at most ${COORDINATE_LIMIT_MM} mm, received ${fastener.widthMm}`,
     );
   }
-  const widthMm = quantise(fastener.widthMm);
-  const said: Fastener = { ...fastener, name: cleanName(fastener.name), widthMm };
-  return command(label, (document) =>
+  return { ...fastener, name: cleanName(fastener.name), widthMm: quantise(fastener.widthMm) };
+}
+
+function refuseNarrower(widthMm: Mm, radiusMm: Mm): void {
+  if (fastenerCovers(widthMm, radiusMm)) return;
+  throw new RangeError(
+    `hardware must be at least as wide as its ${radiusMm * 2} mm hole, received ${widthMm}`,
+  );
+}
+
+/** `cleanFastener`, for a hole of this radius that is made with it. */
+function saidFastener(fastener: Fastener, radiusMm: Mm): Fastener {
+  const said = cleanFastener(fastener);
+  refuseNarrower(said.widthMm, radiusMm);
+  return said;
+}
+
+/** One piece of the maker's hardware, whole: what it is, and the hole it needs. */
+interface HardwareChoice {
+  readonly hardwareType: HardwareHole['hardwareType'];
+  readonly radiusMm: Mm;
+  readonly fastener: Fastener;
+}
+
+/**
+ * Makes a hole, or each hole of a row, the one a piece of hardware needs: its
+ * type, its size and what it is for, in one step (9.3b), so no order of the
+ * three is refused on the way. A row has no type to change. A counterpart's is
+ * its original's (ADR 0012), so is not set on it.
+ */
+export function takeHardware(id: FeatureId, choice: HardwareChoice): Command {
+  const radiusMm = quantise(choice.radiusMm);
+  if (!(radiusMm > 0)) {
+    throw new RangeError(`a hole needs a radius above zero, received ${choice.radiusMm}`);
+  }
+  const fastener = saidFastener(choice.fastener, radiusMm);
+  return command({ action: 'change-fastener' }, (document) =>
     withHardware(document, id, (hole) => {
-      const next = { ...hole, fastener: said };
-      // A new width is held to the hole; a new name over the width it has is not.
-      const had = hole.fastener?.widthMm;
-      if (had !== undefined && approxEq(quantise(had), widthMm)) return next;
-      const radiusMm = punchRadius(hole);
-      if (radiusMm !== null && !fastenerCovers(widthMm, radiusMm)) {
-        throw new RangeError(
-          `hardware must be at least as wide as its ${radiusMm * 2} mm hole, received ${widthMm}`,
-        );
-      }
-      return next;
+      const sized = withPunch(hole, radiusMm);
+      return sized.kind === 'hardware-hole'
+        ? { ...sized, hardwareType: choice.hardwareType, fastener }
+        : { ...sized, fastener };
     }),
   );
+}
+
+/** A hole punched with another size, where it is: `punchRadius`, written back. */
+function withPunch(hole: PunchedFeature, radiusMm: Mm): PunchedFeature {
+  const { source } = hole;
+  switch (source.kind) {
+    case 'shape':
+      return source.shape.type === 'circle'
+        ? { ...hole, source: { ...source, shape: { ...source.shape, radius: radiusMm } } }
+        : hole;
+    case 'path': {
+      // A counterpart frozen: the circle it drew, which a new size makes a circle again.
+      const [only] = source.path.segments;
+      return only?.kind === 'arc'
+        ? { ...hole, source: { kind: 'shape', shape: circleShape(only.centre, radiusMm) } }
+        : hole;
+    }
+    case 'derived':
+      return source.op.type === 'hole-row' || source.op.type === 'from-edge'
+        ? { ...hole, source: { ...source, op: { ...source.op, radiusMm } } }
+        : hole;
+    default:
+      return hole;
+  }
 }
 
 /**
