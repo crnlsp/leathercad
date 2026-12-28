@@ -46,6 +46,18 @@ export function editOver(field: HTMLElement): void {
   if (field.closest('[aria-modal="true"]') === null) field.blur();
 }
 
+/**
+ * A button that goes once it is pressed leaves the focus on the cell of the
+ * field it was about: in the panel still, with Tab going on into the field. Not
+ * in the field, which would keep the Ctrl+Z meant for what the button did.
+ */
+export function restOnCellOf(field: HTMLElement | null): void {
+  const cell = field?.closest('label');
+  if (cell === null || cell === undefined) return;
+  cell.tabIndex = -1;
+  cell.focus();
+}
+
 const STOPS = 'a[href], button, input, textarea, [tabindex]';
 
 /** A dialog's tab stops, in order: enabled, shown, and not taken out of Tab's way. */

@@ -185,7 +185,7 @@ test('its thickness is offered for what lies between two pieces, and never fille
   }
 });
 
-test('said, put between and removed from the keyboard, and the focus is never lost', async () => {
+test('said, put between, removed and undone from the keyboard, and the focus is never lost', async () => {
   const { app, window } = await openApp({ args: [fixture('bifold-wallet')], size: SIZE });
   try {
     const panel = panelOf(window);
@@ -207,12 +207,31 @@ test('said, put between and removed from the keyboard, and the focus is never lo
     await expect(wire).toHaveValue('3');
 
     await choose(panel.getByTestId('fold-with'), { label: 'Lining' });
+    // A button that goes when it is pressed leaves the focus on the cell it was about:
+    // Ctrl+Z at once takes back what it did, and Tab goes on into the cell's field.
+    const between = field(window, 'Between');
     await panel.getByTestId('put-ring-between').press('Enter');
-    await expect(field(window, 'Between')).toHaveValue('3');
-    await expect(field(window, 'Between')).toBeFocused();
+    await expect(between).toHaveValue('3');
+    await expect(panel.locator(':focus')).toContainText('Between');
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(between).toHaveValue('0');
+    await expect(panel.locator(':focus')).toContainText('Between');
+    await window.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(between).toHaveValue('3');
+    await window.keyboard.press('Tab');
+    await expect(between).toBeFocused();
 
     await panel.getByTestId('remove-ring').press('Enter');
     await expect(name).toHaveValue('');
+    await expect(panel.locator(':focus')).toContainText('Goes round');
+    await expectNoViolations(window, 'the focus on a cell, once its button is gone');
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(name).toHaveValue('D-ring');
+    await expect(wire).toHaveValue('3');
+    await expect(panel.locator(':focus')).toContainText('Goes round');
+    await window.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(name).toHaveValue('');
+    await window.keyboard.press('Tab');
     await expect(name).toBeFocused();
 
     await window.keyboard.type('Buckle');

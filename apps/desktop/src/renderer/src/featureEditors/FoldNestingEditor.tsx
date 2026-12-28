@@ -19,6 +19,7 @@ import { useRef } from 'react';
 import { allowanceText, foldedWith, foldsWithChoices, openedBy } from '../foldAllowance.js';
 import { useI18n } from '../i18n.js';
 import { THICKNESS_UNIT, toolSize, typed } from '../../../shared/lengths.js';
+import { restOnCellOf } from '../modalKeys.js';
 import { NumberField } from '../NumberField.js';
 import { pressOf } from '../PanelFold.js';
 import { ActionButton, ReasonedButton } from '../ReasonedButton.js';
@@ -104,7 +105,7 @@ export function FoldNestingEditor({
                 hint={t('ring.putBetweenNote')}
                 onClick={(event) => {
                   // The button goes once there is something between.
-                  if (pressOf(event) === 'keyboard') betweenInput.current?.focus();
+                  if (pressOf(event) === 'keyboard') restOnCellOf(betweenInput.current);
                   onNesting({ ...nesting, betweenMm: ring.thicknessMm });
                 }}
               >

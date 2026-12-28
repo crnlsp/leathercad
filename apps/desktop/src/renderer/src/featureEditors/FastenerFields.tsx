@@ -5,6 +5,7 @@ import { TOOL_UNIT, toolSize, typed } from '../../../shared/lengths.js';
 import { saidOf, widthRefusal } from '../fastener.js';
 import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
+import { restOnCellOf } from '../modalKeys.js';
 import { NameField } from '../NameField.js';
 import { NumberField } from '../NumberField.js';
 import { pressOf } from '../PanelFold.js';
@@ -92,7 +93,7 @@ export function FastenerFields({
           data-testid="remove-fastener"
           onClick={(event) => {
             // The button goes with the hardware.
-            if (pressOf(event) === 'keyboard') nameInput.current?.focus();
+            if (pressOf(event) === 'keyboard') restOnCellOf(nameInput.current);
             setWaiting({});
             onChange(undefined);
           }}

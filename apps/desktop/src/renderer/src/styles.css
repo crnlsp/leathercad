@@ -3164,6 +3164,7 @@ body {
 .cells
   :is(
     .field:has(input:focus, .select:focus, .select[aria-expanded='true']),
+    .field:focus-visible,
     .disclosure:focus-visible
   ) {
   z-index: 1;

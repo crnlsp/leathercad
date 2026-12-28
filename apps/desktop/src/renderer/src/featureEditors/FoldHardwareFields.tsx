@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { TOOL_UNIT, reading, toolSize, typed } from '../../../shared/lengths.js';
 import { leatherWidthAt, sayingOfRing } from '../foldRing.js';
 import { useI18n } from '../i18n.js';
+import { restOnCellOf } from '../modalKeys.js';
 import { NameField } from '../NameField.js';
 import { NumberField } from '../NumberField.js';
 import { pressOf } from '../PanelFold.js';
@@ -92,7 +93,7 @@ export function FoldHardwareFields({
             data-testid="remove-ring"
             onClick={(event) => {
               // The button goes with the ring.
-              if (pressOf(event) === 'keyboard') nameInput.current?.focus();
+              if (pressOf(event) === 'keyboard') restOnCellOf(nameInput.current);
               setWaiting({});
               if (holds !== undefined) onChange(undefined);
             }}
