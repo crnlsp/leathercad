@@ -14,11 +14,13 @@ import {
   type FoldNesting,
   type Project,
 } from '@leathercad/domain';
+import { useRef } from 'react';
 
 import { allowanceText, foldedWith, foldsWithChoices, openedBy } from '../foldAllowance.js';
 import { useI18n } from '../i18n.js';
 import { THICKNESS_UNIT, toolSize, typed } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
+import { pressOf } from '../PanelFold.js';
 import { ActionButton, ReasonedButton } from '../ReasonedButton.js';
 import { Select } from '../Select.js';
 import { HelpTip } from '../Tooltip.js';
@@ -46,6 +48,7 @@ export function FoldNestingEditor({
   const allowance = foldAllowance(project, feature.id);
   const applied = outlineOpenedAt(project, feature.id);
   const ring = foldRings(project)(feature);
+  const betweenInput = useRef<HTMLInputElement>(null);
   const longer = applied !== null && openedBy(project, applied.outline.id) !== null;
   return (
     <>
@@ -88,6 +91,7 @@ export function FoldNestingEditor({
             step={0.5}
             // A thickness, read beside the pieces' own.
             suffix={THICKNESS_UNIT}
+            inputRef={betweenInput}
             onCommit={(betweenMm) => onNesting({ ...nesting, betweenMm })}
           />
           {ring !== undefined && approxZero(nesting.betweenMm) && (
@@ -98,7 +102,11 @@ export function FoldNestingEditor({
                 testId="put-ring-between"
                 reason={null}
                 hint={t('ring.putBetweenNote')}
-                onClick={() => onNesting({ ...nesting, betweenMm: ring.thicknessMm })}
+                onClick={(event) => {
+                  // The button goes once there is something between.
+                  if (pressOf(event) === 'keyboard') betweenInput.current?.focus();
+                  onNesting({ ...nesting, betweenMm: ring.thicknessMm });
+                }}
               >
                 {t('ring.putBetween', {
                   name: ring.name,

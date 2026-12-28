@@ -1,5 +1,5 @@
 import { punchRadius, type Fastener, type PunchedFeature } from '@leathercad/domain';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { TOOL_UNIT, toolSize, typed } from '../../../shared/lengths.js';
 import { saidOf, widthRefusal } from '../fastener.js';
@@ -7,6 +7,7 @@ import { useI18n } from '../i18n.js';
 import { useKeysInSentences } from '../keyCaps.js';
 import { NameField } from '../NameField.js';
 import { NumberField } from '../NumberField.js';
+import { pressOf } from '../PanelFold.js';
 import { Quantity } from '../Quantity.js';
 
 /** Each thing the hardware can still lack, in words. */
@@ -36,6 +37,7 @@ export function FastenerFields({
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const [waiting, setWaiting] = useState<Partial<Fastener>>({});
+  const nameInput = useRef<HTMLInputElement>(null);
   const { fastener } = hole;
   const radiusMm = punchRadius(hole);
   const { said, lacks } = saidOf(fastener, waiting, radiusMm);
@@ -55,6 +57,7 @@ export function FastenerFields({
         value={said.name ?? ''}
         placeholder={t('editor.notSet')}
         testId="fastener-name"
+        inputRef={nameInput}
         onName={(name) => say({ name })}
       />
       <NumberField
@@ -87,7 +90,9 @@ export function FastenerFields({
           type="button"
           className="tool"
           data-testid="remove-fastener"
-          onClick={() => {
+          onClick={(event) => {
+            // The button goes with the hardware.
+            if (pressOf(event) === 'keyboard') nameInput.current?.focus();
             setWaiting({});
             onChange(undefined);
           }}

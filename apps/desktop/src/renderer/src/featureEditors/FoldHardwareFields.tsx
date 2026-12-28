@@ -1,11 +1,12 @@
-import type { FoldHardware } from '@leathercad/domain';
-import { useState } from 'react';
+import type { FeatureId, FoldHardware, Project } from '@leathercad/domain';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { TOOL_UNIT, reading, toolSize, typed } from '../../../shared/lengths.js';
-import { sayingOfRing } from '../foldRing.js';
+import { leatherWidthAt, sayingOfRing } from '../foldRing.js';
 import { useI18n } from '../i18n.js';
 import { NameField } from '../NameField.js';
 import { NumberField } from '../NumberField.js';
+import { pressOf } from '../PanelFold.js';
 import { Quantity } from '../Quantity.js';
 import { HelpTip } from '../Tooltip.js';
 
@@ -16,17 +17,20 @@ import { HelpTip } from '../Tooltip.js';
  */
 export function FoldHardwareFields({
   holds,
-  leatherMm,
+  leather,
   onChange,
 }: {
   holds: FoldHardware | undefined;
-  /** How wide the leather is along the fold; null where that is not read. */
-  leatherMm: number | null;
+  /** How wide the leather is there (`LeatherThere`), beside the ring's sizes. */
+  leather: ReactNode;
   onChange: (holds: FoldHardware | undefined) => void;
 }) {
   const { t } = useI18n();
   const [waiting, setWaiting] = useState<Partial<FoldHardware>>({});
   const said = holds ?? waiting;
+  const nameInput = useRef<HTMLInputElement>(null);
+  /** Enter said its first name: the sizes are asked for next, once they are there. */
+  const isInsideNext = useRef(false);
 
   const say = (change: Partial<FoldHardware>): void => {
     const next = sayingOfRing(said, change);
@@ -41,7 +45,11 @@ export function FoldHardwareFields({
         value={said.name ?? ''}
         placeholder={t('ring.example')}
         testId="ring-name"
-        onName={(name) => say({ name })}
+        inputRef={nameInput}
+        onName={(name, isEntered) => {
+          isInsideNext.current = isEntered && said.name === undefined;
+          say({ name });
+        }}
       />
       {said.name !== undefined && (
         <>
@@ -52,6 +60,11 @@ export function FoldHardwareFields({
             placeholder={t('editor.notSet')}
             min={0.01}
             suffix={TOOL_UNIT}
+            inputRef={(input) => {
+              if (input === null || !isInsideNext.current) return;
+              isInsideNext.current = false;
+              input.focus();
+            }}
             onCommit={(insideMm) => say({ insideMm })}
           />
           <NumberField
@@ -63,7 +76,7 @@ export function FoldHardwareFields({
             suffix={TOOL_UNIT}
             onCommit={(thicknessMm) => say({ thicknessMm })}
           />
-          <LeatherThere leatherMm={leatherMm} />
+          {leather}
         </>
       )}
       {holds === undefined && said.name !== undefined && (
@@ -77,7 +90,9 @@ export function FoldHardwareFields({
             type="button"
             className="tool"
             data-testid="remove-ring"
-            onClick={() => {
+            onClick={(event) => {
+              // The button goes with the ring.
+              if (pressOf(event) === 'keyboard') nameInput.current?.focus();
               setWaiting({});
               if (holds !== undefined) onChange(undefined);
             }}
@@ -93,10 +108,10 @@ export function FoldHardwareFields({
 /** What a mirrored fold goes round: its original's, so read here and changed there (ADR 0012). */
 export function FoldHardwareReading({
   holds,
-  leatherMm,
+  leather,
 }: {
   holds: FoldHardware;
-  leatherMm: number | null;
+  leather: ReactNode;
 }) {
   const { t, length } = useI18n();
   return (
@@ -113,14 +128,19 @@ export function FoldHardwareReading({
           </b>
         </div>
       ))}
-      <LeatherThere leatherMm={leatherMm} />
+      {leather}
     </>
   );
 }
 
-/** The leather's width at the fold, in the ring's unit, so the two are read against each other. */
-function LeatherThere({ leatherMm }: { leatherMm: number | null }) {
+/**
+ * The leather's width at the fold, in the ring's unit, so the two are read
+ * against each other. Read here and no sooner: on a long outline it takes
+ * milliseconds, and most folds go round nothing.
+ */
+export function LeatherThere({ project, foldId }: { project: Project; foldId: FeatureId }) {
   const { t, length } = useI18n();
+  const leatherMm = leatherWidthAt(project, foldId);
   return (
     <div className="readout" data-testid="ring-leather">
       <span>

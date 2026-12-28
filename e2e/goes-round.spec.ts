@@ -184,3 +184,55 @@ test('its thickness is offered for what lies between two pieces, and never fille
     await closeApp(app);
   }
 });
+
+test('said, put between and removed from the keyboard, and the focus is never lost', async () => {
+  const { app, window } = await openApp({ args: [fixture('bifold-wallet')], size: SIZE });
+  try {
+    const panel = panelOf(window);
+    const name = field(window, 'Goes round');
+    const [inside, wire] = [field(window, 'Inside width'), field(window, 'Wire thickness')];
+    await window.getByTestId('feature-row-outer-fold').click();
+
+    // Its sizes appear once it has a name, and are what is asked for next.
+    await name.pressSequentially('D-ring');
+    await window.keyboard.press('Tab');
+    await expect(inside).toBeFocused();
+    await window.keyboard.type('300');
+    await window.keyboard.press('Tab');
+    await expect(wire).toBeFocused();
+    await window.keyboard.type('3');
+    await window.keyboard.press('Enter');
+    await expect(panel.getByTestId('ring-waiting')).toHaveCount(0);
+    await expect(inside).toHaveValue('300');
+    await expect(wire).toHaveValue('3');
+
+    await choose(panel.getByTestId('fold-with'), { label: 'Lining' });
+    await panel.getByTestId('put-ring-between').press('Enter');
+    await expect(field(window, 'Between')).toHaveValue('3');
+    await expect(field(window, 'Between')).toBeFocused();
+
+    await panel.getByTestId('remove-ring').press('Enter');
+    await expect(name).toHaveValue('');
+    await expect(name).toBeFocused();
+
+    await window.keyboard.type('Buckle');
+    await window.keyboard.press('Enter');
+    await expect(inside).toBeFocused();
+    // One that has a name already is only renamed, and Enter lets go as in any field.
+    await name.fill('Roller buckle');
+    await name.press('Enter');
+    await expect(name).toHaveValue('Roller buckle');
+    await expect(name).not.toBeFocused();
+    await expect(inside).not.toBeFocused();
+
+    // With the pointer the focus goes where it is put, and Ctrl+Z stays the window's.
+    await panel.getByTestId('remove-ring').click();
+    await expect(name).not.toBeFocused();
+    await name.pressSequentially('Buckle');
+    await field(window, 'Between').click();
+    await expect(inside).toBeVisible();
+    await expect(field(window, 'Between')).toBeFocused();
+  } finally {
+    await closeApp(app);
+  }
+});

@@ -5,7 +5,7 @@ import {
   quantise,
   type LengthError,
 } from '@leathercad/core';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type Ref } from 'react';
 
 import {
   arrowStep,
@@ -69,6 +69,7 @@ export function NumberField({
   hideLabel = false,
   accessibleName,
   refuse,
+  inputRef,
 }: {
   label: string;
   value: number | null;
@@ -91,6 +92,7 @@ export function NumberField({
   accessibleName?: string;
   /** Why a value that reads cannot be stored as it is, and what to store instead (U.14). */
   refuse?: (value: number) => Refusal | null;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   // While the user is typing, their draft wins; otherwise the document does,
   // so an undo immediately shows the restored number.
@@ -173,6 +175,7 @@ export function NumberField({
       <span className="field-input">
         {prefix !== undefined && <span className="field-prefix">{prefix}</span>}
         <input
+          ref={inputRef}
           type="text"
           inputMode={isLength ? 'text' : 'decimal'}
           value={shown}

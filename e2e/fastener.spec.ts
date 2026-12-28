@@ -153,10 +153,12 @@ test('a rivet hole becomes a Line 24 snap, 14.3 mm across, and reopens the same 
       'Line 24 snap mirrored',
     );
 
-    // Taken off again, the hole is a 4 mm rivet's, as it was.
-    await panel.getByTestId('remove-fastener').click();
+    // Taken off again, the hole is a 4 mm rivet's, as it was. The button goes with it,
+    // and the focus to the name.
+    await panel.getByTestId('remove-fastener').press('Enter');
     await expect(window.getByTestId('feature-row-strap-rivet-a')).toContainText('Rivet 4 mm');
     await expect(panel.getByTestId('fastener-name')).toHaveValue('');
+    await expect(panel.getByTestId('fastener-name')).toBeFocused();
   } finally {
     await closeApp(again.app);
   }

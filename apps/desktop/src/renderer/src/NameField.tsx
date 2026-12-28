@@ -1,5 +1,5 @@
 import { cleanName } from '@leathercad/core';
-import { useRef, useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 
 import { intoMenu } from './fieldMenu.js';
 import { editOver } from './modalKeys.js';
@@ -23,8 +23,9 @@ export function NameField({
   value: string;
   placeholder?: string;
   testId: string;
-  inputRef?: (input: HTMLInputElement | null) => void;
-  onName: (name: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+  /** `isEntered`: by Enter, which leaves the focus nowhere; otherwise it goes where the maker puts it. */
+  onName: (name: string, isEntered: boolean) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   // Read by the blur an Enter causes, which the state would tell the old draft
@@ -34,11 +35,11 @@ export function NameField({
     draftRef.current = next;
     setDraft(next);
   };
-  const commit = (): void => {
+  const commit = (isEntered = false): void => {
     if (draftRef.current === null) return;
     const name = cleanName(draftRef.current).trim();
     updateDraft(null);
-    if (name !== '' && name !== value) onName(name);
+    if (name !== '' && name !== value) onName(name, isEntered);
   };
   return (
     <label className="field">
@@ -57,8 +58,11 @@ export function NameField({
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
-              commit();
+              commit(true);
               editOver(event.currentTarget);
+            } else if (event.key === 'Tab') {
+              // Before the focus moves, so that it finds the fields a name brings.
+              commit();
             } else if (event.key === 'Escape') {
               // Escape leaves the name, not the dialog or the tool around it.
               event.stopPropagation();

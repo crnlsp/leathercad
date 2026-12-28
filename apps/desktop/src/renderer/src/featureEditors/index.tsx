@@ -34,7 +34,6 @@ import type { JSX, ReactNode } from 'react';
 import { reading } from '../../../shared/lengths.js';
 import { diameterRefusal } from '../fastener.js';
 import { openedBy } from '../foldAllowance.js';
-import { leatherWidthAt } from '../foldRing.js';
 import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { lockedRefusal } from '../outlineSizes.js';
@@ -45,7 +44,7 @@ import { Tile } from '../Tiles.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
 import { FastenerFields, HardwareReading } from './FastenerFields.js';
-import { FoldHardwareFields, FoldHardwareReading } from './FoldHardwareFields.js';
+import { FoldHardwareFields, FoldHardwareReading, LeatherThere } from './FoldHardwareFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { CountedElsewhereField, HardwareHoleEditor } from './HardwareHoleEditor.js';
@@ -301,15 +300,15 @@ export function ConvertToPath({
 function RingOf({ store, fold }: { store: DocumentStore; fold: FoldLine }) {
   const { project } = store.getState().document;
   const holds = foldRings(project)(fold);
-  const leatherMm = leatherWidthAt(project, fold.id);
+  const leather = <LeatherThere project={project} foldId={fold.id} />;
   if (isMirrored(fold)) {
-    return holds === undefined ? null : <FoldHardwareReading holds={holds} leatherMm={leatherMm} />;
+    return holds === undefined ? null : <FoldHardwareReading holds={holds} leather={leather} />;
   }
   return (
     <FoldHardwareFields
       key={fold.id}
       holds={holds}
-      leatherMm={leatherMm}
+      leather={leather}
       onChange={(next) => store.dispatch(setFoldHardware(fold.id, next))}
     />
   );
