@@ -6,6 +6,7 @@ import {
   type Command,
   type CopyLoss,
   type DocumentStore,
+  type SeamLoss,
   type Selection,
 } from '@leathercad/document';
 import type { Project } from '@leathercad/domain';
@@ -33,6 +34,7 @@ export interface Copied {
   /** What the paste will not bring as it was — said when copying, before pasting. */
   readonly frozen: readonly CopyLoss[];
   readonly dropped: readonly CopyLoss[];
+  readonly unsewn: readonly SeamLoss[];
 }
 
 /**
@@ -58,19 +60,17 @@ export function copySelection(project: Project, selection: Selection): Copied | 
   const scope = copyScope(project, selection);
   if (scope === null) return null;
   if (scope.kind === 'features') {
-    const { copied, frozen, dropped } = copyFeatures(project, scope.ids);
+    const { copied, ...losses } = copyFeatures(project, scope.ids);
     const text = writeFeatures(copied);
     return {
       clipboard: { kind: 'features', text, count: copied.features.length },
-      frozen,
-      dropped,
+      ...losses,
     };
   }
-  const { pieces, frozen, dropped } = copyPieces(project, scope.ids);
+  const { pieces, ...losses } = copyPieces(project, scope.ids);
   return {
     clipboard: { kind: 'pieces', text: writePieces(pieces), count: pieces.parts.length },
-    frozen,
-    dropped,
+    ...losses,
   };
 }
 
@@ -188,12 +188,18 @@ const LOSS_KEYS = {
   },
 } as const;
 
+/** A seam is said the same of pieces and of features: neither copy has its corner. */
+const SEAM_LOST_KEYS = {
+  copy: 'pieces.seamLost',
+  duplicate: 'pieces.duplicateSeamLost',
+} as const;
+
 /**
  * What a copy will not bring as it was, in the maker's words; `null` when nothing.
  * Said before a paste after *Copy*, and of the copies already made after *Duplicate*.
  */
 export function copyNotice(
-  { clipboard, frozen, dropped }: Copied,
+  { clipboard, frozen, dropped, unsewn }: Copied,
   { t, list: join }: I18n,
   after: 'copy' | 'duplicate',
 ): string | null {
@@ -201,11 +207,18 @@ export function copyNotice(
   const name = (loss: CopyLoss): string =>
     t('pieces.lossName', { feature: loss.featureName, part: loss.partName });
   const list = (losses: readonly CopyLoss[]): string => join(losses.map(name));
+  // Two pieces sewn in three places read as one line, and a seam within a piece names it once.
+  const seams = new Map<string, number>();
+  for (const { aPartName, bPartName } of unsewn) {
+    const pieces = join([...new Set([aPartName, bPartName])]);
+    seams.set(pieces, (seams.get(pieces) ?? 0) + 1);
+  }
   const lines = [
     ...(frozen.length === 0 ? [] : [t(keys.frozen, { count: frozen.length, names: list(frozen) })]),
     ...(dropped.length === 0
       ? []
       : [t(keys.dropped, { count: dropped.length, names: list(dropped) })]),
+    ...[...seams].map(([pieces, count]) => t(SEAM_LOST_KEYS[after], { count, pieces })),
   ];
   return lines.length === 0 ? null : lines.join(' ');
 }

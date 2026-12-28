@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n.js';
 import { historyText } from './historyText.js';
 import { insertPieces, pieceTemplate } from './partLibrary.js';
-import { fixture } from './projects.fixture.js';
+import { bagWithMirroredBack, fixture } from './projects.fixture.js';
 
 const english = createI18n('en');
 
@@ -58,6 +58,7 @@ describe('the part library, through templates (9.7)', () => {
     expect(project.parts.map((p) => p.name)).toEqual(['Card pocket']);
     expect(copied.frozen).toEqual([]);
     expect(copied.dropped).toEqual([]);
+    expect(copied.unsewn).toEqual([]);
     // It is a project a file can hold.
     expect(roundTrip(project).parts).toHaveLength(1);
   });
@@ -98,6 +99,19 @@ describe('the part library, through templates (9.7)', () => {
         expect(historyText(inserted.command.label, english.t)).toBe('Insert piece');
       }
     }
+  });
+
+  it('saves a fitted gusset as long as it is, and says which seam the template is without (9.24a)', () => {
+    const { project, copied } = pieceTemplate(
+      bagWithMirroredBack(),
+      ['back', 'strip'],
+      'template-id',
+      'Back',
+    );
+    const [, strip] = evaluate(roundTrip(project)).parts;
+    const { minX, maxX } = box(strip!.features[0]!);
+    expect(maxX - minX).toBeCloseTo(352.9292, 4);
+    expect(copied.unsewn).toEqual([{ aPartName: 'Gusset', bPartName: 'Front mirrored' }]);
   });
 
   it('inserts several pieces of a template with the seam between them', () => {

@@ -10,11 +10,10 @@ export const PIECE_TAG = 'piece';
 
 /** Pieces of a project as 8.8b copies them, and what the copy could not take as it was. */
 function lifted(project: Project, partIds: readonly PartId[]) {
-  const { pieces, frozen, dropped } = copyPieces(project, partIds);
+  const { pieces, ...losses } = copyPieces(project, partIds);
   const copied: Copied = {
     clipboard: { kind: 'pieces', text: writePieces(pieces), count: pieces.parts.length },
-    frozen,
-    dropped,
+    ...losses,
   };
   return { pieces, copied };
 }
