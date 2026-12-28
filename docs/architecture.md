@@ -357,8 +357,18 @@ project the operating system hands over (a launch, a second launch, macOS's `ope
 the recent list or the last session's tabs — each chosen in a dialog once — is granted the same
 way. A renderer that runs something it should not still cannot reach any other file, with one
 exception by design: a project dropped on the window (8.12) is granted on the renderer's word for
-its path, since the main process cannot see a drop, so only a `.lcp` that exists is, and each is
-logged.
+its path, since the main process cannot see a drop, so only a `.lcp` that exists is, judged by the
+file a link leads to, up to 20 at a time that are not open yet, and each is logged. Every other file of the drop comes back with why, for
+the window to name (`droppedFiles.ts`).
+
+**A file the maker asked for is opened or named** (Q55). However files arrive — *Open*, a drop, the
+launch, a second launch, `open-file`, the last session's tabs — they open one after another, and each
+refused goes into one dialog, by name and with why. It is never said in the tab in front, which the
+next file of several would open over. A launch may name a file of another kind (*Open with* on a
+drawing): it is never granted, only named, and only what is certainly a file of the maker's is, not a
+switch, a word that names nothing on disk, or an argument of Electron's own (`launchFile.ts`). What
+the system hands over while the window is still loading waits for it (`filesToOpen.ts`), and on macOS
+opens a window where there is none.
 
 A path is granted, and handed to the renderer, as the file's real path: links followed, and the
 case the disk keeps. The renderer finds a project open already by its path, so one file must have

@@ -19,6 +19,7 @@ import {
 } from './projectTabs.js';
 import { isBuiltIn } from './templates.js';
 import { drawingSceneFor, sheetPlanFor } from './sheets.js';
+import type { Unopened } from './unopened.js';
 
 // The unnamed tab’s placeholder is translated. A filename becomes persisted
 // project data, so its default stays English (ADR 0018).
@@ -32,11 +33,6 @@ export interface Written {
   readonly unopened?: boolean;
   /** Counts writes, so writing the same file twice is acknowledged twice. */
   readonly serial: number;
-}
-
-/** The last part of a path, on any platform: Windows' separator is a backslash. */
-export function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
 }
 
 /**
@@ -111,8 +107,10 @@ export function useProjectFile(
   blank: () => Document,
   /** The interface's words, for the file dialogs. */
   t: Translate,
-  /** What went wrong opening a project with no tab open to say it in (8.12); null once one opens. */
+  /** What went wrong with no tab open to say it in (8.12); null once a project opens. */
   onStartError: (error: unknown) => void,
+  /** A file asked for that was not opened, for the maker to be told by its name (Q55). */
+  onUnopened: (files: readonly Unopened[]) => void,
   /** Initialise the window's tool for a newly created tab, never for a tab switch (Q41). */
   onNewTab: (tab: ProjectTab) => void,
   /** What opening an older project had to choose, for the maker to be told (9.1a); usually nothing. */
@@ -423,10 +421,12 @@ export function useProjectFile(
         onNotes(loaded.project, loaded.notes);
         void noteRecent(platform, target);
       } catch (error) {
-        fail(tabs.active, error);
+        // Not in the tab in front, which is another project's: the next file
+        // of several to open would come over it with nothing said.
+        onUnopened([{ path: target, error }]);
       }
     },
-    [fail, host, onNotes, show, tabs],
+    [host, onNotes, onUnopened, show, tabs],
   );
 
   const open = useCallback(async () => {

@@ -2,7 +2,7 @@ import { posix, resolve, win32 } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { projectPathsFromArgs } from './launchFile.js';
+import { otherFilesFromArgs, projectPathsFromArgs } from './launchFile.js';
 
 /**
  * Double-click a project to open it (slice 8.5): which argument is the project.
@@ -115,5 +115,67 @@ describe('the projects a launch opens', () => {
   it('reads the running platform’s paths when given no rules, as the app does', () => {
     const cwd = process.cwd();
     expect(projectPathsFromArgs(['Wallet.lcp'], cwd)).toEqual([resolve(cwd, 'Wallet.lcp')]);
+  });
+});
+
+/** Q55: *Open with* on a drawing started the app, which said nothing of it. */
+describe('the files of another kind a launch names', () => {
+  const there = (...files: string[]) => ({
+    appFolder: null,
+    isFile: (p: string) => files.includes(p),
+  });
+
+  it('are those that are there, by path or address, and never the program, a switch or a word', () => {
+    const files = there(
+      '/opt/LeatherCAD/leathercad',
+      '/home/m/My bag.svg',
+      '/home/m/notes',
+      '/home/m/--x',
+    );
+    expect(
+      otherFilesFromArgs(
+        [
+          '/opt/LeatherCAD/leathercad',
+          '--no-sandbox',
+          '--x',
+          'file:///home/m/My%20bag.svg',
+          'Belt.lcp',
+          'gone.svg',
+          'https://example.org/a.svg',
+          '.',
+          'notes',
+        ],
+        '/home/m',
+        files,
+        posix,
+      ),
+    ).toEqual(['/home/m/My bag.svg', '/home/m/notes']);
+  });
+
+  it('are read by Windows’ rules too, past the switches a second launch’s line gains', () => {
+    const files = there('C:\\LeatherCAD\\LeatherCAD.exe', 'C:\\Leather\\Bag.svg');
+    expect(
+      otherFilesFromArgs(
+        [
+          'C:\\LeatherCAD\\LeatherCAD.exe',
+          '--original-process-start-time=13372204800000000',
+          'Bag.svg',
+        ],
+        'C:\\Leather',
+        files,
+        win32,
+      ),
+    ).toEqual(['C:\\Leather\\Bag.svg']);
+  });
+
+  it('are none of what comes before the app’s folder in development: that is Electron’s', () => {
+    const dev = {
+      ...there('/bin/electron', '/tmp/loader.js', '/src/app/a.svg'),
+      appFolder: '/src/app',
+    };
+    const line = ['/bin/electron', '-r', '/tmp/loader.js', '.', '--no-sandbox', 'a.svg'];
+    expect(otherFilesFromArgs(line, '/src/app', dev, posix)).toEqual(['/src/app/a.svg']);
+    // Its folder not on the line, nothing on it can be told from Electron's own.
+    expect(otherFilesFromArgs(line, '/elsewhere', dev, posix)).toEqual([]);
   });
 });

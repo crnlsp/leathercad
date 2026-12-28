@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { FORBIDDEN, RESERVED, besideFile, suggestedFileName } from './fileNames.js';
+import { FORBIDDEN, RESERVED, besideFile, fileName, suggestedFileName } from './fileNames.js';
 
 const pdf = (name: string): string => suggestedFileName(name, 'pdf', 'Untitled');
 
@@ -39,6 +39,16 @@ describe('the file name a save dialog suggests', () => {
         expect(/[\u0000-\u001f]/.test(suggested)).toBe(false);
       }),
     );
+  });
+});
+
+describe('the last part of a path', () => {
+  it('is the file’s name, whichever separator the platform uses', () => {
+    expect(fileName('/home/maker/Wallet.lcp')).toBe('Wallet.lcp');
+    expect(fileName('C:\\Users\\maker\\Wallet.lcp')).toBe('Wallet.lcp');
+    expect(fileName('Wallet.lcp')).toBe('Wallet.lcp');
+    // A backslash is a letter of a name on Linux.
+    expect(fileName('/home/m/front\\back.lcp')).toBe('front\\back.lcp');
   });
 });
 

@@ -172,7 +172,7 @@ const platformBridge = {
 
   showTemplate: (id: string): Promise<void> => ipcRenderer.invoke(IPC.showTemplate, id),
 
-  openDropped: (paths: readonly string[]): Promise<string[]> =>
+  openDropped: (paths: readonly string[]): Promise<unknown> =>
     ipcRenderer.invoke(IPC.openDropped, paths),
 
   watchProjects: (paths: readonly string[]): Promise<void> =>

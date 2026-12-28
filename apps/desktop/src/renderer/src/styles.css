@@ -4033,11 +4033,24 @@ body {
   color: var(--text-dim);
 }
 
-/* Unsaved work not opened (LeftOutDialog): what, why, and where its copy is. */
+/* Unsaved work not opened (LeftOutDialog): what, why, and where its copy is.
+   And files not opened (UnopenedDialog): their names, and why. */
 .left-out {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.unopened-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A long list keeps its reason in sight, and what to do about it. */
+.unopened-names {
+  max-height: 232px;
+  overflow-y: auto;
 }
 
 /* Report a problem (U.36): the maker's words beside what goes with them. */

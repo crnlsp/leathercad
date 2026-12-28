@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { Icon } from './icons/Icon.js';
 import { useI18n } from './i18n.js';
-import { fileName, type Written } from './useProjectFile.js';
+import { fileName } from '../../shared/fileNames.js';
+import type { Written } from './useProjectFile.js';
 
 // Long enough to be read after a glance down from the board; short enough to
 // be gone before it reads as news about something later.
