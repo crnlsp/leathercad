@@ -17,8 +17,10 @@ import type { PunchedHole } from './material.js';
  * Holes of one feature are never each other's: every hole of a row is bought
  * for, one that crosses a fold too.
  *
- * Each hole is looked for in the squares round where a fold puts it, and taken
- * out once found, so many holes cost their number and not its square.
+ * A hole is asked only of those in the squares round where a fold puts it, and
+ * those it meets are taken out. So the work, for each fold, is the number of
+ * holes times how many lie that near without meeting: next to none in a design.
+ * A damaged file that heaps thousands just out of reach still costs their square.
  */
 export function hardwareThrough(
   features: readonly (readonly PunchedHole[])[],
