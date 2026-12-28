@@ -1,4 +1,12 @@
-import { EPS_LENGTH, QUANTUM_MM, approxEq, quantise, type Mm } from '@leathercad/core';
+import {
+  EPS_ANGLE,
+  EPS_LENGTH,
+  QUANTUM_MM,
+  approxEq,
+  approxZero,
+  quantise,
+  type Mm,
+} from '@leathercad/core';
 import {
   PathOps,
   Vec2Ops,
@@ -377,7 +385,9 @@ function byHand(rect: RectSize, { edge, insetMm, along }: FromEdge): Vec2 {
     at(run, inset),
   ][edge]!;
   const centre = Vec2Ops.add(origin, at(width / 2, height / 2));
-  return Vec2Ops.rotateAround(Vec2Ops.add(origin, flat), centre, rotation);
+  // As `pathForShape` turns the outline: a turn too small to be one is none.
+  const turn = approxZero(rotation, EPS_ANGLE) ? 0 : rotation;
+  return Vec2Ops.rotateAround(Vec2Ops.add(origin, flat), centre, turn);
 }
 
 describe('a place on any rectangle', () => {
@@ -389,6 +399,16 @@ describe('a place on any rectangle', () => {
         expect(Vec2Ops.dist(found, byHand(rect, op))).toBeLessThan(EPS_LENGTH);
       }),
     );
+  });
+
+  it('stays on the edge of an outline whose turn is too small to be one', () => {
+    // Shrunk by fast-check in the nightly run: 190 mm from the centre, a turn
+    // evaluation leaves out is a whole EPS_LENGTH.
+    const rect = { width: 234.6276, height: 20, rotation: 5.251349932677841e-10 };
+    const op = place(0, 0, middle(150));
+    const found = placeFromEdge(cutEdge(rectCut(rect)), op);
+    expectAt(found, 234.6276, 160);
+    expect(Vec2Ops.dist(found as Vec2, byHand(rect, op))).toBeLessThan(EPS_LENGTH);
   });
 
   it('is the same place on the same outline drawn as a path', () => {
