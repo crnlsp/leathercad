@@ -2,6 +2,7 @@ import { EPS_LENGTH } from '@leathercad/core';
 import {
   cornerDistances,
   evaluate,
+  productionSummary,
   type CutContour,
   type Feature,
   type FromEdge,
@@ -34,6 +35,7 @@ import {
   rectanglePart,
   scaleFeatures,
   scaleRefusal,
+  setCountedElsewhere,
   setDerivation,
   setFastener,
   setHardwareType,
@@ -517,6 +519,126 @@ it('is on its edge still when a scale takes another corner away', () => {
   const after = run(before, scaleFeatures(['outline'], scaling)).project;
   expect(opOf(after).edge).toBe(2);
   expect(centreOf(after)).toEqual(near({ x: 5, y: 12 }));
+});
+
+describe('the hardware of a hole placed from an edge (9.3a, 9.38)', () => {
+  const LINE_24 = { name: 'Line 24 snap', widthMm: 14.3 };
+  /** What it is for: its hardware, and that it is counted with another hole. */
+  const SAID = { hardwareType: 'snap', fastener: LINE_24, countedElsewhere: true };
+  const say = (id = 'snap') => [setFastener(id, LINE_24), setCountedElsewhere(id, true)];
+  const upright = {
+    kind: 'path',
+    path: polyline(
+      [
+        { x: 50, y: 0 },
+        { x: 50, y: 60 },
+      ],
+      false,
+    ),
+  } as const;
+
+  /** What the list to buy from says of the snaps: how many holes, and how many to buy. */
+  const bought = (project: Project) =>
+    productionSummary(evaluate(project))
+      .hardware.filter((line) => line.name === LINE_24.name)
+      .map(({ holes, pieces }) => [holes, pieces]);
+  const isFree = (project: Project, id: string) =>
+    ['shape', 'path'].includes(featureIn(project, id)?.source.kind ?? '');
+
+  it('is kept by every edit that renumbers it, copies it or makes it a hole of its own', () => {
+    const before = flap(place(0, 12), ...say());
+    const outline = rectShape({ x: 0, y: 0 }, 100, 60);
+    const bent = [
+      editPathPoint({ kind: 'insert', featureId: 'outline', segment: 0, t: 0.5 }),
+      editPathPoint({ kind: 'move', featureId: 'outline', vertex: 1, to: { x: 50, y: -8 } }),
+    ];
+    // Rounded right down the edge before its own, so that its counterpart drawn
+    // shows no corner at one end of it.
+    const round = { ...outline, radii: { ...outline.radii, bottomRight: 60 } };
+    const across = { origin: { x: 0, y: -10 }, angleRad: 0 };
+    const onCounterpart = run(
+      emptyDocument('doc'),
+      addPart(rectanglePart('flap', 'outline', 'Flap', round)),
+      mirrorFeatures(['outline'], ['other'], across, ['piece']),
+      addFeature('piece', snapAt('snap', 'other', place(1, 12))),
+      ...say(),
+    );
+    const pastedPiece = (from: Document, id: string) => {
+      const { pieces } = copyPieces(from.project, [id]);
+      const ids = {
+        parts: ['pasted'],
+        features: pieces.parts[0]!.features.map((f) => `${f.id}-2`),
+        seams: [],
+      };
+      return pastePieces(pieces, ids, null, { x: 0, y: 200 });
+    };
+    const pastedAlone = pasteFeatures(
+      copyFeatures(before.project, ['snap']).copied,
+      { features: ['snap-2'], seams: [] },
+      'flap',
+      null,
+    );
+
+    const free = { outlineDeleted: true, copiedAlone: true, counterpartKept: true, copied: true };
+    const routes: Record<string, [Document, string]> = {
+      moved: [run(before, translateFeatures(['outline'], { x: 9, y: 4 })), 'snap'],
+      turnedOver: [run(before, flipFeatures(['outline'], 'horizontal')), 'snap'],
+      drawn: [run(before, convertToPath('outline')), 'snap'],
+      renumbered: [run(before, convertToPath('outline'), ...bent), 'snap'],
+      piecePasted: [run(before, pastedPiece(before, 'flap')), 'snap-2'],
+      duplicated: [run(before, duplicatePart('flap', 'two', ['outline-2', 'snap-2'])), 'snap-2'],
+      outlineDeleted: [run(before, deleteFeatures(['outline'], 'freeze-dependents')), 'snap'],
+      copiedAlone: [run(before, pastedAlone), 'snap-2'],
+      counterpartKept: [
+        run(onCounterpart, deleteFeatures(['outline'], 'freeze-dependents')),
+        'snap',
+      ],
+      copied: [run(onCounterpart, pastedPiece(onCounterpart, 'piece')), 'snap-2'],
+    };
+    for (const [route, [{ project }, id]] of Object.entries(routes)) {
+      expect(featureIn(project, id), route).toMatchObject(SAID);
+      expect(isFree(project, id), route).toBe(route in free);
+    }
+    expect(opOf(routes['renumbered']![0].project).edge).toBe(1);
+  });
+
+  it('is its counterpart’s too, until that is a hole of its own', () => {
+    const pair = flap(
+      place(0, 12),
+      setFastener('snap', LINE_24),
+      addFoldLine('flap', 'fold', upright),
+      mirrorAcrossFold(['snap'], ['pair'], 'fold'),
+    );
+    // One snap through both layers, where the edge has put the hole now: the
+    // fold stays in the middle, as the counterpart does on it.
+    expect(bought(pair.project)).toEqual([[2, 1]]);
+    const wider = run(pair, setShape('outline', rectShape({ x: 0, y: 0 }, 140, 60)));
+    expect(centreOf(wider.project)).toEqual(near({ x: 128, y: 30 }));
+    expect(centreOf(wider.project, 'pair')).toEqual(near({ x: 12, y: 30 }));
+    expect(bought(wider.project)).toEqual([[2, 1]]);
+
+    const ticked = run(wider, setCountedElsewhere('snap', true));
+    expect(bought(ticked.project)).toEqual([[2, 0]]);
+    expect(featureIn(ticked.project, 'pair')).not.toHaveProperty('countedElsewhere');
+
+    // Its original deleted, or the outline of both, or copied without either.
+    const alone = run(ticked, deleteFeatures(['snap'], 'freeze-dependents')).project;
+    expect(featureIn(alone, 'pair')).toMatchObject({ source: { kind: 'path' }, ...SAID });
+    expect(bought(alone)).toEqual([[1, 0]]);
+    const { copied } = copyFeatures(ticked.project, ['pair']);
+    expect(copied.features).toMatchObject([{ source: { kind: 'path' }, ...SAID }]);
+
+    const kept = run(ticked, deleteFeatures(['outline'], 'freeze-dependents')).project;
+    expect(isFree(kept, 'snap')).toBe(true);
+    expect(featureIn(kept, 'pair')?.source).toMatchObject({ sourceId: 'snap' });
+    expect(centreOf(kept, 'pair')).toEqual(near({ x: 12, y: 30 }));
+  });
+
+  it('is not bought while it has no place, and is again once it has one', () => {
+    const lost = flap(place(7, 12), setFastener('snap', LINE_24));
+    expect(bought(lost.project)).toEqual([]);
+    expect(bought(run(lost, setDerivation('snap', place(0, 12))).project)).toEqual([[1, 1]]);
+  });
 });
 
 const others = (project: Project): readonly Feature[] =>

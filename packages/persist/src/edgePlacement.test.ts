@@ -10,6 +10,7 @@ import {
   writeUnchecked,
 } from './lcp.js';
 import { fixtureProjectV21 } from './makeFixture.js';
+import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
 
 const options = { applicationVersion: '1.9.0', now: () => new Date('2026-12-28T00:00:00.000Z') };
 
@@ -22,7 +23,12 @@ const PLACE = {
 } as const satisfies Derivation;
 
 /** The v21 fixture's clasp, with one more hole in it. */
-function withHole(op: unknown, sourceId = 'clasp-cut', kind = 'hardware-hole'): Project {
+function withHole(
+  op: unknown,
+  sourceId = 'clasp-cut',
+  kind = 'hardware-hole',
+  more: Partial<HardwareHole> = {},
+): Project {
   const project = fixtureProjectV21();
   const hole = {
     id: 'placed',
@@ -32,6 +38,7 @@ function withHole(op: unknown, sourceId = 'clasp-cut', kind = 'hardware-hole'): 
     visible: true,
     locked: false,
     source: { kind: 'derived', sourceId, op } as FeatureSource,
+    ...more,
   } as HardwareHole;
   return {
     ...project,
@@ -58,6 +65,17 @@ describe('a hole placed from an edge, format 22 (9.24a)', () => {
     expect(loaded.project).toEqual(project);
     expect(saveProject(loaded.project, options)).toEqual(bytes);
     expect(readManifest(bytes).formatVersion).toBeGreaterThan(21);
+  });
+
+  it('keeps its hardware, and that it is counted with another hole (9.38), at that version', () => {
+    const project = withHole(PLACE, undefined, undefined, {
+      fastener: { name: 'Line 24 snap', widthMm: 14.3 },
+      countedElsewhere: true,
+    });
+    const bytes = saveProject(project, options);
+    expect(loadProject(bytes).project).toEqual(project);
+    expect(saveProject(loadProject(bytes).project, options)).toEqual(bytes);
+    expect(readManifest(bytes).formatVersion).toBe(CURRENT_FORMAT_VERSION);
   });
 
   it('is its distances in the file, and never where they put it', () => {

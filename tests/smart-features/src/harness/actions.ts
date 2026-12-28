@@ -1,6 +1,7 @@
 import {
   acceptWarning,
   addDrawnStitchLine,
+  addFeature,
   addHardwareHole,
   addPart,
   addSeam,
@@ -244,6 +245,26 @@ export function sew(seam: Seam): Command {
 /** The Hardware tool: a punched hole of this diameter, for a rivet unless said. */
 export function punchHardware(piece: string, id: string, centre: Vec2, diameterMm: number) {
   return addHardwareHole(piece as PartId, id, centre, diameterMm / 2);
+}
+
+/**
+ * A 4 mm snap so far in from the middle of a rectangle's right edge (9.24a), as
+ * a file holds one until 9.24b's fields make one.
+ */
+export function snapFromTheRight(piece: string, id: string, insetMm: number): Command {
+  return addFeature(piece as PartId, {
+    ...{ id, name: 'Snap 4 mm', visible: true, locked: false },
+    kind: 'hardware-hole',
+    hardwareType: 'snap',
+    source: {
+      kind: 'derived',
+      sourceId: outlineOf(piece),
+      op: {
+        ...{ type: 'from-edge', radiusMm: 2, edge: 0, insetMm },
+        along: { from: 'middle', offsetMm: 0 },
+      },
+    },
+  });
 }
 
 /** *Hardware* and *Widest part* in Properties: what a hole is for, and how wide that is (9.3a). */

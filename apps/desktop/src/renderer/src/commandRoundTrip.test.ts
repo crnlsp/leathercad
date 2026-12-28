@@ -1,5 +1,6 @@
 import * as D from '@leathercad/document';
 import {
+  diagnose,
   evaluate,
   type FeatureId,
   type FromEdge,
@@ -309,6 +310,7 @@ function counterpart(): D.Document {
     ),
     D.mirrorFeatures([outline], [other], axis, ['other']),
     D.addFeature('other', snapFrom('snap', other, 1, 12, { from: 'middle', offsetMm: 0 })),
+    D.setFastener('snap', { name: 'Line 24 snap', widthMm: 14.3 }),
     D.addStitchLine('other', 'stitch', other, 3),
     D.setDerivation('stitch', {
       type: 'offset',
@@ -361,13 +363,16 @@ describe('every document the commands make', () => {
     );
   });
 
-  it('draws on the board what it draws once it is opened again', () => {
+  it('draws on the board, and lists in Problems, what it does once it is opened again', () => {
     fc.assert(
       fc.property(fc.array(stepArb, { minLength: 1, maxLength: 14 }), startArb, (steps, start) => {
-        // Evaluation keeps what it built from one document to the next, by the
-        // object: a copy shares none, as a file opened again shares none.
+        // Evaluation and Problems keep what they found from one document to the
+        // next, by the object: a copy shares none, as a file opened again
+        // shares none.
         for (const project of play(steps, start)) {
-          expect(evaluate(project)).toEqual(evaluate(structuredClone(project)));
+          const opened = structuredClone(project);
+          expect(evaluate(project)).toEqual(evaluate(opened));
+          expect(diagnose(project)).toEqual(diagnose(opened));
         }
       }),
       { numRuns: 300 },
