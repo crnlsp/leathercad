@@ -340,6 +340,68 @@ describe('each source resolved once an evaluation (PERF-015)', () => {
     );
   });
 
+  it('builds what names a corner again when only the outline’s corner numbers changed (9.24a)', () => {
+    // Rounded right down its right side: a rectangle has four corners all the
+    // same, and the very same path, once it is drawn, shows three.
+    const rounded = rectFeature('outline', 100, 60);
+    const { source } = rounded;
+    if (source.kind !== 'shape' || source.shape.type !== 'rect') throw new Error('not a rectangle');
+    const radii = { ...uniformRadii(0), bottomRight: 60 };
+    const outline = { ...rounded, source: { ...source, shape: { ...source.shape, radii } } };
+    const names = (id: string) => ({ id, name: id, visible: true, locked: false });
+    const following: Feature[] = [
+      {
+        ...names('snap'),
+        kind: 'hardware-hole',
+        hardwareType: 'snap',
+        source: {
+          kind: 'derived',
+          sourceId: 'outline',
+          op: {
+            type: 'from-edge',
+            radiusMm: 2,
+            edge: 1,
+            insetMm: 12,
+            along: { from: 'middle', offsetMm: 0 },
+          },
+        },
+      },
+      {
+        ...names('stitch'),
+        kind: 'stitch-line',
+        source: {
+          kind: 'derived',
+          sourceId: 'outline',
+          op: {
+            type: 'offset',
+            distanceMm: 3,
+            side: 'inward',
+            run: { kind: 'between', fromAnchor: 1, toAnchor: 2 },
+          },
+        },
+      },
+      {
+        ...names('size'),
+        kind: 'measurement',
+        source: {
+          kind: 'measurement',
+          measure: 'aligned',
+          a: { kind: 'anchor', featureId: 'outline', anchor: 0 },
+          b: { kind: 'anchor', featureId: 'outline', anchor: 1 },
+          offsetMm: 5,
+          precision: 1,
+        },
+      },
+    ];
+    const before = projectWith(outline, ...following);
+    const [resolved] = resolvedOrNot(evaluate(before));
+    if (resolved?.ok !== true) throw new Error('the outline did not resolve');
+    const drawn: CutContour = { ...rounded, source: { kind: 'path', path: resolved.path } };
+    const after = projectWith(drawn, ...following);
+    expect(byId(after)).toEqual(byId(structuredClone(after)));
+    expect(byId(before)).toEqual(byId(structuredClone(before)));
+  });
+
   it('walks a chain of five hundred sources once, not once for each feature down it', () => {
     // A work bound, not a timing: the guard against each feature's evaluation
     // walking every source above it again. The audit's deepest mirror chain,

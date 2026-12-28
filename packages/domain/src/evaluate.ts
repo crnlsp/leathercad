@@ -188,14 +188,24 @@ interface CacheEntry extends Built {
    * it was, and the mirror kept the holes of the old one.
    */
   readonly holesFrom: StitchHoles | undefined;
+  /**
+   * The source's corners, which a run, a place and a mirror are built on. The
+   * path is not enough for these either: a rectangle rounded right down one
+   * side has four, and drawn as that very path it shows three.
+   */
+  readonly anchorsFrom: Anchors | undefined;
 }
+
+/** A feature's landmarks, as `ResolvedFeature` says them. */
+type Anchors = readonly (Mm | null)[];
 
 /** What building a feature makes, and the paths it was built from. */
 interface Built {
   readonly from: Path | undefined;
   /**
    * The geometry of everything this feature **references** but is not built
-   * from — a mirror's fold, a measurement's two ends.
+   * from — a mirror's fold, a measurement's two ends — and its corners, which
+   * a measurement reads.
    *
    * A referencing feature depends on more than its source, so the entry is
    * only valid while every one of them is unchanged. Without it, moving a fold
@@ -205,7 +215,7 @@ interface Built {
    * A list rather than a slot per kind: 4.8b needed one, 4.10a needs two, and
    * a third special-case field is how a cache quietly stops being correct.
    */
-  readonly refsFrom: readonly (Path | undefined)[];
+  readonly refsFrom: readonly (Referenced | undefined)[];
   readonly path: Path;
   readonly holes: StitchHoles | undefined;
   readonly text: PlacedText | undefined;
@@ -402,18 +412,19 @@ function drawnEntry(feature: Feature, scope: Scope, visiting: Set<FeatureId>): C
   const source = resolvedSourceOf(feature, scope, visiting);
   const from = source?.path;
   const referenced = referencedOf(feature, scope, visiting);
-  const refsFrom = referenced.map((entry) => entry?.path);
   const holesFrom = source?.holes;
+  const anchorsFrom = source?.anchors;
   const cached = scope.cache.get(feature);
   if (
     cached !== undefined &&
     cached.from === from &&
     cached.holesFrom === holesFrom &&
-    sameRefs(cached.refsFrom, refsFrom)
+    sameAnchors(cached.anchorsFrom, anchorsFrom) &&
+    sameRefs(cached.refsFrom, referenced)
   ) {
     return cached;
   }
-  const built = { ...build(feature, source, referenced, scope.holes), holesFrom };
+  const built = { ...build(feature, source, referenced, scope.holes), holesFrom, anchorsFrom };
   scope.cache.set(feature, built);
   return built;
 }
@@ -702,7 +713,7 @@ function failed(feature: Feature, error: unknown): ResolvedFeature {
 /** A referenced feature, resolved: its geometry **and** its anchors. */
 interface Referenced {
   readonly path: Path;
-  readonly anchors: readonly (Mm | null)[];
+  readonly anchors: Anchors;
 }
 
 function referencedOf(
@@ -721,12 +732,26 @@ function referencedOf(
   }
 
   const fold = foldPathOf(feature, scope, visiting);
+  // A mirror folds about its line, and names no corner of it.
   return [fold === undefined ? undefined : { path: fold, anchors: [] }];
 }
 
-/** Whether two reference lists name the same geometry, entry for entry. */
-function sameRefs(a: readonly (Path | undefined)[], b: readonly (Path | undefined)[]): boolean {
-  return a.length === b.length && a.every((path, i) => path === b[i]);
+/** Whether two reference lists name the same geometry and corners, entry for entry. */
+function sameRefs(
+  a: readonly (Referenced | undefined)[],
+  b: readonly (Referenced | undefined)[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((ref, i) => ref?.path === b[i]?.path && sameAnchors(ref?.anchors, b[i]?.anchors))
+  );
+}
+
+/** The same corners to the last bit: what a cache may reuse, not a measurement. */
+function sameAnchors(a: Anchors | undefined, b: Anchors | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return a.length === b.length && a.every((at, i) => Object.is(at, b[i]));
 }
 
 /**
@@ -847,10 +872,9 @@ function resolvedSourceOf(
 function build(
   feature: Feature,
   resolvedSource: Extract<ResolvedFeature, { ok: true }> | undefined,
-  referenced: readonly (Referenced | undefined)[],
+  refsFrom: readonly (Referenced | undefined)[],
   usedHoles: number,
 ): Built {
-  const refsFrom = referenced.map((entry) => entry?.path);
   const invalid = parameterProblem(feature);
   if (invalid !== null) throw new Failure(invalid);
 
@@ -883,7 +907,7 @@ function build(
       };
     }
     case 'measurement': {
-      const drawn = drawMeasurement(feature, source, referenced[0]!, referenced[1]!);
+      const drawn = drawMeasurement(feature, source, refsFrom[0]!, refsFrom[1]!);
       return {
         from,
         refsFrom,
@@ -925,7 +949,7 @@ function build(
         // line could yield a different count from a rounding difference, and
         // two panels sewn together must have the same number of holes. A
         // reflection cannot lose one.
-        const m = mirrorMatrix(source.op.axis, source.op.glideMm, referenced[0]?.path);
+        const m = mirrorMatrix(source.op.axis, source.op.glideMm, refsFrom[0]?.path);
         const holes = resolvedSource!.holes;
         const edge = resolvedSource!.edge;
         checkResourceLimit('holes', usedHoles + (holes?.count ?? 0));

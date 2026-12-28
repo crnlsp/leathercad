@@ -1,5 +1,12 @@
 import * as D from '@leathercad/document';
-import { evaluate, type FeatureId, type PartId, type Project } from '@leathercad/domain';
+import {
+  evaluate,
+  type FeatureId,
+  type FromEdge,
+  type HardwareHole,
+  type PartId,
+  type Project,
+} from '@leathercad/domain';
 import { buildExportScene, pageSetupFor, paginate } from '@leathercad/export';
 import { MatOps, PathOps } from '@leathercad/geometry';
 import { loadProject, saveProject } from '@leathercad/persist';
@@ -63,7 +70,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 34) {
+  switch (step.kind % 36) {
     case 0:
     case 1:
       return D.addPart(
@@ -213,43 +220,115 @@ function commandFor(
       return (
         part &&
         feature &&
-        D.addFeature(part.id, {
-          id: fresh(),
-          name: 'Snap 4 mm',
-          visible: true,
-          locked: false,
-          kind: 'hardware-hole',
-          hardwareType: 'snap',
-          source: {
-            kind: 'derived',
-            sourceId: feature.id,
-            op: {
-              type: 'from-edge',
-              radiusMm: 2,
-              edge: step.a % 5,
-              insetMm: step.x / 10,
-              along:
-                step.c % 2 === 0
-                  ? { from: 'middle', offsetMm: step.y / 10 }
-                  : {
-                      from: 'side',
-                      side: step.c % 4 === 1 ? 'before' : 'after',
-                      insetMm: step.y / 10,
-                    },
-            },
+        D.addFeature(
+          part.id,
+          snapFrom(
+            fresh(),
+            feature.id,
+            step.a % 5,
+            step.x / 10,
+            step.c % 2 === 0
+              ? { from: 'middle', offsetMm: step.y / 10 }
+              : {
+                  from: 'side',
+                  side: step.c % 4 === 1 ? 'before' : 'after',
+                  insetMm: step.y / 10,
+                },
+          ),
+        )
+      );
+    // An outline rounded right down one side, which shows fewer corners once it
+    // is a drawn path than the four a rectangle has.
+    case 34:
+      return (
+        feature &&
+        D.setShape(feature.id, {
+          ...D.rectShape(at(step.x, step.y), 40 + size, 40),
+          radii: {
+            bottomLeft: step.a % 4 === 0 ? 40 : 0,
+            bottomRight: step.a % 4 === 1 ? 40 : 0,
+            topLeft: 0,
+            topRight: step.a % 2 === 0 ? 5 : 0,
           },
         })
       );
+    // A piece copied without what it follows in another, and pasted.
+    case 35: {
+      if (part === undefined) return null;
+      const { pieces } = D.copyPieces(project, [part.id]);
+      const ids = {
+        parts: [fresh()],
+        features: part.features.map(() => fresh()),
+        seams: pieces.seams.map(() => fresh()),
+      };
+      return D.pastePieces(pieces, ids, null, at(step.x, step.y));
+    }
     default:
       return part && D.setPartQuantity(part.id, 1 + (step.c % 3));
   }
 }
 
+/** A snap placed from an edge of an outline (9.24a). */
+const snapFrom = (
+  id: FeatureId,
+  sourceId: FeatureId,
+  edge: number,
+  insetMm: number,
+  along: FromEdge['along'],
+): HardwareHole => ({
+  id,
+  name: 'Snap 4 mm',
+  visible: true,
+  locked: false,
+  kind: 'hardware-hole',
+  hardwareType: 'snap',
+  source: {
+    kind: 'derived',
+    sourceId,
+    op: { type: 'from-edge', radiusMm: 2, edge, insetMm, along },
+  },
+});
+
+/**
+ * A flap rounded right down one side, and its counterpart in a piece of its own
+ * with everything that names a corner: a snap, stitching along one edge and a
+ * dimension. Drawing the counterpart leaves it showing fewer corners (9.24a),
+ * which a handful of random steps from nothing hardly ever comes to.
+ */
+function counterpart(): D.Document {
+  const shape = D.rectShape(at(0, 0), 100, 60);
+  const axis = { kind: 'line' as const, origin: at(0, -10), angleRad: 0 };
+  const [outline, other] = ['flap-outline', 'other-outline'];
+  const corner = (anchor: number) => ({ kind: 'anchor' as const, featureId: other, anchor });
+  return [
+    D.addPart(
+      D.rectanglePart('flap', outline, 'Flap', {
+        ...shape,
+        radii: { ...shape.radii, bottomRight: 60 },
+      }),
+    ),
+    D.mirrorFeatures([outline], [other], axis, ['other']),
+    D.addFeature('other', snapFrom('snap', other, 1, 12, { from: 'middle', offsetMm: 0 })),
+    D.addStitchLine('other', 'stitch', other, 3),
+    D.setDerivation('stitch', {
+      type: 'offset',
+      distanceMm: 3,
+      side: 'inward',
+      run: { kind: 'between', fromAnchor: 2, toAnchor: 3 },
+    }),
+    D.addStitchHoles('other', 'holes', 'stitch'),
+    D.addMeasurement('size', 'aligned', corner(1), corner(2)),
+  ].reduce((document, command) => command.apply(document), D.emptyDocument('fuzz', 'Fuzz'));
+}
+
+/** Where a sequence starts: from nothing, or from the piece above. */
+const startArb = fc.constantFrom(D.emptyDocument('fuzz', 'Fuzz'), counterpart());
+
 /** Plays the steps, keeping every document along the way. */
-function play(steps: readonly Step[]): Project[] {
+function play(steps: readonly Step[], start: D.Document): Project[] {
   let n = 0;
   const fresh = () => `id-${String(n++).padStart(4, '0')}`;
-  let document = D.emptyDocument('fuzz' as string, 'Fuzz');
+  let document = start;
   const seen: Project[] = [];
   for (const step of steps) {
     const command = commandFor(step, document.project, fresh);
@@ -263,8 +342,8 @@ function play(steps: readonly Step[]): Project[] {
 describe('every document the commands make', () => {
   it('saves, reopens to the same file, and paginates', () => {
     fc.assert(
-      fc.property(fc.array(stepArb, { minLength: 1, maxLength: 14 }), (steps) => {
-        for (const project of play(steps)) {
+      fc.property(fc.array(stepArb, { minLength: 1, maxLength: 14 }), startArb, (steps, start) => {
+        for (const project of play(steps, start)) {
           const saved = saveProject(project, SAVE);
           const reopened = loadProject(saved).project;
           // Byte-equal after a second save: the file is a fixed point, which
@@ -276,6 +355,19 @@ describe('every document the commands make', () => {
               pageSetupFor(reopened.settings),
             ),
           ).not.toThrow();
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('draws on the board what it draws once it is opened again', () => {
+    fc.assert(
+      fc.property(fc.array(stepArb, { minLength: 1, maxLength: 14 }), startArb, (steps, start) => {
+        // Evaluation keeps what it built from one document to the next, by the
+        // object: a copy shares none, as a file opened again shares none.
+        for (const project of play(steps, start)) {
+          expect(evaluate(project)).toEqual(evaluate(structuredClone(project)));
         }
       }),
       { numRuns: 300 },
