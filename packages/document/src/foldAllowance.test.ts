@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addCutOut,
   addDrawnStitchLine,
+  addFeature,
   addFoldLine,
   addMeasurement,
   addPart,
@@ -55,6 +56,7 @@ import {
 import { editPathPoint, pathPointRefusal } from './pathPoints.js';
 import { copyPieces, pastePieces } from './pieces.js';
 import { DocumentStore } from './store.js';
+import { place, snapAt } from '../test/edges.js';
 import { pathOf, run } from '../test/reading.js';
 
 /**
@@ -616,6 +618,26 @@ describe('deleting a fold its outline is opened at', () => {
     expect(is.minY).toBeCloseTo(was.minY, 6);
     // The slanted edge has two corners more than it was drawn with.
     expect(PathOps.vertices(pathOf(kept.project, CUT))).toHaveLength(6);
+  });
+
+  it('keeps a hole placed from an edge at that edge of the kept outline', () => {
+    // On each side the allowance moves, and in the middle of one it lengthens.
+    const document = run(
+      wallet(),
+      ...[0, 1, 2].map((edge) =>
+        addFeature(SHELL, snapAt(`snap-${String(edge)}`, CUT, place(edge, 12))),
+      ),
+      addFoldAllowance(FOLD),
+    );
+    const kept = run(document, deleteFeatures([FOLD], 'freeze-dependents'));
+    for (const id of ['snap-0', 'snap-1', 'snap-2']) {
+      expect(boxOf(kept, id).minX).toBeCloseTo(boxOf(document, id).minX, 6);
+      expect(boxOf(kept, id).minY).toBeCloseTo(boxOf(document, id).minY, 6);
+    }
+    expect(boxOf(kept, 'snap-0').maxX - boxOf(kept, 'snap-2').minX).toBeCloseTo(
+      widthOf(kept, CUT) - 20,
+      6,
+    );
   });
 
   it('goes with its piece, asking nothing', () => {

@@ -487,6 +487,27 @@ would keep a `fastener` without knowing it and show a hole without its hardware.
 `fixtures/format/v21.lcp` adds to v20 a clasp with a snap mirrored across a fold and a stud, and a row
 of 9 mm rivets.
 
+### 4.1n Version 22 — a hole placed from an edge
+
+A `hardware-hole` may be derived from an outline or a cut-out by a `from-edge` op (9.24a):
+
+```json
+{ "type": "from-edge", "radiusMm": 2, "edge": 0, "insetMm": 12,
+  "along": { "from": "middle", "offsetMm": 0 } }
+```
+
+or, for the way along, `{ "from": "side", "side": "after", "insetMm": 20 }`. `edge` is the corner the edge
+starts at, `insetMm` is square to it into the leather, and `side` is which end it is measured from, `before`
+or `after` the way the outline runs ([domain-model.md](domain-model.md) §3.6). **Where that puts the hole is
+never stored** (§3.3). A distance may be below zero, as far as any coordinate; a size may not. A file is
+refused, on open and on save, for an `edge` that is no whole number from zero up, a `from` or a `side` it does
+not know, and a derivation the table has no row for (domain-model §4.2). An edge its outline does not have
+opens: the drawing says so, as it does of a run's corner.
+
+The v21→v22 migration changes nothing: every older hole is where it was put. The version increases because
+a format-21 build cannot read the op, and refuses the whole file. `fixtures/format/v22.lcp` adds to v21 a
+flap with a snap in the middle of its rounded end, one in from two edges, and a rivet beside a cut-out.
+
 ### 4.2 The rules
 
 1. **Version 1 and a working runner ship with the first save implementation**, before any release.

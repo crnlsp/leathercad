@@ -1,8 +1,11 @@
 import {
   type DocumentStore,
+  addCutOut,
+  addFeature,
   addFoldLine,
   addHardwareHole,
   addPart,
+  deleteFeatures,
   mirrorAcrossFold,
   rectShape,
   rectanglePart,
@@ -134,6 +137,39 @@ describe('live distances and clearance (3.17)', () => {
     expect(over(9.6)?.verdict).toBe('too-close');
     expect(over(9.6)?.overhangMm).toBeCloseTo(3.75, 9);
     expect(over(12)).toMatchObject({ verdict: 'off', overhangMm: 0 });
+  });
+
+  it('judges a hole placed from the edge of a cut-out that is moved, cap and all (9.24a)', () => {
+    // 6 mm above a window 20 × 4: at y = 16, and with the window as it is moved up.
+    const place = { edge: 1, insetMm: 6, along: { from: 'middle', offsetMm: 0 } } as const;
+    const { store, manager, moved } = keyFob(undefined, [
+      deleteFeatures(['rivet', 'rivet-b']),
+      addCutOut('strap', 'window', { kind: 'shape', shape: rectShape({ x: 20, y: 6 }, 20, 4) }),
+      addFeature('strap', {
+        ...{ id: 'rivet', name: 'Snap 4 mm', visible: true, locked: false },
+        kind: 'hardware-hole',
+        hardwareType: 'snap',
+        source: {
+          kind: 'derived',
+          sourceId: 'window',
+          op: { type: 'from-edge', radiusMm: 2, ...place },
+        },
+      }),
+      cap(9),
+    ]);
+    // By a corner, so that it goes exactly this far.
+    const [from, up] = [{ x: 40, y: 6 }, 6];
+    manager.pointerDown(pointer(from));
+    for (const y of [2, 4, up])
+      manager.pointerMove(pointer({ x: from.x, y: from.y + y }, { ctrlKey: true }));
+    const live = manager.readout();
+    manager.pointerUp(pointer({ x: from.x, y: from.y + up }, { ctrlKey: true }));
+
+    // Its centre at y = 22, 4 mm from the top edge and 6 mm from the window's.
+    expect(live?.clearance?.clearanceMm).toBeCloseTo(2, 9);
+    expect(live?.clearance?.overhangMm).toBeCloseTo(0.5, 9);
+    expect(live?.clearance).toMatchObject(listed(store));
+    expect(moved).toEqual([live]);
   });
 
   it('reads how far it went, and the four gaps from the rim to the outline', () => {

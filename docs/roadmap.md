@@ -86,7 +86,7 @@ pull request, ticked by the pull request that finishes it.
 - ☐ **9.3b My hardware** — the maker's own snaps and rivets in *My tools*, starting from a few common sizes;
   one choice sets the hole and the cap.
 - ✅ **9.23b What a cap hits** — the same warnings for the cap, and one for hanging over an edge.
-- ☐ **9.24a A place measured from an edge** — "12 mm in, in the middle", kept as the piece changes: the rule
+- ✅ **9.24a A place measured from an edge** — "12 mm in, in the middle", kept as the piece changes: the rule
   and the file.
 - ☐ **9.24b Placing from an edge** — its fields, dragging, and *Place freely*.
 - ✅ **9.38 A list to buy from** — one snap through two pieces counts once, and rivets in a row are counted.
@@ -301,6 +301,19 @@ suggests their order.
   - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
     where there is no pocket (R7).
   - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
+- **What a rectangle turned over leaves behind** (found building 9.24a, 2026-12-28; older than it). A flip
+  numbers a rectangle's corners anew, and a partial stitch run, a skive band and a dimension keep the old
+  numbers. To see it: a 100 × 60 mm rectangle, stitched from corner 2 to corner 1 (*open at the top*), then
+  *Flip vertical*: the stitching is still open at the top. A hole placed from an edge is renumbered
+  (`packages/document/src/edgesTurnedOver.ts`), and these three could be the same way, in an estimated 40 to
+  60 lines. A seam from such a corner is harder.
+- **A bag's back copied without its front** (found reviewing 9.24a, 2026-12-28; older than it). Mirror a front
+  with its stitch line and holes, fit a strip to the back, then *Duplicate* the back and the strip: the copied
+  strip is not drawn (`GUSSET_NOT_FITTED`, `margin-not-known`), because its stitch line no longer follows the
+  copied outline. Problems says so and the copy's notice does not. Keeping the length of any gusset that does
+  not fit in the copy, in the loop in `copyPieces` (`packages/document/src/pieces.ts`), drew it at its
+  original's length in the one case tried. And a seam that goes because its hole set was left out is not
+  named in that notice, only the holes are.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

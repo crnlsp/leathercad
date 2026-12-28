@@ -1,6 +1,7 @@
 import type { Mm } from '@leathercad/core';
 import type { Path, Vec2 } from '@leathercad/geometry';
 
+import type { EdgePlacementRefusal } from '../edgePlacement.js';
 import type { FeatureId, PartId, PocketContent, SeamId, SeamAnchor, SeamSide } from '../feature.js';
 
 /**
@@ -73,6 +74,8 @@ export type CompatibilityRule =
   | 'row-needs-marking-line'
   | 'skive-needs-skive-marking'
   | 'skive-needs-outline'
+  | 'place-needs-hardware-hole'
+  | 'place-needs-outline'
   | 'inset-needs-stitch-line'
   | 'inset-needs-outline'
   | 'allowance-needs-outline'
@@ -324,6 +327,11 @@ export interface ProblemFacts {
    */
   readonly CORNER_IN_USE: About & { readonly usedByName: string };
   /**
+   * X3: a hole is measured from an edge the edit would put a corner in (9.24a),
+   * so that it is two edges, and neither is the one the hole was measured from.
+   */
+  readonly EDGE_IN_USE: About & { readonly usedByName: string };
+  /**
    * X3: a fold-tracked counterpart is placed by its fold, not by dragging.
    *
    * The general rule this is the first instance of: dragging a derived, linked
@@ -430,6 +438,18 @@ export interface ProblemFacts {
   /** E1: a gusset's outline that is to be fitted to its seam, and cannot be (9.1c). */
   readonly GUSSET_NOT_FITTED: About &
     GussetPieces & { readonly seamId: SeamId; readonly why: GussetFitObstacle };
+  /**
+   * E4: the edge a hole is measured from is gone, is straight no longer, or has
+   * no corner to measure from (9.24a). The hole is left out rather than moved to
+   * another edge.
+   */
+  readonly HOLE_NOT_PLACED: About & {
+    readonly sourceName: string;
+    /** The edge from this corner to the next one, and how many corners there are. */
+    readonly edge: number;
+    readonly corners: number;
+    readonly why: EdgePlacementRefusal;
+  };
   /** E1: a bent or curved fold has no single line to mirror about. */
   readonly FOLD_NOT_STRAIGHT: Record<string, never>;
   /**

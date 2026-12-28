@@ -85,9 +85,10 @@ export function FeatureEditor({
   const keys = useKeysInSentences();
   const source = feature.source;
   const own = ownParameters(store, feature);
-  // Said of a hole drawn, and of one kept when what it mirrored was deleted; a
-  // counterpart reads its original's.
-  const hardware = feature.kind === 'hardware-hole' && source.kind !== 'derived' && (
+  // Said of a hole drawn or placed from an edge, and of one kept when what it
+  // mirrored was deleted; a counterpart reads its original's.
+  const isMirrored = source.kind === 'derived' && source.op.type === 'mirror';
+  const hardware = feature.kind === 'hardware-hole' && !isMirrored && (
     <FastenerFields
       key={`fastener-${feature.id}`}
       hole={feature}
@@ -189,6 +190,14 @@ export function FeatureEditor({
             onFastener={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
           />
         ) : null;
+      case 'from-edge':
+        // What it is for, as for any hole. Its place is said by the edge it follows.
+        return (
+          <>
+            {own}
+            {hardware}
+          </>
+        );
       case 'skive-band':
         return <SkiveBandEditor op={source.op} onChange={change} />;
       case 'mirror':

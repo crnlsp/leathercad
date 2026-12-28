@@ -158,6 +158,9 @@ export { anchorsOf, cornerDistances, cornerSites, cornersThroughEdit } from './a
 export type { Material } from './material.js';
 export { distanceToEdge, isOnMaterial, materialOf, openingsOf, punchedBy } from './material.js';
 
+export type { CutEdge, EdgePlacementRefusal, FromEdge } from './edgePlacement.js';
+export { measureFromEdge, placeFromEdge } from './edgePlacement.js';
+
 export type { PunchedFeature } from './hardware.js';
 export {
   fastenerCovers,

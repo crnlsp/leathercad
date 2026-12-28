@@ -1,7 +1,7 @@
 import { approxEq } from '@leathercad/core';
 import { emptyDocument, partSelectionOf, selectionOf } from '@leathercad/document';
 import { evaluate, type Project, type ResolvedFeature } from '@leathercad/domain';
-import { PathOps } from '@leathercad/geometry';
+import { PathOps, type Path } from '@leathercad/geometry';
 import { InvalidProjectFileError } from '@leathercad/persist';
 import { describe, expect, it } from 'vitest';
 
@@ -14,7 +14,7 @@ import {
   pasteClipboard,
   pasteCommand,
 } from './piecesClipboard.js';
-import { fixture } from './projects.fixture.js';
+import { bagWithMirroredBack, fixture } from './projects.fixture.js';
 
 const english = createI18n('en');
 
@@ -119,6 +119,7 @@ describe('copying and pasting pieces between projects (8.8b)', () => {
         { featureName: 'Stitch line mirrored', partName: 'Left' },
       ],
       dropped: [{ featureName: 'Gap', partName: 'Left' }],
+      unsewn: [],
     };
 
     expect(copyNotice(copied, english, 'copy')).toBe(
@@ -136,12 +137,35 @@ describe('copying and pasting pieces between projects (8.8b)', () => {
         { featureName: 'Gap', partName: 'Left' },
         { featureName: 'Slot', partName: 'Left' },
       ],
+      unsewn: [],
     };
 
     expect(copyNotice(copied, english, 'duplicate')).toBe(
       'Outline mirrored in Left follows a piece you did not duplicate, so its copy is the shape ' +
         'it was. Gap in Left and Slot in Left point at pieces you did not duplicate, so they were ' +
         'left out of the copies.',
+    );
+  });
+
+  it('names each seam left out by its pieces, alike ones together', () => {
+    const copied = {
+      clipboard: { kind: 'pieces', text: '', count: 2 } as const,
+      frozen: [],
+      dropped: [],
+      unsewn: [
+        { aPartName: 'Gusset', bPartName: 'Back' },
+        { aPartName: 'Pocket', bPartName: 'Pocket' },
+        { aPartName: 'Gusset', bPartName: 'Back' },
+      ],
+    };
+
+    expect(copyNotice(copied, english, 'copy')).toBe(
+      '2 seams on Gusset and Back will be left out: they are sewn to corners the copy does not ' +
+        'have. The seam on Pocket will be left out: it is sewn to a corner the copy does not have.',
+    );
+    expect(copyNotice(copied, english, 'duplicate')).toBe(
+      '2 seams on Gusset and Back were left out: they were sewn to corners the copy does not ' +
+        'have. The seam on Pocket was left out: it was sewn to a corner the copy does not have.',
     );
   });
 
@@ -227,6 +251,26 @@ describe('duplicating any set of pieces (8.8b)', () => {
     expect(made.copied.dropped).toEqual(copied.dropped);
     expect(copyNotice(made.copied, english, 'duplicate')).toBe(
       copyNotice(copied, english, 'duplicate'),
+    );
+  });
+
+  it('keeps a fitted gusset’s length when its seam cannot come, and says the seam did not (9.24a)', () => {
+    const bag = bagWithMirroredBack();
+    const made = duplicateSelection(bag, partSelectionOf(['back', 'strip']), ids())!;
+    const next = made.command.apply({ project: bag }).project;
+
+    const long = (partId: string) => {
+      const part = evaluate(next).parts.find((p) => p.part.id === partId)!;
+      const { minX, maxX } = PathOps.bbox((part.features[0] as { path: Path }).path)!;
+      return maxX - minX;
+    };
+    expect(long('strip')).toBeCloseTo(352.9292, 4);
+    expect(long([...made.copies.ids][1]!)).toBeCloseTo(352.9292, 4);
+    expect(next.seams).toEqual(bag.seams);
+    expect(copyNotice(made.copied, english, 'duplicate')).toBe(
+      'Outline mirrored in Front mirrored follows a piece you did not duplicate, so its copy is ' +
+        'the shape it was. The seam on Gusset and Front mirrored was left out: it was sewn to a ' +
+        'corner the copy does not have.',
     );
   });
 

@@ -90,6 +90,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   NOT_A_ROUNDED_CORNER: named,
   FIX_NO_LONGER_APPLIES: { why: 'changed' },
   CORNER_IN_USE: { ...named, usedByName: 'Stitch line' },
+  EDGE_IN_USE: { ...named, usedByName: 'Snap' },
   DERIVED_MOVED_ALONE: { ...named, rootId: 'f-2', rootName: 'Outline' },
   MIRROR_WOULD_SCALE: { ...named, sourceName: 'Outline' },
   MIRROR_NO_AXIS: {},
@@ -113,6 +114,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   OFFSET_COLLAPSED: { ...named, distanceMm: 60, side: 'inward' },
   OFFSET_SPLIT: { ...named, droppedPieces: 2 },
   ANCHOR_MISSING: { ...named, anchor: 9, available: 4 },
+  HOLE_NOT_PLACED: { ...named, sourceName: 'Outline', edge: 3, corners: 4, why: 'not-straight' },
   SOURCE_FAILED: { ...named, sourceId: 'f-2', sourceName: 'Outline' },
   GEOMETRY_FAILED: { ...named, detail: 'something the geometry layer said' },
   TEXT_GLYPH_MISSING: {

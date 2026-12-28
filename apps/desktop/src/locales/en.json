@@ -664,7 +664,7 @@
       "freezable": "will be deleted, unless you keep it as it is",
       "holes": "will be deleted: holes need their line",
       "indirect": "will be deleted, unless you keep what it follows",
-      "seamGone": "will be deleted: a seam needs the holes on both sides",
+      "seamGone": "will be deleted: a seam needs its holes, and the corners it runs between, on both sides",
       "seamIfKept": "will be deleted, unless you keep what its holes follow",
       "withSource": "will be deleted along with what it follows",
       "allowance": "will go back to the size it was drawn, without this fold’s allowance",
@@ -1228,6 +1228,8 @@
         "holes-need-stitch-line": "Holes can only follow a stitch line.",
         "row-needs-hole-row": "Only a row of holes can follow a marking line at a pitch.",
         "row-needs-marking-line": "A row of holes can only follow a marking line.",
+        "place-needs-hardware-hole": "Only a hardware hole can be placed from an edge.",
+        "place-needs-outline": "A hole can only be placed from an edge of an outline or a cut-out.",
         "skive-needs-skive-marking": "A skive band can only be a skive marking.",
         "skive-needs-outline": "A skive band can only follow an outline or a cut-out.",
         "inset-needs-outline": "A stitch line can only be inset from an outline or a cut-out.",
@@ -1335,6 +1337,10 @@
       "title": "A corner in use",
       "description": "{{usedByName}} is attached to that corner of {{featureName}}, and this edit would take the corner away. Change {{usedByName}} first."
     },
+    "EDGE_IN_USE": {
+      "title": "An edge in use",
+      "description": "{{usedByName}} is placed from that edge of {{featureName}}, and this edit would make it two edges. Change {{usedByName}} first."
+    },
     "NOT_DERIVED": {
       "title": "Follows nothing",
       "description": "{{featureName}} does not follow anything, so there is no source to change."
@@ -1430,6 +1436,13 @@
       "start": "This stitch line is closed, so it has no start endpoint for a seam.",
       "end": "This stitch line is closed, so it has no end endpoint for a seam.",
       "endpointFix": "Choose an available corner on the closed line."
+    },
+    "HOLE_NOT_PLACED": {
+      "title": "Edge not found",
+      "missing": "{{featureName}} is placed from an edge of {{sourceName}} that is no longer there, so it has no place.",
+      "not-straight": "{{featureName}} is placed from the edge between corners {{from}} and {{to}} of {{sourceName}}, which is not straight, so it has no place.",
+      "no-corner": "{{featureName}} is placed along the edge between corners {{from}} and {{to}} of {{sourceName}}, measured from an end where no two straight edges meet, so it has no place.",
+      "fix": "Make that edge as it was, or delete the hole and place it again."
     },
     "SOURCE_FAILED": {
       "title": "What it follows failed",
@@ -1712,6 +1725,10 @@
     "duplicateFrozen_other": "{{names}} follow pieces you did not duplicate, so their copies are the shapes they were.",
     "duplicateDropped_one": "{{names}} points at a piece you did not duplicate, so it was left out of the copy.",
     "duplicateDropped_other": "{{names}} point at pieces you did not duplicate, so they were left out of the copies.",
+    "seamLost_one": "The seam on {{pieces}} will be left out: it is sewn to a corner the copy does not have.",
+    "seamLost_other": "{{count}} seams on {{pieces}} will be left out: they are sewn to corners the copy does not have.",
+    "duplicateSeamLost_one": "The seam on {{pieces}} was left out: it was sewn to a corner the copy does not have.",
+    "duplicateSeamLost_other": "{{count}} seams on {{pieces}} were left out: they were sewn to corners the copy does not have.",
     "pasteFailedTitle": "Could not paste",
     "pasteFailed": "The copied pieces could not be read back. Copy them again.",
     "featuresFrozen_one": "{{names}} follows something you did not copy, so it will paste as the shape it is now.",

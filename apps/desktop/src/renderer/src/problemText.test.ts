@@ -24,6 +24,7 @@ import {
 const { t } = createI18n('en');
 
 const named = { featureId: 'f-1', featureName: 'Stitch line' };
+const notPlaced = { featureId: 'f-2', featureName: 'Snap', sourceName: 'Flap' };
 
 /** One sample per code, typed over every code: a code without one does not compile. */
 const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
@@ -96,6 +97,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   NOT_A_ROUNDED_CORNER: named,
   FIX_NO_LONGER_APPLIES: { why: 'changed' },
   CORNER_IN_USE: { ...named, usedByName: 'Stitch line' },
+  EDGE_IN_USE: { ...named, usedByName: 'Snap' },
   DERIVED_MOVED_ALONE: { ...named, rootId: 'f-2', rootName: 'Outline' },
   MIRROR_WOULD_SCALE: { ...named, sourceName: 'Outline' },
   MIRROR_NO_AXIS: {},
@@ -162,6 +164,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   OFFSET_COLLAPSED: { ...named, distanceMm: 60, side: 'inward' },
   OFFSET_SPLIT: { ...named, droppedPieces: 2 },
   ANCHOR_MISSING: { ...named, anchor: 9, available: 4 },
+  HOLE_NOT_PLACED: { ...named, sourceName: 'Outline', edge: 3, corners: 4, why: 'not-straight' },
   SOURCE_FAILED: { ...named, sourceId: 'f-2', sourceName: 'Outline' },
   GEOMETRY_FAILED: { ...named, detail: 'something the geometry layer said' },
   TEXT_GLYPH_MISSING: {
@@ -448,6 +451,22 @@ describe('the message catalogue, in English', () => {
     [
       problem('ANCHOR_MISSING', { ...named, seamId: 'seam', anchor: 'end', available: 0 }),
       'This stitch line is closed, so it has no end endpoint for a seam. Choose an available corner on the closed line.',
+    ],
+    [
+      // The last edge runs from the last corner back to the first.
+      problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 3, corners: 4, why: 'not-straight' }),
+      'Snap is placed from the edge between corners 4 and 1 of Flap, which is not straight, so it has no place. ' +
+        'Make that edge as it was, or delete the hole and place it again.',
+    ],
+    [
+      problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 1, corners: 6, why: 'no-corner' }),
+      'Snap is placed along the edge between corners 2 and 3 of Flap, measured from an end where no two straight edges meet, so it has no place. ' +
+        'Make that edge as it was, or delete the hole and place it again.',
+    ],
+    [
+      problem('HOLE_NOT_PLACED', { ...notPlaced, edge: 1, corners: 0, why: 'missing' }),
+      'Snap is placed from an edge of Flap that is no longer there, so it has no place. ' +
+        'Make that edge as it was, or delete the hole and place it again.',
     ],
     [
       problem('HOLE_SPACING_DEVIATION', { ...named, achievedMm: 5, pitchMm: 3.85 }),

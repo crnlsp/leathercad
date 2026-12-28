@@ -27,6 +27,7 @@ import {
   resize,
   sayHardware,
   setInset,
+  snapFromTheRight,
   stitchAllRound,
   stitchOf,
   unaccept,
@@ -311,6 +312,45 @@ describe('R — what a cap hits (9.23b)', () => {
       .expect([overhangs('snap', 3.9, at(50, 3.6))], 'a wider one')
       .do(sayHardware('snap', 6, 'Rivet 6 mm'))
       .expect([], 'one that fits');
+  });
+
+  it('SF-R17 · the cap of a snap placed from an edge is judged where the edge puts it, as the outline alone is typed another width', () => {
+    // 40 mm in from the right, half way up, and a cap 7.15 mm to its rim. The
+    // fold is not down the middle, so it stays where it is.
+    const bench = flap()
+      .do(
+        addFoldLine('flap' as PartId, 'fold', straight(at(48, 0), at(48, 60))),
+        snapFromTheRight('flap', 'snap', 40),
+        sayHardware('snap', 14.3),
+      )
+      .expect([], '12 mm from the fold')
+      .do(resize('flap', { width: 93 }))
+      .expect([onFold('snap', at(53, 30), 'cap')], 'its cap over the fold');
+    bench.saveAndReopen().expect([onFold('snap', at(53, 30), 'cap')], 'saved and opened');
+    bench
+      .do(accept('HARDWARE_ON_FOLD', 'snap'))
+      .expect([{ ...onFold('snap', at(53, 30), 'cap'), accepted: true }], 'accepted')
+      .do(movePiece('flap', at(7, -4)))
+      .expect([{ ...onFold('snap', at(60, 26), 'cap'), accepted: true }], 'moved with its piece')
+      .undo()
+      .do(resize('flap', { width: 89 }))
+      .expect([onFold('snap', at(49, 30))], 'its hole on the fold')
+      .undo(3)
+      .expect([], 'after undo');
+
+    // At its edge it hangs over as far wherever the edge goes, and past it is off.
+    flap()
+      .do(snapFromTheRight('flap', 'snap', 3.6), sayHardware('snap', 14.3))
+      .expect([overhangs('snap', 3.55, at(96.4, 30))], 'its cap over the edge')
+      .do(resize('flap', { width: 140 }))
+      .expect([overhangs('snap', 3.55, at(136.4, 30))], 'and still, on a wider flap')
+      .do(punchHardware('flap', 'rivet', at(127, 30), 4))
+      .expect([overhangs('snap', 3.55, at(136.4, 30))], 'a rivet 9.4 mm away, clear of the cap')
+      .do(resize('flap', { width: 138 }))
+      .expect(
+        [overhangs('snap', 3.55, at(134.4, 30)), meets('rivet', 'snap', 'cap')],
+        'which reaches it once the flap is 2 mm narrower',
+      );
   });
 
   it('SF-R16 · a row with one hole on the stitching says its other holes’ caps too, though that hole was accepted', () => {

@@ -98,6 +98,12 @@ as it is sold. Called a *fastener* in the code. The hole's own diameter is the p
 where it is counted, so that the list to buy from has it once. The maker says so; nothing is read from how
 two pieces lie.
 
+**Placed from an edge** — A hardware hole said by its distances and not by where it is: so far in from a
+straight edge of an outline or a cut-out, and so far from that edge's middle or from the edge beside it. It
+keeps those distances when the piece changes. An **edge** here runs from one corner to the next, to the
+points its neighbours would meet it at if no corner were rounded. Not a stitch line's **inset**, though both
+are measured square to the edge.
+
 **Row of holes** — Holes punched along a marking line at a **pitch**, for a belt's adjustment holes,
 rivets along a strap, lacing or decoration: placed as a stitch hole set's are, and each one a round
 hole of a true diameter, like a hardware hole. Not a stitch hole set, whose holes are on a stitch

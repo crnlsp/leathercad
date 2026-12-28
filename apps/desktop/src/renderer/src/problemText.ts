@@ -140,6 +140,7 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
   NOT_A_ROUNDED_CORNER: (f, t) => t('problems.NOT_A_ROUNDED_CORNER.description', f),
   FIX_NO_LONGER_APPLIES: (f, t) => t(`problems.FIX_NO_LONGER_APPLIES.${f.why}`),
   CORNER_IN_USE: (f, t) => t('problems.CORNER_IN_USE.description', f),
+  EDGE_IN_USE: (f, t) => t('problems.EDGE_IN_USE.description', f),
   NOT_DERIVED: (f, t) => t('problems.NOT_DERIVED.description', f),
   DERIVED_MOVED_ALONE: (f, t) => t('problems.DERIVED_MOVED_ALONE.description', f),
   TRANSFORM_FLATTENS: (_, t) => t('problems.TRANSFORM_FLATTENS.description'),
@@ -187,6 +188,14 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
             anchor: f.anchor + 1,
             available: f.available,
           }),
+  HOLE_NOT_PLACED: (f, t) =>
+    t(`problems.HOLE_NOT_PLACED.${f.why}`, {
+      featureName: f.featureName,
+      sourceName: f.sourceName,
+      // An edge is between two corners, named as the board numbers them, from 1.
+      from: f.edge + 1,
+      to: ((f.edge + 1) % f.corners) + 1,
+    }),
   SOURCE_FAILED: (f, t) => t('problems.SOURCE_FAILED.description', f),
   GEOMETRY_FAILED: (f, t) => t('problems.GEOMETRY_FAILED.description', f),
 
@@ -300,6 +309,7 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
         ? 'problems.ANCHOR_MISSING.endpointFix'
         : 'problems.ANCHOR_MISSING.fix',
     ),
+  HOLE_NOT_PLACED: 'problems.HOLE_NOT_PLACED.fix',
   SOURCE_FAILED: 'problems.SOURCE_FAILED.fix',
   GEOMETRY_FAILED: 'problems.GEOMETRY_FAILED.fix',
   FOLD_NOT_STRAIGHT: 'problems.FOLD_NOT_STRAIGHT.fix',

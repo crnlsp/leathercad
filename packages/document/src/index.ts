@@ -122,6 +122,7 @@ export type {
   FeaturesCopy,
   PasteIds,
   PiecesCopy,
+  SeamLoss,
 } from './pieces.js';
 export {
   copyFeatures,
