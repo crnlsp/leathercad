@@ -63,7 +63,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 32) {
+  switch (step.kind % 33) {
     case 0:
     case 1:
       return D.addPart(
@@ -206,6 +206,8 @@ function commandFor(
       return feature && D.setHardwareType(feature.id, step.c % 2 === 0 ? 'stud' : 'snap');
     case 31:
       return part && feature && D.addHoleRow(part.id, fresh(), feature.id);
+    case 32:
+      return feature && D.setCountedElsewhere(feature.id, step.c % 3 !== 0);
     default:
       return part && D.setPartQuantity(part.id, 1 + (step.c % 3));
   }

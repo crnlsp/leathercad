@@ -604,6 +604,13 @@ export interface HardwareHole extends FeatureBase {
    * is never read: its original's is (`hardwareOriginals`).
    */
   readonly fastener?: Fastener;
+  /**
+   * *Counted with another hole* (9.38): the maker says its hardware goes
+   * through a second hole too, and is counted there. Absent: counted here.
+   * Nothing is drawn or cut from it; only the list to buy from reads it. On a
+   * counterpart it is never read, as `fastener` is not.
+   */
+  readonly countedElsewhere?: true;
 }
 
 /**

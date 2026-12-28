@@ -188,6 +188,8 @@ export type HistoryAction =
   | 'change-marking-purpose'
   | 'change-hardware-type'
   | 'change-fastener'
+  | 'count-with-another'
+  | 'count-by-itself'
   | 'move-point'
   | 'add-point'
   | 'remove-point'

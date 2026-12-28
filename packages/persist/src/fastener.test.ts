@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { type Fastener, type Feature, type Project } from '@leathercad/domain';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +13,9 @@ import {
   writeUnchecked,
 } from './lcp.js';
 import { fixtureProjectV20 } from './makeFixture.js';
+import { CURRENT_FORMAT_VERSION } from './migrations/index.js';
+// Frozen verbatim from leathercad-v1.6.0:packages/persist/src/schema.ts.
+import { ProjectSchema as ReleasedSchema } from './test/schema-v1.6.0.js';
 
 const options = { applicationVersion: '1.9.0', now: () => new Date('2026-12-25T00:00:00.000Z') };
 
@@ -71,6 +77,55 @@ describe('a hole that knows its hardware, format 21 (9.3a)', () => {
         expect(() => loadProject(bytes)).toThrow(InvalidProjectFileError);
         expect(() => loadProject(bytes)).toThrow(where);
       }
+    },
+  );
+});
+
+describe('a hole counted with another, kept as metadata (9.38)', () => {
+  const ticked = (value: unknown = true) =>
+    withFastener('hardware-hole', LINE_24, { countedElsewhere: value });
+  const documentOf = (bytes: Uint8Array) => strFromU8(unzipSync(bytes)['document.json']!);
+
+  it('round-trips byte for byte, at the format version there was', () => {
+    const bytes = saveProject(ticked(), options);
+    const loaded = loadProject(bytes).project;
+    expect(loaded).toEqual(ticked());
+    expect(saveProject(loaded, options)).toEqual(bytes);
+    // It says nothing of what is drawn, cut or printed, so it bumped nothing (§4.5 rule 3).
+    expect(readManifest(bytes).formatVersion).toBe(CURRENT_FORMAT_VERSION);
+    expect(documentOf(bytes).match(/"countedElsewhere": ?true/g)).toHaveLength(1);
+  });
+
+  it('survives open, edit and save in a build that has never heard of it', () => {
+    // The key fob: its rivet, and the hole across the fold that reads it.
+    const file = resolve(import.meta.dirname, '../../../fixtures/projects/key-fob.lcp');
+    const { project } = loadProject(readFileSync(file));
+    const fob: Project = {
+      ...project,
+      parts: project.parts.map((part) => ({
+        ...part,
+        features: part.features.map((f) =>
+          f.id === 'strap-rivet-a' ? ({ ...f, countedElsewhere: true } as Feature) : f,
+        ),
+      })),
+    };
+    expect(fob).not.toEqual(project);
+
+    const old = ReleasedSchema.parse(JSON.parse(documentOf(saveProject(fob, options))));
+    const edited = { ...old, name: 'Edited in 1.6' } as Project;
+    expect(loadProject(saveProject(edited, options)).project).toEqual({
+      ...fob,
+      name: 'Edited in 1.6',
+    });
+  });
+
+  it.each([false, 'yes', 1])(
+    'refuses %j, on save and on open: a tick is there or is not',
+    (bad) => {
+      expect(() => saveProject(ticked(bad), options)).toThrow(/countedElsewhere/);
+      const bytes = writeUnchecked(ticked(bad), options);
+      expect(() => loadProject(bytes)).toThrow(InvalidProjectFileError);
+      expect(() => loadProject(bytes)).toThrow(/countedElsewhere/);
     },
   );
 });

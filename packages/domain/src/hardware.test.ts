@@ -21,6 +21,7 @@ import {
   isPunched,
   punchRadius,
   withOwnHardware,
+  withoutHardware,
 } from './hardware.js';
 import { punchedBy } from './material.js';
 import { productionSummary } from './productionSummary.js';
@@ -134,6 +135,27 @@ describe('what hardware a hole is for (9.3a)', () => {
     // Nothing else has hardware to take.
     expect(withOwnHardware(project(mark), mark)).toBe(mark);
   });
+
+  it('and its original’s tick, or the loss of its own, so the list to buy from stays right (9.38)', () => {
+    const ticked = hole('a', { countedElsewhere: true });
+    const pair = hole('b', { source: mirrorOf('a') });
+    expect(withOwnHardware(project(ticked, pair), pair)).toEqual({
+      ...pair,
+      countedElsewhere: true,
+    });
+
+    const claims = hole('b', { countedElsewhere: true, source: mirrorOf('a') });
+    expect(withOwnHardware(project(hole('a'), claims), claims)).not.toHaveProperty(
+      'countedElsewhere',
+    );
+  });
+
+  it('is said by nothing once taken off, and what it is for still is', () => {
+    const said = hole('a', { hardwareType: 'snap', fastener: LINE_24, countedElsewhere: true });
+    expect(withoutHardware(said)).toEqual(hole('a', { hardwareType: 'snap' }));
+    expect(withoutHardware(row('r', { fastener: LINE_24 }))).toEqual(row('r'));
+    expect(withoutHardware(mark)).toBe(mark);
+  });
 });
 
 describe('how wide a hole is', () => {
@@ -203,7 +225,7 @@ describe('the list to buy from', () => {
     const drawn = hole('a', { hardwareType: 'stud' });
     const pair = hole('b', { source: mirrorOf('a', { kind: 'fold', foldId: 'fold' }) });
     expect(productionSummary(evaluate(project(outline, fold, drawn, pair))).hardware).toEqual([
-      { hardwareType: 'stud', diameterMm: 4, holes: 2, pieces: 1 },
+      { name: null, hardwareType: 'stud', diameterMm: 4, holes: 2, pieces: 1 },
     ]);
   });
 });

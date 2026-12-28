@@ -1,6 +1,7 @@
 import {
   convertToPath,
   convertToPathRefusal,
+  setCountedElsewhere,
   setDerivation,
   setFastener,
   setFoldDirection,
@@ -42,7 +43,7 @@ import { HelpTip } from '../Tooltip.js';
 import { FastenerFields, HardwareReading } from './FastenerFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
-import { HardwareHoleEditor } from './HardwareHoleEditor.js';
+import { CountedElsewhereField, HardwareHoleEditor } from './HardwareHoleEditor.js';
 import { HoleRowEditor } from './HoleRowEditor.js';
 import { SkiveBandEditor } from './SkiveBandEditor.js';
 import { MarkingLineEditor } from './MarkingLineEditor.js';
@@ -140,7 +141,12 @@ export function FeatureEditor({
             key={`fastener-${feature.id}`}
             hole={feature}
             onChange={(fastener) => store.dispatch(setFastener(feature.id, fastener))}
-          />
+          >
+            <CountedElsewhereField
+              hole={feature}
+              onChange={(elsewhere) => store.dispatch(setCountedElsewhere(feature.id, elsewhere))}
+            />
+          </FastenerFields>
         )}
         <OpenedNote project={store.getState().document.project} feature={feature} />
       </>

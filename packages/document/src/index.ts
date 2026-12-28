@@ -76,6 +76,7 @@ export {
   setSource,
   setFoldDirection,
   setFoldNesting,
+  setCountedElsewhere,
   setFastener,
   setHardwareType,
   setLabelSize,

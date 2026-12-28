@@ -314,6 +314,9 @@ const feature = z.discriminatedUnion('kind', [
     // `stud` since version 21.
     hardwareType: z.enum(['rivet', 'snap', 'screw', 'eyelet', 'stud', 'other']),
     fastener: fastener.optional(),
+    // Counted with another hole (9.38): metadata, read only by the list to buy
+    // from, so the format version stays (§4.5 rule 3).
+    countedElsewhere: z.literal(true).optional(),
   }),
   // Version 11: a row of holes, always derived from a marking line (4.14).
   z.looseObject({ ...featureBase, kind: z.literal('hole-row'), fastener: fastener.optional() }),

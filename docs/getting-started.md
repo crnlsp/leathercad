@@ -172,8 +172,8 @@ makes it with your margin and default iron (*Settings → My tools*), and **Ctrl
 With nothing selected, **Properties** names the project and its sheets, then sums up the job under
 **Summary**: the pieces to cut, the holes to punch, the thread and the leather at a glance — point
 at one for its rule: the thread is an estimate, the leather net of cut-outs and not what to buy —
-then the **Cut list**, each piece with how many to cut, and the hardware when there is any. The
-copy button puts it all on the clipboard, every line spelled out.
+then the **Cut list**, each piece with how many to cut, and the **Hardware** to buy when there is any,
+by the name you gave it. The copy button puts it all on the clipboard, every line spelled out.
 
 An open U-shaped stitch line with straight sides also shows **Width between stitch lines** and
 **Stitch depth** in Properties and on the selection bar. Stitch depth starts at the line joining
@@ -378,6 +378,9 @@ not cut through both: move them apart, or *Export anyway*.
   the board shows how much room it takes. It is never printed or cut. A mirrored hole follows its original.
   With the width said, Problems also warns when the cap would hang over an edge, or sit on the stitching, a
   fold or another hole.
+- **Count a snap once:** a snap or rivet through two pieces has a hole in each. Tick **Counted with another
+  hole** on one of the two, and the **Hardware** list buys one, not two. Two holes mirrored across a fold
+  already count once. A row of holes is counted once it has a name under **Hardware**.
 - **Copy and paste features:** pick features inside one piece — a card slot, a stitch line, a
   rivet — without its outline, and **Ctrl+C** copies just those. **Ctrl+V** pastes them under the
   pointer into the piece the selection is in, so select the piece first; with no piece selected

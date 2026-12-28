@@ -1,5 +1,6 @@
 import type { HardwareHole } from '@leathercad/domain';
 
+import { CheckField } from '../CheckField.js';
 import { useI18n } from '../i18n.js';
 import { HARDWARE_TYPES } from '../punches.js';
 import { Select } from '../Select.js';
@@ -32,5 +33,30 @@ export function HardwareHoleEditor({
         onChange={onType}
       />
     </div>
+  );
+}
+
+/**
+ * Whether its hardware is counted with another hole (9.38): the maker's word
+ * that one snap goes through both, since the app does not guess it from where
+ * two pieces lie. Only the list to buy from reads it.
+ */
+export function CountedElsewhereField({
+  hole,
+  onChange,
+}: {
+  hole: HardwareHole;
+  onChange: (elsewhere: boolean) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <CheckField
+      label={t('fastener.countedElsewhere')}
+      hint={t('fastener.countedElsewhereNote')}
+      testId="counted-elsewhere"
+      wide
+      checked={hole.countedElsewhere === true}
+      onChange={onChange}
+    />
   );
 }
