@@ -320,6 +320,9 @@ suggests their order.
   or never loads, waits for the next window: macOS has one, Linux and Windows quit with the last. And one
   opened after the interface itself failed (QA2) goes to a page that no longer listens. Nothing says so in
   any of them, and no work is lost.
+- **A refused link goes by its target's name** (found reviewing Q55, 2026-12-28). `Belt.lcp`, a link to
+  `secret.txt`, is refused as it should be, but the dialog names `secret.txt`, which is not what the maker
+  dropped.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

@@ -82,4 +82,10 @@ describe('what was not opened, in words', () => {
     expect(crash?.said[0]).toBe(t('leftOut.crashUnlisted'));
     expect(kept?.said.at(-1)).toBe(t('leftOut.nextStart'));
   });
+
+  it('speaks of the folder too when copies may not be looked for, where no file is meant', () => {
+    const denied = new Error('EACCES: permission denied, scandir');
+    const { said } = leftOutWords({ of: 'kept', project: null, fate: null, error: denied }, t);
+    expect(said[1]).toContain('or its folder');
+  });
 });
