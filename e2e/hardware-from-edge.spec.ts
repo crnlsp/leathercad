@@ -210,7 +210,7 @@ test('an edge at an angle is called by its corners, and a round piece says it ha
     await row(window, 'Rivet 4 mm').last().click();
     await expect(keep(window)).toHaveAttribute('aria-disabled', 'true');
     await keep(window).hover();
-    await expect(window.getByRole('tooltip')).toContainText('No edge here is straight');
+    await expect(window.getByRole('tooltip')).toContainText('No edge shown here is straight');
     await window.screenshot({ path: test.info().outputPath('round.png') });
   }, ROOM);
 });

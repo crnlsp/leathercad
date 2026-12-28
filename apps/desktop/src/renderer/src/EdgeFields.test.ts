@@ -171,7 +171,7 @@ describe('*Position* of a hole for hardware (9.24b)', () => {
     store.dispatch(setShape('outline', { type: 'circle', centre: at(80, 25), radius: 40 }));
     const { action, refused, html } = position(store);
     expect([action, refused]).toEqual(['Keep from an edge', true]);
-    expect(html).toContain('No edge here is straight with a corner at its end');
+    expect(html).toContain('No edge shown here is straight with a corner at its end');
 
     const pair = flap();
     const axis = { kind: 'line' as const, origin: at(50, 0), angleRad: Math.PI / 2 };
