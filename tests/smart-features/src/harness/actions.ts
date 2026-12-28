@@ -11,6 +11,7 @@ import {
   rectShape,
   setDerivation,
   setFastener,
+  setFoldHardware,
   setPocketRequirement,
   setShape,
   shapePart,
@@ -270,4 +271,9 @@ export function snapFromTheRight(piece: string, id: string, insetMm: number): Co
 /** *Hardware* and *Widest part* in Properties: what a hole is for, and how wide that is (9.3a). */
 export function sayHardware(id: string, widthMm: number, name = 'Line 24 snap'): Command {
   return setFastener(id, { name, widthMm });
+}
+
+/** *Goes round*, *Inside width* and *Wire thickness* in Properties: what a fold holds (9.39). */
+export function sayRing(fold: string, insideMm: number, name = 'D-ring', thicknessMm = 4): Command {
+  return setFoldHardware(fold, { name, insideMm, thicknessMm });
 }

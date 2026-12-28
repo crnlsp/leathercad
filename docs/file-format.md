@@ -212,7 +212,7 @@ of a problem (domain model §8); `cause` is plain JSON of what the warning was f
 pocket's requirement, a seam's two sides' pitch and stretch, or else the stored sources of the
 problem's subject and of its piece's cut outlines, and of all that these are read from. A feature on
 another piece names it (`piece`); a hole whose cap is what hits holds how wide its hardware is
-(`widthMm`, 9.23b); an outline opened at a fold holds what its `allowance` is read
+(`widthMm`, 9.23b), and a fold too wide for its ring how wide that is inside (`insideMm`, 9.39); an outline opened at a fold holds what its `allowance` is read
 from, and one fitted to a seam what its `fit` is. Every value in it is one the project itself stores:
 never a measured value (§3.3, invariant 4), never a name. A path's `segments` are held as one text,
 each kind and its numbers in order (`line 0,0 100,0 line ~ 100,50`, `~` standing for where the last
@@ -236,6 +236,16 @@ counted itself; no other value is valid. Which hole is the other is not stored, 
 need it and would have to keep it true. Only the list to buy from reads the tick, so format 21 is kept
 (§4.5 rule 3), and the released 1.6 schema carries it through open, edit and save (`fastener.test.ts`). A
 counterpart's own is never read: its original's is, as its `fastener` is (§4.1m).
+
+### 3.2e What a fold goes round — optional metadata (9.39)
+
+A `fold-line` may carry `"holds": { "name": "D-ring", "insideMm": 25, "thicknessMm": 4 }`: the ring or
+buckle it goes round, by the maker's name for it, its inside width and its wire. The name is held to what a
+`fastener`'s is and both sizes to what its width is (§4.1m), so whatever opens can be edited. Absent, the fold
+goes round nothing. Only the list to buy from and one warning read it: nothing is drawn, cut or printed from
+it, so format 22 is kept (§4.5 rule 3), and the released 1.6 schema carries it through open, edit and save
+(`foldHardware.test.ts`). A counterpart's own is never read: its original's is. How wide the leather is there
+is never stored.
 
 ### 3.3 What is never stored
 

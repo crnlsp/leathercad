@@ -158,6 +158,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   HARDWARE_ON_FOLD: { ...named, by: 'hole', foldId: 'f-2', foldName: 'Fold' },
   HARDWARE_HOLES_MEET: { ...named, by: 'cap', otherId: 'f-2', otherName: 'Rivet 4 mm' },
   HARDWARE_OVERHANGS: { ...named, overhangMm: 3.55 },
+  STRAP_TOO_WIDE: { ...named, hardwareName: 'D-ring', widthMm: 24, insideMm: 20 },
 };
 
 const everyCode = Object.keys(SAMPLES) as ProblemCode[];

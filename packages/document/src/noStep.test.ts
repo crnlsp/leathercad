@@ -20,6 +20,7 @@ import {
   setDerivation,
   setFeatureLocked,
   setFoldDirection,
+  setFoldHardware,
   setFoldNesting,
   setHardwareType,
   setLabelSize,
@@ -106,6 +107,7 @@ const SETTERS: Readonly<Record<string, () => Command>> = {
   setLabelText: () => setLabelText('label', 'glue here'),
   setLabelSize: () => setLabelSize('label', 7),
   setFoldDirection: () => setFoldDirection('fold', 'mountain'),
+  setFoldHardware: () => setFoldHardware('fold', { name: 'D-ring', insideMm: 60, thicknessMm: 4 }),
   setFoldNesting: () =>
     setFoldNesting('fold', { otherPartId: 'lining', layer: 'outer', betweenMm: 0.5 }),
   setPocketRequirement: () =>

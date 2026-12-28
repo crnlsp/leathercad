@@ -140,6 +140,7 @@ export const PROBLEM_CODES: { readonly [K in ProblemCode]: CodeInfo } = {
   DRAWN_BEYOND_FIT: rule('DR9', 'warning'),
   HARDWARE_OVER_STITCHING: rule('DR10', 'warning'),
   HARDWARE_ON_FOLD: rule('DR10', 'warning'),
+  STRAP_TOO_WIDE: rule('DR11', 'warning'),
 };
 
 /**

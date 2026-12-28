@@ -1,0 +1,152 @@
+import { QUANTUM_MM, approxLte, type Mm } from '@leathercad/core';
+import { PathOps, SegmentOps, Vec2Ops, intersectPaths, polyline } from '@leathercad/geometry';
+import type { Path, Vec2 } from '@leathercad/geometry';
+
+import type { ResolvedPart } from './evaluate.js';
+import { straightLineOf } from './foldOpening.js';
+import type { FoldRings } from './hardware.js';
+import type { FeatureId } from './feature.js';
+import type { Material } from './material.js';
+
+/** The leather a fold goes across, edge to edge. */
+export interface LeatherAlongFold {
+  readonly widthMm: Mm;
+  readonly from: Vec2;
+  readonly to: Vec2;
+  /** The other folds its crease goes on in, past a slot. */
+  readonly alsoIn: readonly FeatureId[];
+}
+
+/** A fold of a piece, and where it is. */
+export interface Crease {
+  readonly id: FeatureId;
+  readonly path: Path;
+}
+
+/**
+ * How far two points that were drawn as one may lie apart: each is stored to
+ * the quantum, so an edge and a fold drawn along it may be one either side.
+ */
+const APART_MM: Mm = 2 * QUANTUM_MM;
+
+/** Whether leather this wide goes through a ring this wide inside. Level, it does. */
+export function goesThrough(widthMm: Mm, insideMm: Mm): boolean {
+  return approxLte(widthMm, insideMm, APART_MM);
+}
+
+/**
+ * How wide the leather is where it folds (9.39), or null where that has no
+ * answer: a fold that is not straight, a piece with no closed outline, or a
+ * fold with no leather either side of it.
+ *
+ * Read off the material, never off the line drawn, which overshoots the edge or
+ * stops short of it. The line is carried on both ways and cut where the
+ * material's edges cross it, and what counts is each stretch of leather the
+ * drawn fold is on, whole. Leather means on **both** sides: along the
+ * piece's own edge, or a tab's shoulder, nothing turns.
+ *
+ * From the first stretch's edge to the last one's, so a strap with a slot for
+ * the buckle's tongue is as wide as the strap: what goes round one ring goes
+ * round it together. A fold drawn on one side of the slot is that side's alone,
+ * unless one of `others`, the piece's folds that say no ring of their own, goes
+ * on with the crease past the slot, as the watch strap's do. Not past the edge
+ * of the piece: two arms are folded apart.
+ */
+export function leatherAlongFold(
+  { outer, holes }: Material,
+  foldPath: Path,
+  others: readonly Crease[] = [],
+): LeatherAlongFold | null {
+  const fold = straightLineOf(foldPath);
+  if (outer === null || !outer.closed || fold === null) return null;
+  const { origin, direction } = fold;
+  const box = PathOps.bbox(outer);
+  if (box === null) return null;
+
+  const alongOf = (point: Vec2): Mm => Vec2Ops.dot(Vec2Ops.sub(point, origin), direction);
+  const pointAt = (mm: Mm): Vec2 => Vec2Ops.add(origin, Vec2Ops.scale(direction, mm));
+  const reachOf = (points: readonly Vec2[]) => {
+    const along = points.map(alongOf);
+    return { from: Math.min(...along), to: Math.max(...along) };
+  };
+
+  // Past the piece at both ends, so it crosses every edge it is in line with.
+  const { minX, minY, maxX, maxY } = box;
+  const reach = reachOf([
+    { x: minX, y: minY },
+    { x: maxX, y: minY },
+    { x: maxX, y: maxY },
+    { x: minX, y: maxY },
+  ]);
+  const whole = polyline([pointAt(reach.from - 1), pointAt(reach.to + 1)], false);
+
+  const left = Vec2Ops.perp(direction);
+  const isOnFold = (point: Vec2) =>
+    Math.abs(Vec2Ops.dot(Vec2Ops.sub(point, origin), left)) <= APART_MM;
+  const edges = [outer, ...holes];
+  const cuts = [
+    ...edges.flatMap((edge) => intersectPaths(whole, edge).map(({ point }) => point)),
+    // A side that lies along the fold is not crossed by it, but ends on it: a
+    // tab's shoulders part the tab from the piece behind it.
+    ...edges.flatMap((edge) => endsOf(edge).filter(isOnFold)),
+  ]
+    .map(alongOf)
+    .sort((a, b) => a - b);
+
+  // An open cut is a slit: it parts the leather, and takes none away.
+  const openings = holes.filter((hole) => hole.closed);
+  const aside = Vec2Ops.scale(left, APART_MM);
+  const stretches = cuts.slice(1).flatMap((to, i) => {
+    const from = cuts[i]!;
+    if (to - from <= APART_MM) return [];
+    const middle = pointAt((from + to) / 2);
+    const sides = [Vec2Ops.add(middle, aside), Vec2Ops.sub(middle, aside)];
+    const is = !sides.every((side) => PathOps.containsPoint(outer, side))
+      ? 'edge'
+      : sides.some((side) => openings.some((hole) => PathOps.containsPoint(hole, side)))
+        ? 'opening'
+        : 'leather';
+    return [{ from, to, is } as const];
+  });
+  type Stretch = (typeof stretches)[number];
+  const drawnBy = (path: Path) => {
+    const drawn = reachOf(endsOf(path));
+    return ({ from, to, is }: Stretch) =>
+      is === 'leather' && Math.min(to, drawn.to) - Math.max(from, drawn.from) > APART_MM;
+  };
+
+  const isFolded = drawnBy(foldPath);
+  const [first, last] = [stretches.findIndex(isFolded), stretches.findLastIndex(isFolded)];
+  if (first < 0) return null;
+
+  // On past a slot, while another fold drawn on the same line goes on.
+  const inLine = others
+    .filter(({ path }) => endsOf(path).every(isOnFold))
+    .map(({ id, path }) => ({ id, isFolded: drawnBy(path) }));
+  const alsoIn = new Set<FeatureId>();
+  const carriedOn = (end: number, step: 1 | -1): Stretch => {
+    let reached = stretches[end]!;
+    for (let i = end + step; i in stretches && stretches[i]!.is !== 'edge'; i += step) {
+      const next = stretches[i]!;
+      const folds = inLine.filter((other) => other.isFolded(next));
+      for (const { id } of folds) alsoIn.add(id);
+      if (folds.length > 0) reached = next;
+      else if (next.is === 'leather') break;
+    }
+    return reached;
+  };
+  const [from, to] = [carriedOn(first, -1).from, carriedOn(last, 1).to];
+  return { widthMm: to - from, from: pointAt(from), to: pointAt(to), alsoIn: [...alsoIn] };
+}
+
+/** The folds of a piece that go round nothing of their own: what a crease may go on in. */
+export const foldsWithoutRing = (part: ResolvedPart, ringOf: FoldRings): readonly Crease[] =>
+  part.features.flatMap((entry) =>
+    entry.ok && entry.feature.kind === 'fold-line' && ringOf(entry.feature) === undefined
+      ? [{ id: entry.feature.id, path: entry.path }]
+      : [],
+  );
+
+/** Where each segment of a path starts and ends. */
+const endsOf = (path: Path): readonly Vec2[] =>
+  path.segments.flatMap((segment) => [SegmentOps.start(segment), SegmentOps.end(segment)]);

@@ -219,7 +219,10 @@ export function PropertyPanel({
   // The piece is its outline (Q28): selecting it is selecting the piece, so
   // its name and how many to cut are asked here and nowhere else (R-05).
   const isOutline = feature.kind === 'cut-contour' && feature.role === 'outer';
-  const isOffset = feature.source.kind === 'derived' && feature.source.op.type === 'offset';
+  // Read among its editor's cells: beside a line's margin, and above what a fold goes round.
+  const measuredWithin =
+    feature.kind === 'fold-line' ||
+    (feature.source.kind === 'derived' && feature.source.op.type === 'offset');
   const measured = resolved?.ok === true && (
     <Measured project={project} feature={feature} resolved={resolved} />
   );
@@ -307,11 +310,11 @@ export function PropertyPanel({
               feature={feature}
               lineIsOpen={resolved?.ok === true && !resolved.path.closed}
               irons={tools.irons}
-              length={isOffset ? measured : null}
+              length={measuredWithin ? measured : null}
             />
           </fieldset>
 
-          {!isOffset && measured}
+          {!measuredWithin && measured}
         </div>
         {feature.frozenFrom !== undefined && (
           <p className="panel-note" data-testid="frozen-note">

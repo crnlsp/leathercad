@@ -35,6 +35,7 @@ export type {
   SeamSide,
   FeatureKind,
   Fastener,
+  FoldHardware,
   FoldLine,
   FoldNesting,
   GussetJoint,
@@ -164,6 +165,7 @@ export { measureFromEdge, placeFromEdge } from './edgePlacement.js';
 export type { PunchedFeature } from './hardware.js';
 export {
   fastenerCovers,
+  foldRings,
   hardwareOriginals,
   hardwareWidths,
   isHardwareName,
@@ -173,6 +175,7 @@ export {
   withOwnHardware,
   withoutHardware,
 } from './hardware.js';
+export { foldsWithoutRing, leatherAlongFold } from './leatherAlongFold.js';
 export { pieceSize, type PieceSize } from './pieceSize.js';
 
 export type { EndOffsets } from './openRunOffsets.js';

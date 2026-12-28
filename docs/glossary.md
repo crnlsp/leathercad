@@ -92,7 +92,12 @@ placement, alignment references.
 
 **Hardware** — What a hole is punched for: a rivet, a snap, a stud, a screw, an eyelet. A hole may say which,
 by name and by its **widest part** — the diameter of its cap or post, whichever is wider — in millimetres
-as it is sold. Called a *fastener* in the code. The hole's own diameter is the punch's.
+as it is sold. Called a *fastener* in the code. The hole's own diameter is the punch's. A ring or a buckle
+is hardware that needs no hole: it is what a fold **goes round**.
+
+**Goes round** — What a fold holds: a ring or a buckle, by the maker's name for it, its **inside width**,
+where the leather goes through, and its **wire thickness**, both in millimetres as it is sold. The leather
+along the fold, from edge to edge and over any slot in it, should be no wider than the inside width.
 
 **Counted with another hole** — A hardware hole whose snap, rivet or stud also goes through a second hole,
 where it is counted, so that the list to buy from has it once. The maker says so; nothing is read from how

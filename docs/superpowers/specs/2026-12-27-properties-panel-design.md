@@ -65,6 +65,7 @@ One order, whatever is selected; a group that has nothing to say is not there.
      the piece; it is open already when they differ.
    - *Hole shape* says *Slit, 45°* and opens to its fields: the iron answers it for most makers.
    - A stitch line's *Length* sits beside its *Edge margin*.
+   - A fold's *Length* comes before what it *Goes round* (9.39), so *Remove hardware* is the last row.
 3. **Problems**, when it has any.
 4. **Result**, for holes: how many, how far apart, and round each side. A green tick stands for
    *Spacing matches the pitch*, which a screen reader hears; when it does not match, the line says by

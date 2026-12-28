@@ -1,3 +1,4 @@
+import { approxZero } from '@leathercad/core';
 import {
   addFoldAllowance,
   addFoldAllowanceRefusal,
@@ -7,6 +8,7 @@ import {
 } from '@leathercad/document';
 import {
   foldAllowance,
+  foldRings,
   outlineOpenedAt,
   type FoldLine,
   type FoldNesting,
@@ -15,9 +17,9 @@ import {
 
 import { allowanceText, foldedWith, foldsWithChoices, openedBy } from '../foldAllowance.js';
 import { useI18n } from '../i18n.js';
-import { THICKNESS_UNIT } from '../../../shared/lengths.js';
+import { THICKNESS_UNIT, toolSize, typed } from '../../../shared/lengths.js';
 import { NumberField } from '../NumberField.js';
-import { ReasonedButton } from '../ReasonedButton.js';
+import { ActionButton, ReasonedButton } from '../ReasonedButton.js';
 import { Select } from '../Select.js';
 import { HelpTip } from '../Tooltip.js';
 
@@ -43,6 +45,7 @@ export function FoldNestingEditor({
   const { nesting } = feature;
   const allowance = foldAllowance(project, feature.id);
   const applied = outlineOpenedAt(project, feature.id);
+  const ring = foldRings(project)(feature);
   const longer = applied !== null && openedBy(project, applied.outline.id) !== null;
   return (
     <>
@@ -87,6 +90,23 @@ export function FoldNestingEditor({
             suffix={THICKNESS_UNIT}
             onCommit={(betweenMm) => onNesting({ ...nesting, betweenMm })}
           />
+          {ring !== undefined && approxZero(nesting.betweenMm) && (
+            // Offered, never filled in: only the maker knows whether the ring
+            // lies between the two pieces, or both go round it.
+            <div className="action-row">
+              <ActionButton
+                testId="put-ring-between"
+                reason={null}
+                hint={t('ring.putBetweenNote')}
+                onClick={() => onNesting({ ...nesting, betweenMm: ring.thicknessMm })}
+              >
+                {t('ring.putBetween', {
+                  name: ring.name,
+                  thickness: toolSize(typed(ring.thicknessMm)),
+                })}
+              </ActionButton>
+            </div>
+          )}
         </>
       )}
       {allowance !== null && allowance.kind !== 'not-said' && (

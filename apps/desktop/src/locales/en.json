@@ -784,6 +784,19 @@
     "widerThanHardware": "{{name}} is {{size}}, and its hole is no wider. {{enter}} uses {{size}}.",
     "width": "Widest part"
   },
+  "ring": {
+    "goesRound": "Goes round",
+    "example": "A ring or a buckle",
+    "inside": "Inside width",
+    "thickness": "Wire thickness",
+    "needsSizes": "Kept once both its sizes are set too: measure yours.",
+    "leather": "Leather there",
+    "leatherNote": "How wide the leather is along this fold, from edge to edge, with any slot in it. Summary lists one ring or buckle for each fold that goes round one.",
+    "notMeasured": "Not measured",
+    "notMeasuredNote": "The width is read where a straight fold crosses the piece’s outline, with leather on both sides of it.",
+    "putBetween": "Put {{name}} between: {{thickness}}",
+    "putBetweenNote": "Sets Between to its thickness. Only for a ring that lies between these two pieces: where both go round it, it’s inside them both and adds nothing. A wire is thick only at the fold, so the allowance comes out a little long."
+  },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
     "count_one": "{{count}} sheet of {{paper}}, {{orientation}}",
@@ -1134,6 +1147,7 @@
     "hardwareLineShared_one": "{{what}} × {{pieces}}, for {{count}} hole",
     "hardwareLineShared_other": "{{what}} × {{pieces}}, for {{count}} holes",
     "hardwareSameName": "{{name}} ({{width}})",
+    "hardwareSameNameRing": "{{name}} ({{inside}} inside, {{thickness}} thick)",
     "hardwareUnnamed": "{{type}} Ø {{diameter}}",
     "heading": "Summary",
     "holes": "Holes to punch",
@@ -1534,6 +1548,11 @@
       "description": "The cap of {{featureName}} reaches {{overhang}} past an edge, so part of it has no leather behind it.",
       "fix": "Move it further from the edge or use narrower hardware, or accept this if you mean it."
     },
+    "STRAP_TOO_WIDE": {
+      "title": "Too wide to go through",
+      "description": "The leather is {{width}} wide along {{featureName}}, too wide to lie flat through {{hardwareName}}, which is {{inside}} inside.",
+      "fix": "Make the leather narrower there or use a wider one, or accept this if you mean it. If one fold crosses two tabs, draw a fold on each."
+    },
     "HOLE_SPACING_DEVIATION": {
       "title": "Spacing differs from the iron",
       "description": "The holes are {{achieved}} apart, but the iron’s pitch is {{pitch}}, so the pricking iron won’t land on every hole.",
@@ -1893,6 +1912,7 @@
     "add-seam-allowance": "Add seam allowance",
     "change-fold-direction": "Change fold direction",
     "change-fold-nesting": "Change what a fold folds with",
+    "change-fold-hardware": "Change what a fold goes round",
     "add-fold-allowance": "Add a fold’s allowance",
     "remove-fold-allowance": "Remove a fold’s allowance",
     "change-pocket-requirement": "Change what the pocket holds",

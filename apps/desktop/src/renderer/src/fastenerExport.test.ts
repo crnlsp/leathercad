@@ -11,6 +11,7 @@ import {
   rectShape,
   setCountedElsewhere,
   setFastener,
+  setFoldHardware,
   shapePart,
   type Command,
 } from '@leathercad/document';
@@ -112,6 +113,15 @@ describe('a hole’s hardware (9.3a)', () => {
     expect(ticked).not.toEqual(said);
     expect(board(ticked)).toEqual(board(said));
     expect(await filesOf(ticked)).toEqual(await filesOf(said));
+  });
+
+  it('a fold that goes round a ring is drawn, printed and cut as it was (9.39)', async () => {
+    // Too wide for it, so there is a warning as well.
+    const ring = { name: 'D-ring', insideMm: 25, thicknessMm: 4 };
+    const round = after(said, setFoldHardware('fold', ring));
+    expect(round).not.toEqual(said);
+    expect(board(round)).toEqual(board(said));
+    expect(await filesOf(round)).toEqual(await filesOf(said));
   });
 
   // Format 21 cannot be tightened once shipped: what opens must be editable.

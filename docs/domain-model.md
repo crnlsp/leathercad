@@ -181,6 +181,7 @@ interface FoldLine extends GeometricFeature {
   kind: 'fold-line';
   direction: 'mountain' | 'valley';
   nesting?: FoldNesting;              // the piece it folds with; absent when not said (9.1a)
+  holds?: FoldHardware;               // the ring or buckle it goes round; absent when none is said (9.39)
 }
 
 interface FoldNesting {
@@ -188,7 +189,32 @@ interface FoldNesting {
   otherPartId: PartId;
   betweenMm: Mm;                      // what lies between the two layers, flat: 0, or notes
 }
+
+interface FoldHardware {
+  name: string;                       // the maker's name for it: "D-ring"
+  insideMm: Mm;                       // how wide it is inside, where the leather goes through
+  thicknessMm: Mm;                    // its wire, or the bar the leather turns round
+}
 ```
+
+**What a fold goes round** (9.39, D6) makes no hole, so the fold that holds it says it. A mirrored
+fold's is its original's, read there and changed there, as a mirrored hole's hardware is (`foldRings`);
+one that becomes a fold of its own takes it along (`withOwnHardware`). One fold is one ring: where two
+pieces both go round it, one of their folds says it. `leatherAlongFold` reads how wide the leather is
+where it folds, for the rule (DR11, §8.6) and for Properties. Off the material, never off the line
+drawn, which overshoots the edge or stops short of it:
+
+- **Edge to edge of each stretch of leather the fold is drawn on**, and from the first of them to the
+  last: a strap with a slot for the buckle's tongue goes through as wide as the strap. A fold drawn on
+  one side of the slot is that side's alone, unless another fold of the piece, one that goes round
+  nothing of its own, goes on in the same line past the slot, as the watch strap's do.
+- **Leather on both sides of the line.** Along the piece's edge, or a tab's shoulder, nothing turns.
+- **Nothing is read** of a fold that is not straight, a piece with no closed outline, or a fold with no
+  leather either side. Then nothing is judged, and Properties says *Not measured*.
+
+The allowance (9.1a) does not read the wire: round a ring that both layers go round, it is inside them
+both and makes neither longer. Where the ring lies between the two pieces, its thickness is offered
+for `betweenMm` and never filled in.
 
 `foldAllowance(project, foldId)` reads how much longer the outer piece must be (9.1a), from the two
 pieces' `leatherThicknessMm` and `betweenMm`, by the formula in [geometry.md](geometry.md) §9a. It
@@ -293,6 +319,10 @@ hole, a counterpart's from its original.
   nothing by lying where they would meet, nor do two pieces over each other on the board: a guess would
   sometimes be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to
   buy.
+
+- **A ring or a buckle is a line too** (9.39): one for each fold that says one, by its name, its inside width
+  and its wire, with 0 holes. A mirrored fold is a fold of its own and needs a ring of its own. A hidden fold
+  is not counted, as a hidden hole is not. A snap and a ring under one name stay two lines.
 
 **A place measured from an edge** (9.24a, D10) is a derivation, so the hole stays 12 mm in as the piece
 changes size:
@@ -1162,6 +1192,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR8 | A pocket holds what the maker says it is for |
 | DR9 | What is drawn past a fold with an allowance, or on the end of a gusset that was fitted, is where the changed piece needs it |
 | DR10 | A punched hole leaves the stitching and the folds whole, and its hardware lies clear of them |
+| DR11 | Leather that goes round a ring or a buckle fits through it |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -1353,6 +1384,7 @@ The diagnostics themselves:
 | `HARDWARE_ON_FOLD` | warning (a hardware or row hole's rim over a fold, where it resolves) | rule | DR10 | built 9.23a; `by` the hole, or only its cap (9.23b) |
 | `HARDWARE_HOLES_MEET` | warning (two hardware or row holes nearer than their two radii) | rule | DR3 | built 9.23a; said once, on the later; a row's own neighbours are `HOLES_OVERLAP`; `by` the holes, or only a cap on either (9.23b) |
 | `HARDWARE_OVERHANGS` | warning (a hole's hardware reaches past an edge its hole is clear of) | rule | DR2 | built 9.23b; says how far, to the storage quantum, with no margin asked; silent where the hole is `OUTSIDE_PART` |
+| `STRAP_TOO_WIDE` | warning (the leather along a fold is wider than the ring or buckle the fold goes round) | rule | DR11 | built 9.39; read by `leatherAlongFold` (§3.4); level, to two storage quanta, is not too wide, and no ease is asked; silent where the width cannot be read |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2
@@ -1473,7 +1505,8 @@ decisions still open. No schema is fixed here before its slice.
 - **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
   problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
   pitch and stretch, a punched hole's stored source and that of what it hits (9.23a), with the
-  hardware's width where its cap is what hits (9.23b), otherwise the
+  hardware's width where its cap is what hits (9.23b), a ring's inside width with what the leather
+  along the fold is drawn from (9.39), otherwise the
   stored sources of its subject and of the piece's cut outlines, with all that these are read from: a
   mirrored piece's original, a fold mirrored about, what a fold's allowance or a gusset's fit is read
   from — never a measured fact (invariant 4), never words (ADR 0018). Each piece's points compare up

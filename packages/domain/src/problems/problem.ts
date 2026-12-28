@@ -579,6 +579,14 @@ export interface ProblemFacts {
     /** How far past the edge, at the hole where it is farthest. */
     readonly overhangMm: Mm;
   };
+  /** DR11: the leather along a fold is wider than the ring or buckle it goes round (9.39). */
+  readonly STRAP_TOO_WIDE: About & {
+    /** The maker's name for the ring or buckle. */
+    readonly hardwareName: string;
+    /** The leather's width where it folds, edge to edge (`leatherAlongFold`). */
+    readonly widthMm: Mm;
+    readonly insideMm: Mm;
+  };
 }
 
 /** Whether a punched hole hits a thing itself, or only the cap on it does. */

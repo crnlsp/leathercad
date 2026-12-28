@@ -5,6 +5,7 @@ import {
   setDerivation,
   setFastener,
   setFoldDirection,
+  setFoldHardware,
   setFoldNesting,
   setHardwareType,
   setLabelSize,
@@ -17,11 +18,13 @@ import { QUANTUM_MM, approxZero } from '@leathercad/core';
 import type { DocumentStore } from '@leathercad/document';
 import {
   findFeature,
+  foldRings,
   hardwareOriginals,
   isOpened,
   isPunched,
   type Derivation,
   type Feature,
+  type FoldLine,
   type ParametricShape,
   type Project,
 } from '@leathercad/domain';
@@ -31,6 +34,7 @@ import type { JSX, ReactNode } from 'react';
 import { reading } from '../../../shared/lengths.js';
 import { diameterRefusal } from '../fastener.js';
 import { openedBy } from '../foldAllowance.js';
+import { leatherWidthAt } from '../foldRing.js';
 import { fittedBy } from '../gusset.js';
 import { offsetRunAnchors, openSides, offsetRunRefusal } from '../offsetRun.js';
 import { lockedRefusal } from '../outlineSizes.js';
@@ -41,6 +45,7 @@ import { Tile } from '../Tiles.js';
 import { ShapeEditor } from '../shapeEditors/index.js';
 import { HelpTip } from '../Tooltip.js';
 import { FastenerFields, HardwareReading } from './FastenerFields.js';
+import { FoldHardwareFields, FoldHardwareReading } from './FoldHardwareFields.js';
 import { FoldLineEditor } from './FoldLineEditor.js';
 import { FoldNestingEditor } from './FoldNestingEditor.js';
 import { CountedElsewhereField, HardwareHoleEditor } from './HardwareHoleEditor.js';
@@ -78,17 +83,16 @@ export function FeatureEditor({
   lineIsOpen?: boolean;
   /** The maker's irons (U.13), for a hole set's Iron menu. */
   irons: readonly Iron[];
-  /** What a line set in from an edge came out as, read beside its margin. */
+  /** What a line set in from an edge came out as, read beside its margin, or how long a fold is. */
   length?: ReactNode;
 }) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const source = feature.source;
-  const own = ownParameters(store, feature);
+  const own = ownParameters(store, feature, length);
   // Said of a hole drawn or placed from an edge, and of one kept when what it
   // mirrored was deleted; a counterpart reads its original's.
-  const isMirrored = source.kind === 'derived' && source.op.type === 'mirror';
-  const hardware = feature.kind === 'hardware-hole' && !isMirrored && (
+  const hardware = feature.kind === 'hardware-hole' && !isMirrored(feature) && (
     <FastenerFields
       key={`fastener-${feature.id}`}
       hole={feature}
@@ -293,13 +297,34 @@ export function ConvertToPath({
   );
 }
 
+/** The ring or buckle a fold goes round (9.39); a mirrored fold's is its original's. */
+function RingOf({ store, fold }: { store: DocumentStore; fold: FoldLine }) {
+  const { project } = store.getState().document;
+  const holds = foldRings(project)(fold);
+  const leatherMm = leatherWidthAt(project, fold.id);
+  if (isMirrored(fold)) {
+    return holds === undefined ? null : <FoldHardwareReading holds={holds} leatherMm={leatherMm} />;
+  }
+  return (
+    <FoldHardwareFields
+      key={fold.id}
+      holds={holds}
+      leatherMm={leatherMm}
+      onChange={(next) => store.dispatch(setFoldHardware(fold.id, next))}
+    />
+  );
+}
+
+const isMirrored = ({ source }: Feature): boolean =>
+  source.kind === 'derived' && source.op.type === 'mirror';
+
 /** The fields belonging to the feature itself, or null if it has none. */
-function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | null {
-  if (
-    isPunched(feature) &&
-    feature.source.kind === 'derived' &&
-    feature.source.op.type === 'mirror'
-  ) {
+function ownParameters(
+  store: DocumentStore,
+  feature: Feature,
+  length: ReactNode,
+): JSX.Element | null {
+  if (isPunched(feature) && isMirrored(feature)) {
     const originalOf = hardwareOriginals(store.getState().document.project);
     return <HardwareReading original={originalOf(feature)} />;
   }
@@ -317,6 +342,8 @@ function ownParameters(store: DocumentStore, feature: Feature): JSX.Element | nu
             onNesting={(nesting) => store.dispatch(setFoldNesting(feature.id, nesting))}
             dispatch={(command) => store.dispatch(command)}
           />
+          {length}
+          <RingOf store={store} fold={feature} />
         </>
       );
     case 'marking-line':
