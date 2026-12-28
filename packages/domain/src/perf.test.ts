@@ -72,6 +72,8 @@ describe('regeneration budget', () => {
 });
 
 describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
+  const at = (x: number, y: number) => ({ x, y });
+
   /** An array, or a path's segments, that counts every read of a member. */
   const counted = <T>(members: readonly T[], reads: { count: number }): readonly T[] =>
     new Proxy([...members], {
@@ -136,6 +138,52 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
     expect(measured).toBeLessThan(stitchHoles * 2 + 200 * 2 * 32);
     // No thread is measured where a stitch hole is cut away already.
     expect(line.count).toBeLessThan(200);
+  });
+
+  it('asks no more of a cap clear of everything than of a hole that is (9.23b)', () => {
+    // A long fold on a slant has every one of these in its box, so each is
+    // measured. None is on it by its cap, and its hole need not be asked as well.
+    const base = { visible: true, locked: false };
+    const fold: Feature = {
+      ...base,
+      ...{ id: 'fold', name: 'Fold', kind: 'fold-line', direction: 'valley' },
+      source: { kind: 'path', path: PathOps.polyline([at(0, 0), at(4000, 800)], false) },
+    };
+    const readsWith = (widthMm?: number): number => {
+      const rivets = Array.from({ length: 200 }, (_, i): Feature => ({
+        ...base,
+        ...{ id: `rivet-${i}`, name: 'Rivet', kind: 'hardware-hole', hardwareType: 'rivet' },
+        ...(widthMm === undefined ? {} : { fastener: { name: 'Snap', widthMm } }),
+        source: {
+          kind: 'shape',
+          shape: { type: 'circle', centre: at(10 + i * 18, 25 + i * 3.6), radius: 2 },
+        },
+      }));
+      const project: Project = {
+        ...strap(100),
+        parts: [{ id: 'part', name: 'Part', quantity: 1, features: [fold, ...rivets] }],
+      };
+      const part = evaluate(project).parts[0]!;
+      let reads = 0;
+      const features = part.features.map((entry): ResolvedFeature => {
+        if (!entry.ok || entry.feature.id !== 'fold') return entry;
+        const segments = entry.path.segments.map(
+          (segment) =>
+            new Proxy(segment, {
+              get(target, key, receiver) {
+                reads++;
+                return Reflect.get(target, key, receiver) as unknown;
+              },
+            }),
+        );
+        return { ...entry, path: { ...entry.path, segments } };
+      });
+      expect(hardwareHits({ ...part, features }, hardwareWidths(project)).size).toBe(0);
+      return reads;
+    };
+    const bare = readsWith();
+    expect(bare).toBeGreaterThan(200);
+    expect(readsWith(14.3)).toBe(bare);
   });
 
   it('measures only what a rivet is over, where a stitch line of 2,000 edges rings them all', () => {

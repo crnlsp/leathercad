@@ -58,9 +58,10 @@ type Resolved = Extract<ResolvedFeature, { ok: true }>;
  * feature that hits nothing has no entry. Two holes that meet are said once,
  * on the later; a row's own neighbours are `HOLES_OVERLAP`'s.
  *
- * Each thing is asked of the hole first, and of its cap only where no hole of
- * the feature hits it: the worse of the two is what there is to say. A line of
- * stitching is one thing, its holes and the thread between them.
+ * A hole that hits a thing silences its own cap's for it: the worse of the two
+ * is what there is to say. The other holes of a row still have theirs, so a row
+ * can hit one thing by both. A line of stitching is one thing, its holes and
+ * the thread between them.
  *
  * Hidden features are read like any other, as every rule reads them.
  */
@@ -72,9 +73,11 @@ export function hardwareHits(
   const punched = resolved.flatMap((entry) => {
     const all = punchedBy(entry);
     if (all.length === 0) return [];
-    const holes = clustersOf(all, (hole) => hole.centre);
-    const caps = capsOn(holes, widthOf(entry.feature));
-    return [{ id: entry.feature.id, path: entry.path, holes, caps }];
+    const holes = circlesOf(all);
+    const widthMm = widthOf(entry.feature);
+    const box = RectOps.fromPoints(all.map(({ centre }) => centre))!;
+    const { path, feature } = entry;
+    return [{ id: feature.id, path, box, widthMm, holes, caps: capsOn(holes, widthMm) }];
   });
   const [first] = punched;
   if (first === undefined) return NO_HITS;
@@ -98,44 +101,44 @@ export function hardwareHits(
     feature.kind === 'fold-line' ? [{ id: feature.id, edges: edgesOf(path) }] : [],
   );
   const hits = new Map<FeatureId, readonly HardwareHit[]>();
-  punched.forEach(({ id, holes, caps }, i) => {
-    const found: HardwareHit[] = [];
-    /** What the holes hit, or their caps where no hole does. */
-    const add = (hit: (circles: Circles) => readonly Struck[]): void => {
-      const cut = hit(holes);
-      const by = cut.length > 0 || caps === holes ? 'hole' : 'cap';
-      for (const each of by === 'hole' ? cut : hit(caps)) found.push({ by, ...each });
-    };
-    for (const stitching of sewn) add((circles) => stitchingHit(circles, stitching));
-    for (const fold of folds) {
-      add((circles) => {
-        const points = over(circles, fold.edges).map(({ centre }) => centre);
-        return points.length === 0 ? [] : [{ with: 'fold', other: fold.id, points }];
-      });
-    }
-    let met = 0;
+  punched.forEach((each, i) => {
+    const bare = each.caps === each.holes;
+    const found = [
+      ...sewn.flatMap((stitching) =>
+        hitsBy(each, bare, (circles) => stitchingHit(circles, stitching)),
+      ),
+      ...folds.flatMap(({ id: other, edges }) =>
+        hitsBy(each, bare, (circles) => hitAt('fold', other, over(circles, edges))),
+      ),
+    ];
+    // Counted apart, so that what lies under one wide cap hides no two holes
+    // that cut as one. Those are the worse, and end the search; once the caps
+    // are as many as are said, only holes are left to ask of.
+    const met = { hole: 0, cap: 0 };
     for (const earlier of punched.slice(0, i)) {
-      if (met === MOST_HOLES_MET) break;
-      // The caps first, which are never the narrower: hardly any two are near,
-      // and then nothing more is asked of the pair.
-      const near = struck(caps, earlier.caps, radiusOf(caps), holesMeet);
-      if (near.length === 0) continue;
-      const cut = struck(holes, earlier.holes, radiusOf(holes), holesMeet);
-      const by = cut.length > 0 ? 'hole' : 'cap';
-      const points = (by === 'hole' ? cut : near).map((hole) => hole.centre);
-      met++;
-      found.push({ by, with: 'hole', other: earlier.id, points });
+      if (met.hole === MOST_HOLES_MET) break;
+      const alone = met.cap === MOST_HOLES_MET || (bare && earlier.caps === earlier.holes);
+      const [mine, theirs] = alone ? [each.holes, earlier.holes] : [each.caps, earlier.caps];
+      // Of thousands of pairs hardly any are near: nothing is made for the rest.
+      if (!near(each.box, earlier.box, radiusOf(mine) + radiusOf(theirs))) continue;
+      const meeting = hitsBy(each, alone, (circles, by) => {
+        const others = by === 'hole' ? earlier.holes : earlier.caps;
+        return hitAt('hole', earlier.id, struck(circles, others, radiusOf(circles), holesMeet));
+      });
+      for (const hit of meeting) met[hit.by]++;
+      found.push(...meeting);
     }
-    if (found.length > 0) hits.set(id, found);
+    if (found.length > 0) hits.set(each.id, found);
   });
   kept.set(first.path, { from, hits });
   return hits;
 }
 
 /**
- * The most other holes one is said to meet, the first in the parts list's order.
- * No design has a hole in more, but a damaged file can heap thousands in one
- * spot, and every pair of those is more than can be listed, or held.
+ * The most other holes one is said to meet, the first in the parts list's order;
+ * and the most its cap is, besides. No design has a hole in more, but a damaged
+ * file can heap thousands in one spot, and every pair of those is more than can
+ * be listed, or held.
  */
 export const MOST_HOLES_MET = 32;
 
@@ -165,6 +168,61 @@ function capsOn(holes: Circles, widthMm: Mm | undefined): Circles {
   // About the same centres, so in the same boxes.
   return holes.map(({ box, members }) => ({ box, members: members.map(cap) }));
 }
+
+/** A feature's holes, how wide their hardware is, and the caps that makes. */
+interface Punched {
+  readonly holes: Circles;
+  readonly widthMm: Mm | undefined;
+  readonly caps: Circles;
+}
+
+/**
+ * What one thing is hit by: the holes, then the caps of the holes that hit none
+ * of it themselves. `bare` where only the holes are to be asked.
+ *
+ * All the caps are asked first. They are never the narrower, so what they are
+ * clear of the holes are, and hardly anything is near: nothing more is asked.
+ */
+function hitsBy(
+  { holes, widthMm, caps }: Punched,
+  bare: boolean,
+  hit: (circles: Circles, by: HardwareHit['by']) => readonly Struck[],
+): readonly HardwareHit[] {
+  if (bare) return saidBy('hole', hit(holes, 'hole'));
+  const covered = hit(caps, 'cap');
+  if (covered.length === 0) return [];
+  const cut = hit(holes, 'hole');
+  if (cut.length === 0) return saidBy('cap', covered);
+  const clear = clearOf(holes, (some) => hit(some, 'hole').length > 0);
+  return [...saidBy('hole', cut), ...saidBy('cap', hit(capsOn(clear, widthMm), 'cap'))];
+}
+
+const saidBy = (by: HardwareHit['by'], hits: readonly Struck[]): readonly HardwareHit[] =>
+  hits.map((hit) => ({ by, ...hit }));
+
+/** Those of some holes, any of which hits a thing, that do not hit it themselves. */
+function clearOf(holes: Circles, hits: (some: Circles) => boolean): Circles {
+  // A rivet is the one that does: only a row has others to look for.
+  if (isOne(holes)) return [];
+  return holes.flatMap((cluster) =>
+    hits([cluster])
+      ? circlesOf(cluster.members.filter((hole) => !hits(circlesOf([hole]))))
+      : [cluster],
+  );
+}
+
+const circlesOf = (holes: readonly PunchedHole[]): Circles =>
+  clustersOf(holes, ({ centre }) => centre);
+
+const isOne = (holes: Circles): boolean => holes.length === 1 && holes[0]?.members.length === 1;
+
+/** A hit on one thing by these circles; none where there are none. */
+const hitAt = (
+  what: 'fold' | 'hole',
+  other: FeatureId,
+  circles: readonly PunchedHole[],
+): readonly Struck[] =>
+  circles.length === 0 ? [] : [{ with: what, other, points: circles.map(({ centre }) => centre) }];
 
 /** A stitch line and the hole sets along it: one row of sewing. */
 interface Stitching {
@@ -241,9 +299,8 @@ function stitchingHit(holes: Circles, { id, threads, sets }: Stitching): readonl
   });
   // A rivet is one hole, and has been said: only a row has others to look for.
   const [first] = cutAway;
-  const isOne = holes.length === 1 && holes[0]?.members.length === 1;
   const onThread =
-    first !== undefined && isOne
+    first !== undefined && isOne(holes)
       ? []
       : over(holes, threads).filter(
           (hole) =>

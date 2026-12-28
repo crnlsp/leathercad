@@ -188,13 +188,13 @@ describe('accepted hole warnings through a file (9.23a)', () => {
     'HARDWARE_OVER_STITCHING:sewn:holes',
     'HARDWARE_ON_FOLD:folded:fold',
     'HARDWARE_HOLES_MEET:meets:near',
-    'HARDWARE_ON_FOLD:snap:fold',
+    'HARDWARE_ON_FOLD:snap:fold:cap',
   ];
   const ON_RIGHT = [
     'HARDWARE_OVER_STITCHING:sewn-2:holes-2',
     'HARDWARE_ON_FOLD:folded-2:fold-2',
     'HARDWARE_HOLES_MEET:meets-2:near-2',
-    'HARDWARE_ON_FOLD:snap-2:fold-2',
+    'HARDWARE_ON_FOLD:snap-2:fold-2:cap',
   ];
   const all = (keys: readonly string[], accepted: boolean) =>
     Object.fromEntries(keys.map((key) => [key, accepted]));

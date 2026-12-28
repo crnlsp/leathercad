@@ -432,12 +432,72 @@ describe('the cap on a hole', () => {
     expect(meets).toMatchObject({ id: 'snap', by: 'cap', with: 'hole', other: 'row' });
   });
 
-  it('a row with one hole on a fold says the hole, and marks that one alone', () => {
+  it('a row across a fold says the hole on it, and the caps of the others that reach it', () => {
+    // Holes at y = 10, 20, 30, 40 and 50, and the fold at 30.
     const along = line('along', 'marking-line', at(50, 10), at(50, 50));
-    const studs = capped(row('row', 'along', 10, 4), 22);
-    const [said, ...more] = hitsOf(resolve(outline(), fold, along, studs));
+    const said = (widthMm: number) =>
+      hitsOf(resolve(outline(), fold, along, capped(row('row', 'along', 10, 4), widthMm))).map(
+        ({ by, with: what, points }) => [by, what, points.map(({ y }) => quantise(y))],
+      );
+    expect(said(20)).toEqual([['hole', 'fold', [30]]]);
+    expect(said(22)).toEqual([
+      ['hole', 'fold', [30]],
+      ['cap', 'fold', [20, 40]],
+    ]);
+  });
+
+  it('a row with a hole on the end stitching says its other caps on the side stitching', () => {
+    // A 200 × 20 strap, and 4 mm holes 20 mm apart down its middle from x = 3.5:
+    // the sides are sewn 7 mm from them, the far end 13.5 mm from the last.
+    const along = line('along', 'marking-line', at(3.5, 10), at(183.5, 10));
+    const strap = (...fastener: number[]) => {
+      const studs = row('row', 'along', 20, 4);
+      const [widthMm] = fastener;
+      return hitsOf(
+        resolve(
+          outline(200, 20),
+          inset(3),
+          holes(),
+          along,
+          widthMm === undefined ? studs : capped(studs, widthMm),
+        ),
+      );
+    };
+    const [onEnd, ...more] = strap();
     expect(more).toEqual([]);
-    expect(said).toMatchObject({ by: 'hole', with: 'fold', points: [{ x: 50 }] });
+    expect(onEnd).toMatchObject({ by: 'hole', with: 'stitch-holes', points: [{ x: 3 }] });
+    expect(strap(13.9)).toEqual([onEnd]);
+
+    const [first, second, ...others] = strap(14.3);
+    expect(others).toEqual([]);
+    expect(first).toEqual(onEnd);
+    expect(second).toMatchObject({ by: 'cap', other: 'holes' });
+    const xs = [...second!.points, ...(second!.thread ?? [])].map(({ x }) => x);
+    // None of the first hole's own cap's, which is over the end stitching with it.
+    expect(Math.min(...xs)).toBeGreaterThan(20);
+    expect(Math.max(...xs)).toBeGreaterThan(180);
+  });
+
+  it('two rows that meet at one hole say the caps that meet further along', () => {
+    // 3 mm apart where they start, 7 at the second holes and 11 at the third.
+    const low = line('low', 'marking-line', at(20, 20), at(40, 20));
+    const high = line('high', 'marking-line', at(20, 23), at(40, 31));
+    const step = Math.hypot(10, 4);
+    const rows = (widthMm: number) =>
+      hitsOf(
+        resolve(
+          outline(),
+          low,
+          high,
+          capped(row('a', 'low', 10, 4), widthMm),
+          capped(row('b', 'high', step, 4), widthMm),
+        ),
+      ).map(({ id, by, other, points }) => [id, by, other, points.map(({ x }) => quantise(x))]);
+    expect(rows(6)).toEqual([['b', 'hole', 'a', [20]]]);
+    expect(rows(9)).toEqual([
+      ['b', 'hole', 'a', [20]],
+      ['b', 'cap', 'a', [30]],
+    ]);
   });
 
   it('a mirrored hole has its original’s cap, and one of its own is not read', () => {
@@ -571,8 +631,56 @@ describe('properties', () => {
         ];
         const inOrder = (hits: readonly (HardwareHit | object)[]) =>
           hits.map((hit) => JSON.stringify(hit)).sort();
-        expect(inOrder(hitsOf(busyWithCaps(rivets, caps, tooth)))).toEqual(inOrder(expected));
+        // Of a row that hits a thing itself, its other holes' caps are said as
+        // well: the property after this one's.
+        const said = hitsOf(busyWithCaps(rivets, caps, tooth)).filter(
+          (hit) => !(hit.id === 'row' && hit.by === 'cap' && byHole.has(thing(hit))),
+        );
+        expect(inOrder(said)).toEqual(inOrder(expected));
       }),
+    );
+  });
+
+  it('a row says of each thing what its holes would, each a hole with a cap of its own', () => {
+    const anywhere = fc.record({ x: coord(5, 95), y: coord(5, 55) });
+    fc.assert(
+      fc.property(
+        fc.tuple(anywhere, anywhere),
+        coord(1, 6),
+        coord(6, 24),
+        arbTooth,
+        ([from, to], diameter, widthMm, tooth) => {
+          fc.pre(Math.hypot(to.x - from.x, to.y - from.y) > 9);
+          const things = [
+            holes(tooth === undefined ? {} : { tooth }),
+            line('fold', 'fold-line', at(20, 0), at(45, 60)),
+            capped(rivet('snap', at(60, 30), 4), 14.3),
+          ];
+          const along = line('along', 'marking-line', from, to);
+          const studs = capped(row('row', 'along', 9, diameter), widthMm);
+          const whole = flapWith(...things, along, studs);
+          const entry = whole.features.at(-1)!;
+          const centres = entry.ok ? entry.holes!.holes.map(({ point }) => point) : [];
+
+          // What each hits alone, by the thing: the stitch line and its set are one.
+          const alone = centres.map((centre) =>
+            hitsOf(flapWith(...things, capped(rivet('row', centre, diameter), widthMm))),
+          );
+          const summed = (hits: readonly { by: string; other: string }[]) =>
+            new Set(hits.map(({ by, other }) => `${by} ${other === 'holes' ? 'stitch' : other}`));
+          expect(summed(hitsOf(whole))).toEqual(summed(alone.flat()));
+
+          // And marks the holes on the fold that are, by the hole or by the cap.
+          for (const by of ['hole', 'cap']) {
+            const onFold = hitsOf(whole).find((hit) => hit.by === by && hit.with === 'fold');
+            expect(onFold?.points ?? []).toEqual(
+              centres.filter((_, i) =>
+                alone[i]!.some((hit) => hit.by === by && hit.with === 'fold'),
+              ),
+            );
+          }
+        },
+      ),
     );
   });
 
@@ -633,6 +741,18 @@ describe('a heap of holes in one spot, as a damaged file can hold', () => {
     expect(saidBy(part, 'r1')).toBe(1);
     expect(saidBy(part, `r${MOST_HOLES_MET}`)).toBe(MOST_HOLES_MET);
     expect(saidBy(part, `r${MOST_HOLES_MET + 9}`)).toBe(MOST_HOLES_MET);
+  });
+
+  it('counts what a cap reaches apart, so it hides no hole cut as one with another', () => {
+    // Forty 1.5 mm holes under one 45 mm cap, whose own hole cuts into the last of them.
+    const small = Array.from({ length: 39 }, (_, i) =>
+      rivet(`r${i}`, at(41 + 3 * (i % 7), 36 + 3 * Math.floor(i / 7)), 1.5),
+    );
+    const under = [...small, rivet('last', at(50, 30), 1.5)];
+    const snap = capped(rivet('snap', at(50, 32), 4), 45);
+    const said = saidOf(resolve(outline(), ...under, snap));
+    expect(said.filter(([, by]) => by === 'hole')).toEqual([['snap', 'hole', 'hole', 'last', 1]]);
+    expect(said.filter(([, by]) => by === 'cap')).toHaveLength(MOST_HOLES_MET);
   });
 
   it('and Problems opens with thousands of them, one list as long as the heap', () => {
@@ -798,6 +918,15 @@ describe('what Problems says of them (9.23a)', () => {
       (d) => problemKey(d.problem),
     );
     expect(keys).toEqual(['HARDWARE_ON_FOLD:r:fold', 'HARDWARE_ON_FOLD:r:fold-2']);
+  });
+
+  it('tells a row’s hole on a thing from its caps on it, whose keys alone say so (9.23b)', () => {
+    const along = line('along', 'marking-line', at(20, 30), at(20, 40));
+    const level = line('fold', 'fold-line', at(0, 30), at(100, 30));
+    const keys = diagnose(
+      projectOf([outline(), level, along, capped(row('row', 'along', 10, 4), 22)]),
+    ).map((d) => problemKey(d.problem));
+    expect(keys).toEqual(['HARDWARE_ON_FOLD:row:fold', 'HARDWARE_ON_FOLD:row:fold:cap']);
   });
 });
 
@@ -1032,6 +1161,23 @@ describe('accepting one (9.16)', () => {
     expect(stillAccepted(capOn(14.3), capOn(14.3, 'Line 24 snap'))).toBe(true);
     expect(stillAccepted(capOn(14.3), capOn(12))).toBe(false);
     expect(stillAccepted(capOn(14.3), capOn(15))).toBe(false);
+  });
+
+  it('a row’s hole accepted before its hardware is said does not accept its other caps', () => {
+    const along = line('along', 'marking-line', at(20, 30), at(20, 40));
+    const level = line('fold', 'fold-line', at(0, 30), at(100, 30));
+    const studs = row('row', 'along', 10, 4);
+    const before = on(level, along, studs);
+    const acceptedWarnings = diagnose(before).map((d) => acceptance(before, d));
+    // The key 9.23a gave it, so what a file has already is still what is accepted.
+    expect(acceptedWarnings.map((entry) => entry.problemKey)).toEqual([
+      'HARDWARE_ON_FOLD:row:fold',
+    ]);
+    const after = diagnose({ ...on(level, along, capped(studs, 22)), acceptedWarnings });
+    expect(after.map(({ problem: p, accepted }) => [problemKey(p), accepted === true])).toEqual([
+      ['HARDWARE_ON_FOLD:row:fold', true],
+      ['HARDWARE_ON_FOLD:row:fold:cap', false],
+    ]);
   });
 
   it('either cap of two that meet, and an original’s, bring it back', () => {

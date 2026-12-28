@@ -114,7 +114,7 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
   },
   // ——— DR10, DR3 and DR2: what a punched hole cuts into, and its cap (9.23a, 9.23b) ———
   HARDWARE_OVER_STITCHING: {
-    positive: ['SF-R1', 'SF-R7', 'SF-R12'],
+    positive: ['SF-R1', 'SF-R7', 'SF-R12', 'SF-R16'],
     negative: ['SF-R1'],
     notApplicable: ['SF-R9'],
     transition: ['SF-R1'],

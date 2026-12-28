@@ -648,15 +648,22 @@ function qualifierOf(p: Problem): string | number | undefined {
     case 'POCKET_NOT_MEASURABLE':
       return p.facts.reading;
     case 'HARDWARE_OVER_STITCHING':
-      return p.facts.stitchingId;
+      return hitBy(p.facts.stitchingId, p.facts.by);
     case 'HARDWARE_ON_FOLD':
-      return p.facts.foldId;
+      return hitBy(p.facts.foldId, p.facts.by);
     case 'HARDWARE_HOLES_MEET':
-      return p.facts.otherId;
+      return hitBy(p.facts.otherId, p.facts.by);
     default:
       return undefined;
   }
 }
+
+/**
+ * What a row hits by one of its holes, and by the caps of its others, are two
+ * things to weigh (9.23b). The hole's is the id alone, as it was before there were
+ * caps: warnings accepted then are kept by it.
+ */
+const hitBy = (id: FeatureId, by: HitBy): string => (by === 'cap' ? `${id}:cap` : id);
 
 /**
  * The identity of one occurrence: code, the id of what it is about, and — for a

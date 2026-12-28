@@ -270,8 +270,9 @@ separately.
   behind, such as *Rivet 4 mm* on a snap's hole.
 
 **What its cap hits** (9.23b) is judged by the same rules as its hole, at the width: the stitching, a fold,
-another hole or its cap (§8.6, `by: 'cap'`), and an edge it hangs over (`HARDWARE_OVERHANGS`). Where the hole
-itself hits a thing, that alone is said of it. `hardwareWidths` gives every rule and the board one width for a
+another hole or its cap (§8.6, `by: 'cap'`), and an edge it hangs over (`HARDWARE_OVERHANGS`). A hole that
+itself hits a thing silences its own cap's for it, and no other's: a row that crosses a fold is said by the
+hole on it and by the caps beside, two problems to weigh apart. `hardwareWidths` gives every rule and the board one width for a
 hole, a counterpart's from its original.
 
 **Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
@@ -1183,7 +1184,7 @@ those same strings. This is interface wording, not another validation rule.
 **A problem's identity is `problemKey(problem)`** (Q4): the code, the id of the feature or part it is
 about, and, for a code that can occur twice on one subject, an id or parameter name that tells them
 apart (`PARAMETER_INVALID` by parameter, `SOURCE_FAILED` by the source it follows, `OUTSIDE_PART` by
-holes or line, and so on). It holds no coordinate, measured value, name or list position, so it
+holes or line, what a cap hits from what its hole does, and so on). It holds no coordinate, measured value, name or list position, so it
 survives moving, resizing, renaming and unrelated edits; the panel keys its rows by it and 9.16
 stores it, with the warning's cause, for an accepted warning. Limit: `ANCHOR_MISSING` is told apart by the anchor's index.
 
@@ -1400,7 +1401,7 @@ decisions still open. No schema is fixed here before its slice.
 - **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
   problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
   pitch and stretch, a punched hole's stored source and that of what it hits (9.23a), with the
-  hardware's width where only its cap hits (9.23b), otherwise the
+  hardware's width where its cap is what hits (9.23b), otherwise the
   stored sources of its subject and of the piece's cut outlines, with all that these are read from: a
   mirrored piece's original, a fold mirrored about, what a fold's allowance or a gusset's fit is read
   from — never a measured fact (invariant 4), never words (ADR 0018). Each piece's points compare up

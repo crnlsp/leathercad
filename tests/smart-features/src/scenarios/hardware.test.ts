@@ -312,6 +312,41 @@ describe('R — what a cap hits (9.23b)', () => {
       .do(sayHardware('snap', 6, 'Rivet 6 mm'))
       .expect([], 'one that fits');
   });
+
+  it('SF-R16 · a row with one hole on the stitching says its other holes’ caps too, though that hole was accepted', () => {
+    // A 200 × 20 strap sewn 3 mm in, with studs 25 mm apart down its middle: the
+    // first on the end stitching, and all of them 7 mm from the sides'.
+    // Its ends are 14 mm, four gaps of 3.5 mm, and its sides fifty of 3.88.
+    const uneven: Expected = {
+      code: 'HOLE_SPACING_UNEVEN',
+      severity: 'info',
+      on: holesOf('strap'),
+    };
+    const onEnd = overStitching('row', 1, holesOf('strap'));
+    const quiet = { ...onEnd, accepted: true } as const;
+    // The first one's cap is over the end of the strap as well, 3.5 mm away.
+    const over = (mm: number) => overhangs('row', mm, at(3.5, 10));
+    // Five of the seven others are over a stitch each side, and two between them.
+    const said = [uneven, quiet, over(3.65), overStitching('row', 10, holesOf('strap'), 'cap')];
+    const bench = new Bench()
+      .do(
+        drawRectangle('strap', { x: 0, y: 0, width: 200, height: 20 }),
+        stitchAllRound('strap', 3),
+        punchHoles('strap'),
+        addMarkingLine('strap' as PartId, 'line', straight(at(3.5, 10), at(178.5, 10))),
+        addHoleRow('strap' as PartId, 'row', 'line'),
+      )
+      .expect([uneven, onEnd], 'no hardware said')
+      .do(accept('HARDWARE_OVER_STITCHING', 'row'))
+      .do(sayHardware('row', 13.9, 'Stud'))
+      .expect([uneven, quiet, over(3.45)], 'a stud that clears the sides')
+      .do(sayHardware('row', 14.3))
+      .expect(said, 'a Line 24 snap');
+    bench.saveAndReopen().expect(said, 'saved and opened');
+    bench
+      .do(sayHardware('row', 13.9, 'Stud'))
+      .expect([uneven, quiet, over(3.45)], 'the stud again');
+  });
 });
 
 const PROJECTS = readdirSync(resolve(import.meta.dirname, '../../../../fixtures/projects'))
