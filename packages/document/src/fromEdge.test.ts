@@ -45,6 +45,7 @@ import {
   setDerivation,
   setFastener,
   setFeatureLocked,
+  setFeatureVisible,
   setFoldNesting,
   setPartThickness,
   setShape,
@@ -150,6 +151,20 @@ describe('keeping a hole from an edge', () => {
     const between = run(before, translateFeatures(['snap'], at(21, 0)));
     const chosen = run(between, placeHardwareFromEdge('snap')).project;
     expect(featureIn(chosen, 'snap')?.source).toMatchObject({ sourceId: 'outline' });
+  });
+
+  it('chooses among the edges the board shows: not a hidden one’s, a locked one’s like any other', () => {
+    const window = { kind: 'shape', shape: rectShape(at(30, 20), 20, 10) } as const;
+    const before = flap(addCutOut('flap', 'window', window), freeSnap(54, 25));
+    const from = (...first: Command[]) => {
+      const { project } = run(before, ...first, placeHardwareFromEdge('snap'));
+      return featureIn(project, 'snap')?.source;
+    };
+    expect(from()).toMatchObject({ sourceId: 'window' });
+    expect(from(setFeatureLocked(['window'], true))).toMatchObject({ sourceId: 'window' });
+    expect(from(setFeatureVisible(['window'], false))).toMatchObject({ sourceId: 'outline' });
+    const unseen = run(before, setFeatureVisible(['window', 'outline'], false));
+    expect(placeFromEdgeRefusal(unseen.project, 'snap')?.code).toBe('NO_STRAIGHT_EDGE');
   });
 
   it('does not move the hole, on any piece, and neither does placing it freely again', () => {

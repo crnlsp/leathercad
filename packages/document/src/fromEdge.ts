@@ -57,9 +57,9 @@ type Resolved = ReadonlyMap<FeatureId, ResolvedFeature>;
 
 /**
  * Keeps a hole at the distances it has from the nearest straight edge of its
- * piece, its cut-outs' among them, one undoable step. The hole stays where it
- * is, and all it is but its place. Changes nothing where `placeFromEdgeRefusal`
- * says why, or where it is kept from an edge already.
+ * piece on the board, its cut-outs' among them, one undoable step. The hole stays
+ * where it is, and all it is but its place. Changes nothing where
+ * `placeFromEdgeRefusal` says why, or where it is kept from an edge already.
  */
 export function placeHardwareFromEdge(id: FeatureId): Command {
   return placing('place-from-edge', id, fromNearestEdge);
@@ -109,8 +109,10 @@ function fromNearestEdge(project: Project, id: FeatureId): Planned {
   if ('problem' in round) return round;
   let nearest: { sourceId: FeatureId; contour: CutEdge; edge: number; distanceMm: Mm } | null =
     null;
-  // The outline first: of two as near, it is the one a piece always has.
-  const cuts = part.features.filter((feature) => feature.kind === 'cut-contour');
+  // Of those on the board: a hidden one is not there to choose, or to be lit; a
+  // locked one is, for it stays where it is. The outline first: of two as near,
+  // it is the one a piece always has.
+  const cuts = part.features.filter(({ kind, visible }) => kind === 'cut-contour' && visible);
   for (const { id: sourceId } of [...cuts.filter(isOuter), ...cuts.filter((c) => !isOuter(c))]) {
     const contour = cutEdgeOf(resolved, sourceId);
     const edge = contour === null ? null : nearestEdge(contour, round.centre);

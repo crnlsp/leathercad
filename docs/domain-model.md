@@ -357,9 +357,11 @@ What it decided (`edgePlacement.ts`):
   without it, it is a `circle` shape where it was, to move and size as any other.
 - **It is kept by hand, too** (9.24b, `document/src/fromEdge.ts`). *Keep from an edge* measures the hole from
   the nearest straight edge of its piece, the outline's or a cut-out's, and *Place freely* makes it a circle
-  again. Neither moves it, and neither does choosing another edge, the middle or a side: the distances are
-  what they are from there. They are stored as precisely as the file writes them (`asFiled`) and not on the
-  0.1 µm grid that typed values are, or each choice could move the hole by a step of it.
+  again. A hidden outline or cut-out is left out, as *Measure* and the guides leave it out: its edges are not on
+  the board. A locked one is offered, for it is only kept from changing. Neither command moves the hole, and
+  neither does choosing another edge, the middle or a side: the distances are what they are from there. They are
+  stored as precisely as the file writes them (`asFiled`) and not on the 0.1 µm grid that typed values are, or
+  each choice could move the hole by a step of it.
 - **A hole that is moved lands where a free one there would**, whatever is moved with it: by a drag, a nudge,
   *Move by*, a typed place, *Line up*, *Rotate* or *Flip*. Its distances are read off its outline as the move
   leaves it, along the edge it already has. So they stand where the outline goes the same way, and change
