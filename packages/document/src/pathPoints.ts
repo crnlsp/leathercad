@@ -227,11 +227,14 @@ export function renumberCorners(
     owner: null,
     edgeOf: null,
   };
+  // How many corners it has now; no change that numbers them leaves a shape.
+  const count = feature.source.kind === 'path' ? cornerDistances(feature.source.path).length : 0;
+  // A number past the corners is already missing (E4), and stays so: kept as it
+  // is, it would name whatever corner the edit happened to create there.
+  const missing = (k: number): number => Math.max(k, count);
   const renumber = (k: number, owner: { readonly name: string }): number => {
-    // An index already past the corners is already missing (E4), and stays
-    // exactly as missing: giving it a number would attach it to whatever
-    // corner the edit happened to create there.
-    if (k < 0 || k >= corners.length) return k;
+    if (k < 0) return k;
+    if (k >= corners.length) return missing(k);
     const next = corners[k] ?? null;
     if (next === null) {
       lost.owner ??= owner;
@@ -239,10 +242,8 @@ export function renumberCorners(
     }
     return next;
   };
-  // How many corners it has now; no change that numbers them leaves a shape.
-  const count = feature.source.kind === 'path' ? cornerDistances(feature.source.path).length : 0;
   const renumberEdge = (edge: number, owner: Feature): number => {
-    if (edge < 0 || edge >= corners.length) return edge;
+    if (edge < 0 || edge >= corners.length) return renumber(edge, owner);
     const from = renumber(edge, owner);
     const to = renumber((edge + 1) % corners.length, owner);
     // The corners at its ends, with another now between them: two edges.

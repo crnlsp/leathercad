@@ -1,5 +1,6 @@
 import { EPS_LENGTH } from '@leathercad/core';
 import {
+  cornerDistances,
   evaluate,
   type CutContour,
   type Feature,
@@ -16,6 +17,7 @@ import {
   addCutOut,
   addFeature,
   addFoldLine,
+  addMeasurement,
   addPart,
   circleShape,
   convertToPath,
@@ -434,6 +436,39 @@ describe('a hole placed from an edge, when the outline’s points are edited', (
     const edited = run(past, editPathPoint({ kind: 'remove', featureId: 'outline', vertex: 0 }));
     expect(edited).not.toBe(past);
     expect(featureIn(edited.project, 'snap')).toBe(featureIn(past.project, 'snap'));
+  });
+
+  it('is still missing when a corner is added, with the run and the dimension that are', () => {
+    // A triangle, which has no edge 3 and no corner 3, until it is given a fourth.
+    const corner = (anchor: number) => ({ kind: 'anchor', featureId: 'outline', anchor }) as const;
+    const run34 = { kind: 'between', fromAnchor: 3, toAnchor: 4 } as const;
+    const before = run(
+      drawnFlap(place(3, 12), [SQUARE[0]!, SQUARE[1]!, SQUARE[2]!]),
+      addFeature('flap', {
+        ...{ id: 'stitch', name: 'Stitch line', visible: true, locked: false },
+        kind: 'stitch-line',
+        source: {
+          kind: 'derived',
+          sourceId: 'outline',
+          op: { type: 'offset', distanceMm: 3, side: 'inward', run: run34 },
+        },
+      }),
+      addMeasurement('size', 'aligned', corner(0), corner(3)),
+    );
+    const codes = (project: Project) =>
+      ['snap', 'stitch', 'size'].map((id) => problemOf(project, id)?.code);
+    const missing = ['HOLE_NOT_PLACED', 'ANCHOR_MISSING', 'ANCHOR_MISSING'];
+    expect(codes(before.project)).toEqual(missing);
+
+    const after = run(
+      before,
+      editPathPoint({ kind: 'insert', featureId: 'outline', segment: 0, t: 0.5 }),
+      editPathPoint({ kind: 'move', featureId: 'outline', vertex: 1, to: { x: 50, y: -8 } }),
+      editPathPoint({ kind: 'insert', featureId: 'outline', segment: 1, t: 0.5 }),
+      editPathPoint({ kind: 'move', featureId: 'outline', vertex: 2, to: { x: 80, y: -9 } }),
+    );
+    expect(cornerDistances(pathOf(after.project, 'outline'))).toHaveLength(5);
+    expect(codes(after.project)).toEqual(missing);
   });
 
   it('is where it was when its outline becomes a drawn path', () => {
