@@ -363,6 +363,14 @@ for (const [width, height] of [
         dialog: 'recent-gone',
         focus: 'recent-gone-close',
       });
+      await second.evaluate(
+        ({ app }, path) => app.emit('open-file', { preventDefault() {} }, path),
+        join(config, 'moved away.lcp'),
+      );
+      await expectFrame(window, 'A file not opened', 'tells', {
+        dialog: 'unopened',
+        focus: 'unopened-close',
+      });
     } finally {
       await closeApp(second);
       rmSync(state, { recursive: true, force: true });

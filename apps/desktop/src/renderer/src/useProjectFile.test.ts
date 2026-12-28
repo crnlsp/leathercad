@@ -10,7 +10,12 @@ import {
   setProjectName,
   translateFeatures,
 } from '@leathercad/document';
-import { loadProject, UnsavableProjectError, type MigrationNote } from '@leathercad/persist';
+import {
+  InvalidProjectFileError,
+  loadProject,
+  UnsavableProjectError,
+  type MigrationNote,
+} from '@leathercad/persist';
 import type { PlatformHost, ProjectSave } from '@leathercad/platform';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -27,7 +32,8 @@ import {
   outsideAnswered,
   projectNameOf,
 } from './projectTabs.js';
-import { fileName, useProjectFile, type OverAnswer } from './useProjectFile.js';
+import type { Unopened } from './unopened.js';
+import { useProjectFile, type OverAnswer } from './useProjectFile.js';
 
 /** A project saved without a name is named after its file (8.12): which part of the path. */
 describe('the name a file gives a project', () => {
@@ -38,14 +44,6 @@ describe('the name a file gives a project', () => {
 
   it('keeps every other dot: "Wallet v1.2" is a name', () => {
     expect(projectNameOf('/p/Wallet v1.2.lcp')).toBe('Wallet v1.2');
-  });
-});
-
-describe('fileName', () => {
-  it('is the last part of a path, whichever separator the platform uses', () => {
-    expect(fileName('/home/maker/Wallet.lcp')).toBe('Wallet.lcp');
-    expect(fileName('C:\\Users\\maker\\Wallet.lcp')).toBe('Wallet.lcp');
-    expect(fileName('Wallet.lcp')).toBe('Wallet.lcp');
   });
 });
 
@@ -63,6 +61,7 @@ function setup(answer: OverAnswer = 'cancel') {
   const tabs = new ProjectTabs(tab);
   const writes: Uint8Array[] = [];
   const told: MigrationNote[] = [];
+  const unopened: Unopened[] = [];
   /** Where each save went; and the disk: how long each write takes, and another program's change. */
   const paths: string[] = [];
   const renames: [string, string][] = [];
@@ -112,6 +111,7 @@ function setup(answer: OverAnswer = 'cancel') {
       () => emptyDocument('blank'),
       ((key: string) => key) as Translate,
       () => undefined,
+      (files) => unopened.push(...files),
       () => undefined,
       (_project, notes) => told.push(...notes),
       (about) => {
@@ -132,6 +132,7 @@ function setup(answer: OverAnswer = 'cancel') {
     disk,
     asked,
     told,
+    unopened,
     save: () => file!.save(tab),
     saveAs: (each = tab) => file!.save(each, true),
     file: () => file!,
@@ -339,6 +340,19 @@ describe('saving a project its file could not hold', () => {
   });
 });
 
+/** 1.8's QA, L13: a refusal was said in the tab in front, and the next file opened over it. */
+describe('opening a file that is refused', () => {
+  const path = resolve(import.meta.dirname, 'useProjectFile.test.ts');
+
+  it('is told with its path, and is no error of the project in front', async () => {
+    const { tab, tabs, unopened, open } = setup();
+    await open(path);
+    expect(unopened).toEqual([{ path, error: expect.any(InvalidProjectFileError) }]);
+    expect(tab.file).toEqual({ path: '/p/Wallet.lcp', error: null });
+    expect(tabs.tabs).toHaveLength(1);
+  });
+});
+
 /** A piece takes its folds' thickness on open, and where two disagreed the maker hears (9.1a, E1). */
 describe('opening a file from before pieces had a thickness', () => {
   const format = (name: string) =>
@@ -403,6 +417,7 @@ describe('the paper of a new project', () => {
         (document, untitled) => newTab('tab', new DocumentStore(document), untitled),
         () => emptyDocument('fresh', '', LETTER),
         ((key: string) => key) as Translate,
+        () => undefined,
         () => undefined,
         () => undefined,
         () => undefined,

@@ -35,7 +35,8 @@ export async function crashApp(app: ElectronApplication): Promise<void> {
   started.kill('SIGKILL');
 }
 
-function isRunning(pid: number): boolean {
+/** Whether a process is there, by its number. */
+export function isRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;

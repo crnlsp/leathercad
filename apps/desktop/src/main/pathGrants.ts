@@ -64,7 +64,7 @@ export class PathGrants {
  * to save over one file. A name not on disk yet, as Save gives, is its real
  * folder and its name; with no folder either, the path as given.
  */
-function realPath(path: string): string {
+export function realPath(path: string): string {
   const real = realOrNull(path);
   if (real !== null) return real;
   const folder = realOrNull(dirname(path));

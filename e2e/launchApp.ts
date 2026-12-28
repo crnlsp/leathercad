@@ -66,9 +66,11 @@ export function recoveryCopies(state: string): string[] {
 
 /** Calls of the main process that fail, though the file is there and whole. */
 export interface Refusal {
-  readonly call: 'readFileSync' | 'readFile' | 'readdir' | 'rename';
+  readonly call: 'readFileSync' | 'readFile' | 'readdir' | 'rename' | 'open';
   /** The end of the path it is asked for. */
   readonly file: string;
+  /** The folder that path is in, by name: any unless said. */
+  readonly folder?: string;
   readonly code: string;
   /** Refused until this file is there, however often it is asked. */
   readonly until?: string;
@@ -82,14 +84,17 @@ function refusing(refusals: readonly Refusal[] = []): string[] {
   const script = join(mkdtempSync(join(tmpdir(), 'leathercad-e2e-refuse-')), 'refuse.cjs');
   writeFileSync(
     script,
-    `for (const { call, file, code, until, times = 1 } of ${JSON.stringify(refusals)}) {
+    `for (const { call, file, folder, code, until, times = 1 } of ${JSON.stringify(refusals)}) {
       const { existsSync } = require('node:fs');
+      const { basename, dirname } = require('node:path');
       const from = require(call.endsWith('Sync') ? 'node:fs' : 'node:fs/promises');
       const real = from[call];
       let left = times;
       from[call] = (path, ...rest) => {
         const over = until === undefined ? left === 0 : existsSync(until);
-        if (over || !String(path).endsWith(file)) return real(path, ...rest);
+        const asked = String(path);
+        const named = folder === undefined || basename(dirname(asked)) === folder;
+        if (over || !named || !asked.endsWith(file)) return real(path, ...rest);
         left -= 1;
         const error = Object.assign(new Error(code + ': refused, ' + call), { code });
         if (call.endsWith('Sync')) throw error;

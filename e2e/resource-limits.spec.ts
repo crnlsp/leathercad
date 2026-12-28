@@ -56,8 +56,8 @@ test('an excessive project is refused and the unsaved project and its undo histo
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
     }, file);
     await fromProjectMenu(window, 'open');
-    await expect(window.getByTestId('file-error')).toContainText('Too many sheets');
-    await expect(window.getByTestId('file-error')).toContainText('sheets');
+    await expect(window.getByTestId('unopened')).toContainText('Too many sheets');
+    await window.keyboard.press('Escape');
     await expectPieces(window, '1');
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
     await expect(window.getByTestId('announce-save')).toHaveText('Unsaved changes');
@@ -122,9 +122,13 @@ test('a refused recovery keeps its offer and the only copy on disk (PERF-012)', 
   try {
     const dialog = window.getByTestId('recovery-dialog');
     await expect(dialog).toBeVisible();
+    // Asked while it can be recovered: what *Not now* does then.
+    await expect(dialog).toContainText('the saved copy is deleted when you quit');
     await dialog.getByTestId('recovery-recover').click();
     await expect(dialog.getByRole('alert')).toContainText('Too many sheets');
-    await expect(dialog).toBeVisible();
+    // And once it cannot, the copy is no longer said to go (Q55).
+    await expect(dialog).toContainText('The saved copy stays');
+    await expect(dialog).not.toContainText('deleted');
     expect(existsSync(file)).toBe(true);
     await dialog.getByTestId('recovery-decline').click();
     await expect(dialog).toHaveCount(0);
@@ -156,6 +160,8 @@ test('a resource-limited recovery file stays available after dismissing it (PERF
   try {
     const dialog = window.getByTestId('recovery-dialog');
     await expect(dialog.getByRole('alert')).toContainText('Too many');
+    await expect(dialog).toContainText(/^LeatherCAD did not close properlyUnsaved work was saved/);
+    await expect(dialog).toContainText('The saved copy stays');
     await expect(dialog.getByTestId('recovery-recover')).toBeDisabled();
     await expect(dialog.getByTestId('recovery-decline')).toBeFocused();
     await dialog.getByTestId('recovery-decline').click();

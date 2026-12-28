@@ -6,7 +6,7 @@
 
   The `.appdata.xml` name is AppStream's older one, still valid: the AppImage
   catalog (appimage.github.io) reads the summary only from a file named so.
-  The screenshots are the README's, from `main`, retaken by `pnpm docs:media`.
+  The screenshots are from `main`, retaken by `pnpm docs:media`.
 -->
 <component type="desktop-application">
   <id>io.github.crnlsp.leathercad</id>

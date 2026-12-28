@@ -2,7 +2,7 @@ import { InvalidProjectFileError } from '@leathercad/persist';
 import type { CopyFate } from '@leathercad/platform';
 
 import type { Translate } from '../../shared/i18n.js';
-import { codeOf, fileErrorText } from './fileErrorText.js';
+import { codeOf, readErrorText } from './fileErrorText.js';
 import { refusalOf } from './platformBridge.js';
 import { projectNameOf } from './projectTabs.js';
 
@@ -10,8 +10,11 @@ import { projectNameOf } from './projectTabs.js';
 export interface LeftOut {
   /** Kept as the window closed, or left by a crash. */
   readonly of: 'kept' | 'crash';
-  /** The project it was work on, open as last saved; null for none, or not known. */
-  readonly project: string | null;
+  /**
+   * The project it was work on, and whether that is open, as last saved: its
+   * own file may have been refused too. Null for none, or not known.
+   */
+  readonly project: { readonly path: string; readonly open: boolean } | null;
   /** What became of its copy; null when copies could not be looked for at all. */
   readonly fate: CopyFate | null;
   readonly error: unknown;
@@ -45,7 +48,7 @@ export function leftOutWords(left: LeftOut, t: Translate): LeftOutWords {
   return {
     said: [
       what(left, t),
-      ...(known ? [fileErrorText(left.error, t)] : []),
+      ...(known ? [readErrorText(left.error, t)] : []),
       ...(fate === 'gone' ? [] : [t(aside ? 'leftOut.setAside' : 'leftOut.nextStart')]),
     ],
     at: aside ? fate.at : null,
@@ -55,7 +58,7 @@ export function leftOutWords(left: LeftOut, t: Translate): LeftOutWords {
 function what({ of, project, fate }: LeftOut, t: Translate): string {
   if (fate === null) return t(of === 'kept' ? 'leftOut.keptUnlisted' : 'leftOut.crashUnlisted');
   if (of === 'crash') return t('leftOut.crash');
-  return project === null
-    ? t('file.keptUnreadable')
-    : t('file.keptUnreadableOf', { name: projectNameOf(project) });
+  if (project === null) return t('file.keptUnreadable');
+  const name = projectNameOf(project.path);
+  return t(project.open ? 'file.keptUnreadableOf' : 'file.keptUnreadableShut', { name });
 }

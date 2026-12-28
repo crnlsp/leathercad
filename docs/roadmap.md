@@ -104,7 +104,7 @@ pull request, ticked by the pull request that finishes it.
 
 ### Repairs 1.8's QA left
 
-- ☐ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
+- ✅ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
   [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md)).
 - ☐ **U.37 Every tool from the keyboard** — drawing and placing without a pointer (A3); today only a
   rectangle can be.
@@ -300,7 +300,7 @@ suggests their order.
     Undo and Redo (R13).
   - *Scale without its own pull*: it snaps to the edge it is moving (R6). And a pocket's width read
     where there is no pocket (R7).
-  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, L18, QA4-3–QA4-5, T10, A15–A18 and F7.
+  - *Small ones*: J6, J8, J15–J17, QA2-4, L17, QA4-3–QA4-5, T10, A15–A18 and F7.
 - **What a rectangle turned over leaves behind** (found building 9.24a, 2026-12-28; older than it). A flip
   numbers a rectangle's corners anew, and a partial stitch run, a skive band and a dimension keep the old
   numbers. To see it: a 100 × 60 mm rectangle, stitched from corner 2 to corner 1 (*open at the top*), then
@@ -314,6 +314,15 @@ suggests their order.
   not fit in the copy, in the loop in `copyPieces` (`packages/document/src/pieces.ts`), drew it at its
   original's length in the one case tried. And a seam that goes because its hole set was left out is not
   named in that notice, only the holes are.
+- **A file handed over when no window can take it** (found reviewing Q55, 2026-12-28; older than it). One
+  opened from the file manager in the instant the last window closes, while the app waits for its last
+  writes, goes to an app that is ending and is not opened. One opened while the window's page has crashed,
+  or never loads, waits for the next window: macOS has one, Linux and Windows quit with the last. And one
+  opened after the interface itself failed (QA2) goes to a page that no longer listens. Nothing says so in
+  any of them, and no work is lost.
+- **A refused link goes by its target's name** (found reviewing Q55, 2026-12-28). `Belt.lcp`, a link to
+  `secret.txt`, is refused as it should be, but the dialog names `secret.txt`, which is not what the maker
+  dropped.
 - **Pieces gliding** between Design and Sheets.
 - **A piece punched through with another is not offered its own stitch line** — the bifold's
   lining is offered *Next: Stitch line* though its holes are the outer's (QA U14). It needs a

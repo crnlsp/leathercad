@@ -28,14 +28,18 @@ test('an unreadable file is refused in the app’s words, and the open project s
     }, file);
 
     // On the start screen, with no project open.
+    const told = window.getByTestId('unopened');
     await window.getByTestId('start-open').click();
-    await expect(window.getByTestId('file-error')).toHaveText(en.file.notArchive);
+    await expect(told).toContainText('Not a project.lcp');
+    await expect(told).toContainText(en.file.notArchive);
+    await window.keyboard.press('Escape');
+    await expect(window.getByTestId('start-open')).toBeFocused();
 
     // Over a project being worked on, which stays as it was.
     await window.getByTestId('start-new').click();
     await drawAPanel(window, { parts: '1' });
     await fromProjectMenu(window, 'open');
-    await expect(window.getByTestId('file-error')).toHaveText(en.file.notArchive);
+    await expect(told).toContainText(en.file.notArchive);
     await expect(window.getByTestId('tab-strip').getByRole('tab')).toHaveCount(1);
     await expectPieces(window, '1');
     await window.screenshot({ path: test.info().outputPath('unreadable-refusal.png') });

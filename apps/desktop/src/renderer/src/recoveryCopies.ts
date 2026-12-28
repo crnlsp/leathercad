@@ -26,6 +26,8 @@ export class RecoveryCopies {
   /** The tabs whose last copy could not be written, and whether that has been told. */
   private readonly refused = new Set<string>();
   private told = false;
+  /** The copy the disk refused last, to try again once no tab waits for one. */
+  private tried: { readonly id: string; readonly bytes: Uint8Array } | null = null;
 
   constructor(
     private readonly host: () => PlatformHost,
@@ -102,9 +104,28 @@ export class RecoveryCopies {
       this.onUnsavable(tab, null);
       this.landed(tab);
     } catch (error) {
+      this.tried = { id: tab.id, bytes };
       this.unwritten(tab, document, error);
       throw error;
     }
+  }
+
+  /**
+   * Tries the refused copy again when nothing unsaved is left to copy, so that
+   * *The disk is full* does not stay, untrue, until the next edit. The copy is
+   * of work saved or let go, so its clear is asked with it; and never of a tab
+   * with newer work, whose own copy it would replace.
+   */
+  async retry(): Promise<void> {
+    if (!this.told || this.refused.size > 0 || this.tried === null) return;
+    const { id, bytes } = this.tried;
+    if (this.written.has(id)) return;
+    const host = this.host();
+    const [written] = await Promise.allSettled([
+      host.writeRecovery(id, bytes),
+      host.clearRecovery(id),
+    ]);
+    if (written.status === 'fulfilled') this.over();
   }
 
   /** Forgets, and clears, the copies of tabs clean again or closed: nothing of them to recover. */
@@ -137,8 +158,13 @@ export class RecoveryCopies {
   /** Written. Over only once no other tab's is refused: a small copy may fit where a large one does not. */
   private landed(tab: ProjectTab): void {
     this.refused.delete(tab.id);
+    this.over();
+  }
+
+  private over(): void {
     if (!this.told || this.refused.size > 0) return;
     this.told = false;
+    this.tried = null;
     this.onRefused(null);
   }
 }

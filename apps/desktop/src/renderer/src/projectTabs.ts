@@ -3,6 +3,7 @@ import { Viewport } from '@leathercad/editor';
 
 import type { OutsideChange } from '@leathercad/platform';
 
+import { fileName } from '../../shared/fileNames.js';
 import type { Translate } from '../../shared/i18n.js';
 import type { CanvasView, TabCameras } from './CanvasHost.js';
 import type { PartsFolds } from './PartsList.js';
@@ -12,7 +13,7 @@ import { StepMemory } from './stepAndRepeat.js';
 export interface ProjectFileState {
   readonly path: string | null;
   /**
-   * What went wrong with the last save, open or export, as it was thrown: put
+   * What went wrong with the last save or export, as it was thrown: put
    * into words where it is shown (`fileErrorText`), so it follows a change of
    * language like everything else.
    */
@@ -122,8 +123,7 @@ export function isUnnamed(name: string): boolean {
 
 /** `Wallet` for `/p/Wallet.lcp`, on either platform's paths. */
 export function projectNameOf(path: string): string {
-  const file = path.split(/[\\/]/).pop() ?? path;
-  return file.replace(/\.lcp$/i, '');
+  return fileName(path).replace(/\.lcp$/i, '');
 }
 
 /**
