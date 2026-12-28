@@ -296,6 +296,8 @@ body {
 }
 
 .panel-strip.parts {
+  /* Its fold stays where the panel's title has it, level with the tools'. */
+  padding-top: 14px;
   border-right: 1px solid var(--shell-line);
 }
 
@@ -361,7 +363,7 @@ body {
   line-height: 1;
 }
 
-/* "Parts", and its fold at the row's end. */
+/* "Parts" or "Tools", and its fold at the row's end. */
 .panel-title {
   display: flex;
   gap: var(--space-2);
@@ -371,7 +373,9 @@ body {
 
 /* A panel's name steps back to label weight: the selection's name, below, is
    the loudest text beside the drawing (MS.6). */
-.panel .panel-title h2 {
+.panel .panel-title h2,
+.rail-title h2 {
+  margin: 0;
   color: var(--text-dim);
   font: var(--t-label);
   letter-spacing: normal;
@@ -402,6 +406,22 @@ body {
   padding: 10px 4px;
   border-right: 1px solid var(--shell-line);
   background: var(--shell-800);
+}
+
+/* "Tools" at the 12 px edge, level with "Parts" beside it, its fold's icon over
+   the key caps. */
+.rail-title {
+  margin: 6px 4px var(--space-1) 8px;
+}
+
+/* Collapsed, the fold is where it was, at the 12 px edge over the icons and as
+   wide as a strip's. */
+.rail.collapsed .rail-title {
+  margin-inline: 0;
+}
+
+.rail.collapsed .panel-toggle {
+  width: 32px;
 }
 
 .rail-group {
@@ -467,12 +487,6 @@ body {
   color: var(--text-mute);
   font: var(--t-micro);
   line-height: 1;
-}
-
-/* The rail's own toggle sits at its foot. The flex child is the tooltip's
-   wrapper, not the button inside it. */
-.rail > .tooltip-anchor:last-child {
-  margin-top: auto;
 }
 
 .canvas-column {
@@ -6306,6 +6320,11 @@ button.problem-row,
    Russian needs more (R17). These rules come last, so they win. */
 .rail.tight {
   padding-block: var(--space-1);
+}
+
+.rail.tight .rail-title {
+  /* Still level with "Parts": what the rail's padding gave up is here. */
+  margin-block: 12px 0;
 }
 
 .rail.tight:not(.collapsed) .tool {

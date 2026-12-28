@@ -60,8 +60,6 @@ export const ICON_NAMES = [
   'chevron-down',
   'chevron-up',
   'chevron-right',
-  'chevrons-left',
-  'chevrons-right',
   'pin',
   'unpin',
   'new-project',

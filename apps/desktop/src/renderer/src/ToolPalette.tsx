@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { useI18n } from './i18n.js';
 import { KeyCap, useKeysInSentences } from './keyCaps.js';
+import { pressOf } from './PanelFold.js';
 import { TOOL_GROUPS } from './tools.js';
 import { Tooltip } from './Tooltip.js';
 import { Icon } from './icons/Icon.js';
@@ -21,7 +22,9 @@ import { ToolIcon } from './icons/ToolIcon.js';
  * and shortcut; a label too long for one line, as several translations are,
  * wraps, and its shortcut follows it (R17). **Collapsed**, 56 px: the icon,
  * with its key as a corner badge and the name and the guidance in the tooltip.
- * In focus mode (U.5) it stays collapsed, and has no toggle of its own.
+ * It folds from its title row, as Parts beside it does; collapsed, the toggle
+ * alone leads the column, as on a panel's strip. In focus mode (U.5) it stays
+ * collapsed, and has no toggle of its own.
  * The Sheets view has no rail: no tool acts on paper (U.33).
  */
 export function ToolPalette({
@@ -39,7 +42,7 @@ export function ToolPalette({
   const { t } = useI18n();
   const keys = useKeysInSentences();
   const toggle = collapsed ? t('tools.showNames') : t('tools.hideNames');
-  const [tight, rail] = useRailFit(collapsed);
+  const [tight, rail] = useRailFit(collapsed, onToggleCollapsed !== undefined);
   return (
     <nav
       ref={rail}
@@ -49,13 +52,33 @@ export function ToolPalette({
       data-testid="tool-rail"
       aria-label={t('tools.label')}
     >
+      {onToggleCollapsed !== undefined && (
+        <header className="panel-title rail-title">
+          {!collapsed && <h2>{t('tools.label')}</h2>}
+          <Tooltip text={toggle}>
+            <button
+              type="button"
+              className="icon-toggle panel-toggle"
+              data-testid="rail-toggle"
+              aria-label={toggle}
+              onClick={(event) => {
+                pressOf(event);
+                onToggleCollapsed();
+              }}
+            >
+              <Icon of="panel-left" />
+            </button>
+          </Tooltip>
+        </header>
+      )}
+
       {TOOL_GROUPS.filter((group) => group.tools.length > 0).map((group) => (
         <div className="rail-group" key={group.id ?? 'lead'}>
           {group.id !== null &&
             (collapsed ? (
               <hr className="rail-rule" aria-label={t(`tools.group.${group.id}`)} />
             ) : (
-              <h2 className="rail-heading">{t(`tools.group.${group.id}`)}</h2>
+              <h3 className="rail-heading">{t(`tools.group.${group.id}`)}</h3>
             ))}
           {group.tools.map((tool) => {
             const name = t(`tools.${tool.id}.name`);
@@ -93,20 +116,6 @@ export function ToolPalette({
           })}
         </div>
       ))}
-
-      {onToggleCollapsed !== undefined && (
-        <Tooltip text={toggle}>
-          <button
-            type="button"
-            className="tool rail-toggle"
-            data-testid="rail-toggle"
-            aria-label={toggle}
-            onClick={onToggleCollapsed}
-          >
-            <Icon of={collapsed ? 'chevrons-right' : 'chevrons-left'} />
-          </button>
-        </Tooltip>
-      )}
     </nav>
   );
 }
@@ -120,7 +129,10 @@ export function ToolPalette({
  * to 671 px. Read with the tight layout off, and applied in the frame the
  * size changed in, before it is painted.
  */
-function useRailFit(collapsed: boolean): readonly [boolean, (rail: HTMLElement | null) => void] {
+function useRailFit(
+  collapsed: boolean,
+  titled: boolean,
+): readonly [boolean, (rail: HTMLElement | null) => void] {
   const [tight, setTight] = useState(false);
   const [rail, setRail] = useState<HTMLElement | null>(null);
 
@@ -138,8 +150,8 @@ function useRailFit(collapsed: boolean): readonly [boolean, (rail: HTMLElement |
     // The rail as the window changes; its groups as their words do.
     for (const element of [rail, ...rail.children]) observer.observe(element);
     return () => observer.disconnect();
-    // The names change how tall the groups are.
-  }, [rail, collapsed]);
+    // The names change how tall the groups are, and focus mode takes the title.
+  }, [rail, collapsed, titled]);
 
   return [tight, setRail];
 }

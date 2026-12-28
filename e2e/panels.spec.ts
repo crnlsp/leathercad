@@ -186,6 +186,86 @@ test('the keys go from Parts to the tool row, then to the board, as they stand',
   });
 });
 
+/** A panel's fold, as it is drawn: what has to match for two to read as one control. */
+const foldLook = (fold: Locator) =>
+  fold.evaluate((button) => {
+    const style = getComputedStyle(button);
+    const { width, height } = button.getBoundingClientRect();
+    return {
+      drawn: button.querySelector('svg')!.innerHTML,
+      border: style.borderTopColor,
+      ground: style.backgroundColor,
+      width,
+      height,
+    };
+  });
+
+test('the tools fold from their title, with the control Parts folds with', async () => {
+  // It was a bordered box the rail's width at its foot, drawn as one more tool
+  // and far from every other panel's fold.
+  await withSample(async (window, app) => {
+    await resize(app, window, 1440, 900);
+    const rail = window.getByTestId('tool-rail');
+    const fold = window.getByTestId('rail-toggle');
+    await expect(rail.getByRole('heading', { level: 2 })).toHaveText('Tools');
+    expect(await foldLook(fold)).toEqual(await foldLook(window.getByTestId('fold-parts')));
+
+    const middle = async (control: Locator): Promise<number> => {
+      const box = (await control.boundingBox())!;
+      return box.y + box.height / 2;
+    };
+    const level = await middle(fold);
+
+    // Pressed again where it was: only the names went, not the control.
+    await fold.click();
+    await expect(rail).toHaveClass(/collapsed/);
+    expect(await middle(fold)).toBe(level);
+    expect(level).toBeLessThan(await middle(window.getByTestId('tool-select')));
+    // Parts folded too: one row of folds, as with both open.
+    await window.getByTestId('fold-parts').click();
+    expect(await middle(window.getByTestId('unfold-parts'))).toBe(level);
+    await fold.click();
+    await expect(rail).not.toHaveClass(/collapsed/);
+
+    // The shortest window, where the rail is tight.
+    await resize(app, window, 1280, 600);
+    await expect(rail).toHaveClass(/tight/);
+    expect(await middle(fold)).toBe(level);
+  });
+});
+
+test('folding the tools by pointer leaves Enter to the drawing; by keyboard, focus stays', async () => {
+  await withSample(async (window, app) => {
+    await resize(app, window, 1440, 900);
+    const rail = window.getByTestId('tool-rail');
+    const fold = window.getByTestId('rail-toggle');
+    await fold.click();
+    await expect(rail).toHaveClass(/collapsed/);
+    await expect(fold).not.toBeFocused();
+
+    await fold.focus();
+    await window.keyboard.press('Enter');
+    await expect(rail).not.toHaveClass(/collapsed/);
+    await expect(fold).toBeFocused();
+  });
+});
+
+test('the tools fit the shortest window again when focus mode ends', async () => {
+  // Their title is not there in focus mode, and takes its room back after it.
+  await withSample(async (window, app) => {
+    const rail = window.getByTestId('tool-rail');
+    const over = (): Promise<number> =>
+      rail.evaluate((element) => element.scrollHeight - element.clientHeight);
+    await resize(app, window, 860, 600);
+    await expect.poll(over).toBe(0);
+    await window.keyboard.press('Backslash');
+    await expect(window.getByTestId('rail-toggle')).toHaveCount(0);
+    await window.keyboard.press('Backslash');
+    await expect(window.getByTestId('rail-toggle')).toBeVisible();
+    await expect.poll(over).toBe(0);
+  });
+});
+
 test('on a German keyboard the keys are ü, + and #, by their place', async () => {
   await withSample(async (window, app) => {
     await resize(app, window, 1920, 1080);
@@ -527,7 +607,10 @@ const fontSize = (locator: Locator): Promise<string> =>
 
 test('panel titles step back for the selection', async () => {
   await withSample(async (window) => {
-    await expect.poll(() => fontSize(window.locator('.panel-title h2'))).toBe('12px');
+    for (const name of ['Tools', 'Parts']) {
+      const title = window.locator('.panel-title').getByRole('heading', { name });
+      await expect.poll(() => fontSize(title), { message: name }).toBe('12px');
+    }
     // Properties does not say its own name: it opens with what it is about, the
     // job or what is selected, and is named to a screen reader.
     const panel = window.getByTestId('property-panel');
