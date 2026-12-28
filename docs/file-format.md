@@ -228,6 +228,15 @@ and the released 1.6 schema carries it through open, edit and save (`accepted.te
 whose cause no longer matches is kept, not pruned, and simply marks nothing — until accepting one more would take them past their
 [limit](resource-limits.md), when those that mark nothing go first.
 
+### 3.2d A hole counted with another — optional metadata (9.38)
+
+A `hardware-hole` may carry `"countedElsewhere": true`: the maker's word that its hardware also goes
+through a second hole, and is counted there, as one snap through a flap and a body is. Absent, the hole is
+counted itself; no other value is valid. Which hole is the other is not stored, because the app does not
+need it and would have to keep it true. Only the list to buy from reads the tick, so format 21 is kept
+(§4.5 rule 3), and the released 1.6 schema carries it through open, edit and save (`fastener.test.ts`). A
+counterpart's own is never read: its original's is, as its `fastener` is (§4.1m).
+
 ### 3.3 What is never stored
 
 | Never stored | Because |

@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { acceptance, markAccepted } from './accepted.js';
 import { diagnose } from './diagnose.js';
 import { evaluate, resolvedFeatures, type ResolvedFeature } from './evaluate.js';
+import { hardwareThrough } from './foldedTogether.js';
 import { hardwareWidths } from './hardware.js';
 import { hardwareHits } from './hardwareClearance.js';
+import type { PunchedHole } from './material.js';
 import { validate } from './validate.js';
 import type { AcceptedWarning, Feature, Project } from './feature.js';
 import { bag, seamedBag, seamedBifold, strap, svgPattern, tracedOutline } from './workloads.js';
@@ -228,6 +230,37 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
     );
     expect(hardwareHits({ ...part, features }, hardwareWidths(project)).size).toBe(0);
     expect(edges.count).toBeLessThan(2 * 2000);
+  });
+});
+
+describe('what a list to buy from costs a piece with many holes (9.38)', () => {
+  it.each([
+    ['down both sides of a fold', (i: number) => i * 5],
+    ['heaped in one spot, as a damaged file can', () => 0],
+  ])('looks for each of 4,000 near where the fold puts it: %s', (_where, at) => {
+    // A work bound, not a timing. Every hole against every other is 16 million
+    // distances, and a distance reads the place of the hole found.
+    let reads = 0;
+    const hole = (x: number, y: number): PunchedHole => ({
+      centre: {
+        get x() {
+          reads++;
+          return x;
+        },
+        y,
+      },
+      radiusMm: 2,
+    });
+    const features = Array.from({ length: 4000 }, (_, i) => [
+      hole(i % 2 === 0 ? 20 : 80, at(Math.floor(i / 2))),
+    ]);
+    const fold = MatOps.fromMirror({ x: 50, y: 0 }, Math.PI / 2);
+
+    const pieces = hardwareThrough(features, [fold]);
+
+    // Each pair is one; a heap on a heap is all one.
+    expect(pieces).toBe(at(1) === 0 ? 1 : 2000);
+    expect(reads).toBeLessThan(4000 * 10);
   });
 });
 

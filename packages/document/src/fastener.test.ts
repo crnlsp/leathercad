@@ -1,13 +1,15 @@
 import { COORDINATE_LIMIT_MM } from '@leathercad/core';
 import {
   diagnose,
+  evaluate,
   findFeature,
   hardwareOriginals,
   isPunched,
   problemKey,
+  productionSummary,
   type Fastener,
 } from '@leathercad/domain';
-import { PathOps } from '@leathercad/geometry';
+import { MatOps, PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -22,10 +24,12 @@ import {
   deleteFeatures,
   emptyDocument,
   mirrorAcrossFold,
+  mirrorAxisFor,
   mirrorFeatures,
   rectShape,
   renameFeature,
   scaleFeatures,
+  setCountedElsewhere,
   setDerivation,
   setFastener,
   setFeatureLocked,
@@ -33,8 +37,9 @@ import {
   setShape,
   setSource,
   shapePart,
+  transformFeatures,
 } from './commands.js';
-import { copyFeatures } from './pieces.js';
+import { copyFeatures, copyPieces, pasteFeatures, pastePieces } from './pieces.js';
 import { DocumentStore } from './store.js';
 
 const LINE_24: Fastener = { name: 'Line 24 snap', widthMm: 14.3 };
@@ -399,5 +404,129 @@ describe('a mirrored hole reads its original’s hardware', () => {
       source: { op: { type: 'hole-row' } },
       fastener: rivet,
     });
+  });
+});
+
+describe('setCountedElsewhere (9.38)', () => {
+  const TICK = { countedElsewhere: true };
+  /** How many Line 24 snaps the list to buy from says. */
+  const snaps = () =>
+    productionSummary(evaluate(store.getState().document.project)).hardware.find(
+      (line) => line.name === LINE_24.name,
+    )?.pieces;
+
+  beforeEach(() => store.dispatch(setFastener('hole', LINE_24)));
+
+  it('ticks a hole and unticks it, one step each, leaving no key behind', () => {
+    const before = feature('hole');
+    store.dispatch(setCountedElsewhere('hole', true));
+    expect(feature('hole')).toEqual({ ...before, ...TICK });
+    expect(store.getState().undoLabel).toEqual({ action: 'count-with-another' });
+    expect(snaps()).toBe(0);
+
+    store.dispatch(setCountedElsewhere('hole', false));
+    expect(feature('hole')).toEqual(before);
+    expect(store.getState().undoLabel).toEqual({ action: 'count-by-itself' });
+    expect(snaps()).toBe(1);
+
+    store.undo();
+    expect(feature('hole')).toMatchObject(TICK);
+    store.undo();
+    expect(feature('hole')).toEqual(before);
+  });
+
+  it('is no edit when it says what is said already, or of what is no hole of its own', () => {
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    const before = store.getState().document;
+    store.dispatch(setCountedElsewhere('hole', false));
+    // A row's holes are bought once they are named, and not otherwise.
+    for (const id of ['pair', 'row', 'cut', 'gone']) store.dispatch(setCountedElsewhere(id, true));
+    expect(store.getState().document).toBe(before);
+
+    store.dispatch(setCountedElsewhere('hole', true));
+    const ticked = store.getState().document;
+    store.dispatch(setCountedElsewhere('hole', true));
+    store.dispatch(setFeatureLocked(['hole'], true));
+    const locked = store.getState().document;
+    store.dispatch(setCountedElsewhere('hole', false));
+    expect(store.getState().document).toBe(locked);
+    expect(locked).not.toBe(ticked);
+  });
+
+  it('outlives a change of its hardware, its size and its place', () => {
+    store.dispatch(setCountedElsewhere('hole', true));
+    store.dispatch(setHardwareType('hole', 'snap'));
+    store.dispatch(setFastener('hole', undefined));
+    store.dispatch(setShape('hole', circleShape({ x: 25, y: 30 }, 1.5)));
+    store.dispatch(scaleFeatures(['cut'], { pivot: { x: 0, y: 0 }, factors: { x: 2, y: 2 } }));
+    expect(feature('hole')).toMatchObject(TICK);
+  });
+
+  it('is not said on a mirrored hole, which reads its original’s and keeps it once its own', () => {
+    store.dispatch(setCountedElsewhere('hole', true));
+    const axis = { origin: { x: 50, y: 0 }, angleRad: Math.PI / 2 };
+    store.dispatch(mirrorFeatures(['hole'], ['pair'], axis));
+    expect(feature('pair')).not.toHaveProperty('countedElsewhere');
+    expect(hardwareOf('pair')).toMatchObject(TICK);
+    expect(snaps()).toBe(0);
+
+    store.dispatch(deleteFeatures(['hole'], 'freeze-dependents'));
+    expect(feature('pair')).toMatchObject({ source: { kind: 'path' }, ...TICK });
+    expect(snaps()).toBe(0);
+    // A hole like any other now, so it can be unticked.
+    store.dispatch(setCountedElsewhere('pair', false));
+    expect(snaps()).toBe(1);
+  });
+
+  it('counts a pair across a fold once, however it was made', () => {
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    expect(snaps()).toBe(1);
+
+    // The fold does not come with a copy of the pair, which keeps the line it is on.
+    const { project } = store.getState().document;
+    const copied = copyFeatures(project, ['hole', 'pair']).copied;
+    const pasted = { features: ['hole-2', 'pair-2'], seams: [] };
+    store.dispatch(pasteFeatures(copied, pasted, 'flap', null, { x: 0, y: 12.5 }));
+    expect(feature('pair-2')).toMatchObject({ source: { op: { axis: { kind: 'line' } } } });
+    expect(snaps()).toBe(2);
+    store.undo();
+
+    // *Mirror copy* of each half makes two more that meet, neither mirroring the other.
+    for (const id of ['hole', 'pair']) {
+      const below = mirrorAxisFor(store.getState().document.project, [id], 'vertical')!;
+      store.dispatch(mirrorFeatures([id], [`${id}-2`], below));
+    }
+    expect(snaps()).toBe(2);
+    // Turned with their piece, they are what they were.
+    const all = ['cut', 'fold', 'hole', 'pair', 'hole-2', 'pair-2'];
+    store.dispatch(transformFeatures(all, MatOps.fromRotation(0.3)));
+    expect(snaps()).toBe(2);
+  });
+
+  it('is copied and pasted with its hole, its piece, or a mirrored hole left without its original', () => {
+    store.dispatch(setCountedElsewhere('hole', true));
+    store.dispatch(mirrorAcrossFold(['hole'], ['pair'], 'fold'));
+    const { project } = store.getState().document;
+
+    const features = (ids: string[], newIds: string[]) =>
+      store.dispatch(
+        pasteFeatures(
+          copyFeatures(project, ids).copied,
+          { features: newIds, seams: [] },
+          'flap',
+          null,
+        ),
+      );
+    features(['hole'], ['hole-2']);
+    expect(feature('hole-2')).toMatchObject({ fastener: LINE_24, ...TICK });
+    features(['pair'], ['pair-2']);
+    expect(feature('pair-2')).toMatchObject({ source: { kind: 'path' }, ...TICK });
+
+    const { pieces } = copyPieces(project, ['flap']);
+    const ids = pieces.parts[0]!.features.map((f) => `${f.id}-3`);
+    store.dispatch(pastePieces(pieces, { parts: ['flap-3'], features: ids, seams: [] }, null));
+    expect(feature('hole-3')).toMatchObject(TICK);
+    expect(hardwareOf('pair-3')).toMatchObject(TICK);
+    expect(snaps()).toBe(0);
   });
 });

@@ -115,8 +115,9 @@ export function ProductionSummary({ project, name }: { project: Project; name: s
         <div className="production-list" data-testid="production-hardware">
           <h4 className="panel-heading">{t('production.hardware')}</h4>
           <ul className="cells">
-            {sheet.hardware.map((line) => (
-              <li key={line} className="production-line">
+            {/* By place: a maker may call a thing what the app calls a hole with no name. */}
+            {sheet.hardware.map((line, index) => (
+              <li key={index} className="production-line">
                 <span className="production-line-name">{line}</span>
               </li>
             ))}

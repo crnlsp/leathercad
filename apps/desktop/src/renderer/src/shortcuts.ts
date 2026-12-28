@@ -61,19 +61,27 @@ export function shortcutGroups(keymap: readonly Command[] = currentKeymap()): Sh
   ];
 }
 
+/** A tick box: an input that is pressed, as a button is, and never typed into. */
+function isTickBox(element: { readonly tagName?: string; readonly type?: string }): boolean {
+  return element.tagName === 'INPUT' && element.type === 'checkbox';
+}
+
 /**
  * Whether a key is going into something the maker is typing in (8.7): a
  * field, a text area, a select — whose letters are its type-ahead, and which
  * Delete must not reach past — or anything editable. The window's shortcuts
- * leave those keys alone, so a `?` typed in a name is a question mark.
+ * leave those keys alone, so a `?` typed in a name is a question mark. A tick
+ * leaves the focus on its box, where Ctrl+Z next is meant for the tick.
  */
 export function isTyping(target: EventTarget | null): boolean {
   if (target === null || !('tagName' in target)) return false;
   const element = target as {
     readonly tagName: string;
+    readonly type?: string;
     readonly isContentEditable?: boolean;
     readonly getAttribute?: (name: string) => string | null;
   };
+  if (isTickBox(element)) return false;
   return (
     ['INPUT', 'TEXTAREA'].includes(element.tagName) ||
     element.getAttribute?.('role') === 'combobox' ||
@@ -112,7 +120,7 @@ const PRESSED_BY_SPACE = new Set([
 
 /**
  * Whether a key press is a focused control's own (U.12): Space alone presses
- * a button, a tab or a menu item, as Enter does. No shortcut can take Enter;
+ * a button, a tab or a menu item, as Enter does, and turns a tick box. No shortcut can take Enter;
  * one moved to Space leaves it to the control that has the focus.
  */
 export function pressesControl(event: {
@@ -128,11 +136,13 @@ export function pressesControl(event: {
   }
   const target = event.target as {
     tagName?: string;
+    type?: string;
     getAttribute?: (name: string) => string | null;
   } | null;
   if (target?.tagName === undefined) return false;
   return (
     ['BUTTON', 'SUMMARY'].includes(target.tagName) ||
+    isTickBox(target) ||
     PRESSED_BY_SPACE.has(target.getAttribute?.('role') ?? '')
   );
 }

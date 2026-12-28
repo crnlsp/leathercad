@@ -9,6 +9,7 @@ import {
   addPart,
   mirrorAcrossFold,
   rectShape,
+  setCountedElsewhere,
   setFastener,
   shapePart,
   type Command,
@@ -104,6 +105,13 @@ describe('a hole’s hardware (9.3a)', () => {
     const without = await filesOf(plain);
     expect(Object.keys(without)).toHaveLength(5);
     expect(await filesOf(said)).toEqual(without);
+  });
+
+  it('counted with another hole, it is drawn, printed and cut as it was (9.38)', async () => {
+    const ticked = after(said, setCountedElsewhere('snap', true));
+    expect(ticked).not.toEqual(said);
+    expect(board(ticked)).toEqual(board(said));
+    expect(await filesOf(ticked)).toEqual(await filesOf(said));
   });
 
   // Format 21 cannot be tightened once shipped: what opens must be editable.

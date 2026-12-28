@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { setFeatureVisible, setPartVisible } from '@leathercad/document';
-import { evaluate, productionSummary, type Project } from '@leathercad/domain';
+import { evaluate, productionSummary, type HardwareLine, type Project } from '@leathercad/domain';
 import { loadProject } from '@leathercad/persist';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -136,16 +136,49 @@ describe('the key fob', () => {
   it('buys one rivet for the pair of holes that meet across its fold', () => {
     const summary = summaryOf(template('key-fob'));
     expect(summary.hardware).toEqual([
-      { hardwareType: 'rivet', diameterMm: 4, holes: 2, pieces: 1 },
+      { name: null, hardwareType: 'rivet', diameterMm: 4, holes: 2, pieces: 1 },
     ]);
   });
 
-  it('lists that rivet under the cut list, the pair across the fold named', () => {
-    const sheet = productionSheet(summaryOf(template('key-fob')), english);
-    expect(sheet.hardware).toEqual([
-      productionRows(summaryOf(template('key-fob')), english)[2]?.details[0],
-    ]);
-    expect(sheet.hardware[0]).toContain('Ø 4 mm');
+  it('lists that rivet under the cut list, with the two holes it is for', () => {
+    const { hardware } = productionSheet(summaryOf(template('key-fob')), english);
+    expect(hardware).toEqual(['Rivet Ø 4 mm × 1, for 2 holes']);
+  });
+});
+
+describe('the list to buy from (9.38)', () => {
+  const summary = summaryOf(template('card-holder'));
+  const line = (what: object, holes: number, pieces: number) =>
+    ({ ...what, holes, pieces }) as HardwareLine;
+  const rivet = (widthMm: number) => ({ name: 'Rivet', widthMm });
+  const hardware = [
+    line({ name: 'Line 24 snap', widthMm: 14.3 }, 2, 1),
+    line(rivet(7), 1, 1),
+    line(rivet(9.5), 10, 10),
+    line({ name: null, hardwareType: 'rivet', diameterMm: 4 }, 1, 0),
+    line({ name: null, hardwareType: 'screw', diameterMm: 5 }, 2, 2),
+  ];
+  const lines = [
+    'Line 24 snap × 1, for 2 holes',
+    // One name at two widths: each says which it is.
+    'Rivet (7 mm) × 1',
+    'Rivet (9.5 mm) × 10',
+    'Rivet Ø 4 mm: counted with another hole',
+    'Screw Ø 5 mm × 2',
+  ];
+
+  it('names each thing once, with how many to buy and the holes they are for', () => {
+    expect(productionSheet({ ...summary, hardware }, english).hardware).toEqual(lines);
+  });
+
+  it('is copied as it is shown, in millimetres in inches too, as hardware is sold', () => {
+    const inches = createI18n('en', undefined, { length: 'in', area: 'ft2' });
+    for (const i18n of [english, inches]) {
+      const rows = productionRows({ ...summary, hardware }, i18n);
+      expect(productionText('Bag', rows, i18n)).toContain(
+        ['Hardware:', ...lines.map((each) => `  ${each}`), 'Thread:'].join('\n'),
+      );
+    }
   });
 });
 

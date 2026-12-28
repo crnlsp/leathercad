@@ -168,6 +168,7 @@ export {
   isPunched,
   punchRadius,
   withOwnHardware,
+  withoutHardware,
 } from './hardware.js';
 export { pieceSize, type PieceSize } from './pieceSize.js';
 

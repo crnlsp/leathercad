@@ -230,6 +230,7 @@ interface HardwareHole extends GeometricFeature {
   kind: 'hardware-hole';
   hardwareType: 'rivet' | 'snap' | 'screw' | 'eyelet' | 'stud' | 'other';
   fastener?: Fastener;                // 9.3a; a HoleRow has one too
+  countedElsewhere?: true;            // 9.38: its hardware is counted at another hole
 }
 
 interface Fastener {
@@ -274,6 +275,23 @@ another hole or its cap (§8.6, `by: 'cap'`), and an edge it hangs over (`HARDWA
 itself hits a thing silences its own cap's for it, and no other's: a row that crosses a fold is said by the
 hole on it and by the caps beside, two problems to weigh apart. `hardwareWidths` gives every rule and the board one width for a
 hole, a counterpart's from its original.
+
+**The list to buy from** (9.38) is `productionSummary`'s `hardware`, computed and never stored:
+
+- **One line for each name and width.** Two widths under one name are two things to buy. The punch and the
+  type do not split a name, because a snap's two halves may take two punches, and neither does what cannot
+  be seen: spaces to spare, or how an accent is encoded. A hole that names no hardware is listed by its type
+  and its diameter, as before 9.3a.
+- **Every piece cut counts**, and every hole of a row once the row says its hardware. Without it a row is a
+  row of holes, as a belt's are, and nothing is bought for it.
+- **One piece of hardware through two holes counts once** in two cases: a hole and a counterpart that a
+  straight fold of their piece lays on each other (`hardwareThrough`), and a hole the maker ticks *Counted
+  with another hole* (`countedElsewhere`, `setCountedElsewhere`). Which holes a fold lays on each other is
+  read from where they are, hole by hole and only among the shown ones that share an original: of a pair and
+  its copy beside it, each copy mirrors its own half, and the two copies still meet. Holes drawn apart say
+  nothing by lying where they would meet, nor do two pieces over each other on the board: a guess would
+  sometimes be wrong. A counterpart reads its original's tick. A line with every hole ticked stays, with 0 to
+  buy.
 
 **Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).

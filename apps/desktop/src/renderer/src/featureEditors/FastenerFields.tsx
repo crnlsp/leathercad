@@ -1,5 +1,5 @@
 import { punchRadius, type Fastener, type PunchedFeature } from '@leathercad/domain';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { TOOL_UNIT, toolSize, typed } from '../../../shared/lengths.js';
 import { saidOf, widthRefusal } from '../fastener.js';
@@ -26,9 +26,12 @@ const LACKS = {
 export function FastenerFields({
   hole,
   onChange,
+  children,
 }: {
   hole: PunchedFeature;
   onChange: (fastener: Fastener | undefined) => void;
+  /** What else is said of its hardware, above the way to take it off. */
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   const keys = useKeysInSentences();
@@ -74,22 +77,23 @@ export function FastenerFields({
         </p>
       )}
       {fastener !== undefined && (
-        <>
-          <p className="panel-note" data-testid="fastener-note">
-            {t('fastener.note')}
-          </p>
-          <button
-            type="button"
-            className="tool"
-            data-testid="remove-fastener"
-            onClick={() => {
-              setWaiting({});
-              onChange(undefined);
-            }}
-          >
-            {t('fastener.remove')}
-          </button>
-        </>
+        <p className="panel-note" data-testid="fastener-note">
+          {t('fastener.note')}
+        </p>
+      )}
+      {children}
+      {fastener !== undefined && (
+        <button
+          type="button"
+          className="tool"
+          data-testid="remove-fastener"
+          onClick={() => {
+            setWaiting({});
+            onChange(undefined);
+          }}
+        >
+          {t('fastener.remove')}
+        </button>
       )}
     </>
   );
@@ -120,6 +124,12 @@ export function HardwareReading({ original }: { original: PunchedFeature }) {
             </b>
           </div>
         </>
+      )}
+      {original.kind === 'hardware-hole' && original.countedElsewhere === true && (
+        <div className="readout wide" data-testid="hardware-reading-counted">
+          <span>{t('fastener.countedElsewhere')}</span>
+          <b className="readout-words">{t('actions.yes')}</b>
+        </div>
       )}
     </>
   );

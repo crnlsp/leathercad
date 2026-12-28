@@ -66,6 +66,7 @@ import {
   transformShape,
   transformTextSource,
   withOwnHardware,
+  withoutHardware,
 } from '@leathercad/domain';
 import {
   MatOps,
@@ -2267,6 +2268,23 @@ export function setFastener(id: FeatureId, fastener: Fastener | undefined): Comm
 }
 
 /**
+ * Says that a hole's hardware is counted with another hole (9.38), as one snap
+ * through a flap and a body is; or that it is counted by itself again. A
+ * counterpart's answer is its original's (ADR 0012), so is not set on it.
+ */
+export function setCountedElsewhere(id: FeatureId, elsewhere: boolean): Command {
+  return command({ action: elsewhere ? 'count-with-another' : 'count-by-itself' }, (document) =>
+    withHardware(document, id, (hole) => {
+      if (hole.kind !== 'hardware-hole' || (hole.countedElsewhere === true) === elsewhere) {
+        return hole;
+      }
+      const { countedElsewhere: _was, ...counted } = hole;
+      return elsewhere ? { ...counted, countedElsewhere: true } : counted;
+    }),
+  );
+}
+
+/**
  * Whether a hole given this radius would be **newly** wider than the hardware it
  * says. One that is already, as a file may say, is still moved and spaced.
  */
@@ -3144,7 +3162,8 @@ function counterpartOf(
   return {
     // Its original's fold allowance comes through the geometry it mirrors, and
     // must not be added a second time (9.1b).
-    ...withoutFastener(isOpened(feature) ? asDrawn(feature) : feature),
+    // Its hardware is its original's, and read there (9.3a).
+    ...withoutHardware(isOpened(feature) ? asDrawn(feature) : feature),
     id,
     name: `${feature.name}${MIRRORED}`,
     // A counterpart's own, not its original's: it starts visible and free
@@ -3153,13 +3172,6 @@ function counterpartOf(
     locked: false,
     source,
   } as Feature;
-}
-
-/** A hole without the hardware it says: a counterpart reads its original's (9.3a). */
-function withoutFastener(feature: Feature): Feature {
-  if (!isPunched(feature)) return feature;
-  const { fastener: _originals, ...rest } = feature;
-  return rest;
 }
 
 /**

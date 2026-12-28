@@ -2,6 +2,7 @@ import { EPS_RATIO, MM_PER_INCH, formatEditable } from '@leathercad/core';
 import {
   THREAD_ROUND_MM,
   THREAD_STITCH_FACTOR,
+  type HardwareLine,
   type PartId,
   type ProductionSummary,
 } from '@leathercad/domain';
@@ -50,16 +51,32 @@ function threadRule(summary: ProductionSummary, { t, units }: I18n): string {
   });
 }
 
-function hardwareLines(summary: ProductionSummary, { t }: I18n): string[] {
-  return summary.hardware.map((line) => {
-    const words = {
-      type: t(`hardware.${line.hardwareType}`),
-      diameter: toolSize(typed(line.diameterMm, 4)),
-      pieces: line.pieces,
-    };
+/**
+ * The list to buy from (9.38): the maker's name for each thing, or what its
+ * holes are for and how wide. Two things under one name say how wide each is,
+ * so neither is bought for the other.
+ */
+function hardwareLines({ hardware }: ProductionSummary, { t }: I18n): string[] {
+  const what = (line: HardwareLine): string => {
+    if (line.name === null) {
+      return t('production.hardwareUnnamed', {
+        type: t(`hardware.${line.hardwareType}`),
+        diameter: toolSize(typed(line.diameterMm, 4)),
+      });
+    }
+    return hardware.some((other) => other !== line && other.name === line.name)
+      ? t('production.hardwareSameName', {
+          name: line.name,
+          width: toolSize(typed(line.widthMm, 4)),
+        })
+      : line.name;
+  };
+  return hardware.map((line) => {
+    const words = { what: what(line), pieces: line.pieces };
+    if (line.pieces === 0) return t('production.hardwareLineElsewhere', words);
     return line.holes === line.pieces
       ? t('production.hardwareLine', words)
-      : t('production.hardwareLineFolded', { ...words, count: line.holes });
+      : t('production.hardwareLineShared', { ...words, count: line.holes });
   });
 }
 

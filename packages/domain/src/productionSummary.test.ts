@@ -1,10 +1,28 @@
 import { EPS_AREA, EPS_LENGTH, approxEq } from '@leathercad/core';
-import { MatOps, PathOps, Shapes, polyline, uniformRadii, type Path } from '@leathercad/geometry';
+import {
+  MatOps,
+  PathOps,
+  Shapes,
+  polyline,
+  uniformRadii,
+  type Path,
+  type Vec2,
+} from '@leathercad/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { evaluate } from './evaluate.js';
-import { DEFAULT_SETTINGS, type Feature, type Part, type Project, type Seam } from './feature.js';
+import {
+  DEFAULT_SETTINGS,
+  type Fastener,
+  type Feature,
+  type HardwareHole,
+  type HoleRow,
+  type MirrorAxis,
+  type Part,
+  type Project,
+  type Seam,
+} from './feature.js';
 import { THREAD_ROUND_MM, THREAD_STITCH_FACTOR, productionSummary } from './productionSummary.js';
 
 const base = (id: string, name: string, visible = true) => ({ id, name, visible, locked: false });
@@ -150,14 +168,11 @@ describe('the production summary (9.12)', () => {
         ),
       ]),
     );
-    expect(summary.hardware.map((h) => [h.hardwareType, h.diameterMm, h.holes, h.pieces])).toEqual(
-      expect.arrayContaining([
-        ['rivet', 4, 4, 4],
-        ['rivet', 5, 2, 2],
-        ['snap', 4, 2, 2],
-      ]),
-    );
-    expect(summary.hardware).toHaveLength(3);
+    expect(summary.hardware).toEqual([
+      { name: null, hardwareType: 'rivet', diameterMm: 4, holes: 4, pieces: 4 },
+      { name: null, hardwareType: 'rivet', diameterMm: 5, holes: 2, pieces: 2 },
+      { name: null, hardwareType: 'snap', diameterMm: 4, holes: 2, pieces: 2 },
+    ]);
   });
 
   it('counts a pair of holes that meet across a fold as one piece of hardware', () => {
@@ -195,6 +210,466 @@ describe('the production summary (9.12)', () => {
       diameterMm: 4,
       holes: 2,
       pieces: 1,
+    });
+  });
+
+  describe('the list to buy from (9.38)', () => {
+    const LINE_24: Fastener = { name: 'Line 24 snap', widthMm: 14.3 };
+    const RIVET_9: Fastener = { name: 'Rivet 9 mm', widthMm: 9 };
+    const named = (
+      id: string,
+      x: number,
+      fastener: Fastener,
+      own: Partial<HardwareHole> = {},
+      diameterMm = 4,
+    ): Feature => ({ ...rivet(id, x, diameterMm, 'snap'), fastener, ...own });
+    const elsewhere = { countedElsewhere: true } as const;
+
+    /** Holes 20 mm apart along an 80 mm line: five. */
+    const row = (id: string, fastener?: Fastener): [Feature, HoleRow] => [
+      {
+        ...base(`${id}-mark`, 'Rivets'),
+        kind: 'marking-line',
+        purpose: 'other',
+        source: {
+          kind: 'path',
+          path: polyline(
+            [
+              { x: 10, y: 30 },
+              { x: 90, y: 30 },
+            ],
+            false,
+          ),
+        },
+      },
+      {
+        ...base(id, 'Row of holes'),
+        kind: 'hole-row',
+        source: {
+          kind: 'derived',
+          sourceId: `${id}-mark`,
+          op: { type: 'hole-row', pitchMm: 20, radiusMm: 1.5 },
+        },
+        ...(fastener === undefined ? {} : { fastener }),
+      },
+    ];
+    const fold: Feature = {
+      ...base('fold', 'Fold'),
+      kind: 'fold-line',
+      direction: 'valley',
+      source: {
+        kind: 'path',
+        path: polyline(
+          [
+            { x: 50, y: 0 },
+            { x: 50, y: 40 },
+          ],
+          false,
+        ),
+      },
+    };
+    const ACROSS: MirrorAxis = { kind: 'fold', foldId: 'fold' };
+    const upright = (x: number): MirrorAxis => ({
+      kind: 'line',
+      origin: { x, y: 0 },
+      angleRad: Math.PI / 2,
+    });
+    /** Not the fold's line, so what it mirrors does not meet when the piece is folded. */
+    const BESIDE = upright(55);
+    const mirrored = <F extends Feature>(of: F, id: string, axis: MirrorAxis): Feature =>
+      ({
+        ...of,
+        id,
+        source: {
+          kind: 'derived',
+          sourceId: of.id,
+          op: { type: 'mirror', axis, glideMm: 0 },
+        },
+      }) as Feature;
+
+    const cut = (id: string) => outline(rect(100, 40), 'outer', `${id}-outline`);
+    const listOf = (...parts: Part[]) => summaryOf(projectOf(parts)).hardware;
+
+    it('one snap through a flap and a body is one snap', () => {
+      const flap = piece('Flap', 1, cut('flap'), named('cap', 20, LINE_24));
+      const body = (own: Partial<HardwareHole>) =>
+        piece('Body', 1, cut('body'), named('post', 20, LINE_24, own, 3));
+
+      // Nothing is guessed from where they lie: the maker says it.
+      expect(listOf(flap, body({}))).toEqual([{ ...LINE_24, holes: 2, pieces: 2 }]);
+      expect(listOf(flap, body(elsewhere))).toEqual([{ ...LINE_24, holes: 2, pieces: 1 }]);
+    });
+
+    it('two bodies cut take two snaps, whichever hole counts', () => {
+      const snap = (flap: Partial<HardwareHole>, body: Partial<HardwareHole>) =>
+        listOf(
+          piece('Flap', 2, cut('flap'), named('cap', 20, LINE_24, flap)),
+          piece('Body', 2, cut('body'), named('post', 20, LINE_24, body)),
+        );
+      expect(snap({}, elsewhere)).toEqual([{ ...LINE_24, holes: 4, pieces: 2 }]);
+      expect(snap(elsewhere, {})).toEqual([{ ...LINE_24, holes: 4, pieces: 2 }]);
+    });
+
+    it('a rivet row of five on a piece cut twice is ten', () => {
+      expect(listOf(piece('Strap', 2, cut('strap'), ...row('rivets', RIVET_9)))).toEqual([
+        { ...RIVET_9, holes: 10, pieces: 10 },
+      ]);
+    });
+
+    it('adds a row’s rivets to the single ones of the same name', () => {
+      expect(
+        listOf(
+          piece('Strap', 1, cut('strap'), ...row('rivets', RIVET_9), named('one', 50, RIVET_9)),
+        ),
+      ).toEqual([{ ...RIVET_9, holes: 6, pieces: 6 }]);
+    });
+
+    it('a belt’s adjustment holes are not bought', () => {
+      const summary = summaryOf(projectOf([piece('Belt', 1, cut('belt'), ...row('holes'))]));
+      expect(summary.hardware).toEqual([]);
+      expect(summary.holes).toBe(5);
+    });
+
+    it('a pair across a fold counts once, a row’s too, and a pair side by side twice', () => {
+      const snap = named('a', 20, LINE_24);
+      const [mark, rivets] = row('rivets', RIVET_9);
+      const pairs = (axis: MirrorAxis) =>
+        listOf(
+          piece(
+            'Fob',
+            1,
+            cut('fob'),
+            fold,
+            snap,
+            mirrored(snap, 'b', axis),
+            mark,
+            rivets,
+            mirrored(rivets, 'rivets-b', axis),
+          ),
+        );
+      expect(pairs(ACROSS)).toEqual([
+        { ...LINE_24, holes: 2, pieces: 1 },
+        { ...RIVET_9, holes: 10, pieces: 5 },
+      ]);
+      expect(pairs(BESIDE)).toEqual([
+        { ...LINE_24, holes: 2, pieces: 2 },
+        { ...RIVET_9, holes: 10, pieces: 10 },
+      ]);
+    });
+
+    it('a hole whose pair across the fold is hidden, so not punched, still takes its own', () => {
+      const snap = named('a', 20, LINE_24);
+      const pair = mirrored(snap, 'b', ACROSS);
+      const fob = (...holes: Feature[]) => listOf(piece('Fob', 2, cut('fob'), fold, ...holes));
+      const one = [{ ...LINE_24, holes: 2, pieces: 2 }];
+      expect(fob(snap, { ...pair, visible: false })).toEqual(one);
+      expect(fob({ ...snap, visible: false }, pair)).toEqual(one);
+    });
+
+    it('a pair across a fold and its mirrored copy beside it are two', () => {
+      // What Mirror copy makes of each half: the copy of b mirrors b, not the
+      // copy of a, though those two are the ones that meet.
+      const below: MirrorAxis = { kind: 'line', origin: { x: 0, y: 14 }, angleRad: 0 };
+      const a = named('a', 20, LINE_24);
+      const b = mirrored(a, 'b', ACROSS);
+      const copies = [mirrored(a, 'a2', below), mirrored(b, 'b2', below)];
+      const fob = (...holes: Feature[]) => listOf(piece('Fob', 1, cut('fob'), fold, ...holes));
+      expect(fob(a, b, ...copies)).toEqual([{ ...LINE_24, holes: 4, pieces: 2 }]);
+      // Without a, b's hole takes one of its own.
+      expect(fob({ ...a, visible: false }, b, ...copies)).toEqual([
+        { ...LINE_24, holes: 3, pieces: 2 },
+      ]);
+    });
+
+    it('a pair mirrored about the line its fold is on meets across it, a file’s rounding aside', () => {
+      const snap = named('a', 20, LINE_24);
+      const pair = (axis: MirrorAxis, folds: Feature = fold) =>
+        listOf(piece('Fob', 1, cut('fob'), folds, snap, mirrored(snap, 'b', axis)))[0]?.pieces;
+      expect(pair(upright(50))).toBe(1);
+
+      // A fold not square to the piece, whose angle a file keeps to six decimals.
+      const angleRad = 1.234_567_4;
+      const far = { x: 50 + 400 * Math.cos(angleRad), y: 400 * Math.sin(angleRad) };
+      const slanted = {
+        ...fold,
+        source: { kind: 'path', path: polyline([{ x: 50, y: 0 }, far], false) },
+      } as Feature;
+      expect(pair({ kind: 'line', origin: far, angleRad: 1.234_567 }, slanted)).toBe(1);
+      expect(pair(upright(50), slanted)).toBe(2);
+    });
+
+    it('two holes drawn apart that would meet across a fold are two, until one is ticked', () => {
+      const pair = (own: Partial<HardwareHole>) =>
+        listOf(
+          piece('Fob', 1, cut('fob'), fold, named('a', 20, LINE_24), named('b', 80, LINE_24, own)),
+        );
+      expect(pair({})).toEqual([{ ...LINE_24, holes: 2, pieces: 2 }]);
+      expect(pair(elsewhere)).toEqual([{ ...LINE_24, holes: 2, pieces: 1 }]);
+    });
+
+    it('one rivet goes through every layer of a piece folded twice', () => {
+      const second = {
+        ...fold,
+        id: 'fold-2',
+        source: {
+          kind: 'path',
+          path: polyline(
+            [
+              { x: 0, y: 20 },
+              { x: 100, y: 20 },
+            ],
+            false,
+          ),
+        },
+      } as Feature;
+      const a = named('a', 20, RIVET_9);
+      const b = mirrored(a, 'b', ACROSS);
+      const c = mirrored(b, 'c', { kind: 'fold', foldId: 'fold-2' });
+      expect(listOf(piece('Tab', 1, cut('tab'), fold, second, a, b, c))).toEqual([
+        { ...RIVET_9, holes: 3, pieces: 1 },
+      ]);
+    });
+
+    it('counts a fold’s pairs once whichever half was drawn, in any order', () => {
+      const hole = fc.record({
+        /** How the other half was made, when there is one. */
+        pair: fc.constantFrom('fold', 'line', null),
+        drawnBeyond: fc.boolean(),
+        copied: fc.boolean(),
+        fastener: fc.constantFrom(LINE_24, RIVET_9),
+      });
+      fc.assert(
+        fc.property(
+          fc.array(hole, { minLength: 1, maxLength: 5 }),
+          fc.double({ min: 0.1, max: Math.PI - 0.1, noNaN: true }),
+          fc.infiniteStream(fc.nat()),
+          (drawn, angleRad, order) => {
+            const centre = { x: 50, y: 20 };
+            const along = { x: Math.cos(angleRad) * 30, y: Math.sin(angleRad) * 30 };
+            const crease: Feature = {
+              ...base('fold', 'Fold'),
+              kind: 'fold-line',
+              direction: 'valley',
+              source: {
+                kind: 'path',
+                path: polyline(
+                  [
+                    { x: centre.x - along.x, y: centre.y - along.y },
+                    { x: centre.x + along.x, y: centre.y + along.y },
+                  ],
+                  false,
+                ),
+              },
+            };
+            const across = MatOps.fromMirror(centre, angleRad);
+            // Along the crease, 25 mm to its left; a copy is 7 mm further along.
+            const at = (alongMm: number): Vec2 =>
+              MatOps.apply(
+                MatOps.compose(MatOps.fromRotation(angleRad), MatOps.fromTranslation(centre)),
+                {
+                  x: alongMm,
+                  y: 25,
+                },
+              );
+            const square = (alongMm: number): MirrorAxis => ({
+              kind: 'line',
+              origin: at(alongMm + 3.5),
+              angleRad: angleRad + Math.PI / 2,
+            });
+
+            const bought = { [LINE_24.name]: 0, [RIVET_9.name]: 0 };
+            const features = drawn.flatMap(({ pair, drawnBeyond, copied, fastener }, i) => {
+              const spot = 20 * i - 50;
+              const [a, b] = [`a${String(i)}`, `b${String(i)}`];
+              const first = {
+                ...named(a, 0, fastener),
+                source: {
+                  kind: 'path',
+                  path: Shapes.circle(drawnBeyond ? MatOps.apply(across, at(spot)) : at(spot), 2),
+                },
+              } as Feature;
+              const halves =
+                pair === null
+                  ? [first]
+                  : [
+                      first,
+                      mirrored(
+                        first,
+                        b,
+                        pair === 'fold' ? ACROSS : { kind: 'line', origin: centre, angleRad },
+                      ),
+                    ];
+              bought[fastener.name]! += copied ? 2 : 1;
+              return copied
+                ? [...halves, ...halves.map((half) => mirrored(half, `${half.id}-2`, square(spot)))]
+                : halves;
+            });
+            const shuffled = [...features, crease]
+              .map((feature) => [order.next().value as number, feature] as const)
+              .sort(([a], [b]) => a - b)
+              .map(([, feature]) => feature);
+
+            const list = listOf(piece('Wallet', 1, cut('wallet'), ...shuffled));
+            for (const line of list) expect(line.pieces).toBe(bought[line.name!]);
+            expect(list.reduce((n, line) => n + line.holes, 0)).toBe(features.length);
+          },
+        ),
+      );
+    });
+
+    it('a mirrored hole reads the tick from its original, and not one of its own', () => {
+      const pair = (original: Partial<HardwareHole>, counterpart: Partial<HardwareHole>) => {
+        const snap = named('a', 20, LINE_24, original);
+        const other = { ...mirrored(snap, 'b', BESIDE), countedElsewhere: undefined };
+        return listOf(piece('Body', 1, cut('body'), snap, { ...other, ...counterpart } as Feature));
+      };
+      expect(pair(elsewhere, {})).toEqual([{ ...LINE_24, holes: 2, pieces: 0 }]);
+      expect(pair({}, elsewhere)).toEqual([{ ...LINE_24, holes: 2, pieces: 2 }]);
+    });
+
+    it('keeps in sight hardware whose every hole is counted with another', () => {
+      // The flap's hole says what it is; the body's never had a name.
+      const summary = listOf(
+        piece('Flap', 1, cut('flap'), named('cap', 20, LINE_24)),
+        piece('Body', 1, cut('body'), { ...rivet('post', 20, 4), ...elsewhere }),
+      );
+      expect(summary).toEqual([
+        { ...LINE_24, holes: 1, pieces: 1 },
+        { name: null, hardwareType: 'rivet', diameterMm: 4, holes: 1, pieces: 0 },
+      ]);
+    });
+
+    it('one name at two widths is two things to buy; at two punches or for two types, one', () => {
+      const wide = { name: 'Rivet', widthMm: 9 };
+      const narrow = { name: 'Rivet', widthMm: 7 };
+      expect(
+        listOf(
+          piece(
+            'Panel',
+            1,
+            cut('panel'),
+            named('a', 10, wide),
+            named('b', 30, narrow),
+            named('c', 50, wide, { hardwareType: 'other' }, 3),
+          ),
+        ),
+      ).toEqual([
+        { ...narrow, holes: 1, pieces: 1 },
+        { ...wide, holes: 2, pieces: 2 },
+      ]);
+    });
+
+    it('reads a name without the spaces round it, or what a file may hide in it', () => {
+      const says = (name: string) => ({ name, widthMm: 14.3 });
+      expect(
+        listOf(
+          piece(
+            'Panel',
+            1,
+            cut('panel'),
+            named('a', 10, says(' Line 24 snap')),
+            named('b', 30, says('Line 24 snap\t')),
+            named('c', 50, says('Line 24\u202e snap')),
+            // Stored to 0.0001 mm: a file's rounding is no other width.
+            named('d', 70, { ...LINE_24, widthMm: 14.300_01 }),
+          ),
+        ),
+      ).toEqual([{ ...LINE_24, holes: 4, pieces: 4 }]);
+
+      // Two that look the same are one, shown as one of them was typed.
+      const both = (...names: string[]) =>
+        listOf(
+          piece('Panel', 1, cut('panel'), ...names.map((name, i) => named(name, i, says(name)))),
+        ).map((line) => [line.name, line.pieces]);
+      expect(both('Line  24 snap', 'Line 24 snap')).toEqual([['Line 24 snap', 2]]);
+      expect(both('Cafe\u0301', 'Caf\u00e9')).toEqual([['Caf\u00e9', 2]]);
+      expect(both('Line  24 snap')).toEqual([['Line  24 snap', 1]]);
+      expect(both('Snap', 'snap')).toHaveLength(2);
+      // At two widths they are two things of one name, so each line can say its width.
+      expect(
+        listOf(
+          piece(
+            'Panel',
+            1,
+            cut('panel'),
+            named('a', 10, { name: 'Line  24 snap', widthMm: 9 }),
+            named('b', 30, LINE_24),
+          ),
+        ).map((line) => line.name),
+      ).toEqual(['Line 24 snap', 'Line 24 snap']);
+    });
+
+    it('lists what has a name first, 7 before 12, then the rest by type and hole', () => {
+      const says = (name: string) => ({ name, widthMm: 14 });
+      const list = listOf(
+        piece(
+          'Panel',
+          1,
+          cut('panel'),
+          rivet('s', 10, 4),
+          named('a', 20, says('Rivet 12 mm')),
+          named('b', 30, says('Rivet 7 mm')),
+          named('c', 40, says('Concho')),
+          // A maker's name for it, and not the unnamed rivet's line.
+          named('d', 50, says('rivet')),
+        ),
+      );
+      expect(list.map((line) => line.name)).toEqual([
+        'Concho',
+        'rivet',
+        'Rivet 7 mm',
+        'Rivet 12 mm',
+        null,
+      ]);
+    });
+
+    it('buys one for every hole not counted with another, in whatever order they come', () => {
+      const holeArb = fc.record({
+        fastener: fc.option(
+          fc.record({
+            name: fc.constantFrom('Line 24 snap', 'Line  24 snap', 'Rivet', ' Rivet'),
+            widthMm: fc.constantFrom(9, 14.3),
+          }),
+          { nil: undefined },
+        ),
+        hardwareType: fc.constantFrom('rivet' as const, 'snap' as const),
+        diameterMm: fc.constantFrom(3, 4),
+        ticked: fc.boolean(),
+        inRow: fc.boolean(),
+      });
+      const partArb = fc.record({
+        quantity: fc.integer({ min: 1, max: 4 }),
+        holes: fc.array(holeArb, { maxLength: 5 }),
+      });
+      fc.assert(
+        fc.property(fc.array(partArb, { maxLength: 4 }), (drawn) => {
+          let bought = 0;
+          let punched = 0;
+          const parts = drawn.map(({ quantity, holes }, p) => {
+            const features = holes.flatMap((said, h): Feature[] => {
+              const { fastener, hardwareType, diameterMm, ticked, inRow } = said;
+              const id = `${String(p)}-${String(h)}`;
+              const each = inRow ? (fastener === undefined ? 0 : 5) : 1;
+              punched += each * quantity;
+              if (inRow) {
+                bought += each * quantity;
+                return row(id, fastener);
+              }
+              if (!ticked) bought += quantity;
+              const hole = rivet(id, 10 + 15 * h, diameterMm, hardwareType);
+              const named = fastener === undefined ? hole : { ...hole, fastener };
+              return [ticked ? { ...named, ...elsewhere } : named];
+            });
+            return piece(`Part ${String(p)}`, quantity, cut(String(p)), ...features);
+          });
+          const list = listOf(...parts);
+          expect(list.reduce((n, line) => n + line.pieces, 0)).toBe(bought);
+          expect(list.reduce((n, line) => n + line.holes, 0)).toBe(punched);
+          expect(
+            listOf(...parts.map((p) => ({ ...p, features: p.features.toReversed() })).toReversed()),
+          ).toEqual(list);
+        }),
+      );
     });
   });
 

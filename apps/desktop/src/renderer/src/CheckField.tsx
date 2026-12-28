@@ -13,6 +13,7 @@ export function CheckField({
   checked,
   onChange,
   testId,
+  wide = false,
 }: {
   label: string;
   /** What saying yes means. */
@@ -20,12 +21,14 @@ export function CheckField({
   checked: boolean;
   onChange: (checked: boolean) => void;
   testId: string;
+  /** Takes a row of its card to itself, for a name that half of one would break. */
+  wide?: boolean;
 }) {
   const { t } = useI18n();
   const id = useId();
   return (
     // A div, not a label: the tooltip's bubble inside would join the box's name.
-    <div className="field field-check">
+    <div className={`field field-check${wide ? ' wide' : ''}`}>
       <span className="field-label">
         <label htmlFor={id}>{label}</label>
       </span>

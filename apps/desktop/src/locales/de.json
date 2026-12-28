@@ -1089,8 +1089,6 @@
     "figurePieces_other": "Zuschnitte",
     "figureThreadCaption": "Garn",
     "hardware": "Beschläge",
-    "hardwareLineFolded_one": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} Loch über einen Falz",
-    "hardwareLineFolded_other": "{{type}} Ø {{diameter}} × {{pieces}}, {{count}} Löcher, Paare über einen Falz einfach gezählt",
     "heading": "Übersicht",
     "holes": "Zu stechende Löcher",
     "leather": "Leder, netto",

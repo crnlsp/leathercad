@@ -18,12 +18,12 @@ export function isPunched(feature: Feature): feature is PunchedFeature {
 
 /**
  * The hole a counterpart mirrors, however many mirrors away, or the hole
- * itself: whose type and fastener are the ones to read (9.3a).
+ * itself: whose type, fastener and tick (9.38) are the ones to read (9.3a).
  *
  * A counterpart owns its axis and its glide and nothing else (ADR 0012), so
  * what it is for is its original's, as its size is, and the two halves of a
- * pair cannot disagree. A type or a fastener stored on a counterpart is never
- * read. A row stops at itself: the line it follows is no hole.
+ * pair cannot disagree. A type, a fastener or a tick stored on a counterpart is
+ * never read. A row stops at itself: the line it follows is no hole.
  *
  * Takes the project once and answers for many holes, looking features up only
  * once a hole mirrors another.
@@ -65,12 +65,22 @@ export function withOwnHardware(project: Project, feature: Feature): Feature {
   if (!isPunched(feature)) return feature;
   const original = hardwareOriginals(project)(feature);
   if (original === feature) return feature;
-  const { fastener: _claimed, ...rest } = feature;
-  return {
-    ...rest,
-    ...(original.kind === 'hardware-hole' ? { hardwareType: original.hardwareType } : {}),
+  const own = {
+    ...withoutHardware(feature),
     ...(original.fastener === undefined ? {} : { fastener: original.fastener }),
-  } as Feature;
+  };
+  if (own.kind !== 'hardware-hole' || original.kind !== 'hardware-hole') return own;
+  const { hardwareType, countedElsewhere } = original;
+  return { ...own, hardwareType, ...(countedElsewhere === undefined ? {} : { countedElsewhere }) };
+}
+
+/** A feature saying nothing of its hardware but its type, as a counterpart is made (9.3a). */
+export function withoutHardware(feature: Feature): Feature {
+  if (!isPunched(feature)) return feature;
+  const { fastener: _fastener, ...rest } = feature;
+  if (rest.kind !== 'hardware-hole') return rest;
+  const { countedElsewhere: _tick, ...hole } = rest;
+  return hole;
 }
 
 /** The radius of the punch that makes it; null for a counterpart, which has none of its own. */
