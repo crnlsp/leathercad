@@ -270,12 +270,12 @@ describe('every listed problem explains why and what to do (9.15)', () => {
       expect(problemExplanation(make('hole'), t).fix).not.toContain('narrower hardware');
     });
 
-    it('counts what a cap covers, and says how far one hangs over', () => {
+    it('counts what a cap covers, and says how far one reaches past an edge', () => {
       expect(problemExplanation(over('cap', 1), t).why).toContain('covers 1 hole of Stitch holes');
       expect(problemExplanation(over('cap', 3), t).why).toContain('covers 3 holes of Stitch holes');
       expect(
         problemExplanation(problem('HARDWARE_OVERHANGS', { ...snap, overhangMm: 3.55 }), t).why,
-      ).toContain('The cap of Line 24 snap hangs 3.55 mm over an edge');
+      ).toContain('The cap of Line 24 snap reaches 3.55 mm past an edge');
     });
   });
 

@@ -1494,7 +1494,7 @@
     },
     "HARDWARE_OVERHANGS": {
       "title": "Cap over the edge",
-      "description": "The cap of {{featureName}} hangs {{overhang}} over an edge, so there is no leather behind that much of it.",
+      "description": "The cap of {{featureName}} reaches {{overhang}} past an edge, so part of it has no leather behind it.",
       "fix": "Move it further from the edge or use narrower hardware, or accept this if you mean it."
     },
     "HOLE_SPACING_DEVIATION": {

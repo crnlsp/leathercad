@@ -551,7 +551,7 @@ test('SF-UI6 · a snap’s cap over the stitching, a fold and an edge is said, a
     await expect(verdict).toHaveText('3 warnings');
     const inProperties = window.getByTestId('feature-problems');
     const said = [
-      ['HARDWARE_OVERHANGS', 'Cap over the edge', 'hangs 2.00 mm over an edge'],
+      ['HARDWARE_OVERHANGS', 'Cap over the edge', 'reaches 2.00 mm past an edge'],
       ['HARDWARE_OVER_STITCHING', 'Cap on the stitching', 'covers 5 holes of Stitch holes'],
       ['HARDWARE_ON_FOLD', 'Cap on a fold', 'can’t sit flat where the leather bends'],
     ] as const;
