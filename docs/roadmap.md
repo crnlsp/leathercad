@@ -307,6 +307,19 @@ suggests their order.
   *Flip vertical*: the stitching is still open at the top. A hole placed from an edge is renumbered
   (`packages/document/src/edgesTurnedOver.ts`), and these three could be the same way, in an estimated 40 to
   60 lines. A seam from such a corner is harder.
+- **A mirrored piece flipped on its own** (found reviewing 9.24b, 2026-12-28; older than it). Its outline is left
+  as it was, with nothing to say so, while the holes put on it are turned over. To see it: a 300 × 220 mm front
+  with its top right corner rounded by 40 mm, *Mirror ↔*, a hole 20 mm in from both sides at the back's rounded
+  corner, then *Flip horizontal* on the back: the rounding stays on the left and the hole goes 260 mm, to the
+  square corner. A mirror image turned over is no mirror image any more, so its axis cannot say where it went
+  (`decomposeGlide` in `transformSource`, `packages/document/src/commands.ts`), and `refusedEach` asks only
+  whether sizes stand. Refuse it with a reason, or flip it as a piece of its own.
+- **A mirrored piece is moved a hair by saving** (found reviewing 9.24b, 2026-12-28; older than it). The angle of
+  its axis is written to six decimals, so the piece opens turned by up to a millionth of a radian, and so do the
+  holes kept from its edges; free ones stay. Two hundred random backs of 300 × 220 mm, saved and opened: no
+  corner was more than 0.0003 mm off as it was mirrored, 0.0008 mm once turned as well, and 0.0025 mm turned up
+  to 2 m from the board's origin, which the error grows with once the back has been moved. It does not add up: a
+  second opening changes nothing. No pattern shows it, and more decimals for angles would be a format change.
 - **A bag's back copied without its front** (found reviewing 9.24a, 2026-12-28; older than it). Mirror a front
   with its stitch line and holes, fit a strip to the back, then *Duplicate* the back and the strip: the copied
   strip is not drawn (`GUSSET_NOT_FITTED`, `margin-not-known`), because its stitch line no longer follows the
