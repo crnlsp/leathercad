@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -11,17 +11,20 @@ import { positionField, usedConfig } from '../launchApp.js';
 import { renameProject } from '../projectMenu.js';
 import { expectFeatures, expectPieces } from '../counts.js';
 import { labelledField } from '../propertyFields.js';
+import { shrink, writePicture } from './picture.js';
 
 /**
- * The README's pictures, taken from the real app: `pnpm docs:media`.
+ * The README's demo and printed sheet, taken from the real app: `pnpm docs:media`.
+ * Its other pictures are `scenes.spec.ts`'s, from the same run.
  *
  * Not a test of anything. It drafts the bifold wallet from
  * `docs/getting-started.md` the way a maker would — outer, lining and a card
  * pocket with a thumb scoop — and writes what it saw to `docs/images/`:
  *
- * - `design.png`, the finished pattern on the board;
- * - `sheets.png`, the same pieces on paper in the Sheets view;
- * - `print.png`, the first page of the exported PDF, rendered by poppler;
+ * - `design.png`, the finished pattern on the board, and `sheets.png`, the same
+ *   pieces on paper in the Sheets view: the pictures software centres show
+ *   (`apps/desktop/build/linux/*.appdata.xml`), and the store listing's scenes;
+ * - `print.png`, the foot of the exported PDF's second sheet, rendered by poppler;
  * - `demo.gif`, the drafting itself, from the recorded video.
  *
  * `pnpm docs:media` builds, then runs this in the pinned Playwright container
@@ -333,21 +336,19 @@ test('README media', async () => {
     await closeApp(app);
   }
 
-  // ── What prints: the first sheet, as a viewer would show it ───────────────
+  // ── What prints: the pocket, over the box to measure ─────────────────────
+  const dpi = 160;
+  const px = (mm: number): string => String(Math.round((mm / 25.4) * dpi));
+  const foot = 87;
   execFileSync('pdftoppm', [
-    '-png',
-    '-r',
-    '110',
-    '-f',
-    '1',
-    '-l',
-    '1',
-    '-singlefile',
+    ...['-png', '-singlefile', '-f', '2', '-l', '2', '-r', String(dpi)],
+    // A4, upright: its whole width, and its lowest `foot` millimetres.
+    ...['-x', '0', '-y', px(297 - foot), '-W', px(210), '-H', px(foot)],
     pdf,
     join(work, 'print'),
   ]);
-  // Copied, not renamed: the work directory is often on another filesystem (Q27).
-  copyFileSync(join(work, 'print.png'), join(OUT, 'print.png'));
+  // With a hairline round it: white paper has no edge on a white page.
+  await writePicture(join(OUT, 'print.png'), [readFileSync(join(work, 'print.png'))]);
 
   // ── The demo, from the recorded video ─────────────────────────────────────
   const video = readdirSync(work).find((name) => name.endsWith('.webm'));
@@ -377,22 +378,6 @@ test('README media', async () => {
     join(OUT, 'demo.gif'),
   ]);
 
-  for (const still of ['design.png', 'sheets.png', 'print.png']) {
-    try {
-      execFileSync('pngquant', [
-        '--force',
-        '--skip-if-larger',
-        '--ext',
-        '.png',
-        '--quality',
-        '70-95',
-        join(OUT, still),
-      ]);
-    } catch (error) {
-      // 98 and 99: the quantised image would be larger or worse; the original stays.
-      const status = (error as { status?: number }).status;
-      if (status !== 98 && status !== 99) throw error;
-    }
-  }
+  for (const still of ['design.png', 'sheets.png']) shrink(join(OUT, still));
   rmSync(work, { recursive: true, force: true });
 });
