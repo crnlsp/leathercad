@@ -90,7 +90,7 @@ pull request, ticked by the pull request that finishes it.
   and the file.
 - ☐ **9.24b Placing from an edge** — its fields, dragging, and *Place freely*.
 - ✅ **9.38 A list to buy from** — one snap through two pieces counts once, and rivets in a row are counted.
-- ☐ **9.39 Rings and buckles** — a fold says what it goes round, and a tab too wide for its ring is said.
+- ✅ **9.39 Rings and buckles** — a fold says what it goes round, and a tab too wide for its ring is said.
 - ☐ **9.40 Templates use it** — the bag's stud follows its flap; the belt and the key fob name their hardware.
 - ☐ **9.41 Hardware set through slits** (conditional) — prong magnets, and a stud's hole and slit in one. It
   starts only once a real magnet and a real stud have been measured (the plan's D7); if that has not happened

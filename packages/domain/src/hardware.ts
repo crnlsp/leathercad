@@ -7,7 +7,15 @@ import {
   type Mm,
 } from '@leathercad/core';
 
-import type { Feature, FeatureId, HardwareHole, HoleRow, Project } from './feature.js';
+import type {
+  Feature,
+  FeatureId,
+  FoldHardware,
+  FoldLine,
+  HardwareHole,
+  HoleRow,
+  Project,
+} from './feature.js';
 
 /** A feature a punch makes: one hole for a piece of hardware, or a row of them. */
 export type PunchedFeature = HardwareHole | HoleRow;
@@ -29,6 +37,14 @@ export function isPunched(feature: Feature): feature is PunchedFeature {
  * once a hole mirrors another.
  */
 export function hardwareOriginals(project: Project): (feature: PunchedFeature) => PunchedFeature {
+  return originalsAmong(project, isPunched);
+}
+
+/** What a mirrored feature is a counterpart of, followed while it is one of these. */
+function originalsAmong<F extends Feature>(
+  project: Project,
+  isOne: (feature: Feature) => feature is F,
+): (feature: F) => F {
   let byId: ReadonlyMap<FeatureId, Feature> | null = null;
   return (feature) => {
     const seen = new Set<FeatureId>();
@@ -37,11 +53,31 @@ export function hardwareOriginals(project: Project): (feature: PunchedFeature) =
       seen.add(at.id);
       byId ??= new Map(project.parts.flatMap((part) => part.features.map((f) => [f.id, f])));
       const next = byId.get(at.source.sourceId);
-      if (next === undefined || !isPunched(next)) return at;
+      if (next === undefined || !isOne(next)) return at;
       at = next;
     }
     return at;
   };
+}
+
+const isFold = (feature: Feature): feature is FoldLine => feature.kind === 'fold-line';
+
+/** What a feature goes round, if it is a fold said to go round a ring or a buckle. */
+export type FoldRings = (feature: Feature) => FoldHardware | undefined;
+
+/** The fold whose ring each fold of a project goes round: itself, or the one it mirrors. */
+export function foldOriginals(project: Project): (fold: FoldLine) => FoldLine {
+  return originalsAmong(project, isFold);
+}
+
+/**
+ * The ring or buckle each fold of a project goes round (9.39): each one its
+ * original's, as a mirrored hole's hardware is, and one stored on a counterpart
+ * is never read.
+ */
+export function foldRings(project: Project): FoldRings {
+  const originalOf = foldOriginals(project);
+  return (feature) => (isFold(feature) ? originalOf(feature).holds : undefined);
 }
 
 /** How wide the hardware a feature's holes are for is; undefined where none is said. */
@@ -62,6 +98,12 @@ export function hardwareWidths(project: Project): HardwareWidths {
  */
 export function withOwnHardware<F extends Feature>(project: Project, feature: F): F;
 export function withOwnHardware(project: Project, feature: Feature): Feature {
+  if (isFold(feature)) {
+    const holds = foldRings(project)(feature);
+    if (holds === feature.holds) return feature;
+    const { holds: _claimed, ...own } = feature;
+    return holds === undefined ? own : { ...own, holds };
+  }
   if (!isPunched(feature)) return feature;
   const original = hardwareOriginals(project)(feature);
   if (original === feature) return feature;
@@ -76,6 +118,10 @@ export function withOwnHardware(project: Project, feature: Feature): Feature {
 
 /** A feature saying nothing of its hardware but its type, as a counterpart is made (9.3a). */
 export function withoutHardware(feature: Feature): Feature {
+  if (isFold(feature) && feature.holds !== undefined) {
+    const { holds: _ring, ...fold } = feature;
+    return fold;
+  }
   if (!isPunched(feature)) return feature;
   const { fastener: _fastener, ...rest } = feature;
   if (rest.kind !== 'hardware-hole') return rest;
@@ -109,8 +155,11 @@ export function punchRadius(feature: PunchedFeature): Mm | null {
  * the file that keeps it, so whatever opens can be edited.
  */
 export function isHardwareName(name: string): boolean {
-  return cleanName(name).trim() !== '';
+  return shownName(name) !== '';
 }
+
+/** A name as a file has it, made safe to show and without what is round it, as a field keeps one. */
+export const shownName = (name: string): string => cleanName(name).trim();
 
 /** How wide hardware may be: something once stored to the quantum, and within the file's limit. */
 export function isHardwareWidth(widthMm: Mm): boolean {

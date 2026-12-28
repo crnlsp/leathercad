@@ -126,6 +126,7 @@ needs:
 | Will a card go in this pocket? | Partly: the clear size inside the stitching is geometry | What it must hold; ease, which grows with thickness | 9.14, then 9.1 |
 | Will these banknotes go in? | As the card, with the note's size typed | The same | 9.14 |
 | Does a snap's cap clear the edge, the stitching, a fold? | No: the cap is wider than its hole | The hardware's real size, typed on the hole (9.3a) | Built (9.23b) |
+| Will this tab go through its ring? | No: the ring is on no piece | The ring's inside width, said on the fold that goes round it (9.39) | Built (9.39) |
 | Is a post long enough for its layers? | No | The layers it passes through, and their thickness | *Exploring* |
 | Does a gusset run the length of the panel it wraps? | The lengths, once the edges are paired | A seam; then the correction for thickness | 9.6, 9.1 |
 | Does the design still do its job after a change? | Yes, once stated: every rule runs on every change, and nothing it finds is stored | Requirements; a way to accept a warning that is meant | 9.14, 9.16 |

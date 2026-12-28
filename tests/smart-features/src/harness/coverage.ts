@@ -51,6 +51,10 @@ const PREREQUISITES: Readonly<Record<string, (project: Project) => boolean>> = {
   HARDWARE_HOLES_MEET: (p) => p.parts.some((part) => part.features.filter(isPunched).length > 1),
   HARDWARE_OVERHANGS: (p) =>
     p.parts.some((part) => part.features.some((f) => isPunched(f) && f.fastener !== undefined)),
+  STRAP_TOO_WIDE: (p) =>
+    p.parts.some((part) =>
+      part.features.some((f) => f.kind === 'fold-line' && f.holds !== undefined),
+    ),
 };
 
 /** The kinds of feature in each piece that has hardware punched in it. */

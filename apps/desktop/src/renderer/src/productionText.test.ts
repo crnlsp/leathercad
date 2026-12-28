@@ -182,6 +182,33 @@ describe('the list to buy from (9.38)', () => {
   });
 });
 
+describe('the rings and buckles in it (9.39)', () => {
+  const summary = summaryOf(template('card-holder'));
+  const ring = (name: string, insideMm: number, thicknessMm: number, pieces = 1) =>
+    ({ name, insideMm, thicknessMm, holes: 0, pieces }) as HardwareLine;
+  const snap = { name: 'D-ring', widthMm: 25, holes: 2, pieces: 1 } as HardwareLine;
+  const lines = (hardware: HardwareLine[], i18n = english) =>
+    productionSheet({ ...summary, hardware }, i18n).hardware;
+
+  it('are how many to buy, and no holes', () => {
+    expect(lines([ring('D-ring', 25, 4, 2)])).toEqual(['D-ring × 2']);
+  });
+
+  it('say both their sizes where two share a name, so neither is taken for the other', () => {
+    const hardware = [ring('D-ring', 25, 3), ring('D-ring', 25, 4, 2), ring('D-ring', 30, 4), snap];
+    const said = [
+      'D-ring (25 mm inside, 3 mm thick) × 1',
+      'D-ring (25 mm inside, 4 mm thick) × 2',
+      'D-ring (30 mm inside, 4 mm thick) × 1',
+      'D-ring (25 mm) × 1, for 2 holes',
+    ];
+    expect(lines(hardware)).toEqual(said);
+    expect(lines(hardware, createI18n('en', undefined, { length: 'in', area: 'ft2' }))).toEqual(
+      said,
+    );
+  });
+});
+
 describe('the card holder with its pockets cut as a mirrored pair (Q21)', () => {
   const project = template('card-holder');
   const paired: Project = {

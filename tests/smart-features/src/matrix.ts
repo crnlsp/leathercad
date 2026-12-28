@@ -137,6 +137,13 @@ export const MATRIX: { readonly [code: string]: RuleCoverage } = {
     notApplicable: ['SF-R9', 'SF-R11'],
     transition: ['SF-R11', 'SF-R13', 'SF-R14'],
   },
+  // ——— DR11: leather goes through the ring or buckle its fold goes round (9.39) ———
+  STRAP_TOO_WIDE: {
+    positive: ['SF-R18', 'SF-R19', 'SF-R20', 'SF-R21', 'SF-R22'],
+    negative: ['SF-R18', 'SF-R19', 'SF-R20', 'SF-R21'],
+    notApplicable: ['SF-R10', 'SF-R18'],
+    transition: ['SF-R18', 'SF-R19', 'SF-R20', 'SF-R21'],
+  },
   // ——— DR2: everything in a part lies on its material ———
   HOLE_TOO_CLOSE_TO_EDGE: {
     positive: ['SF-A4', 'SF-A5', 'SF-K7'],

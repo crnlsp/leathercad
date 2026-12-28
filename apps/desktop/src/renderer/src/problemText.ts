@@ -9,6 +9,7 @@ import type { MessageKey, Translate } from '../../shared/i18n.js';
 import {
   THICKNESS_UNIT,
   bare,
+  longerThan,
   pastBy,
   pitch,
   reading,
@@ -270,6 +271,14 @@ const CATALOGUE: { readonly [K in ProblemCode]: Describe<K> } = {
       featureName: f.featureName,
       overhang: pastBy(f.overhangMm),
     }),
+  // Both in millimetres: the leather is held against a size it is sold by.
+  STRAP_TOO_WIDE: (f, t) =>
+    t('problems.STRAP_TOO_WIDE.description', {
+      featureName: f.featureName,
+      hardwareName: f.hardwareName,
+      width: toolSize(longerThan(f.widthMm, f.insideMm)),
+      inside: toolSize(reading(f.insideMm)),
+    }),
 
   EMPTY_PART: (f, t) => t('problems.EMPTY_PART.description', f),
   POCKET_TOO_NARROW: (f, t) =>
@@ -329,6 +338,7 @@ const FIXES: { readonly [K in ProblemCode]?: MessageKey | Describe<K> } = {
   HARDWARE_HOLES_MEET: (f, t) =>
     t(`problems.HARDWARE_HOLES_MEET.${f.by === 'cap' ? 'fixCap' : 'fix'}`),
   HARDWARE_OVERHANGS: 'problems.HARDWARE_OVERHANGS.fix',
+  STRAP_TOO_WIDE: 'problems.STRAP_TOO_WIDE.fix',
   HOLE_SPACING_DEVIATION: 'problems.HOLE_SPACING_DEVIATION.fix',
   HOLE_SPACING_UNEVEN: 'problems.HOLE_SPACING_UNEVEN.fix',
   HOLE_COUNT_TOO_LOW: 'problems.HOLE_COUNT_TOO_LOW.fix',

@@ -1,5 +1,5 @@
 import type { Problem } from '@leathercad/domain';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import { useI18n } from './i18n.js';
 import { describeProblem } from './problemText.js';
@@ -11,7 +11,7 @@ export interface ActionProps {
   readonly label?: string | undefined;
   /** What it does, shown in a tooltip while it can. */
   readonly hint?: string | undefined;
-  readonly onClick: () => void;
+  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Pointed at — hovered or focused — and left again: what previews a fix (9.17). */
   readonly onPoint?: ((pointing: boolean) => void) | undefined;
   readonly testId: string;

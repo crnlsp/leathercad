@@ -8,6 +8,8 @@ import {
   DEFAULT_SETTINGS,
   type Fastener,
   type Feature,
+  type FoldHardware,
+  type FoldLine,
   type HardwareHole,
   type HoleRow,
   type MirrorAxis,
@@ -15,6 +17,7 @@ import {
 } from './feature.js';
 import {
   fastenerCovers,
+  foldRings,
   hardwareOriginals,
   isHardwareName,
   isHardwareWidth,
@@ -155,6 +158,54 @@ describe('what hardware a hole is for (9.3a)', () => {
     expect(withoutHardware(said)).toEqual(hole('a', { hardwareType: 'snap' }));
     expect(withoutHardware(row('r', { fastener: LINE_24 }))).toEqual(row('r'));
     expect(withoutHardware(mark)).toBe(mark);
+  });
+});
+
+describe('what a fold goes round (9.39)', () => {
+  const ring: FoldHardware = { name: 'D-ring', insideMm: 25, thicknessMm: 4 };
+  const fold = (id: string, own: Partial<FoldLine> = {}): FoldLine => ({
+    ...base,
+    id,
+    name: id,
+    kind: 'fold-line',
+    direction: 'valley',
+    source: mark.source,
+    ...own,
+  });
+
+  it('is read from the fold a counterpart mirrors, and never from the counterpart', () => {
+    const drawn = fold('a', { holds: ring });
+    const pair = fold('b', { source: mirrorOf('a') });
+    const third = fold('c', { source: mirrorOf('b'), holds: { ...ring, name: 'Buckle' } });
+    const ringOf = foldRings(project(third, pair, drawn));
+    for (const each of [drawn, pair, third]) expect(ringOf(each)).toBe(ring);
+    expect(foldRings(project(fold('a'), pair, third))(third)).toBeUndefined();
+  });
+
+  it('is nothing else’s: a hole’s fastener and a pocket’s card are not rings', () => {
+    const card = { content: { kind: 'id-1' }, easeMm: 4, fully: false } as const;
+    const pocket: Feature = { ...mark, id: 'pocket', kind: 'stitch-line', holds: card };
+    const ringOf = foldRings(project(mark, pocket, hole('a', { fastener: LINE_24 })));
+    expect(ringOf(pocket)).toBeUndefined();
+    expect(ringOf(hole('a', { fastener: LINE_24 }))).toBeUndefined();
+  });
+
+  it('a mirrored fold made its own takes its original’s, and loses one it only claimed', () => {
+    const drawn = fold('a', { holds: ring });
+    const pair = fold('b', { source: mirrorOf('a'), direction: 'mountain' });
+    expect(withOwnHardware(project(drawn, pair), pair)).toEqual({ ...pair, holds: ring });
+    expect(withOwnHardware(project(drawn, pair), drawn)).toBe(drawn);
+    const claims = fold('b', { source: mirrorOf('a'), holds: ring });
+    expect(withOwnHardware(project(fold('a'), claims), claims)).not.toHaveProperty('holds');
+  });
+
+  it('is said by nothing once taken off, and a pocket’s card is not taken with it', () => {
+    expect(withoutHardware(fold('a', { holds: ring }))).toEqual(fold('a'));
+    const nesting = { layer: 'outer', otherPartId: 'part', betweenMm: 1 } as const;
+    expect(withoutHardware(fold('a', { nesting, holds: ring }))).toEqual(fold('a', { nesting }));
+    const card = { content: { kind: 'id-1' }, easeMm: 4, fully: false } as const;
+    const pocket: Feature = { ...mark, kind: 'stitch-line', holds: card };
+    expect(withoutHardware(pocket)).toBe(pocket);
   });
 });
 

@@ -530,6 +530,18 @@ export interface FoldNesting {
   readonly betweenMm: Mm;
 }
 
+/**
+ * A ring or a buckle a fold goes round (9.39, D6), as its maker says it. Values,
+ * as a `Fastener`'s are. Metadata: it changes nothing drawn, cut or printed.
+ */
+export interface FoldHardware {
+  readonly name: string;
+  /** How wide the leather through it may be: the room between its sides. */
+  readonly insideMm: Mm;
+  /** How thick its wire or bar is: what the leather turns round. */
+  readonly thicknessMm: Mm;
+}
+
 /** Where the leather bends rather than being cut. */
 export interface FoldLine extends FeatureBase {
   readonly kind: 'fold-line';
@@ -540,6 +552,8 @@ export interface FoldLine extends FeatureBase {
    * changes nothing drawn, cut or printed.
    */
   readonly nesting?: FoldNesting;
+  /** The ring or buckle it goes round. Absent: the maker has not said of one. */
+  readonly holds?: FoldHardware;
 }
 
 /**

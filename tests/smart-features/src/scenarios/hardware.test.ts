@@ -3,11 +3,14 @@ import { resolve } from 'node:path';
 
 import { quantise } from '@leathercad/core';
 import {
+  addCutOut,
   addFoldAllowance,
   addFoldLine,
   addHoleRow,
   addMarkingLine,
+  deleteFeatures,
   mirrorAcrossFold,
+  rectShape,
   setFoldNesting,
   setPartThickness,
   translateFeatures,
@@ -26,6 +29,7 @@ import {
   punchHoles,
   resize,
   sayHardware,
+  sayRing,
   setInset,
   snapFromTheRight,
   stitchAllRound,
@@ -389,6 +393,97 @@ describe('R — what a cap hits (9.23b)', () => {
   });
 });
 
+describe('R — what a fold goes round (9.39)', () => {
+  /** A 100 × 24 strap lying along the board, and folds square across it. */
+  const strap = () =>
+    new Bench().do(drawRectangle('strap', { x: 0, y: 0, width: 100, height: 24 }));
+  const across = (id: string, x: number, from = 0, to = 24) =>
+    addFoldLine('strap' as PartId, id, straight(at(x, from), at(x, to)));
+  const tooWide = (on: string, widthMm: number, insideMm: number): Expected => ({
+    code: 'STRAP_TOO_WIDE',
+    severity: 'warning',
+    on,
+    facts: { hardwareName: 'D-ring', widthMm, insideMm },
+    location: 'path',
+  });
+
+  it('SF-R18 · the bag’s 24 mm tab goes through a 25 mm ring, and is said of a 20 mm one', () => {
+    const bench = Bench.open('bag')
+      .expect([], 'as it ships')
+      .do(sayRing('tab-fold', 25))
+      .expect([], 'a 25 mm ring')
+      .do(sayRing('tab-fold', 24))
+      .expect([], 'level')
+      .do(sayRing('tab-fold', 20))
+      .expect([tooWide('tab-fold', 24, 20)], 'a 20 mm ring');
+    bench.saveAndReopen().expect([tooWide('tab-fold', 24, 20)], 'saved and opened');
+    bench.undo().expect([], 'the ring before it');
+  });
+
+  it('SF-R19 · the leather is read where it folds, not along the line drawn', () => {
+    // The line is 34 mm long, 5 mm past the strap at either side.
+    const past: Expected = { code: 'OUTSIDE_PART', severity: 'warning', on: 'fold' };
+    strap()
+      .do(across('fold', 40, -5, 29), sayRing('fold', 25))
+      .expect([past], 'the strap is 24 wide')
+      .do(resize('strap', { height: 26 }))
+      .expect([past, tooWide('fold', 26, 25)], 'a wider strap')
+      .do(resize('strap', { height: 24 }), movePiece('strap', at(7, 300)))
+      .expect([past], 'as it was, elsewhere')
+      .do(sayRing('fold', 20), translateFeatures(['fold'], at(80, 0)))
+      .expect([past], 'off the leather there is no width to judge');
+  });
+
+  it('SF-R20 · a strap mirrored across a fold needs a ring at each end, and both follow the one', () => {
+    strap()
+      .do(across('middle', 50), across('fold', 20), sayRing('fold', 25))
+      .do(mirrorAcrossFold(['fold'], ['copy'], 'middle'))
+      .expect([], 'both ends go through')
+      .do(sayRing('fold', 20))
+      .expect([tooWide('fold', 24, 20), tooWide('copy', 24, 20)], 'neither does')
+      .undo()
+      .expect([], 'one undo step');
+  });
+
+  it('SF-R21 · a strap creased either side of its buckle’s slot is one strap', () => {
+    // As the watch strap's: the slot is 4 mm wide, 10 mm in from either side.
+    const both = { ...tooWide('lower', 24, 20), related: ['upper'] };
+    strap()
+      .do(
+        addCutOut('strap' as PartId, 'slot', {
+          kind: 'shape',
+          shape: rectShape(at(15, 10), 10, 4),
+        }),
+        across('lower', 20, 0, 10),
+        across('upper', 20, 14, 24),
+        sayRing('lower', 20),
+      )
+      .expect([both], 'the whole strap, said once')
+      .do(deleteFeatures(['upper'], 'delete-dependents'))
+      .expect([], 'only the strip below the slot is folded')
+      .undo()
+      .expect([both], 'both again');
+  });
+
+  it('SF-R22 · accepted, it is said again for another width of ring or strap, not another wire', () => {
+    const quiet = { ...tooWide('fold', 24, 20), accepted: true } as const;
+    const bench = strap()
+      .do(across('fold', 40), sayRing('fold', 20))
+      .do(accept('STRAP_TOO_WIDE', 'fold'))
+      .expect([quiet], 'the maker means it');
+    bench.saveAndReopen().expect([quiet], 'saved and opened');
+    bench
+      .do(sayRing('fold', 20, 'D-ring', 3), movePiece('strap', at(0, 200)))
+      .expect([quiet], 'a thinner wire, elsewhere on the board')
+      .do(sayRing('fold', 18))
+      .expect([tooWide('fold', 24, 18)], 'a narrower ring')
+      .undo()
+      .expect([quiet], 'the ring it was')
+      .do(resize('strap', { height: 26 }))
+      .expect([tooWide('fold', 26, 20)], 'a wider strap');
+  });
+});
+
 const PROJECTS = readdirSync(resolve(import.meta.dirname, '../../../../fixtures/projects'))
   .filter((name) => name.endsWith('.lcp'))
   .map((name) => name.replace(/\.lcp$/, ''));
@@ -398,9 +493,9 @@ describe('R — the projects the app ships and is tested with', () => {
     expect(PROJECTS.length).toBeGreaterThanOrEqual(20);
   });
 
-  it.each(PROJECTS)('SF-R10 · %s has no hole that hits anything', (name) => {
+  it.each(PROJECTS)('SF-R10 · %s has no hole that hits anything, nor a strap too wide', (name) => {
     const said = Bench.open(name).diagnostics.map((d) => d.problem.code);
-    expect(said.filter((code) => code.startsWith('HARDWARE_'))).toEqual([]);
+    expect(said.filter((code) => /^(HARDWARE|STRAP)_/.test(code))).toEqual([]);
   });
 
   /** The widest of each kind in the hardware audit's §3; what is only a hole has none. */

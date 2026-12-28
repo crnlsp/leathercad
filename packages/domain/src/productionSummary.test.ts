@@ -16,6 +16,8 @@ import {
   DEFAULT_SETTINGS,
   type Fastener,
   type Feature,
+  type FoldHardware,
+  type FoldLine,
   type HardwareHole,
   type HoleRow,
   type MirrorAxis,
@@ -668,6 +670,162 @@ describe('the production summary (9.12)', () => {
           expect(
             listOf(...parts.map((p) => ({ ...p, features: p.features.toReversed() })).toReversed()),
           ).toEqual(list);
+        }),
+      );
+    });
+  });
+
+  describe('the rings and buckles folds go round (9.39)', () => {
+    const D_RING: FoldHardware = { name: 'D-ring', insideMm: 25, thicknessMm: 4 };
+    const foldAt = (id: string, y: number, own: Partial<FoldLine> = {}): FoldLine => ({
+      ...base(id, 'Fold'),
+      kind: 'fold-line',
+      direction: 'valley',
+      source: {
+        kind: 'path',
+        path: polyline(
+          [
+            { x: -2, y },
+            { x: 42, y },
+          ],
+          false,
+        ),
+      },
+      ...own,
+    });
+    const tab = (id: string, quantity: number, ...features: Feature[]) =>
+      piece(id, quantity, outline(rect(40, 60)), ...features);
+    const listOf = (...parts: Part[]) => summaryOf(projectOf(parts)).hardware;
+    const ring = (id: string, y = 30, holds = D_RING) => foldAt(id, y, { holds });
+
+    it('two tabs list two rings, and a piece cut twice needs twice as many', () => {
+      expect(listOf(tab('left', 1, ring('a')), tab('right', 1, ring('b')))).toEqual([
+        { ...D_RING, holes: 0, pieces: 2 },
+      ]);
+      expect(listOf(tab('tab', 2, ring('a')))).toEqual([{ ...D_RING, holes: 0, pieces: 2 }]);
+      expect(listOf(tab('strap', 3, ring('a', 10), ring('b', 50)))).toEqual([
+        { ...D_RING, holes: 0, pieces: 6 },
+      ]);
+    });
+
+    it('lists none for a fold that says of none, nor for one on a piece that is not cut', () => {
+      expect(listOf(tab('tab', 1, foldAt('a', 30)))).toEqual([]);
+      expect(listOf(piece('label', 1, ring('a')))).toEqual([]);
+    });
+
+    it('a hidden fold’s is not listed, as a hidden hole’s hardware is not', () => {
+      expect(listOf(tab('tab', 1, { ...ring('a'), visible: false }))).toEqual([]);
+    });
+
+    it('a mirrored fold is another ring, its original’s, whatever it says itself', () => {
+      const axis: MirrorAxis = { kind: 'line', origin: { x: 0, y: 25 }, angleRad: 0 };
+      const mirrored = (own: Partial<FoldLine> = {}) =>
+        foldAt('b', 0, {
+          source: { kind: 'derived', sourceId: 'a', op: { type: 'mirror', axis, glideMm: 0 } },
+          ...own,
+        });
+      expect(listOf(tab('strap', 1, ring('a', 10), mirrored()))).toEqual([
+        { ...D_RING, holes: 0, pieces: 2 },
+      ]);
+      const claims = mirrored({ holds: { ...D_RING, name: 'Buckle' } });
+      expect(listOf(tab('strap', 1, ring('a', 10), claims))).toEqual([
+        { ...D_RING, holes: 0, pieces: 2 },
+      ]);
+      expect(listOf(tab('strap', 1, foldAt('a', 10), claims))).toEqual([]);
+      // Hidden, the original is not bought; what mirrors it still reads it.
+      expect(listOf(tab('strap', 1, { ...ring('a', 10), visible: false }, mirrored()))).toEqual([
+        { ...D_RING, holes: 0, pieces: 1 },
+      ]);
+    });
+
+    it('two folds side by side, one either side of a slot, are two: a fold is not counted elsewhere', () => {
+      expect(listOf(tab('strap', 1, ring('a', 29), ring('b', 31)))[0]?.pieces).toBe(2);
+    });
+
+    it('one name at two inside widths, or of two wires, is two things to buy', () => {
+      const wider = { ...D_RING, insideMm: 30 };
+      const thinner = { ...D_RING, thicknessMm: 3 };
+      const list = listOf(
+        tab('tab', 1, ring('a', 10, wider), ring('b', 20), ring('c', 30, thinner), ring('d', 40)),
+      );
+      expect(list).toEqual([
+        { ...thinner, holes: 0, pieces: 1 },
+        { ...D_RING, holes: 0, pieces: 2 },
+        { ...wider, holes: 0, pieces: 1 },
+      ]);
+    });
+
+    it('a ring and a snap of one name, at one size, are two lines', () => {
+      const snap: Feature = {
+        ...rivet('hole', 20, 4, 'snap'),
+        fastener: { name: 'D-ring', widthMm: 25 },
+      };
+      expect(listOf(tab('tab', 1, snap, ring('a')))).toEqual([
+        { name: 'D-ring', widthMm: 25, holes: 1, pieces: 1 },
+        { ...D_RING, holes: 0, pieces: 1 },
+      ]);
+    });
+
+    it('reads a name as it looks, as a hole’s hardware is read', () => {
+      const typed = (name: string) => ({ ...D_RING, name });
+      const list = listOf(
+        tab('tab', 1, ring('a', 10, typed(' D  ring')), ring('b', 20, typed('D ring\u0007'))),
+      );
+      expect(list).toEqual([{ ...D_RING, name: 'D ring', holes: 0, pieces: 2 }]);
+    });
+
+    it('is listed by name among the rest, before what has none', () => {
+      const snap: Feature = {
+        ...rivet('s', 20, 4, 'snap'),
+        fastener: { name: 'Line 24 snap', widthMm: 14.3 },
+      };
+      const list = listOf(
+        tab('tab', 1, rivet('r', 10, 4), snap, ring('a', 20, { ...D_RING, name: 'Roller buckle' })),
+        tab('other', 1, ring('b')),
+      );
+      expect(list.map((line) => line.name)).toEqual([
+        'D-ring',
+        'Line 24 snap',
+        'Roller buckle',
+        null,
+      ]);
+    });
+
+    it('buys one for every visible fold with one, times its piece, in whatever order they come', () => {
+      const one = fc.record({
+        size: fc.integer({ min: 0, max: 2 }),
+        visible: fc.boolean(),
+        says: fc.boolean(),
+        on: fc.integer({ min: 0, max: 2 }),
+      });
+      const quantities = fc.tuple(
+        ...[0, 1, 2].map(() => fc.integer({ min: 1, max: 4 })),
+      ) as fc.Arbitrary<[number, number, number]>;
+      fc.assert(
+        fc.property(fc.array(one, { maxLength: 8 }), quantities, (folds, each) => {
+          const sizes = [20, 25, 30];
+          const features = folds.map(({ size, visible, says }, i) => ({
+            ...foldAt(
+              `f${i}`,
+              5 + i * 5,
+              says ? { holds: { ...D_RING, insideMm: sizes[size]! } } : {},
+            ),
+            visible,
+          }));
+          const listed = (order: readonly number[]) =>
+            listOf(
+              ...order.map((k) =>
+                tab(`p${k}`, each[k]!, ...features.filter((_, i) => folds[i]!.on === k)),
+              ),
+            );
+          const expected = sizes.flatMap((insideMm, size) => {
+            const pieces = folds
+              .filter((f) => f.says && f.visible && f.size === size)
+              .reduce((total, f) => total + each[f.on]!, 0);
+            return pieces === 0 ? [] : [{ ...D_RING, insideMm, holes: 0, pieces }];
+          });
+          expect(listed([0, 1, 2])).toEqual(expected);
+          expect(listed([2, 0, 1])).toEqual(expected);
         }),
       );
     });

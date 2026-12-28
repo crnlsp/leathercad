@@ -54,7 +54,8 @@ function threadRule(summary: ProductionSummary, { t, units }: I18n): string {
 /**
  * The list to buy from (9.38): the maker's name for each thing, or what its
  * holes are for and how wide. Two things under one name say how wide each is,
- * so neither is bought for the other.
+ * so neither is bought for the other. A ring or a buckle says its inside and
+ * its wire, so it is not taken for a snap as wide (9.39).
  */
 function hardwareLines({ hardware }: ProductionSummary, { t }: I18n): string[] {
   const what = (line: HardwareLine): string => {
@@ -64,15 +65,22 @@ function hardwareLines({ hardware }: ProductionSummary, { t }: I18n): string[] {
         diameter: toolSize(typed(line.diameterMm, 4)),
       });
     }
-    return hardware.some((other) => other !== line && other.name === line.name)
-      ? t('production.hardwareSameName', {
+    if (!hardware.some((other) => other !== line && other.name === line.name)) return line.name;
+    return 'insideMm' in line
+      ? t('production.hardwareSameNameRing', {
+          name: line.name,
+          inside: toolSize(typed(line.insideMm, 4)),
+          thickness: toolSize(typed(line.thicknessMm, 4)),
+        })
+      : t('production.hardwareSameName', {
           name: line.name,
           width: toolSize(typed(line.widthMm, 4)),
-        })
-      : line.name;
+        });
   };
   return hardware.map((line) => {
     const words = { what: what(line), pieces: line.pieces };
+    // What a fold goes round goes in no hole.
+    if ('insideMm' in line) return t('production.hardwareLine', words);
     if (line.pieces === 0) return t('production.hardwareLineElsewhere', words);
     return line.holes === line.pieces
       ? t('production.hardwareLine', words)

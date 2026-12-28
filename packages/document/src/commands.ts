@@ -14,6 +14,7 @@ import type {
   Feature,
   FeatureId,
   FeatureKind,
+  FoldHardware,
   FoldLine,
   FoldNesting,
   HardwareHole,
@@ -2186,6 +2187,49 @@ export function setFoldNesting(id: FeatureId, nesting: FoldNesting | undefined):
     if (other === undefined || other.features.some((f) => f.id === id)) return document;
     return set.apply(document);
   });
+}
+
+/**
+ * Says which ring or buckle a fold goes round (9.39): its name, how wide it is
+ * inside, and how thick its wire is; undefined unsays it. The name is cleaned
+ * and both sizes quantised. A counterpart's is its original's (ADR 0012), so is
+ * not set on it.
+ *
+ * A blank name, or a size no file can hold, is a `RangeError`: the fields that
+ * ask for them say why first. One the leather is too wide for is not: that is
+ * the maker's to weigh, and `STRAP_TOO_WIDE` says it.
+ */
+export function setFoldHardware(id: FeatureId, holds: FoldHardware | undefined): Command {
+  const label = { action: 'change-fold-hardware' } as const;
+  if (holds === undefined) {
+    return setFeatureField(id, 'fold-line', label, (fold) => {
+      if (isCounterpart(fold) || fold.holds === undefined) return fold;
+      const { holds: _dropped, ...rest } = fold;
+      return rest;
+    });
+  }
+  if (!isHardwareName(holds.name)) {
+    throw new RangeError('what a fold goes round needs a name, received a blank one');
+  }
+  for (const [what, mm] of [
+    ['wide inside', holds.insideMm],
+    ['thick', holds.thicknessMm],
+  ] as const) {
+    if (!isHardwareWidth(mm)) {
+      throw new RangeError(
+        `what a fold goes round must be more than nothing and at most ${COORDINATE_LIMIT_MM} mm ${what}, received ${mm}`,
+      );
+    }
+  }
+  const said: FoldHardware = {
+    ...holds,
+    name: cleanName(holds.name),
+    insideMm: quantise(holds.insideMm),
+    thicknessMm: quantise(holds.thicknessMm),
+  };
+  return setFeatureField(id, 'fold-line', label, (fold) =>
+    isCounterpart(fold) ? fold : { ...fold, holds: said },
+  );
 }
 
 /** What a pocket holds (9.14b); undefined takes the requirement away. */

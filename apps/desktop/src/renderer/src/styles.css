@@ -3164,6 +3164,7 @@ body {
 .cells
   :is(
     .field:has(input:focus, .select:focus, .select[aria-expanded='true']),
+    .field:focus-visible,
     .disclosure:focus-visible
   ) {
   z-index: 1;
@@ -3539,6 +3540,25 @@ body {
 .cells > .tooltip-anchor > .tool,
 .cells .field-group > .tooltip-anchor > .tool {
   flex: 1;
+}
+
+/* One across the whole row: its words may hold a name as long as the maker's. */
+.cells .action-row {
+  display: flex;
+  flex-basis: 100%;
+}
+
+.cells .action-row > .tooltip-anchor {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.cells .action-row .tool {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .cells .tool:focus-visible {

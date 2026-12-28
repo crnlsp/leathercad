@@ -71,7 +71,7 @@ function commandFor(
   const other = features.length === 0 ? undefined : features[step.c % features.length]!;
   const size = 20 + (step.c % 120);
 
-  switch (step.kind % 36) {
+  switch (step.kind % 37) {
     case 0:
     case 1:
       return D.addPart(
@@ -216,6 +216,17 @@ function commandFor(
       return part && feature && D.addHoleRow(part.id, fresh(), feature.id);
     case 32:
       return feature && D.setCountedElsewhere(feature.id, step.c % 3 !== 0);
+    // What a fold goes round (9.39), said, changed and unsaid.
+    case 36:
+      return (
+        feature &&
+        D.setFoldHardware(
+          feature.id,
+          step.c % 4 === 0
+            ? undefined
+            : { name: 'D-ring', insideMm: size / 3, thicknessMm: 3 + (step.c % 9) / 10 },
+        )
+      );
     // A hole placed from an edge (9.24a), as a file holds one.
     case 33:
       return (

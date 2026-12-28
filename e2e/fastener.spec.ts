@@ -153,10 +153,22 @@ test('a rivet hole becomes a Line 24 snap, 14.3 mm across, and reopens the same 
       'Line 24 snap mirrored',
     );
 
-    // Taken off again, the hole is a 4 mm rivet's, as it was.
-    await panel.getByTestId('remove-fastener').click();
-    await expect(window.getByTestId('feature-row-strap-rivet-a')).toContainText('Rivet 4 mm');
-    await expect(panel.getByTestId('fastener-name')).toHaveValue('');
+    // Taken off again, the hole is a 4 mm rivet's, as it was. The button goes with it,
+    // the focus stays in the panel, and Ctrl+Z at once brings it back.
+    const row = window.getByTestId('feature-row-strap-rivet-a');
+    const name = panel.getByTestId('fastener-name');
+    await panel.getByTestId('remove-fastener').press('Enter');
+    await expect(row).toContainText('Rivet 4 mm');
+    await expect(name).toHaveValue('');
+    await expect(panel.locator(':focus')).toHaveCount(1);
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(name).toHaveValue('Line 24 snap');
+    await expect(widthOf(window)).toHaveValue('14.3');
+    await expect(panel.locator(':focus')).toHaveCount(1);
+    await window.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(row).toContainText('Rivet 4 mm');
+    await window.keyboard.press('Tab');
+    await expect(name).toBeFocused();
   } finally {
     await closeApp(again.app);
   }

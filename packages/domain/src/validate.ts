@@ -4,6 +4,7 @@ import {
   PathOps,
   SegmentOps,
   intersectPaths,
+  polyline,
   selfIntersections,
   type Intersection,
   type Path,
@@ -12,12 +13,13 @@ import {
 } from '@leathercad/geometry';
 import { FONT, missingGlyphs } from '@leathercad/typography';
 
-import type { Feature, FeatureId, PartId, Project, Tooth } from './feature.js';
+import type { Feature, FeatureId, FoldHardware, PartId, Project, Tooth } from './feature.js';
 import type { ResolvedFeature, ResolvedPart, ResolvedProject } from './evaluate.js';
 import { drawnBeyond, isOpened } from './foldOpening.js';
 import { drawnBeyondFit } from './gussetFit.js';
-import { hardwareWidths, type HardwareWidths } from './hardware.js';
+import { foldOriginals, hardwareWidths, shownName, type HardwareWidths } from './hardware.js';
 import { hardwareHits, type HardwareHit } from './hardwareClearance.js';
+import { creasesBeside, goesThrough, leatherAlongFold, type Crease } from './leatherAlongFold.js';
 import { distanceToEdge, isOnMaterial, materialOf, type Material } from './material.js';
 import { hasOuterContour } from './partStructure.js';
 import { contentSize, fitsAcross, pocketOpening, pocketSize } from './pocket.js';
@@ -107,6 +109,7 @@ const SAMPLES_ALONG_A_LINE = 24;
 export function validate(resolved: ResolvedProject): Diagnostic[] {
   const found: Diagnostic[] = [];
   const widthOf = hardwareWidths(resolved.project);
+  const originalOf = foldOriginals(resolved.project);
 
   for (const resolvedPart of resolved.parts) {
     const { part, features } = resolvedPart;
@@ -133,9 +136,16 @@ export function validate(resolved: ResolvedProject): Diagnostic[] {
     // and the rules about its own shape and holes. Kept while their inputs are
     // the same objects (PERF-005), so a rename or an edit to another part
     // validates no geometry again.
-    const ofFeatures = features.map((entry) =>
-      entry.ok ? findingsOf(entry, part.id, material, widthOf(entry.feature)) : null,
-    );
+    const ofFeatures = features.map((entry) => {
+      if (!entry.ok) return null;
+      const { feature } = entry;
+      const ring = feature.kind === 'fold-line' ? originalOf(feature).holds : undefined;
+      const strap =
+        feature.kind === 'fold-line' && ring !== undefined
+          ? { ring, creases: creasesBeside(feature, features, originalOf) }
+          : NO_STRAP;
+      return findingsOf(entry, part.id, material, widthOf(feature), strap);
+    });
 
     // DR2: everything in a part lies on its material.
     for (const findings of ofFeatures) if (findings !== null) found.push(...findings.onMaterial);
@@ -306,9 +316,10 @@ interface Findings {
 
 /**
  * The findings of a feature, and every object they were found from: the
- * feature, the path and holes it resolved to, the width of its hardware —
- * which a mirrored hole reads from its original — its part, and that part's
- * outline and cut-outs. All of them are immutable, and evaluation keeps an
+ * feature, the path and holes it resolved to, the width of its hardware and the
+ * ring it goes round — which a mirrored hole or fold reads from its original —
+ * the folds its crease may go on in, its part, and that part's outline and
+ * cut-outs. All of them are immutable, and evaluation keeps an
  * unchanged feature's geometry the same object between revisions, so findings
  * found from the same objects are the same findings. Moving an outline gives
  * its stitch line, its holes and whatever follows it from another part new
@@ -319,10 +330,33 @@ interface FoundFrom extends Findings {
   readonly path: Path;
   readonly holes: StitchHoles | undefined;
   readonly widthMm: Mm | undefined;
+  readonly strap: Strap;
   readonly partId: PartId;
   readonly outer: Path | null;
   readonly cutOuts: readonly Path[];
 }
+
+/** The ring or buckle a fold goes round, and the folds its crease may go on in. */
+interface Strap {
+  readonly ring: FoldHardware | undefined;
+  readonly creases: readonly Crease[];
+}
+const NO_STRAP: Strap = { ring: undefined, creases: [] };
+
+/** Whether two lists hold the same paths, by identity. */
+const samePaths = (a: readonly Path[], b: readonly Path[]): boolean =>
+  a.length === b.length && a.every((path, i) => path === b[i]);
+
+const sameCreases = (a: readonly Crease[], b: readonly Crease[]): boolean =>
+  a.length === b.length &&
+  a.every((one, i) => {
+    const other = b[i]!;
+    return (
+      one.id === other.id &&
+      one.path === other.path &&
+      one.isSameRingBefore === other.isSameRingBefore
+    );
+  });
 
 const findingsCache = new WeakMap<Feature, FoundFrom>();
 
@@ -331,6 +365,7 @@ function findingsOf(
   partId: PartId,
   material: Material,
   widthMm: Mm | undefined,
+  strap: Strap,
 ): Findings {
   const cached = findingsCache.get(entry.feature);
   if (
@@ -338,10 +373,11 @@ function findingsOf(
     cached.path === entry.path &&
     cached.holes === entry.holes &&
     cached.widthMm === widthMm &&
+    cached.strap.ring === strap.ring &&
+    sameCreases(cached.strap.creases, strap.creases) &&
     cached.partId === partId &&
     cached.outer === material.outer &&
-    cached.cutOuts.length === material.holes.length &&
-    cached.cutOuts.every((cutOut, i) => cutOut === material.holes[i])
+    samePaths(cached.cutOuts, material.holes)
   ) {
     return cached;
   }
@@ -350,11 +386,16 @@ function findingsOf(
     path: entry.path,
     holes: entry.holes,
     widthMm,
+    strap,
     partId,
     outer: material.outer,
     cutOuts: material.holes,
     onMaterial: material.outer === null ? [] : onMaterial(entry, partId, material, widthMm),
-    ownShape: [...ownShape(entry, partId), ...pocketFit(entry, partId, material.outer)],
+    ownShape: [
+      ...ownShape(entry, partId),
+      ...pocketFit(entry, partId, material.outer),
+      ...strapThrough(entry, partId, material, strap),
+    ],
   };
   findingsCache.set(entry.feature, found);
   return found;
@@ -442,6 +483,39 @@ function pocketFit(
     );
   }
   return found;
+}
+
+/**
+ * DR11: the leather goes through the ring or buckle its fold goes round (9.39).
+ *
+ * Asked only of a fold said to go round one, and of the leather where it folds,
+ * whatever the piece is elsewhere. Level is not too wide: the maker knows how
+ * loose they want it. A fold that has no width to read is not judged, and its
+ * Properties say so. One crease drawn as several folds, mirrored from one
+ * another, goes round one ring, and is said at the first of them.
+ */
+function strapThrough(
+  entry: Extract<ResolvedFeature, { ok: true }>,
+  partId: PartId,
+  material: Material,
+  { ring, creases }: Strap,
+): Diagnostic[] {
+  if (ring === undefined) return [];
+  const leather = leatherAlongFold(material, entry.path, creases);
+  if (leather === null || leather.isRepeat || goesThrough(leather.widthMm, ring.insideMm)) {
+    return [];
+  }
+  const { widthMm, from, to, alsoIn: related } = leather;
+  const { id: featureId, name: featureName } = entry.feature;
+  const facts = {
+    featureId,
+    featureName,
+    hardwareName: shownName(ring.name),
+    widthMm,
+    insideMm: ring.insideMm,
+  };
+  const where: ProblemLocation = { kind: 'path', path: polyline([from, to], false) };
+  return [{ ...placed(problem('STRAP_TOO_WIDE', facts), partId, featureId, where), related }];
 }
 
 /** The rules about a feature's own shape and holes, whatever leather it is on. */

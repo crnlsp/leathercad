@@ -200,6 +200,7 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   HARDWARE_ON_FOLD: { ...named, by: 'hole', foldId: 'f-2', foldName: 'Fold' },
   HARDWARE_HOLES_MEET: { ...named, by: 'hole', otherId: 'f-2', otherName: 'Rivet 4 mm' },
   HARDWARE_OVERHANGS: { ...named, overhangMm: 3.55 },
+  STRAP_TOO_WIDE: { ...named, hardwareName: 'D-ring', widthMm: 24, insideMm: 20 },
 };
 
 const everyCode = Object.keys(PROBLEM_CODES) as ProblemCode[];
@@ -279,6 +280,25 @@ describe('every listed problem explains why and what to do (9.15)', () => {
       expect(
         problemExplanation(problem('HARDWARE_OVERHANGS', { ...snap, overhangMm: 3.55 }), t).why,
       ).toContain('The cap of Line 24 snap reaches 3.55 mm past an edge');
+    });
+  });
+
+  describe('a strap too wide for its ring (9.39)', () => {
+    const wide = (widthMm: number, insideMm: number, i18n = createI18n('en')) => {
+      const facts = { ...named, hardwareName: 'D-ring', widthMm, insideMm };
+      return problemExplanation(problem('STRAP_TOO_WIDE', facts), i18n.t).why;
+    };
+
+    it('says both widths in millimetres, in inches too, so they can be compared', () => {
+      const says = `The leather is 24.00 mm wide along ${named.featureName}, too wide to lie flat through D-ring, which is 20.00 mm inside.`;
+      expect(wide(24, 20)).toContain(says);
+      const inches = createI18n('en', undefined, { length: 'in', area: 'ft2' });
+      expect(wide(24, 20, inches)).toContain(says);
+    });
+
+    it('never says the leather is as wide as the ring it is wider than', () => {
+      expect(wide(24.001, 24)).toContain('24.0010 mm wide along');
+      expect(wide(24.001, 24)).toContain('which is 24.00 mm inside');
     });
   });
 

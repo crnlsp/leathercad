@@ -179,6 +179,7 @@ export type HistoryAction =
   | 'clear-thickness'
   | 'change-fold-direction'
   | 'change-fold-nesting'
+  | 'change-fold-hardware'
   | 'add-fold-allowance'
   | 'remove-fold-allowance'
   | 'change-gusset'

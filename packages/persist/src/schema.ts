@@ -280,11 +280,18 @@ const appliedFoldAllowance = z.looseObject({
 // Version 21 (9.3a): the hardware a hole is for, as values. What it may say is
 // what `setFastener` takes, by the domain's one rule. That it covers its hole is
 // the command's to keep: a file where it does not still opens.
-const fastener = z.looseObject({
-  name: z.string().refine(isHardwareName, { message: 'hardware must have a name' }),
-  widthMm: z.number().refine(isHardwareWidth, {
-    message: `hardware must be wider than nothing and at most ${String(COORDINATE_LIMIT_MM)} mm`,
-  }),
+const hardwareName = z.string().refine(isHardwareName, { message: 'hardware must have a name' });
+const hardwareSize = z.number().refine(isHardwareWidth, {
+  message: `hardware must be wider than nothing and at most ${String(COORDINATE_LIMIT_MM)} mm`,
+});
+const fastener = z.looseObject({ name: hardwareName, widthMm: hardwareSize });
+
+// The ring or buckle a fold goes round (9.39), by the same rule. One narrower
+// than the leather through it still opens: a design rule says so.
+const foldHardware = z.looseObject({
+  name: hardwareName,
+  insideMm: hardwareSize,
+  thicknessMm: hardwareSize,
 });
 
 const featureBase = {
@@ -318,6 +325,9 @@ const feature = z.discriminatedUnion('kind', [
     direction: z.enum(['mountain', 'valley']),
     // Version 18 (9.1a): the piece it folds with. Read only for its allowance.
     nesting: foldNesting.optional(),
+    // What it goes round (9.39): metadata, as a pocket's `holds` is, so the
+    // format version stays.
+    holds: foldHardware.optional(),
   }),
   z.looseObject({
     ...featureBase,

@@ -65,6 +65,12 @@ export const shortOf = (mm: number, neededMm: number): Length => ({
   under: neededMm,
 });
 
+/** A measurement over `limitMm`, never written as the figure it passes. */
+export const longerThan = (mm: number, limitMm: number): Length => ({
+  ...reading(mm),
+  under: limitMm,
+});
+
 /**
  * A length past a limit: where it would read as none it is given more digits,
  * four places of a millimetre or five of an inch. Under those it reads as none.

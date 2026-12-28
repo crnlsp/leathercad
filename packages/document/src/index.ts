@@ -75,6 +75,7 @@ export {
   takesNothingElse,
   setSource,
   setFoldDirection,
+  setFoldHardware,
   setFoldNesting,
   setCountedElsewhere,
   setFastener,
