@@ -685,7 +685,8 @@ the user did not name without first showing them, and never leaves a reference d
   part and chain, and chooses:
   - **delete them too**;
   - **keep them, frozen**: each direct derived dependent keeps its last geometry as drawn geometry
-    and records `frozenFrom` — a hole placed from an edge as a free hole where it was (§3.6);
+    and records `frozenFrom` — a hole placed from an edge as a free hole where it was (§3.6). What
+    follows one still follows it, by the same corners (§4.6);
   - **cancel**.
 
   Dependents with no drawn form — references, stitch hole sets and rows of holes — are listed as
@@ -743,6 +744,20 @@ renumbers it in the same step, and an edit that would take one of its corners aw
 (`CORNER_IN_USE`), or put a new corner in the middle of it (`EDGE_IN_USE`), rather than leave a hole at
 another edge. A rectangle turned over is walked the same way round as before, so its left edge takes its
 right one's number: what is placed from one is given the new number, and is measured from its other end.
+
+**An outline kept as drawn has the corners its path shows**, which can be fewer: a counterpart of a
+rectangle has four, and a rounding that uses up a side hides the sharp corner after it. So a freeze (§4.5),
+or a copy made without the original, renumbers whatever follows it, matching each corner by where it is
+along the path (`frozen.ts`). It cannot be refused, so what names a corner the path does not show is
+resolved in the same step, and never moved to another corner:
+
+- a hole placed from an edge, a partial stitch run or a skive band is kept as drawn too, where it is;
+- a seam goes, because a file that names a corner its line has not got is refused; one at the end of a line
+  that is now open is sewn from that end;
+- a dimension stays and says `ANCHOR_MISSING`.
+
+**A number with no corner keeps having none.** An edit that adds corners moves it past the last of them, so
+nothing missing comes back on a corner or an edge nobody chose.
 
 ### 4.7 Duplicate, flip and mirror — flip built 3.7b; duplicate built 4.3b; mirror built 4.8a
 
@@ -1034,7 +1049,7 @@ print, and arrived with format 13.
 preserves unknown metadata at every level. `planDelete` lists seams through their hole-set
 references; deleting a source requires the same explicit resolution as feature dependents.
 Deleting either hole set removes the seam, and undo restores both. Freezing an outline's stitch
-line keeps the seam when both hole sets survive. Duplicating or mirroring a piece keeps existing
+line keeps the seam when both hole sets survive, and the corners it is sewn between (§4.6). Duplicating or mirroring a piece keeps existing
 seams and creates none: a copy has no sewn partner until the maker declares one.
 
 Point edits and conversion to drawn paths renumber seam anchors through the existing corner

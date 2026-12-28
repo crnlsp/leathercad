@@ -93,6 +93,11 @@ dimension. An edge needs one thing more than a corner does: that its two corners
 other. An edit that puts a new corner between them is refused (`EDGE_IN_USE`), because the hole would
 otherwise be measured from one half of its edge with nothing to say so.
 
+Keeping an outline as drawn, or copying it without its original, renumbers too: the drawn path has only the
+corners it shows. That cannot be refused, so what names a corner the path does not show is kept as drawn
+where it is, or, with no drawn form, goes (a seam) or says it is missing (a dimension). See `domain-model.md`
+§4.6.
+
 ## Alternatives rejected
 
 - **Segment indices** (`domain-model.md` §3.7). They move silently when a radius changes.
