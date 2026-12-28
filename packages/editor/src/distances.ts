@@ -2,6 +2,7 @@ import { EPS_POINT, type Mm } from '@leathercad/core';
 import {
   dependentsOf,
   edgeClearance,
+  hardwareWidths,
   materialOf,
   type Feature,
   type FeatureId,
@@ -26,7 +27,8 @@ import { CANVAS, boardTextItem, pathItem, type DisplayItem } from '@leathercad/r
  * Live distances while a move is under way (3.17, smart-guides spec §7): how
  * far it went, how far a feature moved inside its piece is from that piece's
  * outline along the four world axes, and a hole's clearance from every edge as
- * `HOLE_TOO_CLOSE_TO_EDGE` judges it. Facts in millimetres; the app words them.
+ * `HOLE_TOO_CLOSE_TO_EDGE` judges it, with how far the cap on it hangs over one
+ * (9.23b). Facts in millimetres; the app words them.
  */
 
 export type RayDirection = 'left' | 'right' | 'down' | 'up';
@@ -42,12 +44,15 @@ export interface RayDistance {
 /**
  * How near the moved holes come to an edge, by the domain's own judgement
  * (`edgeClearance`): `off` is what Problems lists as `OUTSIDE_PART`,
- * `too-close` as `HOLE_TOO_CLOSE_TO_EDGE`.
+ * `too-close` as `HOLE_TOO_CLOSE_TO_EDGE`, and any overhang as
+ * `HARDWARE_OVERHANGS`.
  */
 export interface Clearance {
   readonly verdict: 'clear' | 'too-close' | 'off';
   /** The least leather left between a hole's cut and an edge, of the holes on it; never below 0. */
   readonly clearanceMm: Mm;
+  /** The farthest a cap on them reaches past an edge; 0 when none does. */
+  readonly overhangMm: Mm;
 }
 
 /** What a move reads while it is under way, and what is said when it is kept. */
@@ -141,20 +146,23 @@ export function rayDistances(outline: Path, box: Rect, rimMm: Mm | null): RayDis
 export function clearanceOf(resolved: ResolvedProject, ids: ReadonlySet<string>): Clearance | null {
   let verdict: Clearance['verdict'] | null = null;
   let clearanceMm = Number.POSITIVE_INFINITY;
+  let overhangMm = 0;
+  const widthOf = hardwareWidths(resolved.project);
   for (const part of resolved.parts) {
     const material = materialOf(part);
     // A part with no outline is judged for nothing, as validation judges it.
     if (material.outer === null) continue;
     for (const entry of part.features) {
       if (!entry.ok || !ids.has(entry.feature.id)) continue;
-      const each = edgeClearance(entry, material);
+      const each = edgeClearance(entry, material, widthOf(entry.feature));
       if (each === null) continue;
       const said = each.off.length > 0 ? 'off' : each.tight.length > 0 ? 'too-close' : 'clear';
       verdict = verdict === null || RANK[said] > RANK[verdict] ? said : verdict;
       clearanceMm = Math.min(clearanceMm, each.clearanceMm);
+      overhangMm = Math.max(overhangMm, each.overhangMm);
     }
   }
-  return verdict === null ? null : { verdict, clearanceMm };
+  return verdict === null ? null : { verdict, clearanceMm, overhangMm };
 }
 
 const RANK = { clear: 0, 'too-close': 1, off: 2 } as const;

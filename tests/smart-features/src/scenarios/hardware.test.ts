@@ -12,7 +12,7 @@ import {
   setPartThickness,
   translateFeatures,
 } from '@leathercad/document';
-import { evaluate, type PartId, type Project } from '@leathercad/domain';
+import { evaluate, problemKey, type PartId, type Project } from '@leathercad/domain';
 import { PathOps, type Vec2 } from '@leathercad/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +25,7 @@ import {
   punchHardware,
   punchHoles,
   resize,
+  sayHardware,
   setInset,
   stitchAllRound,
   stitchOf,
@@ -58,28 +59,42 @@ const creaseOf = (project: Project): number => {
   return PathOps.start(entry.path)!.x;
 };
 
-const overStitching = (on: string, holes: number, other = holesOf('flap')): Expected => ({
+type By = 'hole' | 'cap';
+const overStitching = (
+  on: string,
+  holes: number,
+  other = holesOf('flap'),
+  by: By = 'hole',
+): Expected => ({
   code: 'HARDWARE_OVER_STITCHING',
   severity: 'warning',
   on,
   related: [other],
-  facts: { stitchingId: other, holes },
+  facts: { by, stitchingId: other, holes },
 });
-const onFold = (on: string, centre: Vec2): Expected => ({
+const onFold = (on: string, centre: Vec2, by: By = 'hole'): Expected => ({
   code: 'HARDWARE_ON_FOLD',
   severity: 'warning',
   on,
   related: ['fold'],
-  facts: { foldId: 'fold' },
+  facts: { by, foldId: 'fold' },
   location: { points: [centre] },
 });
-const meets = (on: string, other: string): Expected => ({
+const meets = (on: string, other: string, by: By = 'hole'): Expected => ({
   code: 'HARDWARE_HOLES_MEET',
   severity: 'warning',
   on,
   related: [other],
-  facts: { otherId: other },
+  facts: { by, otherId: other },
   location: { points: 1 },
+});
+const overhangs = (on: string, overhangMm: number, centre: Vec2): Expected => ({
+  code: 'HARDWARE_OVERHANGS',
+  severity: 'warning',
+  on,
+  related: [],
+  facts: { overhangMm },
+  location: { points: [centre] },
 });
 
 describe('R — what a punched hole hits', () => {
@@ -218,6 +233,87 @@ describe('R — what a punched hole hits', () => {
   });
 });
 
+describe('R — what a cap hits (9.23b)', () => {
+  it('SF-R11 · a snap whose hole passes hangs over the edge once its width is said, until it is moved in, or is off the leather itself', () => {
+    // The audit's (H4): 7.15 mm to its cap's rim, 3.6 mm to the edge.
+    flap()
+      .do(punchHardware('flap', 'snap', at(50, 3.6), 4))
+      .expect([], 'the hole alone')
+      .do(sayHardware('snap', 14.3))
+      .expect([overhangs('snap', 3.55, at(50, 3.6))], 'a Line 24 snap')
+      .undo()
+      .expect([], 'after undo')
+      .redo()
+      .do(translateFeatures(['snap'], at(0, 3.55)))
+      .expect([], 'level with the edge')
+      .do(translateFeatures(['snap'], at(0, -6.15)))
+      .expect([{ code: 'OUTSIDE_PART', severity: 'error', on: 'snap' }], 'its hole over the edge');
+  });
+
+  it('SF-R12 · a cap over the stitching, a fold or another hole says cap, and the hole there itself says hole', () => {
+    // 14.3 mm across at y = 8, over the stitches at y = 3 within
+    // √(7.15² − 5²) = 5.11 mm of x = 50: three, 94/24 mm apart.
+    const inTheMiddle = at(50, 30);
+    stitched()
+      .do(punchHardware('flap', 'snap', at(50, 8), 4), sayHardware('snap', 14.3))
+      .expect([overStitching('snap', 3, holesOf('flap'), 'cap')], 'its cap on the stitching')
+      .do(translateFeatures(['snap'], at(0, -4.4)))
+      .expect(
+        [overStitching('snap', 1), overhangs('snap', 3.55, at(50, 3.6))],
+        'its hole on the stitching',
+      )
+      .do(translateFeatures(['snap'], at(0, 26.4)))
+      .expect([], 'in the middle')
+      .do(addFoldLine('flap' as PartId, 'fold', straight(at(55, 0), at(55, 60))))
+      .expect([onFold('snap', inTheMiddle, 'cap')], 'a fold 5 mm away')
+      .do(punchHardware('flap', 'rivet', at(42, 30), 4))
+      .expect(
+        [onFold('snap', inTheMiddle, 'cap'), meets('rivet', 'snap', 'cap')],
+        'a rivet 8 mm away',
+      );
+  });
+
+  it('SF-R13 · a pair across a fold hangs over by the original’s cap, and stops with it', () => {
+    folded()
+      .do(
+        punchHardware('flap', 'snap', at(44, 3.6), 4),
+        mirrorAcrossFold(['snap'], ['snap-2'], 'fold'),
+      )
+      .expect([], 'no hardware said')
+      .do(sayHardware('snap', 14.3))
+      .expect(
+        [
+          overhangs('snap', 3.55, at(44, 3.6)),
+          overhangs('snap-2', 3.55, at(56, 3.6)),
+          onFold('snap', at(44, 3.6), 'cap'),
+          onFold('snap-2', at(56, 3.6), 'cap'),
+          meets('snap-2', 'snap', 'cap'),
+        ],
+        'a Line 24 snap',
+      )
+      .do(sayHardware('snap', 7, 'Rivet 7 mm'))
+      .expect([], 'a rivet 7 mm across');
+  });
+
+  it('SF-R14 · a cap’s warning can be accepted, stays so through another name and a save, and is said again at another width', () => {
+    const over = overhangs('snap', 3.55, at(50, 3.6));
+    const quiet = { ...over, accepted: true } as const;
+    const bench = flap()
+      .do(punchHardware('flap', 'snap', at(50, 3.6), 4), sayHardware('snap', 14.3))
+      .expect([over], 'said')
+      .do(accept('HARDWARE_OVERHANGS', 'snap'))
+      .expect([quiet], 'accepted')
+      .do(sayHardware('snap', 14.3, 'Brass snap'))
+      .expect([quiet], 'called something else');
+    bench.saveAndReopen().expect([quiet], 'saved and opened');
+    bench
+      .do(sayHardware('snap', 15, 'Brass snap'))
+      .expect([overhangs('snap', 3.9, at(50, 3.6))], 'a wider one')
+      .do(sayHardware('snap', 6, 'Rivet 6 mm'))
+      .expect([], 'one that fits');
+  });
+});
+
 const PROJECTS = readdirSync(resolve(import.meta.dirname, '../../../../fixtures/projects'))
   .filter((name) => name.endsWith('.lcp'))
   .map((name) => name.replace(/\.lcp$/, ''));
@@ -230,5 +326,36 @@ describe('R — the projects the app ships and is tested with', () => {
   it.each(PROJECTS)('SF-R10 · %s has no hole that hits anything', (name) => {
     const said = Bench.open(name).diagnostics.map((d) => d.problem.code);
     expect(said.filter((code) => code.startsWith('HARDWARE_'))).toEqual([]);
+  });
+
+  /** The widest of each kind in the hardware audit's §3; what is only a hole has none. */
+  const WIDEST: Readonly<Record<string, number>> = {
+    rivet: 13,
+    snap: 15,
+    stud: 15,
+    screw: 11,
+    eyelet: 13.8,
+  };
+
+  it('SF-R15 · their hardware, at the widest it is sold, hits nothing and hangs over nothing', () => {
+    let capped = 0;
+    for (const name of PROJECTS) {
+      const bench = Bench.open(name);
+      const before = bench.diagnostics.map((d) => problemKey(d.problem));
+      for (const feature of bench.project.parts.flatMap((part) => part.features)) {
+        // A counterpart has its original's.
+        if (feature.kind !== 'hardware-hole' || feature.source.kind === 'derived') continue;
+        const widthMm = WIDEST[feature.hardwareType];
+        if (widthMm === undefined) continue;
+        bench.do(sayHardware(feature.id, widthMm));
+        capped++;
+      }
+      expect(
+        bench.diagnostics.map((d) => problemKey(d.problem)),
+        name,
+      ).toEqual(before);
+    }
+    // The bag's stud, the belt's two screws and the key fob's rivet.
+    expect(capped).toBe(4);
   });
 });

@@ -11,6 +11,7 @@ import {
   mirrorFeatures,
   rectShape,
   setDerivation,
+  setFastener,
   setShape,
   shapePart,
   transformFeatures,
@@ -147,8 +148,10 @@ describe('accepted warnings through a file (9.16)', () => {
  * outline: the hole, and the stitching, fold or hole it cuts into.
  */
 describe('accepted hole warnings through a file (9.23a)', () => {
-  const PIECE = ['outline', 'stitch', 'holes', 'fold', 'sewn', 'folded', 'near', 'meets'];
+  const PIECE = ['outline', 'stitch', 'holes', 'fold', 'sewn', 'folded', 'near', 'meets', 'snap'];
   const MIRRORED = PIECE.map((id) => `${id}-2`);
+
+  const snapOf = (widthMm: number, name = 'Snap') => setFastener('snap', { name, widthMm });
 
   /** Every hole warning, and whether it is accepted. */
   const hits = (store: DocumentStore): Record<string, boolean> =>
@@ -157,7 +160,10 @@ describe('accepted hole warnings through a file (9.23a)', () => {
     for (const key of Object.keys(hits(store))) store.dispatch(acceptWarning(key));
   };
 
-  /** A stitched, folded 100 × 60 piece: one rivet on the stitching, one on the fold, two that meet. */
+  /**
+   * A stitched, folded 100 × 60 piece: one rivet on the stitching, one on the fold,
+   * two that meet, and a snap whose cap alone is on the fold (9.23b).
+   */
   const punched = (): DocumentStore => {
     const store = new DocumentStore(emptyDocument('project'));
     const at = (x: number, y: number): Vec2 => ({ x, y });
@@ -171,6 +177,8 @@ describe('accepted hole warnings through a file (9.23a)', () => {
       addHardwareHole('panel', 'folded', at(51, 30), 2.5),
       addHardwareHole('panel', 'near', at(75, 30), 2.5),
       addHardwareHole('panel', 'meets', at(78, 32), 2.5),
+      addHardwareHole('panel', 'snap', at(45, 45), 2.5),
+      snapOf(14.3),
     ])
       store.dispatch(each);
     return store;
@@ -180,16 +188,18 @@ describe('accepted hole warnings through a file (9.23a)', () => {
     'HARDWARE_OVER_STITCHING:sewn:holes',
     'HARDWARE_ON_FOLD:folded:fold',
     'HARDWARE_HOLES_MEET:meets:near',
+    'HARDWARE_ON_FOLD:snap:fold',
   ];
   const ON_RIGHT = [
     'HARDWARE_OVER_STITCHING:sewn-2:holes-2',
     'HARDWARE_ON_FOLD:folded-2:fold-2',
     'HARDWARE_HOLES_MEET:meets-2:near-2',
+    'HARDWARE_ON_FOLD:snap-2:fold-2',
   ];
   const all = (keys: readonly string[], accepted: boolean) =>
     Object.fromEntries(keys.map((key) => [key, accepted]));
 
-  /** The piece and its mirrored counterpart, all six accepted. */
+  /** The piece and its mirrored counterpart, all eight accepted. */
   const paired = (origin: Vec2, angleRad: number): DocumentStore => {
     const store = punched();
     store.dispatch(mirrorFeatures(PIECE, MIRRORED, { origin, angleRad }, ['panel-2']));
@@ -226,8 +236,8 @@ describe('accepted hole warnings through a file (9.23a)', () => {
   const nudged = (id: string) => translateFeatures([id], { x: 0.1, y: 0.1 });
   const grown = (id: string, centre: Vec2) => setShape(id, { type: 'circle', centre, radius: 2.6 });
   it.each([
-    ['the hole over the stitching moves', nudged('sewn'), 0],
-    ['that hole grows', grown('sewn', { x: 20, y: 4 }), 0],
+    ['the hole over the stitching moves', nudged('sewn'), [0]],
+    ['that hole grows', grown('sewn', { x: 20, y: 4 }), [0]],
     [
       'the stitching is set further in',
       setDerivation('stitch', {
@@ -236,7 +246,7 @@ describe('accepted hole warnings through a file (9.23a)', () => {
         side: 'inward',
         run: { kind: 'whole' },
       }),
-      0,
+      [0],
     ],
     [
       'the iron is another',
@@ -246,12 +256,13 @@ describe('accepted hole warnings through a file (9.23a)', () => {
         mode: 'fit-whole',
         corners: 'hole-at-corner',
       }),
-      0,
+      [0],
     ],
-    ['the hole on the fold moves', nudged('folded'), 1],
-    ['the fold moves', nudged('fold'), 1],
-    ['the later of two that meet moves', nudged('meets'), 2],
-    ['the earlier of them moves', nudged('near'), 2],
+    ['the hole on the fold moves', nudged('folded'), [1]],
+    ['the fold moves', nudged('fold'), [1, 3]],
+    ['the later of two that meet moves', nudged('meets'), [2]],
+    ['the earlier of them moves', nudged('near'), [2]],
+    ['the cap on the fold is wider', snapOf(15), [3]],
   ])('are said again on both pieces when %s, and those alone', (_, change, which) => {
     const store = paired({ x: 130, y: 7 }, 1.2);
     store.dispatch(translateFeatures(MIRRORED, { x: 400, y: -90 }));
@@ -259,8 +270,10 @@ describe('accepted hole warnings through a file (9.23a)', () => {
     store.dispatch(change);
     expect(projectOf(store)).not.toBe(before);
     const now = all([...ON_LEFT, ...ON_RIGHT], true);
-    now[ON_LEFT[which]!] = false;
-    now[ON_RIGHT[which]!] = false;
+    for (const i of which) {
+      now[ON_LEFT[i]!] = false;
+      now[ON_RIGHT[i]!] = false;
+    }
     expect(hits(store)).toEqual(now);
     expect(hits(reopened(store))).toEqual(now);
     store.undo();

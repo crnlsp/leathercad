@@ -162,6 +162,7 @@ export type { PunchedFeature } from './hardware.js';
 export {
   fastenerCovers,
   hardwareOriginals,
+  hardwareWidths,
   isHardwareName,
   isHardwareWidth,
   isPunched,

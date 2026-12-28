@@ -9,6 +9,7 @@ import {
   pathPart,
   rectShape,
   setDerivation,
+  setFastener,
   setPocketRequirement,
   setShape,
   shapePart,
@@ -243,4 +244,9 @@ export function sew(seam: Seam): Command {
 /** The Hardware tool: a punched hole of this diameter, for a rivet unless said. */
 export function punchHardware(piece: string, id: string, centre: Vec2, diameterMm: number) {
   return addHardwareHole(piece as PartId, id, centre, diameterMm / 2);
+}
+
+/** *Hardware* and *Widest part* in Properties: what a hole is for, and how wide that is (9.3a). */
+export function sayHardware(id: string, widthMm: number, name = 'Line 24 snap'): Command {
+  return setFastener(id, { name, widthMm });
 }

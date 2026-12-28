@@ -14,6 +14,7 @@ import {
 import { isOpened, outlineOpenedAt, type OpenedOutline } from './foldOpening.js';
 import { referencesOf } from './graph.js';
 import { fitsIn, followedBy, type GussetInUse } from './gussetFit.js';
+import { hardwareWidths, type HardwareWidths } from './hardware.js';
 import { problemKey, subjectOf, type Diagnostic, type Problem } from './problems/index.js';
 import { causeComparison, type CauseFeature } from './sameCause.js';
 
@@ -34,7 +35,8 @@ import { causeComparison, type CauseFeature } from './sameCause.js';
  * - **What a punched hole hits** (9.23a): the stored source of the hole and of
  *   what it hits, and of all that these are read from. Not the piece's cut
  *   outlines, unless one of the two follows them: a rivet over drawn stitching
- *   is no nearer it for the piece being wider.
+ *   is no nearer it for the piece being wider. Where only its cap hits, how
+ *   wide that is as well (9.23b), and so for a cap over an edge.
  * - **Anything else**: the stored source of the feature it names, of the
  *   piece's cut outlines, and of all that these are read from.
  *
@@ -140,9 +142,14 @@ export function markAccepted(
 interface Read {
   readonly project: Project;
   readonly fits: ReadonlyMap<FeatureId, GussetInUse>;
+  readonly widthOf: HardwareWidths;
 }
 
-const read = (project: Project): Read => ({ project, fits: fitsIn(project) });
+const read = (project: Project): Read => ({
+  project,
+  fits: fitsIn(project),
+  widthOf: hardwareWidths(project),
+});
 
 function causeOf(from: Read, p: Problem): Cause {
   const { project } = from;
@@ -167,11 +174,13 @@ function causeOf(from: Read, p: Problem): Cause {
       return [...sides, gussetCause(project, seam, gusset)];
     }
     case 'HARDWARE_OVER_STITCHING':
-      return featuresBehind(from, [p.facts.featureId, p.facts.stitchingId]);
+      return featuresBehind(from, [p.facts.featureId, p.facts.stitchingId], p.facts.by === 'cap');
     case 'HARDWARE_ON_FOLD':
-      return featuresBehind(from, [p.facts.featureId, p.facts.foldId]);
+      return featuresBehind(from, [p.facts.featureId, p.facts.foldId], p.facts.by === 'cap');
     case 'HARDWARE_HOLES_MEET':
-      return featuresBehind(from, [p.facts.featureId, p.facts.otherId]);
+      return featuresBehind(from, [p.facts.featureId, p.facts.otherId], p.facts.by === 'cap');
+    case 'HARDWARE_OVERHANGS':
+      return inputsOf(from, p, true);
     default:
       return inputsOf(from, p);
   }
@@ -193,8 +202,11 @@ function gussetCause(project: Project, seam: Seam, gusset: SeamGusset): Cause {
   return [asCause(gusset.side), asCause(gusset.joint), asCause(gusset.fit), asCause(mm)];
 }
 
-/** What a problem was found from: its subject and what that follows, then the piece's cut outlines. */
-function inputsOf(from: Read, p: Problem): Cause {
+/**
+ * What a problem was found from: its subject and what that follows, then the
+ * piece's cut outlines. `byCap` where the width of the hardware counts too.
+ */
+function inputsOf(from: Read, p: Problem, byCap = false): Cause {
   const { project } = from;
   const { featureId, partId } = subjectOf(p);
   const owner =
@@ -204,7 +216,7 @@ function inputsOf(from: Read, p: Problem): Cause {
   if (owner === undefined) return null;
   const subject = featureId === undefined ? [] : followedBy(project, featureId);
   const cut = owner.features.filter((f) => f.kind === 'cut-contour').map((f) => f.id);
-  return featuresBehind(from, [...subject, ...cut]);
+  return featuresBehind(from, [...subject, ...cut], byCap);
 }
 
 /**
@@ -212,9 +224,14 @@ function inputsOf(from: Read, p: Problem): Cause {
  * it is: what each follows or is mirrored about, and what an allowance or a fit
  * is read from where one moves them. The first is on the piece the warning is
  * about; a feature on another names it, since `sameCause` lets each lie where
- * it likes.
+ * it likes. `byCap` adds how wide the hardware of each hole is: only where a
+ * cap is what hits, so another width does not bring back what the hole does.
  */
-function featuresBehind({ project, fits }: Read, first: readonly FeatureId[]): Cause {
+function featuresBehind(
+  { project, fits, widthOf }: Read,
+  first: readonly FeatureId[],
+  byCap: boolean,
+): Cause {
   const home = findFeature(project, first[0] ?? '')?.part.id;
   const found: CauseFeature[] = [];
   // A set is walked in the order it was added to, additions made on the way included.
@@ -229,6 +246,7 @@ function featuresBehind({ project, fits }: Read, first: readonly FeatureId[]): C
     if (opened !== null) wanted.add(opened.outline.id);
     const fit = fits.get(id);
     if (fit !== undefined) for (const measured of fitReads(fit)) wanted.add(measured);
+    const widthMm = byCap ? widthOf(feature) : undefined;
     found.push({
       id,
       kind: feature.kind,
@@ -236,6 +254,7 @@ function featuresBehind({ project, fits }: Read, first: readonly FeatureId[]): C
       ...(part.id === home ? {} : { piece: part.id }),
       ...(isOpened(feature) ? { allowance: allowanceCause(project, part, feature) } : {}),
       ...(fit === undefined ? {} : { fit: fitCause(fit) }),
+      ...(widthMm === undefined ? {} : { widthMm }),
     });
   }
   return found;

@@ -187,9 +187,16 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   POCKET_TOO_NARROW: { ...named, content: 'id-1', widthMm: 89, neededMm: 89.6, easeMm: 4 },
   POCKET_TOO_SHALLOW: { ...named, content: 'size', depthMm: 44.3487, neededMm: 53.98 },
   POCKET_NOT_MEASURABLE: { ...named, reading: 'width' },
-  HARDWARE_OVER_STITCHING: { ...named, stitchingId: 'f-2', stitchingName: 'Holes', holes: 2 },
-  HARDWARE_ON_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold' },
-  HARDWARE_HOLES_MEET: { ...named, otherId: 'f-2', otherName: 'Rivet 4 mm' },
+  HARDWARE_OVER_STITCHING: {
+    ...named,
+    by: 'hole',
+    stitchingId: 'f-2',
+    stitchingName: 'Holes',
+    holes: 2,
+  },
+  HARDWARE_ON_FOLD: { ...named, by: 'hole', foldId: 'f-2', foldName: 'Fold' },
+  HARDWARE_HOLES_MEET: { ...named, by: 'hole', otherId: 'f-2', otherName: 'Rivet 4 mm' },
+  HARDWARE_OVERHANGS: { ...named, overhangMm: 3.55 },
 };
 
 const everyCode = Object.keys(PROBLEM_CODES) as ProblemCode[];
@@ -231,6 +238,45 @@ describe('every listed problem explains why and what to do (9.15)', () => {
     // Any other hole at fault keeps the inset's advice.
     const elsewhere = problemExplanation(make(false), t).fix;
     expect(elsewhere).toMatch(/inset/i);
+  });
+
+  describe('a hole, or only the cap on it (9.23b)', () => {
+    const snap = { featureId: 'snap', featureName: 'Line 24 snap' };
+    const over = (by: 'hole' | 'cap', holes: number) =>
+      problem('HARDWARE_OVER_STITCHING', {
+        ...snap,
+        by,
+        stitchingId: 'f-2',
+        stitchingName: 'Stitch holes',
+        holes,
+      });
+    const onFold = (by: 'hole' | 'cap') =>
+      problem('HARDWARE_ON_FOLD', { ...snap, by, foldId: 'f-2', foldName: 'Fold' });
+    const meet = (by: 'hole' | 'cap') =>
+      problem('HARDWARE_HOLES_MEET', { ...snap, by, otherId: 'f-2', otherName: 'Rivet 4 mm' });
+
+    it.each([
+      ['over the stitches', (by: 'hole' | 'cap') => over(by, 3)],
+      ['over the thread', (by: 'hole' | 'cap') => over(by, 0)],
+      ['on a fold', onFold],
+      ['beside another', meet],
+    ])('says cap of a cap and hole of a hole, in the title and the reason: %s', (_, make) => {
+      const words = (by: 'hole' | 'cap') =>
+        `${problemTitle(make(by), t)} ${problemExplanation(make(by), t).why}`;
+      expect(words('cap')).toMatch(/\bcap\b/i);
+      expect(words('hole')).not.toMatch(/\bcap\b/i);
+      // Another width is a way out only where the width is what hits.
+      expect(problemExplanation(make('cap'), t).fix).toContain('narrower hardware');
+      expect(problemExplanation(make('hole'), t).fix).not.toContain('narrower hardware');
+    });
+
+    it('counts what a cap covers, and says how far one hangs over', () => {
+      expect(problemExplanation(over('cap', 1), t).why).toContain('covers 1 hole of Stitch holes');
+      expect(problemExplanation(over('cap', 3), t).why).toContain('covers 3 holes of Stitch holes');
+      expect(
+        problemExplanation(problem('HARDWARE_OVERHANGS', { ...snap, overhangMm: 3.55 }), t).why,
+      ).toContain('The cap of Line 24 snap hangs 3.55 mm over an edge');
+    });
   });
 
   it.each(listedCodes)('%s has a reason and an actionable fix in the shared message', (code) => {
@@ -328,7 +374,7 @@ describe('the message catalogue, in English', () => {
   });
 
   it.each(everyCode)('gives %s a short title', (code) => {
-    const title = problemTitle(code, t);
+    const title = problemTitle(sample(code), t);
     expect(title.length).toBeGreaterThan(3);
     expect(title.length).toBeLessThan(40);
   });

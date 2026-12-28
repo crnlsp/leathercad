@@ -6,6 +6,7 @@ import {
   mirrorAcrossFold,
   rectShape,
   rectanglePart,
+  setFastener,
   type Command,
 } from '@leathercad/document';
 import { evaluate, validate } from '@leathercad/domain';
@@ -62,16 +63,24 @@ function carry(manager: ToolManager, rivet: Vec2, by: Vec2, release = true): voi
 }
 
 /** What Problems lists of the rivet and its counterpart, in a clearance's words. */
-function listed(store: DocumentStore): Clearance['verdict'] {
-  const codes = validate(evaluate(store.getState().document.project))
+function listed(store: DocumentStore): Omit<Clearance, 'clearanceMm'> {
+  const problems = validate(evaluate(store.getState().document.project))
     .filter((d) => d.featureId === 'rivet' || d.featureId === 'rivet-b')
-    .map((d) => d.problem.code);
-  return codes.includes('OUTSIDE_PART')
+    .map((d) => d.problem);
+  const codes = problems.map(({ code }) => code);
+  const verdict = codes.includes('OUTSIDE_PART')
     ? 'off'
     : codes.includes('HOLE_TOO_CLOSE_TO_EDGE')
       ? 'too-close'
       : 'clear';
+  const over = problems.flatMap((p) =>
+    p.code === 'HARDWARE_OVERHANGS' ? [p.facts.overhangMm] : [],
+  );
+  return { verdict, overhangMm: Math.max(0, ...over) };
 }
+
+/** The rivet's hardware, this wide: its counterpart's too. */
+const cap = (widthMm: number) => setFastener('rivet', { name: 'Snap', widthMm });
 
 describe('live distances and clearance (3.17)', () => {
   it('warns while moving exactly when Problems lists the rivet after the drop', () => {
@@ -79,15 +88,19 @@ describe('live distances and clearance (3.17)', () => {
       fc.property(
         fc.double({ min: -45, max: 40, noNaN: true }),
         fc.double({ min: -16, max: 16, noNaN: true }),
-        (dx, dy) => {
+        fc.option(fc.double({ min: 4, max: 24, noNaN: true })),
+        (dx, dy, widthMm) => {
           // Far enough for a press to become a drag.
           fc.pre(Math.hypot(dx, dy) > 1);
-          const { store, manager, moved } = keyFob();
+          const { store, manager, moved } = keyFob(
+            undefined,
+            widthMm === null ? [] : [cap(widthMm)],
+          );
           carry(manager, { x: 30, y: 13 }, { x: dx, y: dy }, false);
           const live = manager.readout();
           manager.pointerUp(pointer({ x: 32 + dx, y: 13 + dy }, { ctrlKey: true }));
 
-          expect(live?.clearance?.verdict).toBe(listed(store));
+          expect(live?.clearance).toMatchObject(listed(store));
           expect(moved).toEqual([live]);
         },
       ),
@@ -105,6 +118,22 @@ describe('live distances and clearance (3.17)', () => {
     carry(clear.manager, { x: 30, y: 13 }, { x: 0, y: 9.4 });
     expect(clear.moved[0]?.clearance?.verdict).toBe('clear');
     expect(clear.moved[0]?.clearance?.clearanceMm).toBeCloseTo(1.6, 9);
+  });
+
+  it('says how far the cap hangs over the edge, from where it is level with it (9.23b)', () => {
+    // 14.3 mm across, so level with the top edge, y = 26, from a centre at 18.85.
+    const over = (up: number) => {
+      const { manager, moved } = keyFob(undefined, [cap(14.3)]);
+      carry(manager, { x: 30, y: 13 }, { x: 0, y: up });
+      return moved[0]?.clearance;
+    };
+    expect(over(5.85)).toMatchObject({ verdict: 'clear', overhangMm: 0 });
+    expect(over(5.95)?.overhangMm).toBeCloseTo(0.1, 9);
+    expect(over(5.95)?.verdict).toBe('clear');
+    // Its hole is too near as well by then, and both are said; off, its hole alone.
+    expect(over(9.6)?.verdict).toBe('too-close');
+    expect(over(9.6)?.overhangMm).toBeCloseTo(3.75, 9);
+    expect(over(12)).toMatchObject({ verdict: 'off', overhangMm: 0 });
   });
 
   it('reads how far it went, and the four gaps from the rim to the outline', () => {

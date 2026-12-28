@@ -146,9 +146,16 @@ const SAMPLES: { readonly [K in ProblemCode]: ProblemFacts[K] } = {
   GUSSET_NOT_FITTED: { ...named, ...pieces, seamId: 's-1', why: 'sharp-corner' },
   DRAWN_BEYOND_FIT: { ...named, seamId: 's-1', panelName: 'Front', changeMm: 11.7 },
   DRAWN_BEYOND_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold', allowanceMm: 3.14 },
-  HARDWARE_OVER_STITCHING: { ...named, stitchingId: 'f-2', stitchingName: 'Holes', holes: 2 },
-  HARDWARE_ON_FOLD: { ...named, foldId: 'f-2', foldName: 'Fold' },
-  HARDWARE_HOLES_MEET: { ...named, otherId: 'f-2', otherName: 'Rivet 4 mm' },
+  HARDWARE_OVER_STITCHING: {
+    ...named,
+    by: 'hole',
+    stitchingId: 'f-2',
+    stitchingName: 'Holes',
+    holes: 2,
+  },
+  HARDWARE_ON_FOLD: { ...named, by: 'hole', foldId: 'f-2', foldName: 'Fold' },
+  HARDWARE_HOLES_MEET: { ...named, by: 'cap', otherId: 'f-2', otherName: 'Rivet 4 mm' },
+  HARDWARE_OVERHANGS: { ...named, overhangMm: 3.55 },
 };
 
 const everyCode = Object.keys(SAMPLES) as ProblemCode[];

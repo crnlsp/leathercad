@@ -1,6 +1,7 @@
 import {
   isFitted,
   isOpened,
+  isPunched,
   type Diagnostic,
   type Feature,
   type Project,
@@ -48,9 +49,9 @@ const PREREQUISITES: Readonly<Record<string, (project: Project) => boolean>> = {
   HARDWARE_OVER_STITCHING: (p) => punchedPieces(p).some((has) => has.has('stitch-line')),
   HARDWARE_ON_FOLD: (p) => punchedPieces(p).some((has) => has.has('fold-line')),
   HARDWARE_HOLES_MEET: (p) => p.parts.some((part) => part.features.filter(isPunched).length > 1),
+  HARDWARE_OVERHANGS: (p) =>
+    p.parts.some((part) => part.features.some((f) => isPunched(f) && f.fastener !== undefined)),
 };
-
-const isPunched = (f: Feature) => f.kind === 'hardware-hole' || f.kind === 'hole-row';
 
 /** The kinds of feature in each piece that has hardware punched in it. */
 function punchedPieces(project: Project): ReadonlySet<Feature['kind']>[] {

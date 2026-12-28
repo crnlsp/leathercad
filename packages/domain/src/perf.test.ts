@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { acceptance, markAccepted } from './accepted.js';
 import { diagnose } from './diagnose.js';
 import { evaluate, resolvedFeatures, type ResolvedFeature } from './evaluate.js';
+import { hardwareWidths } from './hardware.js';
 import { hardwareHits } from './hardwareClearance.js';
 import { validate } from './validate.js';
 import type { AcceptedWarning, Feature, Project } from './feature.js';
@@ -80,11 +81,15 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
       },
     });
 
-  it('measures the stitch holes near each rivet, not all three thousand for each', () => {
+  it.each([
+    { what: 'each rivet', y: 3.5, fastener: undefined },
+    { what: 'each cap its hole clears (9.23b)', y: 8, fastener: { name: 'Snap', widthMm: 14.3 } },
+  ])('measures the stitch holes near $what, not all three thousand for each', ({ y, fastener }) => {
     // A work bound, not a timing. Two hundred rivets down the strap's stitch
     // line, so each one hits: asking every hole of every rivet is 600,000
     // distances. A rivet is near one or two boxes of 32 holes.
-    const part = evaluate(strap(5800)).parts[0]!;
+    const project = strap(5800);
+    const part = evaluate(project).parts[0]!;
     const line = { count: 0 };
     let stitchHoles = 0;
     let measured = 0;
@@ -112,14 +117,18 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
         locked: false,
         source: {
           kind: 'shape',
-          shape: { type: 'circle', centre: { x: 20 + i * 28, y: 3.5 }, radius: 2 },
+          shape: { type: 'circle', centre: { x: 20 + i * 28, y }, radius: 2 },
         },
+        ...(fastener === undefined ? {} : { fastener }),
       };
-      const path = circle({ x: 20 + i * 28, y: 3.5 }, 2);
+      const path = circle({ x: 20 + i * 28, y }, 2);
       return { ok: true, feature, role: 'hardware', path, anchors: [] };
     });
 
-    const hits = hardwareHits({ ...part, features: [...features, ...rivets] });
+    const hits = hardwareHits(
+      { ...part, features: [...features, ...rivets] },
+      hardwareWidths(project),
+    );
 
     expect(stitchHoles).toBeGreaterThan(3000);
     expect(hits.size).toBe(200);
@@ -148,6 +157,7 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
     const rivets = Array.from({ length: 200 }, (_, i): Feature => ({
       ...base,
       ...{ id: `rivet-${i}`, name: 'Rivet', kind: 'hardware-hole', hardwareType: 'rivet' },
+      fastener: { name: 'Rivet 8 mm', widthMm: 8 },
       source: {
         kind: 'shape',
         shape: {
@@ -168,7 +178,7 @@ describe('what 200 pieces of hardware cost a stitched piece (9.23a)', () => {
         ? { ...entry, path: { ...entry.path, segments: counted(entry.path.segments, edges) } }
         : entry,
     );
-    expect(hardwareHits({ ...part, features }).size).toBe(0);
+    expect(hardwareHits({ ...part, features }, hardwareWidths(project)).size).toBe(0);
     expect(edges.count).toBeLessThan(2 * 2000);
   });
 });

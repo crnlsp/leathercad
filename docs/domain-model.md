@@ -269,6 +269,11 @@ separately.
   follows, too. Every other name is the maker's and is never touched — including one an older version left
   behind, such as *Rivet 4 mm* on a snap's hole.
 
+**What its cap hits** (9.23b) is judged by the same rules as its hole, at the width: the stitching, a fold,
+another hole or its cap (§8.6, `by: 'cap'`), and an edge it hangs over (`HARDWARE_OVERHANGS`). Where the hole
+itself hits a thing, that alone is said of it. `hardwareWidths` gives every rule and the board one width for a
+hole, a counterpart's from its original.
+
 **Later:** a placement measured from an edge, as a derivation (9.24). The rules that keep a hole on the leather read a hardware
 hole's rim since Q33. Several holes in a row are not this feature: they are a `HoleRow` (§3.6a).
 
@@ -1085,7 +1090,7 @@ true, in one place. Each entry says what enforces it and the slice it lands in.
 | DR7 | Sewn stretches have paired holes whose travelled distances stay within 0.5 mm |
 | DR8 | A pocket holds what the maker says it is for |
 | DR9 | What is drawn past a fold with an allowance, or on the end of a gusset that was fitted, is where the changed piece needs it |
-| DR10 | A punched hole leaves the stitching and the folds whole |
+| DR10 | A punched hole leaves the stitching and the folds whole, and its hardware lies clear of them |
 
 **Design rules are sampled, not proved** (4.3a). DR2's containment questions — is this line on the
 leather, is this cut-out inside the part — are asked at a finite number of points along a path, not
@@ -1271,9 +1276,10 @@ The diagnostics themselves:
 | `POCKET_NOT_MEASURABLE` | warning (a requirement on stitching with no pocket reading, or held fully with no opening found) | rule | DR8 | built 9.14b |
 | `DRAWN_BEYOND_FOLD` | warning (drawn past the fold, on the side its allowance moved out) | rule | DR9 | built 9.1b |
 | `DRAWN_BEYOND_FIT` | warning (drawn on the end of a fitted gusset that moved) | rule | DR9 | built 9.1c |
-| `HARDWARE_OVER_STITCHING` | warning (a hardware or row hole's rim over a stitch hole, or over the thread between two) | rule | DR10 | built 9.23a; a stitch hole by its point, or its tooth's outline where the iron is said |
-| `HARDWARE_ON_FOLD` | warning (a hardware or row hole's rim over a fold, where it resolves) | rule | DR10 | built 9.23a |
-| `HARDWARE_HOLES_MEET` | warning (two hardware or row holes nearer than their two radii) | rule | DR3 | built 9.23a; said once, on the later; a row's own neighbours are `HOLES_OVERLAP` |
+| `HARDWARE_OVER_STITCHING` | warning (a hardware or row hole's rim over a stitch hole, or over the thread between two) | rule | DR10 | built 9.23a; a stitch hole by its point, or its tooth's outline where the iron is said; `by` the hole, or only its cap (9.23b) |
+| `HARDWARE_ON_FOLD` | warning (a hardware or row hole's rim over a fold, where it resolves) | rule | DR10 | built 9.23a; `by` the hole, or only its cap (9.23b) |
+| `HARDWARE_HOLES_MEET` | warning (two hardware or row holes nearer than their two radii) | rule | DR3 | built 9.23a; said once, on the later; a row's own neighbours are `HOLES_OVERLAP`; `by` the holes, or only a cap on either (9.23b) |
+| `HARDWARE_OVERHANGS` | warning (a hole's hardware reaches past an edge its hole is clear of) | rule | DR2 | built 9.23b; says how far, to the storage quantum, with no margin asked; silent where the hole is `OUTSIDE_PART` |
 
 **Retired** from the earlier list, because the states they described are now unrepresentable rather
 than reportable: `PART_HAS_MULTIPLE_OUTER` (S5), `CONTOUR_NOT_CLOSED` (S6), `BROKEN_DERIVATION` (S2
@@ -1393,7 +1399,8 @@ decisions still open. No schema is fixed here before its slice.
   (U.13). A general requirements engine is not planned.
 - **Accepting a warning (9.16) — built.** Kept in the project as `acceptedWarnings`: each a
   problem's key (Q4) and what it was found from — DR8's requirement and ease, DR7's two sides'
-  pitch and stretch, a punched hole's stored source and that of what it hits (9.23a), otherwise the
+  pitch and stretch, a punched hole's stored source and that of what it hits (9.23a), with the
+  hardware's width where only its cap hits (9.23b), otherwise the
   stored sources of its subject and of the piece's cut outlines, with all that these are read from: a
   mirrored piece's original, a fold mirrored about, what a fold's allowance or a gusset's fit is read
   from — never a measured fact (invariant 4), never words (ADR 0018). Each piece's points compare up

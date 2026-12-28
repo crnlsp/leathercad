@@ -38,7 +38,7 @@ export interface Length {
   readonly bare?: true;
   /** In this unit whatever the maker chose. */
   readonly always?: LengthUnit;
-  /** What it falls short of: never rounded up to read the same as that. */
+  /** What it is not: where the two would read the same, it is given the digits it differs in. */
   readonly under?: number;
 }
 
@@ -64,6 +64,9 @@ export const shortOf = (mm: number, neededMm: number): Length => ({
   ...reading(mm),
   under: neededMm,
 });
+
+/** A length past a limit, however little: never written as none. */
+export const pastBy = (mm: number): Length => ({ ...reading(mm), under: 0 });
 
 /**
  * The unit of a tool's sizes, whatever lengths are shown in: an iron's pitch
