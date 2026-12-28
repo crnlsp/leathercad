@@ -31,8 +31,8 @@ run on Linux, so I started making one. I wanted it to be:
 
 - **Free for everyone,** on Linux, Windows and macOS, and open source.
 - **Private.** There's no account, and your patterns stay on your computer. It works offline: the
-  only thing it asks the internet is whether there's a newer version
-  ([the details](SECURITY.md#whats-in-scope)).
+  only thing it ever asks the internet is whether there's a newer version, and only when you tell it
+  to ([the details](SECURITY.md#whats-in-scope)).
 - **Simple from day one.** Canva, the JetBrains IDEs and VS Code were my inspiration: easy to start
   with, and there's more when you need it.
 
@@ -131,13 +131,13 @@ to take my word for it. **Every sheet has a 100 × 5 mm box at its foot**, so pu
 
 - **Never scaled to fit.** A big piece gets more sheets, not a smaller drawing.
 - **Millimetres throughout.** Pixels exist only on screen, never in your pattern.
-- **Measured by machine.** A test print is exported and measured on Linux with every change, and on
-  Windows and macOS every night.
-- **Measured by hand.** Before a release that changes printing, I print it and measure the paper
-  with a steel rule. The results are in the [log](docs/print-verification-log.md).
+- **Measured by machine.** Tests export a print and measure the file: on Linux with every change, and
+  on Windows and macOS in the nightly runs.
+- **Measured by hand.** I print test sheets from Linux and check them with a steel rule. My
+  [log](docs/print-verification-log.md) says what I've measured, and what I still have to.
 
-So far I've only measured paper printed from Linux. **If you print from Windows or macOS, I'd love
-to hear what your rule says**: [open an issue](https://github.com/crnlsp/leathercad/issues/new/choose).
+I haven't measured a print from Windows or macOS yet. **If you make one, I'd love to hear what your
+rule says**: [open an issue](https://github.com/crnlsp/leathercad/issues/new/choose).
 
 ## Download
 
@@ -202,10 +202,12 @@ imperfect English.
   [open an issue](https://github.com/crnlsp/leathercad/issues/new/choose).
 - **Make something with it.** Print a pattern, cut it in leather, and tell me how it went. I'd love to
   see it in [Discussions](https://github.com/crnlsp/leathercad/discussions).
-- **Measure a print.** Put a steel rule on the 100 mm box and send me the number, with your system
-  and your printer. Windows and macOS are the ones I need most.
+- **Measure a print.** Put a steel rule on the 100 mm box and
+  [send me the number](https://github.com/crnlsp/leathercad/issues/new/choose), with your system and
+  your printer. Windows and macOS are the ones I need most.
 - **Translate it.** Even [one word](#translations) counts.
-- **Share an idea.** Tell me what you're trying to make, and what would make it easier.
+- **Share an idea.** [Tell me](https://github.com/crnlsp/leathercad/issues/new?template=feature_request.yml)
+  what you're trying to make, and what would make it easier.
 - **Write code.** [CONTRIBUTING.md](CONTRIBUTING.md) gets you set up, and says why pull requests go
   into `develop`. The [roadmap](docs/roadmap.md) says what's next, the
   [architecture](docs/architecture.md) and the [decision records](docs/adr/) say how it works and
