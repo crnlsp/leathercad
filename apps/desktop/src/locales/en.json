@@ -795,7 +795,7 @@
     "notMeasured": "Not measured",
     "notMeasuredNote": "The width is read where a straight fold crosses the piece’s outline, with leather on both sides of it.",
     "putBetween": "Put {{name}} between: {{thickness}}",
-    "putBetweenNote": "Sets Between to its thickness. Only for a ring that lies between these two pieces: where both go round it, it’s inside them both and adds nothing. A wire is thick only at the fold, so this makes the outer piece about one wire’s thickness too long, and it sits loose round the ring."
+    "putBetweenNote": "Sets Between to its thickness. Only for a ring that lies between these two pieces: where both go round it, it’s inside them both and adds nothing. A wire is thick only at the fold, so this makes the outer piece too long by one to two wires’ thickness, and it sits loose round the ring."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",

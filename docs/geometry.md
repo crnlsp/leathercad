@@ -674,9 +674,11 @@ What lies between is taken to lie all along the fold's half turn, as notes do. A
 (9.39) does not: its wire, *d* thick, is only at the nose, and the outer runs straight to it from either leg.
 With the inner folded flat, an outer pulled taut over the wire needs less than the `π·d` that `s = d` adds, by
 about `(π/2 − 1)·d + (π − 2)·t` for two layers *t* thick: one wire's thickness, where the wire is two or three
-times as thick as the leather. With 4 mm of wire and 1.5 mm of leather, 12.6 mm is added where 8.6 would do. It
-is the side to be wrong on, since an outer too long sits loose and one too short does not meet. The button that
-offers it says so.
+times as thick as the leather. With 4 mm of wire and 1.5 mm of leather, 12.6 mm is added where 8.6 would do.
+That is for wire about twice as thick as the leather, or more. Round a thinner one the legs come in at a slant,
+and it runs high: measured as the taut path itself, the excess is 1.5 wires where the two are alike, and 1.9
+for 1 mm of wire in 2 mm of leather, where the formula says 2.85. It is the side to be wrong on, since an outer
+too long sits loose and one too short does not meet. The button that offers it says so.
 
 It gives the figures makers publish:
 
