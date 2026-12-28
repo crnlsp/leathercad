@@ -380,7 +380,7 @@ not cut through both: move them apart, or *Export anyway*.
   fold or another hole.
 - **Count a snap once:** a snap or rivet through two pieces has a hole in each. Tick **Counted with another
   hole** on one of the two, and the **Hardware** list buys one, not two. Two holes mirrored across a fold
-  already count once. A row of holes is counted once it has a name under **Hardware**.
+  already count once. Every hole of a row is counted, as soon as the row has a name under **Hardware**.
 - **Copy and paste features:** pick features inside one piece — a card slot, a stitch line, a
   rivet — without its outline, and **Ctrl+C** copies just those. **Ctrl+V** pastes them under the
   pointer into the piece the selection is in, so select the piece first; with no piece selected
