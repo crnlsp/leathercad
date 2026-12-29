@@ -51,6 +51,9 @@ test('the bag’s tab goes round a D-ring: too narrow a one is said, and two are
     const verdict = window.getByTestId('problems-verdict');
     await window.getByTestId('feature-row-tab-fold').click();
     await expect(verdict).toHaveText('Nothing to fix.');
+    // As shipped it goes round a D-ring (9.40): taken off, to say one from nothing.
+    await expect(field(window, 'Goes round')).toHaveValue('D-ring');
+    await panel.getByTestId('remove-ring').click();
     // A name alone, as most folds go round nothing.
     await expect(field(window, 'Inside width')).toHaveCount(0);
 

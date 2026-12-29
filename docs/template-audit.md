@@ -539,14 +539,26 @@ strap's 1175 mm is 75 turned back + 950 + 150 from the middle hole to the tip.
 
 The template's one declared seam sews the keeper's two ends to each other: 3 = 3 holes, drift under 0.01 mm.
 
+### Its hardware
+
+Added by 9.40. The list to buy from reads **Buckle × 1** and **Chicago screw × 2, for 4 holes**.
+
+| What | Says | Where from |
+|---|---|---|
+| Each screw hole, 5 mm | *Chicago screw*, 11 mm across its widest part | The head and the post in [the table below](#where-the-figures-come-from), as *My hardware* starts with (9.3b) |
+| The buckle's fold | *Buckle*, 40 mm inside, on a bar 5 mm thick | The buckle this belt is drawn for. **The 5 mm bar is our own, with no source** |
+
+The five adjustment holes say no hardware: nothing is bought for them.
+
 ### Another width
 
-Type the strap's new **Width**: its slot, screws, holes and fold stay in the middle. Then, by hand:
+Type the strap's new **Width**: its slot, screws, holes and fold stay in the middle. Wider than 40 mm,
+Problems says the strap no longer goes through its buckle (9.40). Then, by hand:
 
 - the two corners at the tip, to half the width, so it stays round. **For a narrower strap, do these first**: a width
   too small for its corners is refused;
 - the keeper's **Height**, to twice the width plus 28 mm, by the sum above;
-- a buckle to match.
+- a buckle to match, said on the fold under **Goes round**.
 
 ### Another size
 
@@ -853,6 +865,16 @@ the ring    30 mm from the tab's end to its fold; half a turn round 4 mm wire ta
 - **The folded tab with its ring stands 7 mm off the gusset,** and the flanges beside it 7.4.
 - **Each ring pulls on two rows of five holes,** through 1.5 mm leather. Nothing here says what they carry.
 
+### Its hardware
+
+Added by 9.40. The list to buy from reads **D-ring × 2** and **Stud × 1, for 2 holes**.
+
+| What | Says | Where from |
+|---|---|---|
+| The front's hole, 4 mm | *Stud*, 6.5 mm across its head; kept **65 mm from the mouth**, at its middle | The one maker's head size in the table above |
+| The flap's hole, 6 mm | *Stud*, 6.5 mm, *Counted with another hole*; kept **20 mm from the tip**, at its middle | The same stud |
+| The tab's fold | *D-ring*, 25 mm inside, wire 4 mm thick | The rings this bag is drawn for. **The 4 mm wire is our own, with no source** |
+
 ### Seams
 
 | Declared seam | Holes | Drift |
@@ -872,9 +894,10 @@ outside of a round corner.
 | Width, height or bottom corners of the front **and** back | The gusset follows, and both seams pair. The rings' rows keep their distance from each end. A property test holds it from 150 × 100 to 330 × 260 mm, with corners from 4 to 60 |
 | Their width, without the flap's | The flap's seam says its holes do not match. Give the flap as much |
 | The front alone | The gusset follows it, and the back's seam says its holes do not match |
-| Their height | The stud stays where it was from the bottom. **Nothing warns.** The printed *Mouth to the stud's hole* reads 63.0 when it is right |
+| Their height | The stud stays 65 mm from the mouth and the flap's hole 20 from its tip, so they still meet (9.40). The printed *Mouth to the stud's hole* still reads 63.0. A property test holds it over the sizes above |
+| The flap's height | Its hole stays 20 mm from the tip, so it comes that much further past the stud, or short of it. **Nothing says that** |
 | Any thickness | The gusset's length does not change, and should not: the edge is turned. The depth and the flap's reach do, by a millimetre or two, and **nothing says so** |
-| The gusset's width, for another depth | Its flanges and both seams follow. The rings' four seams say their holes do not match, until their rows' start and end offsets are typed again. The flap has to be as much longer, and **nothing says that** |
+| The gusset's width, for another depth | Its flanges and both seams follow. The rings' four seams say their holes do not match, until their rows' start and end offsets are typed again. The flap has to be as much longer, its hole going with its tip, and **nothing says that** |
 
 ### Making it
 
@@ -892,8 +915,8 @@ outside of a round corner.
 ### Limits to know
 
 - **The gusset follows the front only.** Give the back the same size.
-- **Four things are drawn, not derived:** the stud, the flap's hole and its slit, and the tab's fold. They stay
-  centred at another width; nothing places them from the mouth or the tip.
+- **Two things are drawn, not derived:** the flap's slit and the tab's fold. A typed size keeps both on the
+  middle, and the slit on the flap's hole. **Scale does not keep the slit there:** draw it again.
 - **The corners are where it can go wrong.** See *The flange*.
 
 ### Paper
@@ -917,8 +940,12 @@ depth, whether the flap reaches the stud with the bag full, and the leathers' me
 
 The 140 × 26 mm strap, fold at x = 70 mm and 4 mm rivet holes at x = 14 and x = 126 mm keep their
 geometry. The second hole is now a counterpart of the first across the named fold. Property tests
-move both the source hole and the fold and check the counterpart follows. There is one rivet
-through two layers; hardware summary counting remains 9.12's work.
+move both the source hole and the fold and check the counterpart follows.
+
+Since 9.40 the hole says it is for a **Rivet**, and the list to buy from reads **Rivet × 1, for 2 holes**: one
+through two layers. Its *Widest part* is **4 mm, which is the hole drawn and not a rivet's cap.** No source
+here says which rivet this 4 mm hole takes: *My hardware* starts its 6, 7 and 9 mm rivets on holes of 2.5 and
+3 mm (9.3b). Type your rivet's own width. The ring the strap folds round is not said, as no size is known.
 
 ## Coaster
 

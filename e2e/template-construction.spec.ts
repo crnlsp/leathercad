@@ -54,6 +54,30 @@ for (const [id, name] of [
         await expect(seams.getByTestId('seam-verdict')).toHaveText('130 = 130 holes · drift 0 mm');
         await expect(seams).toContainText('is fitted: 503.10 mm along this seam');
       }
+      // What there is to buy (9.40), said while nothing is selected.
+      await window.keyboard.press('Escape');
+      const toBuy = window.getByTestId('production-hardware').getByRole('listitem');
+      if (id === 'bag') await expect(toBuy).toHaveText(['D-ring × 2', 'Stud × 1, for 2 holes']);
+      if (id === 'belt') {
+        await expect(toBuy).toHaveText(['Buckle × 1', 'Chicago screw × 2, for 4 holes']);
+      }
+      if (id === 'key-fob') await expect(toBuy).toHaveText(['Rivet × 1, for 2 holes']);
+      if (id === 'bag') {
+        const panel = window.getByTestId('property-panel');
+        const fromEdge = panel.locator('label', { hasText: /^From the edge/ }).locator('input');
+        await window.getByTestId('feature-row-front-stud').click();
+        await expect(fromEdge).toHaveValue('65');
+        await window.getByTestId('feature-row-flap-hole').click();
+        await expect(fromEdge).toHaveValue('20');
+        await expect(window.getByTestId('counted-elsewhere')).toBeChecked();
+      }
+      if (id === 'belt') {
+        await window.getByTestId('feature-row-strap-fold').click();
+        await expect(
+          window.getByTestId('property-panel').locator('label', { hasText: /^Goes round/ }),
+        ).toBeVisible();
+        await expect(window.getByTestId('ring-leather')).toContainText('38.00 mm');
+      }
       if (id === 'key-fob') {
         await window.getByTestId('feature-row-strap-rivet-b').click();
         await expect(window.getByTestId('property-header')).toContainText('Mirrors');

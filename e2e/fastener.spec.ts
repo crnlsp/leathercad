@@ -79,6 +79,9 @@ test('a rivet hole becomes a Line 24 snap, 14.3 mm across, and reopens the same 
     const original = window.getByTestId('feature-row-strap-rivet-a');
     const mirrored = window.getByTestId('feature-row-strap-rivet-b');
     await original.click();
+    // As shipped it says a rivet (9.40): taken off, to say one from nothing.
+    await panel.getByTestId('remove-fastener').click();
+    await expect(original).toContainText('Rivet 4 mm');
 
     // The first half waits for the other, and says so; nothing is kept yet.
     await panel.getByTestId('fastener-name').fill('Line 24 snap');

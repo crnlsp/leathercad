@@ -21,10 +21,13 @@ import {
   fitGussetRefusal,
   mirrorAcrossFold,
   pathPart,
+  placeHardwareFromEdge,
   rectShape,
   removeGussetFit,
   renameFeature,
+  setCountedElsewhere,
   setDerivation,
+  setFoldHardware,
   setPartGrain,
   setPartQuantity,
   setPartThickness,
@@ -41,6 +44,7 @@ import {
   evaluate,
   exportReadiness,
   grainMark,
+  productionSummary,
   seamVerdict,
   toothOfStyle,
   toothOutline,
@@ -637,6 +641,9 @@ export function watchStrap(): Project {
   ]);
 }
 
+/** The list to buy from, as the app reads it. */
+const hardwareOf = (project: Project) => productionSummary(evaluate(project)).hardware;
+
 /** The belt's sizes in millimetres; docs/template-audit.md says why each is what it is. */
 const BELT = {
   width: 38,
@@ -652,6 +659,9 @@ const BELT = {
   /** The two screws, from the fold. */
   screws: [22, 54],
   screwRadius: 2.5,
+  screw: { name: 'Chicago screw', widthMm: 11 },
+  /** A 40 mm buckle, turning on a bar 5 mm across. */
+  buckle: { name: 'Buckle', insideMm: 40, thicknessMm: 5 },
   /** Skived past the fold, so the turn round the bar is thin too. */
   skivePastFold: 15,
   strapThickness: 3.5,
@@ -701,6 +711,7 @@ export function belt(): Project {
     // The buckle's end. One fold right across the slot, so it reaches both
     // edges of a strap of any width.
     addFoldLine('strap', 'strap-fold', path([at(0, turnBack), at(width, turnBack)])),
+    setFoldHardware('strap-fold', BELT.buckle),
     addCutOut('strap', 'strap-slot', {
       kind: 'shape',
       shape: rectShape(
@@ -718,6 +729,7 @@ export function belt(): Project {
         at(middle, turnBack - fromFold),
         BELT.screwRadius,
         'screw',
+        BELT.screw,
       ),
     ),
     mirrorAcrossFold(
@@ -1003,8 +1015,17 @@ const BAG = {
   flap: { width: 210, length: 170, corner: 30, thickness: 2, skive: 10, skivedTo: 1 },
   /** How far down the back the flap reaches. */
   flapOnBack: 15,
+  /** A D-ring, 25 mm inside, of wire 4 mm thick. */
+  dRing: { name: 'D-ring', insideMm: 25, thicknessMm: 4 },
   /** From the mouth to the stud, and from the flap's tip to the hole that goes over it. */
-  stud: { below: 65, screwRadius: 2, fromTip: 20, holeRadius: 3, slit: 5 },
+  stud: {
+    fastener: { name: 'Stud', widthMm: 6.5 },
+    below: 65,
+    screwRadius: 2,
+    fromTip: 20,
+    holeRadius: 3,
+    slit: 5,
+  },
 } as const;
 
 /** How long the gusset's strip is: a panel's stitching, down one side, along the bottom and up the other. */
@@ -1123,10 +1144,12 @@ export function bag(): Project {
       'front-stud',
       at(middle, panel.height - stud.below),
       stud.screwRadius,
-      'screw',
+      'stud',
+      stud.fastener,
     ),
-    renameFeature('front-stud', 'Stud'),
-    // To the hole's edge, so a new height that left the stud behind reads something else.
+    // Kept from the mouth, the nearest edge, so it goes with another height.
+    placeHardwareFromEdge('front-stud'),
+    // To the hole's edge: where to mark the stud, read off the paper.
     addMeasurement(
       'front-stud-height',
       'vertical',
@@ -1202,6 +1225,7 @@ export function bag(): Project {
       'mountain',
     ),
     renameFeature('tab-fold', 'Fold round the ring'),
+    setFoldHardware('tab-fold', BAG.dRing),
     ...(
       [
         ['outer', [3, 0]],
@@ -1249,8 +1273,18 @@ export function bag(): Project {
       flap.skive,
       flap.skivedTo,
     ),
-    addHardwareHole('flap', 'flap-hole', at(flapMiddle, flapHole), stud.holeRadius, 'other'),
+    addHardwareHole(
+      'flap',
+      'flap-hole',
+      at(flapMiddle, flapHole),
+      stud.holeRadius,
+      'stud',
+      stud.fastener,
+    ),
     renameFeature('flap-hole', 'Goes over the stud'),
+    // Kept from the flap's tip. It goes over the front's stud: one to buy (9.38).
+    placeHardwareFromEdge('flap-hole'),
+    setCountedElsewhere('flap-hole', true),
     addMarkingLine(
       'flap',
       'flap-slit',
@@ -1279,7 +1313,11 @@ export function keyFob(): Project {
     addPart(shapePart('strap', 'strap-outline', 'Strap', rectShape(at(0, 0), 140, 26, 13))),
     addFoldLine('strap', 'strap-fold', { kind: 'path', path: line([at(70, 0), at(70, 26)]) }),
     // One rivet through both layers: a hole in each half, the fold between them.
-    addHardwareHole('strap', 'strap-rivet-a', at(14, 13), 2),
+    // As wide as its hole: no source says which rivet, so no wider cap is claimed.
+    addHardwareHole('strap', 'strap-rivet-a', at(14, 13), 2, 'rivet', {
+      name: 'Rivet',
+      widthMm: 4,
+    }),
     mirrorAcrossFold(['strap-rivet-a'], ['strap-rivet-b'], 'strap-fold'),
   ]);
 }
@@ -1337,6 +1375,12 @@ describe('the built-in templates (8.12)', () => {
       'bifold-wallet',
       ...Object.keys(RECIPES),
     ]);
+  });
+});
+
+describe('the key fob, checked as leatherwork (9.40)', () => {
+  it('buys one rivet for its two holes, as wide as the hole it is drawn with', () => {
+    expect(hardwareOf(keyFob())).toEqual([{ name: 'Rivet', widthMm: 4, holes: 2, pieces: 1 }]);
   });
 });
 
@@ -1719,6 +1763,13 @@ describe('the belt, checked as leatherwork (9.31)', () => {
     expect(textOf(project, 'strap-tip')).toBe(200);
   });
 
+  it('buys two Chicago screws with 11 mm heads and one buckle, which sits in the fold (9.40)', () => {
+    expect(hardwareOf(belt())).toEqual([
+      { name: 'Buckle', insideMm: 40, thicknessMm: 5, holes: 0, pieces: 1 },
+      { name: 'Chicago screw', widthMm: 11, holes: 4, pieces: 2 },
+    ]);
+  });
+
   it('pairs each screw hole with its partner across the fold', () => {
     const middleOf = (id: string) => {
       const box = boxOf(belt(), id);
@@ -1976,6 +2027,8 @@ describe('the bag, checked as leatherwork (9.31)', () => {
       return setShape(feature.id, change(feature.source.shape)).apply({ project: next }).project;
     }, project);
   const PANELS = ['front', 'back'] as const;
+  /** From the front's inside to the back's: the wall, less a half bend at each side, and the two bends' leather. */
+  const depthMm = gusset.between + (2 - Math.PI / 4) * gusset.thickness;
   const countsOf = (project: Project) =>
     (project.seams ?? []).map((seam) => {
       const verdict = seamVerdict(project, seam);
@@ -2048,6 +2101,79 @@ describe('the bag, checked as leatherwork (9.31)', () => {
     );
   });
 
+  /**
+   * Where the flap's hole comes to against the stud, the flap brought over the
+   * mouth: how far aside of it, and how far past it.
+   */
+  const meetingOf = (project: Project) => {
+    const centre = (id: string) => {
+      const { minX, maxX, minY, maxY } = boxOf(project, id);
+      return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    };
+    const [stud, hole] = [centre('front-stud'), centre('flap-hole')];
+    const over = depthMm + 2 * panel.thickness + (Math.PI / 2) * flap.thickness;
+    const reach = boxOf(project, 'flap-outline').maxY - hole.y;
+    const toStud = flapOnBack + over + (boxOf(project, 'front-outline').maxY - stud.y);
+    return {
+      aside: hole.x - centre('flap-outline').x - (stud.x - centre('front-outline').x),
+      past: reach - toStud,
+    };
+  };
+
+  it('still brings the flap’s hole to the stud from 150 × 100 to 330 × 260 mm, with no new diagnostic (9.40)', () => {
+    const built = meetingOf(bag());
+    expect(built.aside).toBeCloseTo(0, 6);
+    expect(built.past).toBeCloseTo(5, 1);
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 150, max: 330 }),
+        fc.integer({ min: 100, max: 260 }),
+        fc.integer({ min: inset, max: 60 }),
+        fc.integer({ min: 140, max: 230 }),
+        (width, height, corner, flapLength) => {
+          const panels = typed(bag(), PANELS, (shape) => ({
+            ...shape,
+            width,
+            height,
+            radii: { ...shape.radii, bottomLeft: corner, bottomRight: corner },
+          }));
+          const narrowed = typed(panels, ['flap'], (shape) => ({ ...shape, width: width - 20 }));
+          const meets = meetingOf(narrowed);
+          expect(meets.aside).toBeCloseTo(0, 6);
+          expect(meets.past).toBeCloseTo(built.past, 6);
+          expect(diagnose(narrowed)).toEqual([]);
+          // A longer flap takes its hole further from the sewn end by as much.
+          const longer = typed(narrowed, ['flap'], (shape) => ({ ...shape, height: flapLength }));
+          expect(meetingOf(longer).past).toBeCloseTo(built.past + flapLength - flap.length, 6);
+          expect(diagnose(longer)).toEqual([]);
+          // The slit is drawn, and a typed size keeps it on the hole's rim.
+          expect(boxOf(longer, 'flap-slit').minY).toBeCloseTo(boxOf(longer, 'flap-hole').maxY, 6);
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('keeps the stud from the mouth, and its hole from the flap’s tip (9.40)', () => {
+    const placed = (id: string) => {
+      const { source } = resolved(bag(), id).feature;
+      if (source.kind !== 'derived' || source.op.type !== 'from-edge')
+        throw new Error(`${id} is kept from an edge`);
+      const { insetMm, along } = source.op;
+      return { from: source.sourceId, insetMm, along };
+    };
+    const middle = { from: 'middle', offsetMm: 0 };
+    expect(placed('front-stud')).toEqual({ from: 'front-outline', insetMm: 65, along: middle });
+    expect(placed('flap-hole')).toEqual({ from: 'flap-outline', insetMm: 20, along: middle });
+  });
+
+  it('buys one stud for its two holes, and two D-rings for the tabs (9.40)', () => {
+    expect(hardwareOf(bag())).toEqual([
+      { name: 'D-ring', insideMm: 25, thicknessMm: 4, holes: 0, pieces: 2 },
+      { name: 'Stud', widthMm: 6.5, holes: 2, pieces: 1 },
+    ]);
+  });
+
   it('is as long whatever any piece’s thickness: with its edge turned one stitch line lies on the other', () => {
     const thicker = ['front', 'back', 'gusset', 'flap', 'tab'].reduce(
       (project, id) => setPartThickness(id, 3).apply({ project }).project,
@@ -2070,7 +2196,7 @@ describe('the bag, checked as leatherwork (9.31)', () => {
     expect(said(PANELS)).toEqual([unpaired('flap-holes')]);
   });
 
-  it('keeps the stud and its hole in the middle of another width, and shows a stud another height left behind', () => {
+  it('keeps the stud and its hole in the middle of another width, and as far from their edges at another height', () => {
     const across = (box: { minX: number; maxX: number }) => (box.minX + box.maxX) / 2;
     const wider = typed(bag(), [...PANELS, 'flap'], (shape) => ({
       ...shape,
@@ -2085,13 +2211,13 @@ describe('the bag, checked as leatherwork (9.31)', () => {
         across(boxOf(wider, `${on}-outline`)),
         6,
       );
-    // Nothing places a hole from a piece's top, and nothing warns: the printed dimension reads it.
+    // The stud is kept from the mouth, so what the printed dimension reads stays.
     const readsMm = (project: Project) =>
       boxOf(project, 'front-outline').maxY - boxOf(project, 'front-stud').maxY;
     expect(readsMm(bag())).toBeCloseTo(63, 9);
     const taller = typed(bag(), PANELS, (shape) => ({ ...shape, height: 180 }));
     expect(diagnose(taller)).toEqual([]);
-    expect(readsMm(taller)).toBeCloseTo(83, 9);
+    expect(readsMm(taller)).toBeCloseTo(63, 9);
   });
 
   it('asks for the rings’ stitching again when the gusset is given another width', () => {
@@ -2117,8 +2243,6 @@ describe('the bag, checked as leatherwork (9.31)', () => {
     expect(gusset.flange - bend / 2 - inset).toBeGreaterThan(3);
   });
 
-  /** From the front's inside to the back's: the wall, less a half bend at each side, and the two bends' leather. */
-  const depthMm = gusset.between + (2 - Math.PI / 4) * gusset.thickness;
   /** From the cut edge to the inside of the gusset's wall. */
   const wallMm = gusset.flange - (Math.PI / 8) * gusset.thickness + gusset.thickness;
 
@@ -2253,7 +2377,10 @@ describe('a built-in template given another width (9.31)', () => {
     ])
       expect(middleOf(wider, id).x, id).toBeCloseTo(22.5, 6);
     expect(boxOf(wider, 'strap-fold')).toMatchObject({ minX: 0, maxX: 45 });
-    expect(diagnose(wider)).toEqual([]);
+    // All that is said: the strap no longer goes through its 40 mm buckle.
+    expect(diagnose(wider).map(({ featureId, problem }) => [featureId, problem.code])).toEqual([
+      ['strap-fold', 'STRAP_TOO_WIDE'],
+    ]);
     // Not a height typed: where they are along the strap is the belt's size.
     expect(middleOf(wider, 'strap-hole-line').y).toBe(middleOf(belt(), 'strap-hole-line').y);
   });

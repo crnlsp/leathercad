@@ -14,6 +14,7 @@ import {
   setFoldNesting,
   setPartThickness,
   translateFeatures,
+  setFoldHardware,
 } from '@leathercad/document';
 import { evaluate, problemKey, type PartId, type Project } from '@leathercad/domain';
 import { PathOps, type Vec2 } from '@leathercad/geometry';
@@ -409,15 +410,14 @@ describe('R — what a fold goes round (9.39)', () => {
 
   it('SF-R18 · the bag’s 24 mm tab goes through a 25 mm ring, and is said of a 20 mm one', () => {
     const bench = Bench.open('bag')
-      .expect([], 'as it ships')
-      .do(sayRing('tab-fold', 25))
-      .expect([], 'a 25 mm ring')
+      .expect([], 'as it ships, in 25 mm D-rings')
       .do(sayRing('tab-fold', 24))
       .expect([], 'level')
       .do(sayRing('tab-fold', 20))
       .expect([tooWide('tab-fold', 24, 20)], 'a 20 mm ring');
     bench.saveAndReopen().expect([tooWide('tab-fold', 24, 20)], 'saved and opened');
     bench.undo().expect([], 'the ring before it');
+    bench.do(setFoldHardware('tab-fold', undefined)).expect([], 'no ring said');
   });
 
   it('SF-R19 · the leather is read where it folds, not along the line drawn', () => {
@@ -514,7 +514,9 @@ describe('R — the projects the app ships and is tested with', () => {
       const before = bench.diagnostics.map((d) => problemKey(d.problem));
       for (const feature of bench.project.parts.flatMap((part) => part.features)) {
         // A counterpart has its original's.
-        if (feature.kind !== 'hardware-hole' || feature.source.kind === 'derived') continue;
+        const { source } = feature;
+        if (feature.kind !== 'hardware-hole') continue;
+        if (source.kind === 'derived' && source.op.type === 'mirror') continue;
         const widthMm = WIDEST[feature.hardwareType];
         if (widthMm === undefined) continue;
         bench.do(sayHardware(feature.id, widthMm));
@@ -525,7 +527,7 @@ describe('R — the projects the app ships and is tested with', () => {
         name,
       ).toEqual(before);
     }
-    // The bag's stud, the belt's two screws and the key fob's rivet.
-    expect(capped).toBe(4);
+    // The bag's stud and its flap's hole, the belt's two screws and the key fob's rivet.
+    expect(capped).toBe(5);
   });
 });
