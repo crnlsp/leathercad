@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -159,6 +159,73 @@ test('hardware is added in Settings, chosen for a hole already punched, and kept
     await window.getByTestId('tool-hardware').click();
     const row = await openSelect(window.getByTestId('my-hardware'));
     await expect(row.getByRole('option', { name: 'Small concho' })).toHaveCount(1);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('what is typed in the tool row holds at once: for the next click, and in what the board says', async () => {
+  const { app, window } = await launch(newHome());
+  try {
+    await openSample(window);
+    await window.getByTestId('feature-row-outer-outline').click();
+    await window.getByTestId('tool-hardware').click();
+    const mine = window.getByTestId('my-hardware');
+    const hole = field(window.getByTestId('tool-options').first(), 'Hole');
+    const diameter = field(window.getByTestId('property-panel'), 'Diameter');
+    const at = { x: 30, y: 40 };
+
+    // The board says a size is wanted, until it is typed, wherever the pointer is.
+    await choose(mine, { label: 'Line 20 snap' });
+    await punch(window, at);
+    const notice = window.getByTestId('canvas-notice');
+    await expect(notice).toContainText('no size yet');
+    await hole.focus();
+    await type(hole, '2.4');
+    await expect(notice).toHaveCount(0);
+
+    // Not entered: pressing the board leaves the field, which enters it, before it punches.
+    await choose(mine, { label: 'Rivet 9 mm' });
+    const place = (await boardMap(window))(at);
+    await hole.fill('3.4');
+    await window.mouse.click(place.x, place.y);
+    await expect(diameter).toHaveValue('3.4');
+    await expect(hole).toHaveValue('3.4');
+    await choose(mine, { label: 'Just a hole' });
+    await choose(window.getByTestId('hardware-diameter'), { label: 'Other size…' });
+    await hole.fill('5.7');
+    await window.mouse.click(place.x + 40, place.y);
+    await expect(diameter).toHaveValue('5.7');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('a long name leaves its sizes in the tool row, in a small window', async () => {
+  const configHome = newHome();
+  mkdirSync(join(configHome, 'leathercad'));
+  const name = 'Osborne solid brass double cap rivet, long post 9 mm, antique nickel finish';
+  const hardware = [{ id: 'long', name, type: 'rivet', holeMm: 3, widthMm: 9 }];
+  writeFileSync(
+    join(configHome, 'leathercad', 'preferences.json'),
+    JSON.stringify({ version: 2, hardware, lastHardwareId: 'long' }),
+  );
+  const { app, window } = await openApp({
+    env: { XDG_CONFIG_HOME: configHome },
+    size: [1024, 700],
+  });
+  try {
+    await openSample(window);
+    await window.getByTestId('tool-hardware').click();
+    const mine = window.getByTestId('my-hardware');
+    await expect(shownIn(mine)).toHaveText(name);
+    const width = (await field(
+      window.getByTestId('tool-options').first(),
+      'Widest part',
+    ).boundingBox())!;
+    expect(width.x + width.width).toBeLessThan(1024);
+    // The list says it whole.
+    await expect((await openSelect(mine)).getByRole('option', { name })).toBeVisible();
   } finally {
     await closeApp(app);
   }

@@ -2876,7 +2876,15 @@ body {
 
 /* The tool row's height is fixed: its choices are short and stay on one line. */
 .tool-options .select-value > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* All but the maker's own names for hardware, which may be any length (9.3b):
+   the list says one whole. */
+.tool-options .select {
+  max-width: 220px;
 }
 
 .field .select {
