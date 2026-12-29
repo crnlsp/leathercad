@@ -144,6 +144,7 @@ function polylineLike(
     id: config.id,
     label: config.label,
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

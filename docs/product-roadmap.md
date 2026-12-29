@@ -87,7 +87,7 @@ flowchart LR
 | Area | What it gives the maker | The next step |
 |---|---|---|
 | **Start** | A first stitched piece in the first session, without a wizard: ten templates to start from (8.14, 9.31), the empty panels say what to do, Help leads to the guide, and lengths read in inches when chosen (9.32–9.33) | Finding a template by its tag (9.25) |
-| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting | Drawing without a mouse (U.37, 1.9); a curve editor |
+| **Draw** | Exact geometry, typed — sizes on the board, sums and units in any field, guides, and dimensions drawn like drafting; every tool worked from the keyboard too (U.37) | A curve editor |
 | **Construct** | Lines that know what they are: stitching follows its edge, holes follow the iron, a mirror follows its original; leather has thickness, a skive and a grain (9.1, 9.21, 9.22) | Hardware at its real size, placed from an edge (9.3, 9.24, 1.9) |
 | **Check** | One list of what is wrong, reachable from the board, Print and the export | A pocket check that says what passed, and why (9.27) |
 | **Produce** | A template that measures true, printed from the app — calibrated to its printer — or exported, with the paper set in one place (U.29, U.30) | Paper for a copy shop (9.36) |

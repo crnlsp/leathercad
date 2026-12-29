@@ -56,12 +56,16 @@ export type ShortcutGroupId =
  * moves moves for the tool too, and a sentence that names one takes it from here. `tree` is the Parts tree's
  * (U.8), heard only while a row has focus. `field` is a text field's own
  * editing (U.20), heard by the field itself and shown in its right-click menu.
- * `board` is the board's own (3.14): the arrows that nudge, the key that
+ * `board` is the board's own (3.14): the arrows that nudge or move the
+ * crosshair, the key that
  * picks every piece and the keys that copy and paste pieces (8.8b), heard only while the board itself has the focus — a
  * tree, a menu, the tab strip and a field keep their arrows — and by whichever
- * tool is active, once it has nothing under way.
+ * tool is active, once it has nothing under way. `crosshair` is the board's
+ * while the arrows have the crosshair out (U.37), when Enter is its click and
+ * not the board's own.
  */
-export type Scope = 'window' | 'canvas' | 'board' | 'polyline' | 'points' | 'tree' | 'field';
+export type Scope =
+  'window' | 'canvas' | 'board' | 'crosshair' | 'polyline' | 'points' | 'tree' | 'field';
 
 type NudgeDirection = 'Left' | 'Right' | 'Up' | 'Down';
 type NudgeStep = '' | 'Big' | 'Fine';
@@ -107,6 +111,7 @@ export type CommandId =
   | 'paste'
   | 'selectAll'
   | 'selectAllPieces'
+  | 'crosshairClick'
   | 'copyPieces'
   | 'pastePieces'
   | 'duplicatePiece'
@@ -509,6 +514,24 @@ export const KEYMAP: readonly Command[] = [
     keys: [key('Enter')],
     fixed: true,
   },
+  // The crosshair's click (U.37), once the arrows have it out: heard before the
+  // tool's own Enter and the board's. With Shift or the command key it is the
+  // click those make with the pointer: held square, or beside a snap.
+  {
+    id: 'crosshairClick',
+    does: 'shortcuts.crosshairClick',
+    group: 'drawing',
+    scope: 'crosshair',
+    keys: [key('Enter')],
+    aliases: [
+      shifted('Enter'),
+      mod('Enter'),
+      key('NumpadEnter'),
+      shifted('NumpadEnter'),
+      mod('NumpadEnter'),
+    ],
+    fixed: true,
+  },
   // U.14 (R-12): on the board, with an outline selected, its sizes open beside
   // it. Heard after the tool, so a polyline mid-run still finishes, and only
   // with nothing focused, so a field, a button or a Parts row keeps its Enter.
@@ -793,15 +816,15 @@ export function meaningsForTools(
 }
 
 /**
- * What a press means to the board itself (3.14): its nudges and its *Select
- * all*, for the board to hear only while it has the focus.
+ * What a press means to the board itself (3.14): its nudges, the crosshair's
+ * click and its *Select all*, for the board to hear only while it has the focus.
  */
 export function meaningsOnBoard(
   event: KeyPress,
   isMac: boolean,
   keymap = current,
 ): readonly CommandId[] {
-  return commandsHearing(event, ['board'], isMac, keymap);
+  return commandsHearing(event, ['board', 'crosshair'], isMac, keymap);
 }
 
 /** The window's command a key press asks for, if any. */

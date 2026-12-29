@@ -106,8 +106,8 @@ pull request, ticked by the pull request that finishes it.
 
 - ✅ **Q55 A recovery that says everything** — no copy or file is skipped in silence (L11–L13, L16 of
   [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md)).
-- ☐ **U.37 Every tool from the keyboard** — drawing and placing without a pointer (A3); today only a
-  rectangle can be.
+- ✅ **U.37 Every tool from the keyboard** — drawing and placing without a pointer (A3): the arrow keys
+  move a crosshair and Enter clicks, with every tool but Select, whose arrows still nudge.
 
 ### Qualification
 
@@ -280,8 +280,8 @@ suggests their order.
   and a printer to measure the gauge
   ([design](superpowers/specs/2026-11-03-windows-installer-and-distribution-design.md) §8). Until then
   *Print* saves a PDF there.
-- **What 1.8's QA found and left** (R19, 2026-12-24). None is an S1; the one S2 is not new in 1.8 and is in
-  *Known limitations*. Each with its evidence in
+- **What 1.8's QA found and left** (R19, 2026-12-24). None is an S1; the one S2 was not new in 1.8, and U.37
+  mends it. Each with its evidence in
   [the findings](superpowers/specs/2026-12-24-1.8-qa-findings.md), and in this order:
   - *Every tool from the keyboard* (A3, S2) and *a recovery that says everything* (L11–L13, L16) are in
     [1.9](#19--the-next-release), as U.37 and Q55.

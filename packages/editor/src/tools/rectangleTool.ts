@@ -111,6 +111,7 @@ export function createRectangleTool(nextId: () => string): Tool {
     id: 'rectangle',
     label: 'Rectangle',
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

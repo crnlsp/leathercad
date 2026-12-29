@@ -10,7 +10,7 @@ import {
 import { expectPieces, expectSelected } from './counts.js';
 
 /**
- * 3.14: with the board focused, the arrow keys move what is selected — 1 mm,
+ * 3.14: with the board focused and the Select tool, the arrow keys move what is selected — 1 mm,
  * 10 mm with Shift, 0.1 mm with Alt — and the command key with A selects every
  * piece (smart-guides spec §4). In a field, a tree or a tab strip the same keys
  * stay that control's.
@@ -91,6 +91,8 @@ test('a locked piece stays where it is under the arrows, and the board says why 
     // A locked outline is out of a click's reach on the board, so it is picked
     // in Parts and the board is given the focus by the keyboard's way.
     await rows(window).first().click();
+    // Select's arrows nudge; the Rectangle tool's move its crosshair (U.37).
+    await window.keyboard.press('v');
     await window.getByTestId('editor-canvas').focus();
     await window.keyboard.press('ArrowRight');
 

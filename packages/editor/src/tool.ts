@@ -12,60 +12,18 @@ import {
 import { cssPxPerMm, type DisplayList } from '@leathercad/render';
 
 import type { AlignLabel } from './align.js';
+import { Crosshair, type CrosshairStop, type CrosshairUse } from './crosshair.js';
 import type { MoveReadout } from './distances.js';
 import { selectablePieces } from './hitTest.js';
-import { createNudge, isNudge, type NudgeKey } from './nudge.js';
+import { means, type KeyInput, type PointerInput, type ToolKey } from './input.js';
+import { createNudge, isNudge } from './nudge.js';
 import { buildSnapIndex, snap, snapGlyph, type SnapCandidate, type SnapIndex } from './snap.js';
 import type { Viewport } from './viewport.js';
 
-/** A pointer event, already converted to millimetres. */
-export interface PointerInput {
-  /** Position in millimetres. Tools work in millimetres and never in pixels. */
-  readonly at: Vec2;
-  /** Position in device pixels, for hit tolerances only. */
-  readonly atPx: Vec2;
-  readonly button: number;
-  readonly shiftKey: boolean;
-  readonly altKey: boolean;
-  readonly ctrlKey: boolean;
-  /**
-   * The snap `at` was moved onto, set by `ToolManager` when it caught one:
-   * how a tool tells a press on a corner from a press beside it (3.16).
-   */
-  readonly snap?: SnapCandidate;
-}
-
-/**
- * What a key means to the board's tools (U.12): the app's keymap decides, so
- * a key the maker moved in Settings moves here too. `ToolKey` names the
- * commands a tool answers to; their keys are the app's to show and change.
- */
-export type ToolKey =
-  | 'delete'
-  | 'takeBack'
-  | 'arc'
-  | 'straight'
-  | 'removePoint'
-  | 'roundCorner'
-  | 'selectAllPieces'
-  | NudgeKey;
-
-export interface KeyInput {
-  /** The key's name, for Escape and Enter, whose roles no keymap changes. */
-  readonly key: string;
-  /** Where the key is on the keyboard: what tells a held key coming up from another (3.14). */
-  readonly code: string;
-  /** The commands this press is, by the keymap: a tool acts on these, not on `key`. */
-  readonly means: ReadonlySet<string>;
-  readonly shiftKey: boolean;
-  readonly ctrlKey: boolean;
-}
+export { means, type KeyInput, type PointerInput, type ToolKey } from './input.js';
 
 /** A modifier pressed on its own, by `KeyboardEvent.key`. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Alt', 'Control', 'Meta', 'AltGraph']);
-
-/** Whether a press means this tool command. */
-export const means = (event: KeyInput, command: ToolKey): boolean => event.means.has(command);
 
 /**
  * What a tool is allowed to do.
@@ -147,6 +105,8 @@ export interface ToolContext {
    * (3.17): the app says it through its live region (smart-guides spec §11).
    */
   readonly moved?: (readout: MoveReadout) => void;
+  /** The crosshair stopped, or clicked (U.37): the app says where through its live region. */
+  readonly crosshairStopped?: (stop: CrosshairStop) => void;
 }
 
 /** What a tool takes from the maker's settings: values, never a reference to them. */
@@ -167,6 +127,12 @@ export interface Tool {
   readonly id: string;
   readonly label: string;
   readonly cursor: string;
+  /**
+   * What Enter is to this tool while the arrow keys move the crosshair (U.37):
+   * a click, or the two ends of a drag. Absent for Select alone, whose arrows
+   * nudge what is picked.
+   */
+  readonly crosshair?: CrosshairUse;
 
   onPointerDown?(ctx: ToolContext, event: PointerInput): void;
   onPointerMove?(ctx: ToolContext, event: PointerInput): void;
@@ -332,6 +298,22 @@ export class ToolManager {
   /** The arrow keys' move of the selection (3.14): the board's, whichever tool is active. */
   private readonly nudge = createNudge();
 
+  /** Where the pointer is on the board, in device pixels; null when it is off it. */
+  private pointerPx: Vec2 | null = null;
+  /** A button of the pointer is down on the board. */
+  private pressed = false;
+
+  /** The arrow keys' stand-in for the pointer, for every tool but Select (U.37). */
+  private readonly keyPointer = new Crosshair({
+    use: () => this.active.crosshair,
+    underway: () => this.underway(),
+    refused: () => this.notice() !== null,
+    toolKey: (event) => void this.active.onKey?.(this.context, event),
+    send: (kind, event) => this.send(kind, event),
+    pointerPx: () => this.pointerPx,
+    pressed: () => this.pressed,
+  });
+
   /** The tool the board starts with, and Escape returns to (QA U11). */
   private readonly home: Tool;
 
@@ -413,6 +395,7 @@ export class ToolManager {
     // A glyph left over from the previous tool would advertise a snap the new
     // one has not been offered.
     this.caught = null;
+    this.keyPointer.toolChanged(this.context);
     this.context.invalidate();
   }
 
@@ -426,6 +409,7 @@ export class ToolManager {
   reset(): void {
     this.nudge.release(this.context);
     this.active.onDeactivate?.(this.context);
+    this.keyPointer.hide(this.context);
     this.caught = null;
     this.index = null;
     this.context.invalidate();
@@ -434,26 +418,55 @@ export class ToolManager {
   pointerDown(event: PointerInput): void {
     // A press begins its own gesture, which would cancel a nudge still held.
     this.nudge.release(this.context);
-    this.active.onPointerDown?.(this.context, this.snapped(event));
+    this.keyPointer.yield(this.context);
+    this.pointerPx = event.atPx;
+    this.pressed = true;
+    this.send('down', event);
   }
 
   pointerMove(event: PointerInput): void {
-    this.active.onPointerMove?.(this.context, this.snapped(event));
+    this.keyPointer.yield(this.context);
+    this.pointerPx = event.atPx;
+    this.send('move', event);
   }
 
   pointerUp(event: PointerInput): void {
-    this.active.onPointerUp?.(this.context, this.snapped(event));
+    this.pressed = false;
+    this.send('up', event);
+  }
+
+  /** Hands the active tool a pointer event, the pointer's or the crosshair's, snapped. */
+  private send(kind: 'move' | 'down' | 'up', event: PointerInput): PointerInput {
+    const snapped = this.snapped(event);
+    if (kind === 'move') this.active.onPointerMove?.(this.context, snapped);
+    else if (kind === 'down') this.active.onPointerDown?.(this.context, snapped);
+    else this.active.onPointerUp?.(this.context, snapped);
+    return snapped;
   }
 
   /**
    * The pointer has left the canvas: whatever it had snapped to is no longer
    * on offer, so its glyph goes. The tool keeps its own state — a drag under
-   * pointer capture still ends where it ends.
+   * pointer capture still ends where it ends. A glyph the crosshair caught is
+   * the crosshair's, and stays.
    */
   pointerLeave(): void {
-    if (this.caught === null) return;
+    this.pointerPx = null;
+    if (this.caught === null || this.crosshair() !== null) return;
     this.caught = null;
     this.context.invalidate();
+  }
+
+  /** Where the crosshair's click would land, while the arrow keys have it out (U.37). */
+  crosshair(): Vec2 | null {
+    return this.keyPointer.place();
+  }
+
+  /** The board is no longer the view: what the crosshair holds is let go of, and it goes. */
+  boardLeft(): void {
+    this.keyPointer.putAway(this.context);
+    this.pressed = false;
+    this.pointerLeave();
   }
 
   /**
@@ -521,11 +534,10 @@ export class ToolManager {
    * Hands a key to the active tool, and then to the board; true when either
    * claimed it.
    *
-   * The board's own keys (3.14) are any tool's, since what is picked stays
-   * picked when another tool is chosen: the arrows nudge the selection, and one
-   * key picks every piece. They wait while a shape is under way — the keys are
-   * then the shape's — and a tool that wants an arrow takes it first, as Edit
-   * Points does.
+   * With any tool but Select the arrows are the crosshair's, and Enter too once
+   * it is out (U.37). Picking every piece is any tool's, since what is picked
+   * stays picked when another tool is chosen; it waits while a shape is under
+   * way, and the keys are then the shape's.
    */
   key(event: KeyInput): boolean {
     if (event.key === 'Escape' && this.nudge.cancel(this.context)) return true;
@@ -535,6 +547,7 @@ export class ToolManager {
     if (!isNudge(event) && !MODIFIER_KEYS.has(event.key)) {
       this.nudge.release(this.context);
     }
+    if (this.keyPointer.keyDown(this.context, event)) return true;
     if (this.active.onKey?.(this.context, event) === true) return true;
     if (this.underway()) return false;
     // Escape with nothing left to give up leaves the tool for the one the
@@ -557,6 +570,7 @@ export class ToolManager {
 
   /** A key has come up, by its place on the keyboard: the last arrow held commits the nudge. */
   keyUp(code: string): void {
+    this.keyPointer.keyUp(this.context, code);
     this.nudge.keyUp(this.context, code);
   }
 
@@ -567,6 +581,7 @@ export class ToolManager {
    * they had come up.
    */
   keysLost(): void {
+    this.keyPointer.keysLost();
     this.nudge.release(this.context);
   }
 
@@ -583,6 +598,7 @@ export class ToolManager {
    */
   takeBack(): boolean {
     if (!this.underway()) return false;
+    this.keyPointer.tookBack();
     const press = (key: string, ...commands: readonly ToolKey[]): boolean =>
       this.active.onKey?.(this.context, {
         key,
@@ -622,14 +638,13 @@ export class ToolManager {
       () => this.active.buildOverlay?.(this.context).items ?? [],
       [],
     );
-    if (this.caught === null) return { items };
-
+    const pxPerMm = cssPxPerMm(this.context.viewport.toView());
+    const crosshair = this.keyPointer.overlay(pxPerMm);
     // The glyph rides on top of the tool's own feedback: which kind of snap is
     // about to be committed to matters more than a rubber band, because a
     // corner and the edge through it are a fraction of a millimetre apart on
     // screen and very different in the file.
-    return {
-      items: [...items, ...snapGlyph(this.caught, cssPxPerMm(this.context.viewport.toView()))],
-    };
+    const glyph = this.caught === null ? [] : snapGlyph(this.caught, pxPerMm);
+    return { items: [...items, ...crosshair, ...glyph] };
   }
 }

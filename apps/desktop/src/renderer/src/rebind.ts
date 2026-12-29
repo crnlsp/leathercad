@@ -133,6 +133,9 @@ export function bindingFor(press: KeyPress, isMac: boolean, id?: CommandId): Cap
 /** The keys the main process hears before any field does (`windowKeyFor`, 8.7). */
 const HEARD_BY_MAIN: ReadonlySet<CommandId> = new Set(['fullScreen', 'quit']);
 
+/** The scopes that share no key's place with another. */
+const OWN_PLACES: ReadonlySet<Scope> = new Set(['crosshair', 'polyline', 'points', 'field']);
+
 /**
  * Where a command's keys must be its alone: what the maker sees as one place.
  * A Parts row and the board hear the window's keys, and the board its own
@@ -140,7 +143,8 @@ const HEARD_BY_MAIN: ReadonlySet<CommandId> = new Set(['fullScreen', 'quit']);
  * a field's keys are the field's; Full screen and Quit are heard in a field too.
  *
  * A tool under way shadows the window on purpose — the polyline's A is not the
- * Arc tool's — so the polyline and Edit Points are each their own place, and
+ * Arc tool's — so the polyline and Edit Points are each their own place, as the
+ * crosshair is, whose Enter is its click only while it is out (U.37), and
  * any window key may be given to one of their commands. That is safe by one
  * rule, which every tool keeps and its tests hold it to: **a tool claims every
  * key it acts on** (`onKey` returns true), so the window's command for that key
@@ -150,7 +154,7 @@ const HEARD_BY_MAIN: ReadonlySet<CommandId> = new Set(['fullScreen', 'quit']);
  */
 export function clashScopes(id: CommandId): readonly Scope[] {
   const scope = KEYMAP.find((command) => command.id === id)?.scope ?? 'window';
-  if (scope === 'polyline' || scope === 'points' || scope === 'field') return [scope];
+  if (OWN_PLACES.has(scope)) return [scope];
   return HEARD_BY_MAIN.has(id)
     ? ['window', 'canvas', 'board', 'tree', 'field']
     : ['window', 'canvas', 'board', 'tree'];

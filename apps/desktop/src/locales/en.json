@@ -197,12 +197,15 @@
     "cancels": "cancels",
     "circleDrag": "Drag out from the centre, or click it and then the rim",
     "circleRim": "Click the rim",
+    "crosshairClicks": "clicks at the crosshair",
+    "crosshairDrags": "takes hold at the crosshair, and lets go",
     "clickSelects": "Click selects",
     "deletes": "deletes",
     "dragBox": "Drag a box to select",
     "dragMoves": "Drag moves it",
     "editsSizes": "edits the sizes",
     "finishes": "finishes",
+    "finishesInPlace": "again in the same place finishes",
     "goesStraight": "goes straight",
     "hardwarePick": "picks the part to punch",
     "hardwarePunch": "Click to punch a hole",
@@ -399,7 +402,7 @@
       "view": "View",
       "window": "Window",
       "field": "In a text field",
-      "nudge": "Nudging the selection"
+      "nudge": "Nudging the selection, or moving a tool’s crosshair"
     },
     "nudgeLeft": "Move 1 mm left",
     "nudgeRight": "Move 1 mm right",
@@ -414,6 +417,7 @@
     "nudgeUpFine": "Move 0.1 mm up",
     "nudgeDownFine": "Move 0.1 mm down",
     "selectAllPieces": "Select every piece",
+    "crosshairClick": "Click at the crosshair",
     "copyPieces": "Copy pieces or features",
     "pastePieces": "Paste pieces or features",
     "duplicatePiece": "Duplicate pieces or features",
@@ -2397,6 +2401,22 @@
     "moved": "Moved {{directions}}.",
     "movedNear": "Moved {{directions}}; {{clearance}}.",
     "notMoved": "Put back where it was."
+  },
+  "crosshair": {
+    "howClicks": "The arrow keys move a crosshair, and {{key}} clicks at it.",
+    "howDrags": "The arrow keys move a crosshair. {{key}} takes hold of what is at it, and {{key}} again lets go.",
+    "at": "x {{x}}, y {{y}}",
+    "on": {
+      "endpoint": "x {{x}}, y {{y}}, on a corner or an end",
+      "midpoint": "x {{x}}, y {{y}}, on a midpoint",
+      "centre": "x {{x}}, y {{y}}, on a centre",
+      "intersection": "x {{x}}, y {{y}}, where two lines cross",
+      "guide": "x {{x}}, y {{y}}, on a guide",
+      "onPath": "x {{x}}, y {{y}}, on a line"
+    },
+    "placed": "Placed at {{place}}",
+    "held": "Holding at {{place}}",
+    "nothing": "Nothing to do at {{place}}"
   },
   "arrange": {
     "title": "Line up",

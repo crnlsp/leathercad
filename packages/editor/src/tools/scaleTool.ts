@@ -54,6 +54,7 @@ export function createScaleTool(): Tool {
     id: 'scale',
     label: 'Scale',
     cursor: 'crosshair',
+    crosshair: 'drags',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

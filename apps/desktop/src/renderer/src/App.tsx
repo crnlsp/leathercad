@@ -2034,8 +2034,16 @@ export function App({
         sizable: chipSubject(storeState.document.project, storeState.selection) !== null,
         underway: status?.underway ?? false,
         arcPending: status?.arcPending ?? false,
+        crosshair: status?.crosshair ?? false,
       }),
-    [activeTool, storeState.selection, storeState.document, status?.underway, status?.arcPending],
+    [
+      activeTool,
+      storeState.selection,
+      storeState.document,
+      status?.underway,
+      status?.arcPending,
+      status?.crosshair,
+    ],
   );
 
   // The pieces the Sheets view's panels show as picked (U.9): the board's selection.

@@ -521,6 +521,12 @@ An Escape the tool does not claim — it had nothing to give up — is the `Tool
 tool but Select it goes back to Select (QA U11), so cancelling a shape and then leaving the tool is
 two presses, and shapes drawn one after another need none.
 
+**The keyboard's pointer** (U.37). With any tool but Select the arrow keys move a crosshair
+(`packages/editor/src/crosshair.ts`), and Enter clicks at it. The `ToolManager` hands the tool the
+same `PointerInput`s, through the same snapping, as it does for the pointer, so a tool has no
+keyboard path of its own; it declares `crosshair: 'clicks'`, or `'drags'` when Enter is the press and
+the next Enter the release. A new tool must declare one: a test holds that only Select has none.
+
 Ephemeral drawing state (points placed so far) lives in the tool, not in the document. A half-drawn
 polyline is not part of the file.
 

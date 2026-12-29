@@ -20,7 +20,15 @@ const SITUATIONS: readonly HintSituation[] = [
   ...ALL_TOOLS.flatMap((tool) =>
     [false, true].flatMap((selected) =>
       [false, true].flatMap((underway) =>
-        [false, true].map((sizable) => ({ tool: tool.id, selected, sizable, underway })),
+        [false, true].flatMap((sizable) =>
+          [false, true].map((crosshair) => ({
+            tool: tool.id,
+            selected,
+            sizable,
+            underway,
+            crosshair,
+          })),
+        ),
       ),
     ),
   ),
@@ -107,6 +115,22 @@ describe('the hints of each tool and state', () => {
       expect(picks(false), tool).toBe(true);
       expect(picks(true), tool).toBe(false);
     }
+  });
+});
+
+describe('with the crosshair out (U.37)', () => {
+  const at = (tool: HintSituation['tool'], underway = false) =>
+    hintsFor({ tool, selected: true, sizable: true, underway, crosshair: true });
+
+  it('say its click first, for every tool but Select', () => {
+    for (const { id } of ALL_TOOLS) {
+      expect(at(id)[0]?.key === 'crosshairClick', id).toBe(id !== 'select');
+    }
+  });
+
+  it('say what Enter does to a drag, and how it finishes a polyline', () => {
+    expect(at('points')[0]?.words).toBe('hints.crosshairDrags');
+    expect(at('polyline', true).map((hint) => hint.words)).toContain('hints.finishesInPlace');
   });
 });
 

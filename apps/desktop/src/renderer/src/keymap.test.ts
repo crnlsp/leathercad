@@ -763,6 +763,16 @@ describe('the board’s own keys: nudging, and picking every piece (3.14)', () =
     }
   });
 
+  it('clicks the crosshair with either Enter, alone or with Shift or the command key (U.37)', () => {
+    for (const code of ['Enter', 'NumpadEnter']) {
+      const enter = { ...NO_MODIFIERS, code, key: 'Enter' };
+      expect(meaningsOnBoard(enter, false)).toEqual(['crosshairClick']);
+      expect(meaningsOnBoard({ ...enter, shiftKey: true }, false)).toEqual(['crosshairClick']);
+      expect(meaningsOnBoard({ ...enter, ctrlKey: true }, false)).toEqual(['crosshairClick']);
+      expect(meaningsOnBoard({ ...enter, metaKey: true }, true)).toEqual(['crosshairClick']);
+    }
+  });
+
   it('follows a key the maker moved', () => {
     const map = withBindings({ nudgeLeft: [{ code: 'KeyH', alt: true }] });
     const altH = { ...NO_MODIFIERS, code: 'KeyH', key: 'h', altKey: true };
