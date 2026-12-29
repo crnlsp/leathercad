@@ -9,6 +9,7 @@ import {
   productionSummary,
   punchRadius,
   type Fastener,
+  type HardwareHole,
 } from '@leathercad/domain';
 import { MatOps, PathOps } from '@leathercad/geometry';
 import fc from 'fast-check';
@@ -16,6 +17,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { acceptWarning } from './accepted.js';
 import {
+  addFeature,
   addFoldLine,
   addHardwareHole,
   addHoleRow,
@@ -466,6 +468,25 @@ describe('hardware from the maker’s list (9.3b)', () => {
       source: { op: { ...(before.source as { op: object }).op, radiusMm: 1.5 } },
       fastener: RIVET.fastener,
     });
+  });
+
+  it('sizes a hole kept from an edge without moving it, still counted with another', () => {
+    const along = { from: 'middle', offsetMm: 0 } as const;
+    const op = { type: 'from-edge', radiusMm: 2, edge: 0, insetMm: 12, along } as const;
+    const source = { kind: 'derived', sourceId: 'cut', op } as const;
+    const own = feature('hole') as HardwareHole;
+    store.dispatch(deleteFeatures(['hole'], 'delete-dependents'));
+    store.dispatch(addFeature('flap', { ...own, source }));
+    store.dispatch(setCountedElsewhere('hole', true));
+    store.dispatch(takeHardware('hole', RIVET));
+    expect(feature('hole')).toMatchObject({
+      source: { ...source, op: { ...op, radiusMm: 1.5 } },
+      fastener: RIVET.fastener,
+      countedElsewhere: true,
+    });
+    store.undo();
+    expect(feature('hole')).toMatchObject({ source, countedElsewhere: true });
+    expect(feature('hole')).not.toHaveProperty('fastener');
   });
 
   it('is changed at the original and never on its counterpart', () => {

@@ -750,6 +750,10 @@ export function CanvasHost({
     invalidate();
   }, [toolId, invalidate]);
 
+  // What the Hardware tool places, chosen or typed while the pointer is still:
+  // its preview, and whether the board says a size is wanted (9.3b).
+  useEffect(() => invalidate(), [hardware, invalidate]);
+
   // Any change to the document or selection means a repaint.
   useEffect(() => store.subscribe(invalidate), [store, invalidate]);
 
@@ -1262,6 +1266,12 @@ export function CanvasHost({
         store.preview(addGuide({ ...guide, origin: rulerGuideAt(event, guide.id) }));
         invalidate();
         return;
+      }
+      // A press takes the focus only after this, so a size typed in the tool row
+      // and not entered would miss the hole it was typed for (9.3b).
+      const typing = document.activeElement;
+      if (typing instanceof HTMLElement && typing.closest('.tool-options') !== null) {
+        flushSync(() => typing.blur());
       }
       managerRef.current?.pointerDown(toInput(event));
     },

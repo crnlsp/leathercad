@@ -381,6 +381,15 @@ export function App({
   // tool and back must not silently put the user back on 'Cut'.
   const [drawAs, setDrawAs] = useState<DrawMode>('outline');
   const [hardware, setHardware] = useState<JustAHole>(DEFAULT_HARDWARE);
+  // The same until one of the three changes: the board draws again when it does.
+  const hardwareToPlace = useMemo(
+    () =>
+      toolHardware(
+        preferences.hardware.find(({ id }) => id === preferences.lastHardwareId),
+        hardware,
+      ),
+    [preferences.hardware, preferences.lastHardwareId, hardware],
+  );
   const [pointOptions, setPointOptions] = useState<EditPointsOptions>(DEFAULT_EDIT_POINTS);
 
   // The frame's own state (UI Foundations §7.1–7.2). None of it is the
@@ -2439,10 +2448,7 @@ export function App({
                     drawAs={drawAs}
                     makerDefaults={makerDefaults}
                     smartGuides={preferences.smartGuides}
-                    hardware={toolHardware(
-                      preferences.hardware.find(({ id }) => id === preferences.lastHardwareId),
-                      hardware,
-                    )}
+                    hardware={hardwareToPlace}
                     pointOptions={pointOptions}
                     requestDelete={requestDelete}
                     requestDeletePart={requestDeletePart}

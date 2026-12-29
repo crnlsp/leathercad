@@ -79,4 +79,20 @@ describe('what Properties asks of a hole’s hardware', () => {
     for (const field of asked) expect(shown(store, 'pair').fields).not.toContain(field);
     expect(shown(store, 'pair').fields).toContain('hardware-reading-counted');
   });
+
+  it('offers to keep hardware only once it covers its hole, as a file may not say (9.3b)', () => {
+    const store = new DocumentStore(emptyDocument('doc'));
+    store.dispatch(
+      addPart(rectanglePart('flap', 'outline', 'Flap', rectShape({ x: 0, y: 0 }, 100, 60))),
+    );
+    for (const [id, widthMm] of [
+      ['covered', 9],
+      ['falls', 3],
+    ] as const) {
+      store.dispatch(addFeature('flap', { ...PLACED, id, fastener: { name: 'Snap', widthMm } }));
+    }
+    expect(shown(store, 'covered').fields).toContain('keep-hardware');
+    expect(shown(store, 'falls').fields).toContain('fastener-waiting');
+    expect(shown(store, 'falls').fields).not.toContain('keep-hardware');
+  });
 });
