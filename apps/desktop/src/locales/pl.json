@@ -189,6 +189,7 @@
     "newVersion": "Dostępna jest nowa wersja",
     "keyboardShortcuts": "Skróty klawiszowe",
     "gettingStarted": "Pierwsze kroki",
+    "firstPiece": "Lista pierwszego wyrobu",
     "reportProblem": "Zgłoś problem…"
   },
   "macMenu": {
@@ -316,7 +317,7 @@
       "name": "Okrąg"
     },
     "hardware": {
-      "howTo": "Kliknij, aby wybić otwór w zaznaczonej części",
+      "howTo": "Zatrzaski, nity, oczka, śruby i guziki Sam Browne · kliknij, aby wybić otwór w zaznaczonej części",
       "name": "Okucia"
     },
     "line": {
@@ -364,6 +365,9 @@
     "cornerRadius": "Promień narożnika",
     "drawAs": "Rysuj jako",
     "for": "Dla",
+    "hole": "Otwór",
+    "justAHole": "Sam otwór",
+    "otherSize": "Inny rozmiar…",
     "punch": "Wybijak okrągły"
   },
   "drawMode": {
@@ -535,17 +539,26 @@
     },
     "tools": {
       "actions": "Działania",
+      "addHardware": "Dodaj okucie",
       "addIron": "Dodaj wybijak",
       "default": "Domyślny",
       "delete": "Usuń",
+      "deleteHardwareNote": "Wybite pod nie otwory zachowają rozmiar i nazwę",
       "deleteNote": "Zestawy otworów wykonane tym wybijakiem zachowają swój rozstaw nominalny",
       "forNewPieces": "Dla nowych części",
+      "hardwareIntro": "Twoje zatrzaski, nity i śruby: to, co proponują narzędzie Okucia i Właściwości otworu. Zmiana tutaj nie zmienia już wybitych otworów.",
+      "holeOf": "Otwór dla: {{name}}",
       "intro": "Twoje wybijaki oraz wartości, od których zaczyna każda nowa część, linia szycia i zapas na szew. Zmiana wartości tutaj nie zmienia tego, co już narysowano.",
       "ironActions": "Działania dla {{name}}",
       "irons": "Wybijaki",
+      "kind": "Rodzaj",
+      "kindOf": "Rodzaj: {{name}}",
       "makeDefault": "Ustaw {{name}} jako domyślny",
+      "measureYours": "Rozmiary różnią się u producentów, więc zmierz swoje i wpisz dowolny rozmiar. Nie wybijaj otworu szerszego niż trzpień.",
       "name": "Nazwa",
+      "newHardware": "Okucie {{number}}",
       "newIron": "Wybijak {{number}}",
+      "noHardware": "Nie ma jeszcze okuć. Narzędzie Okucia wybija sam otwór, dopóki ich nie dodasz.",
       "noIrons": "Brak wybijaków. Nowy zestaw otworów przyjmuje nominalny rozstaw projektu, dopóki nie dodasz wybijaka.",
       "pitch": "Rozstaw nominalny",
       "pitchOf": "Rozstaw nominalny: {{name}}",
@@ -557,6 +570,7 @@
         "japanese": "Japońskie",
         "round": "Okrągłe"
       },
+      "widthOf": "Najszersza część: {{name}}",
       "margin": {
         "name": "Margines szycia",
         "note": "Odległość nowej linii szycia od krawędzi do wewnątrz oraz nowego zapasu na szew na zewnątrz."
@@ -636,6 +650,29 @@
     "nextStart": "Niczego nie usunięto. LeatherCAD spróbuje ponownie przy następnym uruchomieniu.",
     "setAside": "Kopii nie usunięto. Być może otworzy ją inna wersja LeatherCAD: zrób kopię tego pliku o nazwie kończącej się na .lcp i ją otwórz."
   },
+  "unopened": {
+    "title_one": "Nie otwarto pliku",
+    "title_few": "Nie otwarto {{count}} plików",
+    "title_many": "Nie otwarto {{count}} plików",
+    "title_other": "Nie otwarto {{count}} pliku",
+    "more_one": "i jeszcze {{count}}",
+    "more_few": "i jeszcze {{count}}",
+    "more_many": "i jeszcze {{count}}",
+    "more_other": "i jeszcze {{count}}",
+    "otherKind_one": "To nie jest projekt LeatherCAD. Pliki projektów mają rozszerzenie .lcp.",
+    "otherKind_few": "To nie są projekty LeatherCAD. Pliki projektów mają rozszerzenie .lcp.",
+    "otherKind_many": "To nie są projekty LeatherCAD. Pliki projektów mają rozszerzenie .lcp.",
+    "otherKind_other": "To nie są projekty LeatherCAD. Pliki projektów mają rozszerzenie .lcp.",
+    "noPlace_one": "Ten plik nie jest zapisany na tym komputerze. Zapisz go w folderze i otwórz stamtąd.",
+    "noPlace_few": "Te pliki nie są zapisane na tym komputerze. Zapisz je w folderze i otwórz stamtąd.",
+    "noPlace_many": "Te pliki nie są zapisane na tym komputerze. Zapisz je w folderze i otwórz stamtąd.",
+    "noPlace_other": "Te pliki nie są zapisane na tym komputerze. Zapisz je w folderze i otwórz stamtąd.",
+    "tooMany_one": "LeatherCAD otwiera do {{limit}} projektów upuszczonych razem. Upuść ten plik ponownie, aby go otworzyć.",
+    "tooMany_few": "LeatherCAD otwiera do {{limit}} projektów upuszczonych razem. Upuść te pliki ponownie, aby je otworzyć.",
+    "tooMany_many": "LeatherCAD otwiera do {{limit}} projektów upuszczonych razem. Upuść te pliki ponownie, aby je otworzyć.",
+    "tooMany_other": "LeatherCAD otwiera do {{limit}} projektów upuszczonych razem. Upuść te pliki ponownie, aby je otworzyć.",
+    "each": "To samo dotyczy każdego: {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "Dysk jest pełny, więc LeatherCAD nie może tworzyć kopii niezapisanej pracy. Zapisz swoją pracę i zwolnij trochę miejsca.",
@@ -644,6 +681,8 @@
     },
     "decline": "Nie teraz",
     "detail": "Niezapisana praca nad „{{name}}” została zachowana automatycznie: {{when}}. „Odzyskaj” otworzy ją jako nowy, niezapisany projekt i nie zmieni oryginalnego pliku. Jeśli wybierzesz „Nie teraz”, zachowana kopia zostanie usunięta, gdy zamkniesz LeatherCAD.",
+    "refused": "Niezapisana praca nad „{{name}}” została zachowana automatycznie: {{when}}, ale nie można jej teraz otworzyć. Zachowana kopia zostaje, a LeatherCAD zaproponuje ją przy następnym uruchomieniu.",
+    "refusedUnnamed": "Niezapisana praca została zachowana automatycznie: {{when}}, ale nie można jej teraz otworzyć. Zachowana kopia zostaje, a LeatherCAD zaproponuje ją przy następnym uruchomieniu.",
     "recover": "Odzyskaj",
     "title": "LeatherCAD nie został poprawnie zamknięty"
   },
@@ -689,7 +728,7 @@
       "freezable": "zostanie usunięty, chyba że zachowasz go bez zmian",
       "holes": "zostanie usunięty: otwory potrzebują swojej linii",
       "indirect": "zostanie usunięty, chyba że zachowasz to, za czym podąża",
-      "seamGone": "zostanie usunięty: szew potrzebuje otworów po obu stronach",
+      "seamGone": "zostanie usunięty: szew potrzebuje po obu stronach swoich otworów i narożników, między którymi biegnie",
       "seamIfKept": "zostanie usunięty, chyba że zachowasz to, za czym podążają jego otwory",
       "withSource": "zostanie usunięty razem z tym, za czym podąża",
       "allowance": "wróci do narysowanego rozmiaru, bez zapasu na to zgięcie",
@@ -698,6 +737,7 @@
       "fitIfKept": "wróci do narysowanej długości, chyba że zachowasz go bez zmian"
     },
     "seams": "Szwy",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Brakująca część",
     "deleteOnly": "Usuń"
   },
@@ -726,6 +766,7 @@
     "openElsewhere": "Projekt „{{name}}” jest otwarty na innej karcie, więc nie został nadpisany. Wybierz inną nazwę lub najpierw zamknij tamtą kartę.",
     "keptUnreadable": "Nie można odczytać niezapisanej pracy zachowanej z ostatniego razu, więc jej nie otwarto.",
     "keptUnreadableOf": "Nie można odczytać niezapisanej pracy zachowanej dla projektu „{{name}}”, więc projekt otwarto w ostatnio zapisanej wersji.",
+    "keptUnreadableShut": "Nie można odczytać niezapisanej pracy zachowanej dla projektu „{{name}}”, a samego projektu też nie otwarto.",
     "unsavable": "Projekt nie został zapisany, ponieważ nie dałoby się go ponownie otworzyć. Niczego nie zapisano.",
     "unsavableTooMuch": "Projekt nie został zapisany, ponieważ nie dałoby się go ponownie otworzyć: przekroczono limit zasobu „{{resource}}” ({{limit}}). Niczego nie zapisano.",
     "notRecoverable": "Nie można utworzyć kopii odzyskiwania tego projektu w obecnej postaci. Jeśli LeatherCAD nieoczekiwanie się zamknie, ostatnie zmiany zostaną utracone.",
@@ -733,8 +774,11 @@
     "system": {
       "notFound": "Pliku tam nie ma: przeniesiono go, usunięto lub zmieniono jego nazwę albo jego dysk nie jest podłączony.",
       "denied": "LeatherCAD nie ma dostępu do tego pliku lub jego folderu. Sprawdź uprawnienia lub wybierz inne miejsce.",
+      "unreadable": "LeatherCAD nie ma prawa odczytu tego pliku lub jego folderu. Sprawdź ich uprawnienia.",
       "full": "Dysk jest pełny. Zwolnij trochę miejsca lub wybierz inne miejsce zapisu.",
       "readOnly": "Na tym dysku nie można zapisywać. Wybierz inne miejsce.",
+      "folder": "To jest folder, a nie projekt LeatherCAD.",
+      "tooLarge": "Ten plik jest zbyt duży, aby był projektem LeatherCAD.",
       "notGranted": "LeatherCAD odczytuje i zapisuje tylko pliki wybrane w jego własnych oknach dialogowych.",
       "notViewable": "LeatherCAD otwiera tylko pliki PDF wybrane w jego własnych oknach dialogowych.",
       "notAProject": "Do kosza można przenieść tylko plik projektu.",
@@ -767,12 +811,66 @@
       "svgShapeTests": "porównania kształtów przy podziale rysunku SVG na części"
     }
   },
+  "edge": {
+    "choose": "Wybierz krawędź",
+    "corner": "Narożnik {{number}}",
+    "corners": "Narożniki {{from}}–{{to}}",
+    "free": "Umieść swobodnie",
+    "freeHint": "Odłącza otwór od krawędzi. Zostaje tam, gdzie jest.",
+    "fromEdge": "Od krawędzi",
+    "fromMiddle": "Od środka",
+    "fromSide": "Od boku",
+    "keep": "Trzymaj od krawędzi",
+    "keepHint": "Utrzymuje otwór w tej odległości od najbliższej krawędzi, gdy część zmienia rozmiar. Teraz zostaje tam, gdzie jest.",
+    "label": "Krawędź",
+    "measuredFrom": "Mierzone od",
+    "middle": "Środek",
+    "side": {
+      "bottom": "Dolna",
+      "left": "Lewa",
+      "right": "Prawa",
+      "top": "Górna"
+    },
+    "toTheRight": "Licząc od jej środka, plus jest w prawo, a minus w lewo.",
+    "upwards": "Licząc od jej środka, plus jest w górę, a minus w dół."
+  },
   "hardware": {
     "eyelet": "Oczko",
     "other": "Inne",
     "rivet": "Nit",
     "screw": "Śruba",
-    "snap": "Zatrzask"
+    "snap": "Zatrzask",
+    "stud": "Guzik Sam Browne"
+  },
+  "fastener": {
+    "countedElsewhere": "Liczone z innym otworem",
+    "countedElsewhereNote": "Jeden zatrzask lub nit przez dwie części to jedna sztuka do kupienia: zaznacz to przy jednym z jego dwóch otworów.",
+    "holeWider": "Otwór jest szerszy niż to. Wpisz szerokość ponownie albo zmniejsz otwór.",
+    "keep": "Zapisz w moich okuciach",
+    "mine": "Moje okucia",
+    "name": "Okucie",
+    "narrowerThanHole": "Otwór ma {{size}}, a okucie jest co najmniej tak szerokie. {{enter}} przyjmie {{size}}.",
+    "needsName": "Zostanie zachowane, gdy dostanie też nazwę.",
+    "needsWidth": "Zostanie zachowane, gdy dostanie też szerokość: zmierz swoje w najszerszym miejscu.",
+    "notListed": "Nie ma na liście",
+    "note": "Cienki okrąg na obszarze roboczym pokazuje szerokość okucia. Tego okręgu nigdy się nie drukuje ani nie wycina.",
+    "remove": "Usuń okucie",
+    "unsized": "{{name}} (bez rozmiaru)",
+    "widerThanHardware": "Okucie {{name}} ma {{size}}, a otwór pod nie nie może być szerszy. {{enter}} przyjmie {{size}}.",
+    "width": "Maks. szer."
+  },
+  "ring": {
+    "goesRound": "Obejmuje",
+    "example": "Kółko lub klamra",
+    "inside": "Szerokość w świetle",
+    "thickness": "Grubość drutu",
+    "needsSizes": "Zostanie zachowane, gdy będą też oba wymiary: zmierz swoje.",
+    "leather": "Skóra w tym miejscu",
+    "leatherNote": "Szerokość skóry wzdłuż tego zgięcia, od krawędzi do krawędzi. Szczelina wlicza się w nią tylko tam, gdzie to zgięcie lub inne w jego przedłużeniu biegnie dalej za szczeliną. Jeśli to samo kółko lub tę samą klamrę obejmuje też inna część, podaj to tylko przy jednej z nich, aby Podsumowanie wymieniło je raz.",
+    "notMeasured": "Nie zmierzono",
+    "notMeasuredNote": "Szerokość odczytywana jest tam, gdzie proste zgięcie przecina obrys części, ze skórą po obu stronach.",
+    "putBetween": "Wpisz {{name}} w „Pomiędzy”: {{thickness}}",
+    "putBetweenNote": "Ustawia „Pomiędzy” na jego grubość. Tylko dla kółka leżącego między tymi dwiema częściami: gdy obejmują je obie, jest w środku obu i niczego nie dodaje. Drut ma grubość tylko na zgięciu, więc zewnętrzna część wyjdzie wtedy za długa o jedną lub dwie grubości drutu i będzie luźno leżeć na kółku."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
@@ -1088,9 +1186,9 @@
     "area": "Pole powierzchni",
     "convertToPath": "Edytuj jako ścieżkę",
     "convertToPathNote": {
-      "circle": "Przestanie być okręgiem: nie wpiszesz już środka ani średnicy, ale możesz rozciągnąć go do owalu i przesuwać jego punkty.",
-      "arc": "Przestanie być łukiem: nie wpiszesz już promienia ani kąta łuku, ale możesz rozciągać go nierównomiernie i przesuwać jego punkty.",
-      "rect": "Przestanie być prostokątem: nie wpiszesz już szerokości, wysokości ani narożników, ale możesz go pochylać i przesuwać jego punkty."
+      "circle": "Daje mu punkty do przesuwania i pozwala rozciągnąć go w owal. Przestanie być okręgiem: nie da się już wpisać jego średnicy.",
+      "arc": "Daje mu punkty do przesuwania i pozwala rozciągać go nierównomiernie. Przestanie być łukiem: nie da się już wpisać jego promienia ani kąta.",
+      "rect": "Daje mu punkty do przesuwania i pozwala go pochylać. Przestanie być prostokątem: nie da się już wpisać jego szerokości, wysokości ani narożników."
     },
     "cut": "Wytnij",
     "cutName": "Wytnij, liczba sztuk",
@@ -1114,7 +1212,7 @@
     "measured": "Zmierzono",
     "measures": "Mierzy",
     "mirrorFoldNote": "Odbija {{source}} względem {{fold}} i podąża za jednym i drugim. Nie można go przeciągać osobno.",
-    "mirrorLabel": "Odbicie powiązane",
+    "mirrorLabel": "Odbita kopia",
     "mirrorLineNote": "Odbija {{source}} względem nieruchomej linii: przesunięcie {{source}} przesuwa ten element w przeciwną stronę, a zmiana rozmiaru zmienia odstęp. Przeciągnij tę część, aby ustawić parę.",
     "mirrors": "Odbija",
     "name": "Nazwa",
@@ -1171,6 +1269,12 @@
     "figurePieces_other": "do wycięcia",
     "figureThreadCaption": "nić",
     "hardware": "Okucia",
+    "hardwareLineElsewhere": "{{what}}: liczone z innym otworem",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, na {{count}} otwór",
+    "hardwareLineShared_few": "{{what}} × {{pieces}}, na {{count}} otwory",
+    "hardwareLineShared_many": "{{what}} × {{pieces}}, na {{count}} otworów",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, na {{count}} otworu",
+    "hardwareSameNameRing": "{{name}} (w świetle {{inside}}, grubość {{thickness}})",
     "heading": "Podsumowanie",
     "holes": "Otwory do wybicia",
     "leather": "Skóra, netto",
@@ -1288,6 +1392,8 @@
         "holes-need-stitch-line": "Otwory do szycia mogą podążać tylko za linią szycia.",
         "row-needs-hole-row": "Tylko rząd otworów może podążać za linią oznaczenia w określonym rozstawie nominalnym.",
         "row-needs-marking-line": "Rząd otworów może podążać tylko za linią oznaczenia.",
+        "place-needs-hardware-hole": "Od krawędzi można umieścić tylko otwór pod okucie.",
+        "place-needs-outline": "Otwór można umieścić tylko od krawędzi obrysu lub wycięcia.",
         "skive-needs-skive-marking": "Pas ścieniania może być tylko oznaczeniem ścieniania skóry.",
         "skive-needs-outline": "Pas ścieniania może podążać tylko za obrysem lub wycięciem.",
         "inset-needs-outline": "Linię szycia można wyznaczyć przez odsunięcie do wewnątrz tylko od obrysu lub wycięcia.",
@@ -1335,7 +1441,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Część ma jeden obrys",
-      "description": "Część {{partName}} ma już obrys, a kawałek skóry ma jedną krawędź zewnętrzną, więc nie można dokończyć jej przez odbicie względem zgięcia. Odbicie służy temu, co jest wewnątrz części: szczelinom, szyciu, okuciom. Narysuj cały obrys lub odbij część, aby utworzyć drugą."
+      "description": "Część {{partName}} ma już obrys, a kawałek skóry ma jedną krawędź zewnętrzną. Aby uzyskać drugą część, odbij ją w prawo lub w dół."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Położenie zależne od zgięcia",
@@ -1370,6 +1476,14 @@
       "title": "To już narysowana ścieżka",
       "description": "Element {{featureName}} nie jest kształtem do zamiany. Narysowana ścieżka ma już punkty, a element pochodny podąża za źródłem."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "Brak krawędzi odniesienia",
+      "description": "Żadna pokazana tu krawędź nie jest prosta i zakończona narożnikiem, więc elementu {{featureName}} nie można trzymać od żadnej."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Położenie z oryginału",
+      "description": "Element {{featureName}} jest odbiciem elementu {{sourceName}}, więc idzie tam, gdzie on. Zamiast tego trzymaj od krawędzi element {{sourceName}}."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "Wybijany otwór pozostaje okrągły",
       "description": "{{featureName}} to wybijany otwór, więc pozostaje okrągły. Jeśli otwór ma być owalny, narysuj wycięcie."
@@ -1394,6 +1508,10 @@
     "CORNER_IN_USE": {
       "title": "Narożnik jest używany",
       "description": "Element {{usedByName}} jest powiązany z tym narożnikiem {{featureName}}, a zmiana by go usunęła. Najpierw zmień {{usedByName}}."
+    },
+    "EDGE_IN_USE": {
+      "title": "Krawędź w użyciu",
+      "description": "Element {{usedByName}} jest umieszczony od tej krawędzi elementu {{featureName}}, a ta zmiana zrobiłaby z niej dwie krawędzie. Najpierw zmień element {{usedByName}}."
     },
     "NOT_DERIVED": {
       "title": "Brak źródła",
@@ -1426,6 +1544,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Tekst byłby odwrócony",
       "description": "Etykiety nie można odbić lustrzanie, bo tekst byłby odwrócony. Odwróć kształty bez tekstu lub wpisz go ponownie w odpowiednim miejscu."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Brak rozmiaru",
+      "description": "Okucie {{name}} nie ma jeszcze rozmiaru. Uzupełnij puste pola nad obszarem roboczym: zmierz swoje, bo u producentów się różnią."
     },
     "NO_TARGET_PART": {
       "title": "Nie zaznaczono części",
@@ -1493,6 +1615,13 @@
       "end": "Ta linia szycia jest zamknięta, więc nie ma punktu końcowego dla szwu.",
       "endpointFix": "Wybierz istniejący narożnik na zamkniętej linii."
     },
+    "HOLE_NOT_PLACED": {
+      "title": "Nie znaleziono krawędzi",
+      "missing": "Element {{featureName}} jest umieszczony od krawędzi elementu {{sourceName}}, której już nie ma, więc nie ma dla niego miejsca.",
+      "not-straight": "Element {{featureName}} jest umieszczony od krawędzi między narożnikami {{from}} i {{to}} elementu {{sourceName}}, która nie jest prosta, więc nie ma dla niego miejsca.",
+      "no-corner": "Element {{featureName}} jest umieszczony wzdłuż krawędzi między narożnikami {{from}} i {{to}} elementu {{sourceName}}, mierzonej od końca, na którym nie spotykają się dwie proste krawędzie, więc nie ma dla niego miejsca.",
+      "fix": "Wybierz dla niego inną krawędź we Właściwościach albo przywróć tę krawędź do poprzedniej postaci."
+    },
     "SOURCE_FAILED": {
       "title": "Nie udało się wyznaczyć źródła",
       "description": "Nie udało się wyznaczyć elementu {{sourceName}}, za którym podąża ten element.",
@@ -1532,6 +1661,48 @@
       "title": "Otwory nachodzą na siebie",
       "description": "Otwory w {{featureName}} mają średnicę {{diameter}}, ale są rozstawione tylko co {{spacing}}, więc łączą się w jedną szczelinę.",
       "fix": "Zwiększ rozstaw nominalny lub użyj mniejszego wybijaka okrągłego."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Otwór na szyciu",
+      "description_one": "Element {{featureName}} wcina się w szycie {{stitchingName}} przy {{count}} otworze, więc nić ma tam mniej skóry do oparcia.",
+      "description_few": "Element {{featureName}} wcina się w szycie {{stitchingName}} przy {{count}} otworach, więc nić ma tam mniej skóry do oparcia.",
+      "description_many": "Element {{featureName}} wcina się w szycie {{stitchingName}} przy {{count}} otworach, więc nić ma tam mniej skóry do oparcia.",
+      "description_other": "Element {{featureName}} wcina się w szycie {{stitchingName}} przy {{count}} otworu, więc nić ma tam mniej skóry do oparcia.",
+      "line": "Element {{featureName}} leży na szyciu {{stitchingName}} i zawadza nici.",
+      "fix": "Odsuń go od szycia lub zrób mniejszy otwór albo zaakceptuj, jeśli tak ma być.",
+      "capTitle": "Główka na szyciu",
+      "cap_one": "Główka elementu {{featureName}} zakrywa {{count}} otwór szycia {{stitchingName}}, więc leży na nici.",
+      "cap_few": "Główka elementu {{featureName}} zakrywa {{count}} otwory szycia {{stitchingName}}, więc leży na nici.",
+      "cap_many": "Główka elementu {{featureName}} zakrywa {{count}} otworów szycia {{stitchingName}}, więc leży na nici.",
+      "cap_other": "Główka elementu {{featureName}} zakrywa {{count}} otworu szycia {{stitchingName}}, więc leży na nici.",
+      "capLine": "Główka elementu {{featureName}} zachodzi na szycie {{stitchingName}}, więc leży na nici.",
+      "fixCap": "Odsuń go od szycia lub użyj węższego okucia albo zaakceptuj, jeśli tak ma być."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Otwór na zgięciu",
+      "description": "Element {{featureName}} leży na zgięciu {{foldName}}, więc w miejscu zginania jest mniej skóry.",
+      "fix": "Odsuń go od zgięcia albo zaakceptuj, jeśli tak ma być.",
+      "capTitle": "Główka na zgięciu",
+      "cap": "Główka elementu {{featureName}} zachodzi na zgięcie {{foldName}}, więc nie przylgnie płasko tam, gdzie skóra się zgina.",
+      "fixCap": "Odsuń go od zgięcia lub użyj węższego okucia albo zaakceptuj, jeśli tak ma być."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Dwa otwory wycinane jako jeden",
+      "description": "Element {{featureName}} zachodzi na element {{otherName}}, więc dwa otwory zostaną wycięte jako jeden.",
+      "fix": "Przesuń jeden z nich, usuń go, jeśli postawiono go dwa razy, albo zaakceptuj, jeśli tak ma być.",
+      "capTitle": "Brak miejsca na główkę",
+      "cap": "Elementy {{featureName}} i {{otherName}} są zbyt blisko siebie: otwory się nie stykają, ale główka na jednym sięga drugiego.",
+      "fixCap": "Przesuń jeden z nich lub użyj węższego okucia albo zaakceptuj, jeśli tak ma być."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Główka wystaje za krawędź",
+      "description": "Główka elementu {{featureName}} wystaje {{overhang}} za krawędź, więc jej część nie ma za sobą skóry.",
+      "fix": "Odsuń go dalej od krawędzi lub użyj węższego okucia albo zaakceptuj, jeśli tak ma być."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "Za szerokie, by przejść",
+      "description": "Skóra ma {{width}} szerokości wzdłuż elementu {{featureName}}, to za dużo, aby przeszła na płasko przez okucie {{hardwareName}}, które ma {{inside}} w świetle.",
+      "fix": "Zwęź w tym miejscu skórę lub użyj szerszego okucia albo zaakceptuj, jeśli tak ma być. Jeśli dwa języczki obejmują osobne kółka, narysuj zgięcie na każdym, a nie odbite, i przy obu podaj, co obejmuje."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Rozstaw rzeczywisty różni się od nominalnego",
@@ -1761,6 +1932,14 @@
     "duplicateDropped_few": "{{names}} odwołują się do części, których nie powielono, więc pominięto je w kopiach.",
     "duplicateDropped_many": "{{names}} odwołują się do części, których nie powielono, więc pominięto je w kopiach.",
     "duplicateDropped_other": "{{names}} odwołują się do części, których nie powielono, więc pominięto je w kopiach.",
+    "seamLost_one": "Szew na {{pieces}} zostanie pominięty: jest przyszyty do narożnika, którego kopia nie ma.",
+    "seamLost_few": "{{count}} szwy na {{pieces}} zostaną pominięte: są przyszyte do narożników, których kopia nie ma.",
+    "seamLost_many": "{{count}} szwów na {{pieces}} zostanie pominiętych: są przyszyte do narożników, których kopia nie ma.",
+    "seamLost_other": "{{count}} szwu na {{pieces}} zostanie pominięte: są przyszyte do narożników, których kopia nie ma.",
+    "duplicateSeamLost_one": "Szew na {{pieces}} pominięto: był przyszyty do narożnika, którego kopia nie ma.",
+    "duplicateSeamLost_few": "{{count}} szwy na {{pieces}} pominięto: były przyszyte do narożników, których kopia nie ma.",
+    "duplicateSeamLost_many": "{{count}} szwów na {{pieces}} pominięto: były przyszyte do narożników, których kopia nie ma.",
+    "duplicateSeamLost_other": "{{count}} szwu na {{pieces}} pominięto: były przyszyte do narożników, których kopia nie ma.",
     "pasteFailedTitle": "Nie udało się wkleić",
     "pasteFailed": "Nie udało się odczytać skopiowanych części. Skopiuj je ponownie.",
     "featuresFrozen_one": "{{names}} podąża za czymś, czego nie skopiowano, więc zostanie wklejony w obecnym kształcie.",
@@ -1829,7 +2008,7 @@
     "height": "Wysokość",
     "holeCount": "Otwory",
     "iron": "Wybijak",
-    "notSet": "nie ustawiono",
+    "notSet": "brak",
     "offset": "Odsunięcie",
     "pitch": "Rozstaw nominalny",
     "purpose": "Przeznaczenie",
@@ -1860,7 +2039,7 @@
     "tooth": {
       "angle": "Kąt",
       "blade": "Ostrze",
-      "holes": "Otwory",
+      "holes": "Kształt",
       "inverse": "Odwrotne",
       "lean": "Pochylenie",
       "length": "Długość",
@@ -1924,10 +2103,16 @@
     "add-seam-allowance": "Dodaj zapas na szew",
     "change-fold-direction": "Zmień kierunek zgięcia",
     "change-fold-nesting": "Zmień, z czym zgina się zgięcie",
+    "change-fold-hardware": "Zmień, co obejmuje zgięcie",
     "add-fold-allowance": "Dodaj zapas na zgięcie",
     "remove-fold-allowance": "Usuń zapas na zgięcie",
     "change-pocket-requirement": "Zmień zawartość kieszeni",
     "change-hardware-type": "Zmień rodzaj okucia",
+    "change-fastener": "Zmień okucie",
+    "count-by-itself": "Licz osobno",
+    "count-with-another": "Licz z innym otworem",
+    "place-from-edge": "Trzymaj od krawędzi",
+    "place-freely": "Umieść swobodnie",
     "change-marking-purpose": "Zmień przeznaczenie oznaczenia",
     "change-paper": "Zmień papier",
     "convert-to-path": "Edytuj jako ścieżkę",
@@ -2101,6 +2286,44 @@
     },
     "across": "Między liniami",
     "down": "Głębokość"
+  },
+  "firstPiece": {
+    "title": "Zrób swój pierwszy wyrób",
+    "progress": "{{done}} z {{total}}",
+    "done": "(zrobione)",
+    "chip": "Pierwszy wyrób",
+    "close": "Zamknij listę",
+    "closeTooltip": "Zamyka ją na dobre. Przywrócisz ją z menu Pomoc",
+    "days": {
+      "first": "Pierwszy dzień",
+      "next": "Następny dzień"
+    },
+    "steps": {
+      "pick": "Wybierz coś małego",
+      "change": "Dopasuj do siebie",
+      "measure": "Wydrukuj i zmierz",
+      "sample": "Wytnij próbkę i sprawdź ją",
+      "keep": "Popraw wykrój i zachowaj go"
+    },
+    "notes": {
+      "pick": "Szablon otwiera się gotowy do zmian i druku.",
+      "change": "Zmień wymiar, zobacz, jak reszta wykroju za nim podąża, i zapisz.",
+      "measure": "Prostokąt u dołu arkusza powinien mieć 100 × 5 mm.",
+      "sample": "Ze skóry lub papieru. Zapisz, co chcesz zmienić, a potem powiedz, jak wyszło.",
+      "keep": "Popraw to, co nie wyszło, i zapisz jako własny szablon."
+    },
+    "print": "Drukuj…",
+    "didMeasure": "Czy prostokąt miał 100 mm?",
+    "yes": "Tak",
+    "no": "Nie",
+    "scaled": "Coś po drodze między LeatherCAD a papierem zmieniło skalę. Drukuj w rozmiarze rzeczywistym (100 %), bez dopasowywania ani zmniejszania, i zmierz ponownie.",
+    "guide": "Jak sprawdzić wydruk",
+    "fits": "Pasuje",
+    "off": "Coś się nie zgadza",
+    "later": "Jeszcze nie",
+    "open": "Otwórz {{name}}",
+    "ask": "Jak wyszło „{{name}}”?",
+    "finished": "Pierwszy wyrób gotowy. Jego szablon jest przypięty na ekranie startowym."
   },
   "fold": {
     "with": "Zgina się z",
@@ -2342,6 +2565,7 @@
   "move": {
     "fromEdge": "{{clearance}} od krawędzi",
     "tooNear": "{{clearance}} od krawędzi · {{rule}}",
+    "overhang": "Główka wystaje {{overhang}} za krawędź",
     "left": "{{distance}} w lewo",
     "right": "{{distance}} w prawo",
     "up": "{{distance}} w górę",
@@ -2438,10 +2662,10 @@
     "marksEvery": "Co kilka par…",
     "marksStep": "Znak co",
     "marksStepSuffix": "par",
-    "markedEvery_one": "Oznaczono przy każdej parze",
-    "markedEvery_few": "Oznaczono co {{count}} pary",
-    "markedEvery_many": "Oznaczono co {{count}} par",
-    "markedEvery_other": "Oznaczono co {{count}} pary",
+    "markedEvery_one": "Przy każdej parze",
+    "markedEvery_few": "Co {{count}} pary",
+    "markedEvery_many": "Co {{count}} par",
+    "markedEvery_other": "Co {{count}} pary",
     "sewTo": "Zszyj z…"
   },
   "svgImport": {

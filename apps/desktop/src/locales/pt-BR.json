@@ -161,6 +161,7 @@
     "newVersion": "Há uma nova versão disponível",
     "keyboardShortcuts": "Atalhos de teclado",
     "gettingStarted": "Primeiros passos",
+    "firstPiece": "Lista da primeira peça",
     "reportProblem": "Relatar um problema…"
   },
   "macMenu": {
@@ -281,7 +282,7 @@
       "name": "Círculo"
     },
     "hardware": {
-      "howTo": "Clique para vazar um furo na peça selecionada",
+      "howTo": "Botões de pressão, rebites, ilhoses, parafusos e botões Sam Browne · clique para vazar um furo na peça selecionada",
       "name": "Ferragens"
     },
     "line": {
@@ -329,6 +330,9 @@
     "cornerRadius": "Raio do canto",
     "drawAs": "Desenhar como",
     "for": "Para",
+    "hole": "Furo",
+    "justAHole": "Só um furo",
+    "otherSize": "Outra medida…",
     "punch": "Vazador"
   },
   "drawMode": {
@@ -499,17 +503,26 @@
     },
     "tools": {
       "actions": "Ações",
+      "addHardware": "Adicionar ferragem",
       "addIron": "Adicionar garfo",
       "default": "Padrão",
       "delete": "Excluir",
+      "deleteHardwareNote": "Os furos feitos para ela mantêm a medida e o nome",
       "deleteNote": "Os conjuntos de furos feitos com ele mantêm o passo",
       "forNewPieces": "Para novas peças",
+      "hardwareIntro": "Seus próprios botões de pressão, rebites e parafusos: o que a ferramenta Ferragens e as Propriedades de um furo oferecem. Mudar um aqui não altera os furos já feitos.",
+      "holeOf": "Furo para {{name}}",
       "intro": "Seus garfos e os valores com que cada nova peça, linha de costura e margem de costura começa. Mudar um valor aqui não altera o que já está desenhado.",
       "ironActions": "Ações de {{name}}",
       "irons": "Garfos",
+      "kind": "Tipo",
+      "kindOf": "Tipo de {{name}}",
       "makeDefault": "Tornar {{name}} o padrão",
+      "measureYours": "As medidas variam de um fabricante para outro, então meça as suas e digite a medida que quiser. Não faça o furo mais largo que a haste.",
       "name": "Nome",
+      "newHardware": "Ferragem {{number}}",
       "newIron": "Garfo {{number}}",
+      "noHardware": "Ainda não há ferragens. A ferramenta Ferragens faz só um furo até você adicionar alguma.",
       "noIrons": "Ainda não há garfos. Um novo conjunto de furos usa o passo do projeto até você adicionar um.",
       "pitch": "Passo nominal",
       "pitchOf": "Passo nominal de {{name}}",
@@ -521,6 +534,7 @@
         "japanese": "Japoneses",
         "round": "Redondos"
       },
+      "widthOf": "Parte mais larga de {{name}}",
       "margin": {
         "name": "Recuo da costura",
         "note": "A distância da borda para dentro em que uma nova linha de costura começa, e a distância para fora de uma nova margem de costura."
@@ -541,6 +555,7 @@
       "note": "As palavras dos menus, painéis e mensagens. Um projeto é o mesmo em todos os idiomas.",
       "system": "Seguir o sistema ({{language}})",
       "unavailable": "O idioma do seu sistema, {{language}}, ainda não está disponível, então o LeatherCAD está em {{fallback}}.",
+      "option": "{{own}} — {{here}}",
       "preview": "{{language}} (versão preliminar)",
       "previewNote": "Um idioma em versão preliminar ainda não está totalmente traduzido: o resto aparece em inglês.",
       "followedPreview": "O idioma do seu sistema, {{language}}, ainda é uma versão preliminar.",
@@ -598,6 +613,24 @@
     "nextStart": "Nada foi excluído. O LeatherCAD tentará de novo na próxima vez que for iniciado.",
     "setAside": "A cópia não foi excluída. Talvez outra versão do LeatherCAD consiga abri-la: faça uma cópia deste arquivo com um nome terminado em .lcp e abra essa cópia."
   },
+  "unopened": {
+    "title_one": "Um arquivo não foi aberto",
+    "title_other": "{{count}} arquivos não foram abertos",
+    "title_many": "{{count}} de arquivos não foram abertos",
+    "more_one": "e mais {{count}}",
+    "more_other": "e mais {{count}}",
+    "more_many": "e mais {{count}}",
+    "otherKind_one": "Não é um projeto do LeatherCAD. Os arquivos de projeto terminam em .lcp.",
+    "otherKind_other": "Não são projetos do LeatherCAD. Os arquivos de projeto terminam em .lcp.",
+    "otherKind_many": "Não são projetos do LeatherCAD. Os arquivos de projeto terminam em .lcp.",
+    "noPlace_one": "Ele não está salvo neste computador. Salve-o em uma pasta e abra-o a partir dela.",
+    "noPlace_other": "Eles não estão salvos neste computador. Salve-os em uma pasta e abra-os a partir dela.",
+    "noPlace_many": "Eles não estão salvos neste computador. Salve-os em uma pasta e abra-os a partir dela.",
+    "tooMany_one": "O LeatherCAD abre até {{limit}} projetos soltos de uma vez. Solte-o de novo para abri-lo.",
+    "tooMany_other": "O LeatherCAD abre até {{limit}} projetos soltos de uma vez. Solte-os de novo para abri-los.",
+    "tooMany_many": "O LeatherCAD abre até {{limit}} projetos soltos de uma vez. Solte-os de novo para abri-los.",
+    "each": "O mesmo vale para cada um: {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "O disco está cheio, então o LeatherCAD não consegue guardar cópias do trabalho não salvo. Salve seu trabalho e libere espaço.",
@@ -606,6 +639,8 @@
     },
     "decline": "Agora não",
     "detail": "O trabalho não salvo em “{{name}}” foi guardado automaticamente em {{when}}. “Recuperar” abre esse trabalho como um novo projeto não salvo e não mexe no arquivo original. Se você escolher “Agora não”, a cópia guardada será excluída quando você sair do LeatherCAD.",
+    "refused": "O trabalho não salvo em “{{name}}” foi guardado automaticamente em {{when}}, mas não pode ser aberto agora. A cópia guardada continua lá, e o LeatherCAD vai oferecê-la de novo na próxima vez que for iniciado.",
+    "refusedUnnamed": "Um trabalho não salvo foi guardado automaticamente em {{when}}, mas não pode ser aberto agora. A cópia guardada continua lá, e o LeatherCAD vai oferecê-la de novo na próxima vez que for iniciado.",
     "recover": "Recuperar",
     "title": "O LeatherCAD não foi fechado corretamente"
   },
@@ -648,7 +683,7 @@
       "freezable": "será excluído, a menos que você o mantenha como está",
       "holes": "será excluído: os furos precisam da linha que seguem",
       "indirect": "será excluído, a menos que você mantenha aquilo de que ele depende",
-      "seamGone": "será excluída: uma costura precisa dos furos dos dois lados",
+      "seamGone": "será excluída: uma costura precisa, dos dois lados, dos furos e dos cantos entre os quais ela corre",
       "seamIfKept": "será excluída, a menos que você mantenha aquilo de que os furos dela dependem",
       "withSource": "será excluído junto com aquilo de que depende",
       "allowance": "voltará ao tamanho em que foi desenhado, sem a margem desta dobra",
@@ -657,6 +692,7 @@
       "fitIfKept": "voltará ao comprimento em que foi desenhado, a menos que você o mantenha como está"
     },
     "seams": "Costuras",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Peça ausente",
     "deleteOnly": "Excluir"
   },
@@ -685,6 +721,7 @@
     "openElsewhere": "“{{name}}” está aberto em outra aba, então nada foi salvo por cima dele. Escolha outro nome ou feche essa aba primeiro.",
     "keptUnreadable": "Não é possível ler o trabalho não salvo que foi guardado da última vez, então ele não foi aberto.",
     "keptUnreadableOf": "Não é possível ler o trabalho não salvo que foi guardado de “{{name}}”, então o projeto foi aberto como foi salvo pela última vez.",
+    "keptUnreadableShut": "Não é possível ler o trabalho não salvo que foi guardado de “{{name}}”, e o próprio projeto também não foi aberto.",
     "unsavable": "Este projeto não foi salvo porque não poderia ser aberto de novo. Nada foi gravado.",
     "unsavableTooMuch": "Este projeto não foi salvo porque não poderia ser aberto de novo: limite excedido de {{resource}} (máximo: {{limit}}). Nada foi gravado.",
     "notRecoverable": "Não é possível fazer uma cópia de recuperação deste projeto como ele está agora. Se o LeatherCAD fechar inesperadamente, suas últimas alterações serão perdidas.",
@@ -692,8 +729,11 @@
     "system": {
       "notFound": "O arquivo não está lá: ele foi movido, renomeado ou excluído, ou o disco dele não está conectado.",
       "denied": "O LeatherCAD não tem permissão para usar este arquivo ou a pasta dele. Verifique as permissões ou escolha outro lugar.",
+      "unreadable": "O LeatherCAD não tem permissão para ler este arquivo ou a pasta dele. Verifique as permissões dos dois.",
       "full": "O disco está cheio. Libere espaço ou escolha outro lugar.",
       "readOnly": "Não é possível gravar neste disco. Escolha outro lugar.",
+      "folder": "Isto é uma pasta, não um projeto do LeatherCAD.",
+      "tooLarge": "Este arquivo é grande demais para ser um projeto do LeatherCAD.",
       "notGranted": "O LeatherCAD só lê e grava os arquivos escolhidos nas suas próprias caixas de diálogo.",
       "notViewable": "O LeatherCAD só abre um PDF escolhido nas suas próprias caixas de diálogo.",
       "notAProject": "Só um arquivo de projeto pode ser movido para a Lixeira.",
@@ -723,12 +763,66 @@
       "svgShapeTests": "comparações de formas ao separar um desenho SVG em peças"
     }
   },
+  "edge": {
+    "choose": "Escolher uma borda",
+    "corner": "Canto {{number}}",
+    "corners": "Cantos {{from}}–{{to}}",
+    "free": "Posicionar livremente",
+    "freeHint": "Solta o furo da borda. Ele fica onde está.",
+    "fromEdge": "A partir da borda",
+    "fromMiddle": "A partir do meio",
+    "fromSide": "A partir do lado",
+    "keep": "Manter a partir de uma borda",
+    "keepHint": "Mantém o furo a esta distância da borda mais próxima quando a peça muda de tamanho. Por enquanto ele fica onde está.",
+    "label": "Borda",
+    "measuredFrom": "Medido a partir de",
+    "middle": "Meio",
+    "side": {
+      "bottom": "Inferior",
+      "left": "Esquerda",
+      "right": "Direita",
+      "top": "Superior"
+    },
+    "toTheRight": "A partir do meio dela, um valor positivo vai para a direita e um negativo para a esquerda.",
+    "upwards": "A partir do meio dela, um valor positivo vai para cima e um negativo para baixo."
+  },
   "hardware": {
     "eyelet": "Ilhós",
     "other": "Outro",
     "rivet": "Rebite",
     "screw": "Parafuso",
-    "snap": "Botão de pressão"
+    "snap": "Botão de pressão",
+    "stud": "Botão Sam Browne"
+  },
+  "fastener": {
+    "countedElsewhere": "Contado com outro furo",
+    "countedElsewhereNote": "Um botão de pressão ou rebite que atravessa duas peças é um só para comprar: marque isto em um dos dois furos dele.",
+    "holeWider": "O furo é mais largo que isso. Digite a largura de novo ou diminua o furo.",
+    "keep": "Salvar em minhas ferragens",
+    "mine": "Minhas ferragens",
+    "name": "Ferragem",
+    "narrowerThanHole": "O furo tem {{size}}, e a ferragem é pelo menos tão larga quanto ele. {{enter}} usa {{size}}.",
+    "needsName": "Será guardada quando também tiver um nome.",
+    "needsWidth": "Será guardada quando também tiver uma largura: meça a sua na parte mais larga.",
+    "notListed": "Não está na lista",
+    "note": "O círculo fino na prancheta mostra a largura da ferragem. Esse círculo nunca é impresso nem cortado.",
+    "remove": "Remover ferragem",
+    "unsized": "{{name}} (ainda sem medidas)",
+    "widerThanHardware": "{{name}} mede {{size}}, e o furo dela não pode ser mais largo. {{enter}} usa {{size}}.",
+    "width": "Largura máx."
+  },
+  "ring": {
+    "goesRound": "Passa em volta de",
+    "example": "Uma argola ou uma fivela",
+    "inside": "Largura interna",
+    "thickness": "Espessura do arame",
+    "needsSizes": "Será guardado quando as duas medidas também estiverem definidas: meça o seu.",
+    "leather": "Couro ali",
+    "leatherNote": "A largura do couro ao longo desta dobra, de borda a borda. Um rasgo só conta nela onde esta dobra, ou outra alinhada a ela, continua além do rasgo. Se outra peça passar em volta da mesma argola ou fivela, informe isso em apenas uma das duas, para o Resumo listar uma só.",
+    "notMeasured": "Não medida",
+    "notMeasuredNote": "A largura é lida onde uma dobra reta cruza o contorno da peça, com couro dos dois lados.",
+    "putBetween": "Colocar {{name}} em “Entre as duas”: {{thickness}}",
+    "putBetweenNote": "Define “Entre as duas” com a espessura dele. Só para uma argola que fica entre estas duas peças: quando as duas passam em volta dela, ela está dentro de ambas e não acrescenta nada. O arame só tem espessura na dobra, então isso deixa a peça externa longa demais em uma a duas espessuras de arame, e ela fica folgada em volta da argola."
   },
   "sheets": {
     "count_one": "{{count}} folha {{paper}}, {{orientation}}",
@@ -1014,9 +1108,9 @@
     "area": "Área",
     "convertToPath": "Editar como caminho",
     "convertToPathNote": {
-      "circle": "Deixa de ser um círculo: você não pode mais digitar o centro nem o diâmetro, mas pode esticá-lo até virar um oval e mover os pontos dele.",
-      "arc": "Deixa de ser um arco: você não pode mais digitar o raio nem a abertura, mas pode esticá-lo de forma desigual e mover os pontos dele.",
-      "rect": "Deixa de ser um retângulo: você não pode mais digitar a largura, a altura nem os cantos, mas pode incliná-lo e mover os pontos dele."
+      "circle": "Dá a ele pontos que você pode mover e permite esticá-lo até virar um oval. Deixa de ser um círculo: não dá mais para digitar o diâmetro.",
+      "arc": "Dá a ele pontos que você pode mover e permite esticá-lo de forma desigual. Deixa de ser um arco: não dá mais para digitar o raio nem a abertura.",
+      "rect": "Dá a ele pontos que você pode mover e permite incliná-lo. Deixa de ser um retângulo: não dá mais para digitar a largura, a altura nem os cantos."
     },
     "cut": "Cortar",
     "cutName": "Cortar, número de peças",
@@ -1039,7 +1133,7 @@
     "measured": "Medido",
     "measures": "Mede",
     "mirrorFoldNote": "Espelha {{source}} em {{fold}} e segue os dois. Não pode ser arrastado sozinho.",
-    "mirrorLabel": "Espelhar",
+    "mirrorLabel": "Cópia espelhada",
     "mirrorLineNote": "Espelha {{source}} em uma linha fixa: mover {{source}} move este no sentido oposto, e redimensionar muda a distância entre os dois. Arraste esta peça para posicionar o par.",
     "mirrors": "Espelha",
     "name": "Nome",
@@ -1091,6 +1185,11 @@
     "figurePieces_many": "para cortar",
     "figureThreadCaption": "fio",
     "hardware": "Ferragens",
+    "hardwareLineElsewhere": "{{what}}: contado com outro furo",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, para {{count}} furo",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, para {{count}} furos",
+    "hardwareLineShared_many": "{{what}} × {{pieces}}, para {{count}} de furos",
+    "hardwareSameNameRing": "{{name}} ({{inside}} por dentro, {{thickness}} de espessura)",
     "heading": "Resumo",
     "holes": "Furos a fazer",
     "leather": "Couro, líquido",
@@ -1203,6 +1302,8 @@
         "holes-need-stitch-line": "Os furos só podem seguir uma linha de costura.",
         "row-needs-hole-row": "Só uma fileira de furos pode seguir uma linha de marcação com um passo.",
         "row-needs-marking-line": "Uma fileira de furos só pode seguir uma linha de marcação.",
+        "place-needs-hardware-hole": "Só um furo para ferragem pode ser posicionado a partir de uma borda.",
+        "place-needs-outline": "Um furo só pode ser posicionado a partir de uma borda de um contorno ou de um recorte.",
         "skive-needs-skive-marking": "Uma faixa de chanfro só pode ser uma marcação de chanfro.",
         "skive-needs-outline": "Uma faixa de chanfro só pode seguir um contorno ou um recorte.",
         "inset-needs-outline": "Uma linha de costura só pode ser recuada a partir de um contorno ou recorte.",
@@ -1250,7 +1351,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Uma peça tem uma só borda",
-      "description": "{{partName}} já tem um contorno, e um pedaço de couro tem uma só borda externa, então ele não pode ser completado por espelhamento em uma dobra. Isso serve para o que está dentro de uma peça: rasgos, costura, ferragens. Desenhe o contorno inteiro ou espelhe a peça para criar outra."
+      "description": "{{partName}} já tem seu contorno, e um pedaço de couro tem uma só borda externa. Para uma segunda peça, espelhe-a para a direita ou abaixo."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Posicionado pela dobra",
@@ -1285,6 +1386,14 @@
       "title": "Já está desenhado",
       "description": "{{featureName}} não é uma forma, então não há nada para converter: um caminho desenhado já tem pontos, e um elemento derivado segue aquilo de que foi feito."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "Sem borda de referência",
+      "description": "Nenhuma borda mostrada aqui é reta e termina em um canto, então {{featureName}} não pode ser mantido a partir de nenhuma."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Posicionado pelo original",
+      "description": "{{featureName}} espelha {{sourceName}}, então vai aonde ele for. Em vez disso, mantenha {{sourceName}} a partir de uma borda."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "Um furo vazado continua redondo",
       "description": "{{featureName}} é um furo feito com vazador, então continua redondo. Para uma abertura oval, desenhe um recorte."
@@ -1309,6 +1418,10 @@
     "CORNER_IN_USE": {
       "title": "Um canto em uso",
       "description": "{{usedByName}} está preso a esse canto de {{featureName}}, e esta edição eliminaria o canto. Altere {{usedByName}} primeiro."
+    },
+    "EDGE_IN_USE": {
+      "title": "Borda em uso",
+      "description": "{{usedByName}} está posicionado a partir dessa borda de {{featureName}}, e esta mudança a transformaria em duas bordas. Mude {{usedByName}} primeiro."
     },
     "NOT_DERIVED": {
       "title": "Não segue nada",
@@ -1341,6 +1454,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Ficaria ao contrário",
       "description": "Um rótulo não pode ser espelhado — o texto ficaria ao contrário. Vire as formas e deixe as palavras, ou digite-as de novo onde quiser."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Ainda sem medidas",
+      "description": "{{name}} ainda não tem medidas. Digite o que está em branco acima da prancheta: meça as suas, pois variam de um fabricante para outro."
     },
     "NO_TARGET_PART": {
       "title": "Nenhuma peça selecionada",
@@ -1407,6 +1524,13 @@
       "end": "Esta linha de costura é fechada, então não tem uma ponta final para uma costura.",
       "endpointFix": "Escolha um canto que exista na linha fechada."
     },
+    "HOLE_NOT_PLACED": {
+      "title": "Borda não encontrada",
+      "missing": "{{featureName}} está posicionado a partir de uma borda de {{sourceName}} que não existe mais, então não tem lugar.",
+      "not-straight": "{{featureName}} está posicionado a partir da borda entre os cantos {{from}} e {{to}} de {{sourceName}}, que não é reta, então não tem lugar.",
+      "no-corner": "{{featureName}} está posicionado ao longo da borda entre os cantos {{from}} e {{to}} de {{sourceName}}, medido a partir de uma ponta onde não se encontram duas bordas retas, então não tem lugar.",
+      "fix": "Escolha outra borda para ele em Propriedades ou deixe essa borda como era."
+    },
     "SOURCE_FAILED": {
       "title": "A origem deste elemento falhou",
       "description": "Não foi possível gerar {{sourceName}}, que este elemento segue.",
@@ -1445,6 +1569,46 @@
       "title": "Os furos se sobrepõem",
       "description": "Os furos de {{featureName}} têm {{diameter}} de diâmetro, mas estão a apenas {{spacing}} um do outro, então se juntam em um único rasgo.",
       "fix": "Aumente o passo ou use um vazador menor."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Furo sobre a costura",
+      "description_one": "{{featureName}} corta {{stitchingName}} em {{count}} furo, então ali o fio tem menos couro para segurá-lo.",
+      "description_other": "{{featureName}} corta {{stitchingName}} em {{count}} furos, então ali o fio tem menos couro para segurá-lo.",
+      "description_many": "{{featureName}} corta {{stitchingName}} em {{count}} de furos, então ali o fio tem menos couro para segurá-lo.",
+      "line": "{{featureName}} está sobre {{stitchingName}}, atrapalhando o fio.",
+      "fix": "Tire-o da costura ou use um furo menor, ou aceite se for essa a intenção.",
+      "capTitle": "Cabeça sobre a costura",
+      "cap_one": "A cabeça de {{featureName}} cobre {{count}} furo de {{stitchingName}}, então fica sobre o fio.",
+      "cap_other": "A cabeça de {{featureName}} cobre {{count}} furos de {{stitchingName}}, então fica sobre o fio.",
+      "cap_many": "A cabeça de {{featureName}} cobre {{count}} de furos de {{stitchingName}}, então fica sobre o fio.",
+      "capLine": "A cabeça de {{featureName}} está sobre {{stitchingName}}, então fica sobre o fio.",
+      "fixCap": "Tire-o da costura ou use uma ferragem mais estreita, ou aceite se for essa a intenção."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Furo sobre uma dobra",
+      "description": "{{featureName}} está sobre {{foldName}}, então há menos couro onde ele dobra.",
+      "fix": "Tire-o da dobra, ou aceite se for essa a intenção.",
+      "capTitle": "Cabeça sobre uma dobra",
+      "cap": "A cabeça de {{featureName}} está sobre {{foldName}}, então não assenta plana onde o couro dobra.",
+      "fixCap": "Tire-o da dobra ou use uma ferragem mais estreita, ou aceite se for essa a intenção."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Dois furos cortados como um",
+      "description": "{{featureName}} invade {{otherName}}, então dois furos são cortados como um só.",
+      "fix": "Mova um deles, exclua-o se foi colocado duas vezes, ou aceite se for essa a intenção.",
+      "capTitle": "Sem espaço para a cabeça",
+      "cap": "{{featureName}} e {{otherName}} estão perto demais: os furos não se tocam, mas a cabeça de um alcança o outro.",
+      "fixCap": "Mova um deles ou use uma ferragem mais estreita, ou aceite se for essa a intenção."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Cabeça para fora da borda",
+      "description": "A cabeça de {{featureName}} passa {{overhang}} de uma borda, então parte dela não tem couro atrás.",
+      "fix": "Afaste-o da borda ou use uma ferragem mais estreita, ou aceite se for essa a intenção."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "Largo demais para passar",
+      "description": "O couro tem {{width}} de largura ao longo de {{featureName}}, largo demais para passar plano por {{hardwareName}}, que tem {{inside}} por dentro.",
+      "fix": "Estreite o couro ali ou use uma ferragem mais larga, ou aceite se for essa a intenção. Se duas linguetas passam cada uma em volta da sua própria argola, desenhe uma dobra em cada uma, não uma espelhada, e informe nas duas em volta de que ela passa."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "O espaçamento difere do garfo",
@@ -1665,6 +1829,12 @@
     "duplicateDropped_one": "{{names}} faz referência a uma peça que você não duplicou, então ficou fora da cópia.",
     "duplicateDropped_other": "{{names}} fazem referência a peças que você não duplicou, então ficaram fora das cópias.",
     "duplicateDropped_many": "{{names}} fazem referência a peças que você não duplicou, então ficaram fora das cópias.",
+    "seamLost_one": "A costura em {{pieces}} ficará de fora: ela está costurada a um canto que a cópia não tem.",
+    "seamLost_other": "{{count}} costuras em {{pieces}} ficarão de fora: elas estão costuradas a cantos que a cópia não tem.",
+    "seamLost_many": "{{count}} de costuras em {{pieces}} ficarão de fora: elas estão costuradas a cantos que a cópia não tem.",
+    "duplicateSeamLost_one": "A costura em {{pieces}} ficou de fora: ela estava costurada a um canto que a cópia não tem.",
+    "duplicateSeamLost_other": "{{count}} costuras em {{pieces}} ficaram de fora: elas estavam costuradas a cantos que a cópia não tem.",
+    "duplicateSeamLost_many": "{{count}} de costuras em {{pieces}} ficaram de fora: elas estavam costuradas a cantos que a cópia não tem.",
     "pasteFailedTitle": "Não foi possível colar",
     "pasteFailed": "Não foi possível ler as peças copiadas. Copie-as de novo.",
     "featuresFrozen_one": "{{names}} segue algo que você não copiou, então será colado com a forma que tem agora.",
@@ -1724,7 +1894,7 @@
     "height": "Altura",
     "holeCount": "Furos",
     "iron": "Garfo",
-    "notSet": "não definido",
+    "notSet": "vazio",
     "offset": "Deslocamento",
     "pitch": "Passo nominal",
     "purpose": "Finalidade",
@@ -1755,7 +1925,7 @@
     "tooth": {
       "angle": "Ângulo",
       "blade": "Lâmina",
-      "holes": "Furos",
+      "holes": "Formato",
       "inverse": "Inversa",
       "lean": "Inclinação",
       "length": "Comprimento",
@@ -1819,10 +1989,16 @@
     "add-seam-allowance": "Adicionar margem de costura",
     "change-fold-direction": "Mudar a direção da dobra",
     "change-fold-nesting": "Mudar com o que uma dobra se dobra",
+    "change-fold-hardware": "Mudar em volta de que uma dobra passa",
     "add-fold-allowance": "Adicionar a margem de uma dobra",
     "remove-fold-allowance": "Remover a margem de uma dobra",
     "change-pocket-requirement": "Mudar o que o bolso guarda",
     "change-hardware-type": "Mudar o tipo de ferragem",
+    "change-fastener": "Mudar a ferragem",
+    "count-by-itself": "Contar separadamente",
+    "count-with-another": "Contar com outro furo",
+    "place-from-edge": "Manter a partir de uma borda",
+    "place-freely": "Posicionar livremente",
     "change-marking-purpose": "Mudar a finalidade da marcação",
     "change-paper": "Mudar o papel",
     "convert-to-path": "Editar como caminho",
@@ -1980,6 +2156,44 @@
     },
     "across": "Entre linhas",
     "down": "Profundidade"
+  },
+  "firstPiece": {
+    "title": "Faça sua primeira peça",
+    "progress": "{{done}} de {{total}}",
+    "done": "(concluído)",
+    "chip": "Primeira peça",
+    "close": "Fechar a lista",
+    "closeTooltip": "Fecha de vez. O menu Ajuda a traz de volta",
+    "days": {
+      "first": "Primeiro dia",
+      "next": "Dia seguinte"
+    },
+    "steps": {
+      "pick": "Escolher algo pequeno",
+      "change": "Deixar do seu jeito",
+      "measure": "Imprimir e medir",
+      "sample": "Cortar uma amostra e testar",
+      "keep": "Corrigir o molde e guardá-lo"
+    },
+    "notes": {
+      "pick": "Um modelo abre pronto para mudar e imprimir.",
+      "change": "Mude uma medida, veja o resto do molde acompanhar e salve.",
+      "measure": "O retângulo no pé de uma folha deve medir 100 × 5 mm.",
+      "sample": "Em couro ou papel. Anote o que você mudaria e depois diga como ficou.",
+      "keep": "Mude o que não deu certo e salve como seu próprio modelo."
+    },
+    "print": "Imprimir…",
+    "didMeasure": "O retângulo mediu 100 mm?",
+    "yes": "Sim",
+    "no": "Não",
+    "scaled": "Algo entre o LeatherCAD e o papel mudou a escala. Imprima em Tamanho real (100 %), nunca em Ajustar ou Reduzir, e meça de novo.",
+    "guide": "Como conferir uma impressão",
+    "fits": "Serviu",
+    "off": "Algo está errado",
+    "later": "Ainda não",
+    "open": "Abrir {{name}}",
+    "ask": "Como ficou “{{name}}”?",
+    "finished": "Sua primeira peça está pronta. O modelo dela está fixado na tela inicial."
   },
   "fold": {
     "with": "Dobra-se com",
@@ -2215,6 +2429,7 @@
   "move": {
     "fromEdge": "a {{clearance}} da borda",
     "tooNear": "a {{clearance}} da borda · {{rule}}",
+    "overhang": "Cabeça {{overhang}} para fora da borda",
     "left": "{{distance}} para a esquerda",
     "right": "{{distance}} para a direita",
     "up": "{{distance}} para cima",
@@ -2310,9 +2525,9 @@
     "marksEvery": "A cada alguns pares…",
     "marksStep": "Marcar a cada",
     "marksStepSuffix": "pares",
-    "markedEvery_one": "Marcado em todos os pares",
-    "markedEvery_other": "Marcado a cada {{count}} pares",
-    "markedEvery_many": "Marcado a cada {{count}} de pares",
+    "markedEvery_one": "Cada par",
+    "markedEvery_other": "A cada {{count}} pares",
+    "markedEvery_many": "A cada {{count}} de pares",
     "sewTo": "Costurar a…"
   },
   "svgImport": {

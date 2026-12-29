@@ -171,6 +171,11 @@ Inflections and context may change the form, not the concept.
 | Smart guides | Inteligentne prowadnice | Intelligente Hilfslinien | Умные направляющие | Guides intelligents | Guías inteligentes | Guias inteligentes |
 | Preview, an unfinished language | Wersja wstępna | Vorschau | Предварительная версия | Aperçu | Versión preliminar | Versão preliminar |
 | Error / warning / information | Błąd / ostrzeżenie / informacja | Fehler / Warnung / Hinweis | Ошибка / предупреждение / примечание | Erreur / avertissement / information | Error / advertencia / información | Erro / aviso / informação |
+| Hardware: a snap, rivet or screw | Okucie | Beschlag | Фурнитура | Quincaillerie | Herraje | Ferragem |
+| Cap, the head of a snap or rivet | Główka | Kappe | Шляпка | Calotte | Cabeza | Cabeça |
+| Post, what goes through the hole | Trzpień | Stift | Ножка | Tige | Vástago | Haste |
+| Ring or buckle a fold goes round | Kółko / klamra | Ring / Schnalle | Кольцо / пряжка | Anneau / boucle | Anilla / hebilla | Argola / fivela |
+| Board, the drawing area | Obszar roboczy | Zeichenfläche | Поле | Plan | Tablero | Prancheta |
 
 A gusset's **panel** is always “the other piece”, never the word for a panel of the window: a seam
 has two pieces, so it is exact. A gusset's **turned edge** is a flange at a right angle, and never
@@ -186,6 +191,11 @@ stitching; hardware holes and rows of holes remain distinct. *Move* is the actio
 is a coordinate; the mathematical term *translate* does not replace either in UI copy.
 
 ## Provenance and review
+
+The messages 1.9 added or changed were written in all six languages with AI assistance and read a
+second time beside the English. They were not run through Hunspell or LanguageTool, or translated
+back, and no native speaker has reviewed them. The rest of this section is about the messages
+before them.
 
 Every translation was prepared with AI assistance, and checked with Hunspell dictionaries,
 LanguageTool and a second AI-assisted reading that translated it back. No native speaker has

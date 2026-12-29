@@ -184,6 +184,7 @@
     "newVersion": "Une nouvelle version est disponible",
     "keyboardShortcuts": "Raccourcis clavier",
     "gettingStarted": "Premiers pas",
+    "firstPiece": "Liste de la première pièce",
     "reportProblem": "Signaler un problème…"
   },
   "macMenu": {
@@ -308,7 +309,7 @@
       "name": "Cercle"
     },
     "hardware": {
-      "howTo": "Cliquez pour percer un trou dans la pièce sélectionnée",
+      "howTo": "Boutons-pression, rivets, œillets, vis et boutons de col · cliquez pour percer un trou dans la pièce sélectionnée",
       "name": "Quincaillerie"
     },
     "line": {
@@ -356,6 +357,9 @@
     "cornerRadius": "Rayon des coins",
     "drawAs": "Dessiner comme",
     "for": "Pour",
+    "hole": "Trou",
+    "justAHole": "Un simple trou",
+    "otherSize": "Autre taille…",
     "punch": "Emporte-pièce"
   },
   "drawMode": {
@@ -526,17 +530,26 @@
     },
     "tools": {
       "actions": "Actions",
+      "addHardware": "Ajouter une quincaillerie",
       "addIron": "Ajouter une griffe",
       "default": "Par défaut",
       "delete": "Supprimer",
+      "deleteHardwareNote": "Les trous percés pour elle gardent leur taille et son nom",
       "deleteNote": "Les ensembles de trous créés avec cette griffe conservent leur pas",
       "forNewPieces": "Pour les nouvelles pièces",
+      "hardwareIntro": "Vos propres boutons-pression, rivets et vis : ce que proposent l’outil Quincaillerie et les Propriétés d’un trou. En modifier un ici ne change pas les trous déjà percés.",
+      "holeOf": "Trou pour {{name}}",
       "intro": "Vos griffes, et les valeurs de départ de chaque nouvelle pièce, ligne de couture et marge de couture. Modifier une valeur ici ne change pas ce qui est déjà dessiné.",
       "ironActions": "Actions pour {{name}}",
       "irons": "Griffes",
+      "kind": "Type",
+      "kindOf": "Type de {{name}}",
       "makeDefault": "Définir {{name}} par défaut",
+      "measureYours": "Les tailles varient d’un fabricant à l’autre : mesurez la vôtre et saisissez la taille voulue. Ne percez pas un trou plus large que la tige.",
       "name": "Nom",
+      "newHardware": "Quincaillerie {{number}}",
       "newIron": "Griffe {{number}}",
+      "noHardware": "Aucune quincaillerie. L’outil Quincaillerie perce un simple trou tant que vous n’en ajoutez pas.",
       "noIrons": "Aucune griffe. Les nouveaux ensembles de trous utilisent le pas du projet tant qu’aucune griffe n’est ajoutée.",
       "pitch": "Pas nominal",
       "pitchOf": "Pas nominal de {{name}}",
@@ -548,6 +561,7 @@
         "japanese": "Japonaises",
         "round": "Rondes"
       },
+      "widthOf": "Partie la plus large de {{name}}",
       "margin": {
         "name": "Retrait de couture",
         "note": "Distance du bord à une nouvelle ligne de couture, et distance vers l’extérieur d’une nouvelle marge de couture."
@@ -626,6 +640,24 @@
     "nextStart": "Rien n’a été supprimé. LeatherCAD réessaiera à son prochain démarrage.",
     "setAside": "La copie n’a pas été supprimée. Une autre version de LeatherCAD pourra peut-être l’ouvrir : faites une copie de ce fichier avec un nom se terminant par .lcp, puis ouvrez-la."
   },
+  "unopened": {
+    "title_one": "Un fichier n’a pas été ouvert",
+    "title_other": "{{count}} fichiers n’ont pas été ouverts",
+    "title_many": "{{count}} de fichiers n’ont pas été ouverts",
+    "more_one": "et {{count}} autre",
+    "more_other": "et {{count}} autres",
+    "more_many": "et {{count}} d’autres",
+    "otherKind_one": "Ce n’est pas un projet LeatherCAD. Les fichiers de projet se terminent par .lcp.",
+    "otherKind_other": "Ce ne sont pas des projets LeatherCAD. Les fichiers de projet se terminent par .lcp.",
+    "otherKind_many": "Ce ne sont pas des projets LeatherCAD. Les fichiers de projet se terminent par .lcp.",
+    "noPlace_one": "Il n’est pas enregistré sur cet ordinateur. Enregistrez-le dans un dossier, puis ouvrez-le depuis là.",
+    "noPlace_other": "Ils ne sont pas enregistrés sur cet ordinateur. Enregistrez-les dans un dossier, puis ouvrez-les depuis là.",
+    "noPlace_many": "Ils ne sont pas enregistrés sur cet ordinateur. Enregistrez-les dans un dossier, puis ouvrez-les depuis là.",
+    "tooMany_one": "LeatherCAD ouvre jusqu’à {{limit}} projets déposés ensemble. Déposez-le à nouveau pour l’ouvrir.",
+    "tooMany_other": "LeatherCAD ouvre jusqu’à {{limit}} projets déposés ensemble. Déposez-les à nouveau pour les ouvrir.",
+    "tooMany_many": "LeatherCAD ouvre jusqu’à {{limit}} projets déposés ensemble. Déposez-les à nouveau pour les ouvrir.",
+    "each": "La même chose pour chacun : {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "Le disque est plein : LeatherCAD ne peut pas sauvegarder le travail non enregistré. Enregistrez votre travail et libérez de l’espace.",
@@ -634,6 +666,8 @@
     },
     "decline": "Pas maintenant",
     "detail": "Le travail non enregistré sur « {{name}} » a été sauvegardé automatiquement le {{when}}. « Récupérer » l’ouvre dans un nouveau projet non enregistré et ne touche pas au fichier d’origine. Si vous choisissez « Pas maintenant », la copie sera supprimée quand vous quitterez LeatherCAD.",
+    "refused": "Le travail non enregistré sur « {{name}} » a été sauvegardé automatiquement le {{when}}, mais ne peut pas être ouvert pour le moment. La copie est conservée, et LeatherCAD la proposera à nouveau au prochain démarrage.",
+    "refusedUnnamed": "Un travail non enregistré a été sauvegardé automatiquement le {{when}}, mais ne peut pas être ouvert pour le moment. La copie est conservée, et LeatherCAD la proposera à nouveau au prochain démarrage.",
     "recover": "Récupérer",
     "title": "LeatherCAD ne s’est pas fermé correctement"
   },
@@ -676,7 +710,7 @@
       "freezable": "sera supprimé, sauf si vous le conservez tel quel",
       "holes": "sera supprimé : les trous ont besoin de leur ligne",
       "indirect": "sera supprimé, sauf si vous conservez ce dont il dépend",
-      "seamGone": "sera supprimée : une couture a besoin des trous des deux côtés",
+      "seamGone": "sera supprimée : une couture a besoin, des deux côtés, de ses trous et des coins entre lesquels elle court",
       "seamIfKept": "sera supprimée, sauf si vous conservez ce dont dépendent ses trous",
       "withSource": "sera supprimé avec ce dont il dépend",
       "allowance": "retrouvera la taille à laquelle il a été dessiné, sans la marge de ce pli",
@@ -685,6 +719,7 @@
       "fitIfKept": "retrouvera la longueur à laquelle il a été dessiné, sauf si vous le conservez tel quel"
     },
     "seams": "Coutures",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Pièce manquante",
     "deleteOnly": "Supprimer"
   },
@@ -713,6 +748,7 @@
     "openElsewhere": "« {{name}} » est ouvert dans un autre onglet : rien n’a donc été enregistré par-dessus. Choisissez un autre nom, ou fermez d’abord l’autre onglet.",
     "keptUnreadable": "Le travail non enregistré conservé lors de la dernière utilisation est illisible : il n’a donc pas été ouvert.",
     "keptUnreadableOf": "Le travail non enregistré conservé pour « {{name}} » est illisible : le projet est donc ouvert dans son dernier état enregistré.",
+    "keptUnreadableShut": "Le travail non enregistré conservé pour « {{name}} » est illisible, et le projet lui-même n’a pas non plus été ouvert.",
     "unsavable": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert. Rien n’a été écrit.",
     "unsavableTooMuch": "Ce projet n’a pas été enregistré, car il ne pourrait pas être rouvert : limite dépassée pour « {{resource}} » ({{limit}}). Rien n’a été écrit.",
     "notRecoverable": "Aucune copie de récupération ne peut être faite de ce projet dans son état actuel. Si LeatherCAD se ferme de façon inattendue, vos dernières modifications seront perdues.",
@@ -720,8 +756,11 @@
     "system": {
       "notFound": "Le fichier est introuvable : il a été déplacé, renommé ou supprimé, ou son disque n’est pas connecté.",
       "denied": "LeatherCAD n’est pas autorisé à utiliser ce fichier ou son dossier. Vérifiez les autorisations ou choisissez un autre emplacement.",
+      "unreadable": "LeatherCAD n’est pas autorisé à lire ce fichier ou son dossier. Vérifiez leurs autorisations.",
       "full": "Le disque est plein. Libérez de l’espace ou choisissez un autre emplacement.",
       "readOnly": "Impossible d’écrire sur ce disque. Choisissez un autre emplacement.",
+      "folder": "Ceci est un dossier, pas un projet LeatherCAD.",
+      "tooLarge": "Ce fichier est trop volumineux pour être un projet LeatherCAD.",
       "notGranted": "LeatherCAD ne lit et n’écrit que les fichiers choisis dans ses propres boîtes de dialogue.",
       "notViewable": "LeatherCAD n’ouvre qu’un PDF choisi dans ses propres boîtes de dialogue.",
       "notAProject": "Seul un fichier de projet peut être mis à la corbeille.",
@@ -754,12 +793,66 @@
       "svgShapeTests": "comparaisons de formes pour répartir un dessin SVG en pièces"
     }
   },
+  "edge": {
+    "choose": "Choisir un bord",
+    "corner": "Coin {{number}}",
+    "corners": "Coins {{from}}–{{to}}",
+    "free": "Placer librement",
+    "freeHint": "Détache le trou du bord. Il reste où il est.",
+    "fromEdge": "Depuis le bord",
+    "fromMiddle": "Depuis le milieu",
+    "fromSide": "Depuis le côté",
+    "keep": "Maintenir depuis un bord",
+    "keepHint": "Maintient le trou à cette distance du bord le plus proche quand la pièce change de taille. Pour l’instant, il reste où il est.",
+    "label": "Bord",
+    "measuredFrom": "Mesuré depuis",
+    "middle": "Milieu",
+    "side": {
+      "bottom": "Bas",
+      "left": "Gauche",
+      "right": "Droit",
+      "top": "Haut"
+    },
+    "toTheRight": "Depuis son milieu, une valeur positive va vers la droite et une valeur négative vers la gauche.",
+    "upwards": "Depuis son milieu, une valeur positive va vers le haut et une valeur négative vers le bas."
+  },
   "hardware": {
     "eyelet": "Œillet",
     "other": "Autre",
     "rivet": "Rivet",
     "screw": "Vis",
-    "snap": "Bouton-pression"
+    "snap": "Bouton-pression",
+    "stud": "Bouton de col"
+  },
+  "fastener": {
+    "countedElsewhere": "Compté avec un autre trou",
+    "countedElsewhereNote": "Un bouton-pression ou un rivet qui traverse deux pièces ne s’achète qu’une fois : cochez cette case sur l’un de ses deux trous.",
+    "holeWider": "Le trou est plus large que cela. Saisissez à nouveau la largeur ou réduisez le trou.",
+    "keep": "Enregistrer dans ma quincaillerie",
+    "mine": "Ma quincaillerie",
+    "name": "Quincaillerie",
+    "narrowerThanHole": "Le trou mesure {{size}}, et la quincaillerie est au moins aussi large. {{enter}} applique {{size}}.",
+    "needsName": "Elle sera conservée quand elle aura aussi un nom.",
+    "needsWidth": "Elle sera conservée quand elle aura aussi une largeur : mesurez la vôtre à son endroit le plus large.",
+    "notListed": "Pas dans la liste",
+    "note": "Le cercle fin sur le plan montre la largeur de la quincaillerie. Ce cercle n’est jamais imprimé ni découpé.",
+    "remove": "Retirer la quincaillerie",
+    "unsized": "{{name}} (pas encore de dimensions)",
+    "widerThanHardware": "{{name}} mesure {{size}}, et son trou ne peut pas être plus large. {{enter}} applique {{size}}.",
+    "width": "Largeur max."
+  },
+  "ring": {
+    "goesRound": "Passe autour de",
+    "example": "Un anneau ou une boucle",
+    "inside": "Largeur intérieure",
+    "thickness": "Épaisseur du fil",
+    "needsSizes": "Conservé quand ses deux dimensions seront aussi renseignées : mesurez le vôtre.",
+    "leather": "Cuir à cet endroit",
+    "leatherNote": "La largeur du cuir le long de ce pli, d’un bord à l’autre. Une fente n’y compte que là où ce pli, ou un autre dans son alignement, se poursuit au-delà de la fente. Si une autre pièce passe autour du même anneau ou de la même boucle, indiquez-le sur une seule des deux, pour que la Synthèse n’en compte qu’un.",
+    "notMeasured": "Non mesuré",
+    "notMeasuredNote": "La largeur est lue là où un pli droit traverse le contour de la pièce, avec du cuir de part et d’autre.",
+    "putBetween": "Mettre {{name}} dans « Entre les deux » : {{thickness}}",
+    "putBetweenNote": "Règle « Entre les deux » sur son épaisseur. Uniquement pour un anneau placé entre ces deux pièces : si les deux passent autour, il est à l’intérieur des deux et n’ajoute rien. Un fil ne fait d’épaisseur qu’au pli : la pièce extérieure devient ainsi trop longue d’une à deux épaisseurs de fil et flotte autour de l’anneau."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
@@ -832,7 +925,8 @@
     "manySelected_other": "{{count}} pièces sélectionnées. Choisissez-en une pour voir où elle s’imprime.",
     "manySelected_many": "{{count}} de pièces sélectionnées. Choisissez-en une pour voir où elle s’imprime.",
     "measure": "Après impression, mesurez le rectangle de 100 × 5 mm en bas d’une feuille.",
-    "tape": "Assemblage"
+    "tape": "Assemblage",
+    "fullScale": "100 %"
   },
   "tapedAcross": {
     "list": "{{name}} s’assemble sur les feuilles {{numbers}}.",
@@ -1052,9 +1146,9 @@
     "area": "Aire",
     "convertToPath": "Modifier comme tracé",
     "convertToPathNote": {
-      "circle": "Ce ne sera plus un cercle : vous ne pourrez plus saisir son centre ni son diamètre, mais vous pourrez l’étirer en ovale et déplacer ses points.",
-      "arc": "Ce ne sera plus un arc : vous ne pourrez plus saisir son rayon ni son angle balayé, mais vous pourrez l’étirer de façon inégale et déplacer ses points.",
-      "rect": "Ce ne sera plus un rectangle : vous ne pourrez plus saisir sa largeur, sa hauteur ni ses coins, mais vous pourrez l’incliner et déplacer ses points."
+      "circle": "Lui donne des points à déplacer et permet de l’étirer en ovale. Ce ne sera plus un cercle : son diamètre ne pourra plus être saisi.",
+      "arc": "Lui donne des points à déplacer et permet de l’étirer de façon inégale. Ce ne sera plus un arc : son rayon et son angle balayé ne pourront plus être saisis.",
+      "rect": "Lui donne des points à déplacer et permet de l’incliner. Ce ne sera plus un rectangle : sa largeur, sa hauteur et ses coins ne pourront plus être saisis."
     },
     "cut": "Découper",
     "cutName": "Découper, nombre de pièces",
@@ -1077,7 +1171,7 @@
     "measured": "Mesuré",
     "measures": "Mesure",
     "mirrorFoldNote": "Symétrique de {{source}} par rapport à {{fold}}, et suit les deux. Ne peut pas être déplacé seul.",
-    "mirrorLabel": "Symétrie liée",
+    "mirrorLabel": "Copie symétrique",
     "mirrorLineNote": "Symétrique de {{source}} par rapport à une ligne fixe : déplacer {{source}} déplace cette pièce en sens opposé, et redimensionner l’original modifie l’écart. Faites glisser cette pièce pour placer la paire.",
     "mirrors": "Symétrique de",
     "name": "Nom",
@@ -1130,6 +1224,11 @@
     "figurePieces_many": "à découper",
     "figureThreadCaption": "fil",
     "hardware": "Quincaillerie",
+    "hardwareLineElsewhere": "{{what}} : compté avec un autre trou",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, pour {{count}} trou",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, pour {{count}} trous",
+    "hardwareLineShared_many": "{{what}} × {{pieces}}, pour {{count}} de trous",
+    "hardwareSameNameRing": "{{name}} ({{inside}} à l’intérieur, {{thickness}} d’épaisseur)",
     "heading": "Synthèse",
     "holes": "Trous à percer",
     "leather": "Cuir, net",
@@ -1243,6 +1342,8 @@
         "holes-need-stitch-line": "Les trous de couture ne peuvent suivre qu’une ligne de couture.",
         "row-needs-hole-row": "Seule une rangée de trous peut suivre une ligne de marquage avec un pas nominal.",
         "row-needs-marking-line": "Une rangée de trous ne peut suivre qu’une ligne de marquage.",
+        "place-needs-hardware-hole": "Seul un trou de quincaillerie peut être placé depuis un bord.",
+        "place-needs-outline": "Un trou ne peut être placé que depuis un bord d’un contour extérieur ou d’une découpe intérieure.",
         "skive-needs-skive-marking": "Une bande de parage ne peut être qu’un marquage de parage.",
         "skive-needs-outline": "Une bande de parage ne peut suivre qu’un contour extérieur ou une découpe intérieure.",
         "inset-needs-outline": "Une ligne de couture ne peut être créée en retrait qu’à partir d’un contour extérieur ou d’une découpe intérieure.",
@@ -1290,7 +1391,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Une pièce a un seul contour extérieur",
-      "description": "{{partName}} a déjà un contour extérieur, et un morceau de cuir n’a qu’un bord : on ne peut donc pas le compléter par symétrie par rapport à un pli. Cela sert à ce qui est à l’intérieur d’une pièce : fentes, coutures, quincaillerie. Dessinez tout le contour, ou créez le symétrique de la pièce pour en obtenir une seconde."
+      "description": "{{partName}} a son contour, et un morceau de cuir n’a qu’un bord. Pour une seconde pièce, créez son symétrique à droite ou dessous."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Placé par son pli",
@@ -1325,6 +1426,14 @@
       "title": "Déjà dessiné",
       "description": "{{featureName}} n’est pas une forme : rien à convertir. Un tracé dessiné a déjà des points, et un élément dérivé suit sa source."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "Aucun bord de référence",
+      "description": "Aucun bord affiché ici n’est droit avec un coin au bout : {{featureName}} ne peut donc être maintenu depuis aucun."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Placé par son original",
+      "description": "{{featureName}} est le symétrique de {{sourceName}} : il va là où celui-ci va. Maintenez plutôt {{sourceName}} depuis un bord."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "Un trou poinçonné reste rond",
       "description": "{{featureName}} est un trou poinçonné et reste donc rond. Pour une ouverture ovale, dessinez une découpe intérieure."
@@ -1349,6 +1458,10 @@
     "CORNER_IN_USE": {
       "title": "Coin utilisé",
       "description": "{{usedByName}} est attaché à ce coin de {{featureName}}, qui disparaîtrait avec cette modification. Modifiez d’abord {{usedByName}}."
+    },
+    "EDGE_IN_USE": {
+      "title": "Bord utilisé",
+      "description": "{{usedByName}} est placé depuis ce bord de {{featureName}}, et cette modification en ferait deux bords. Modifiez d’abord {{usedByName}}."
     },
     "NOT_DERIVED": {
       "title": "Aucune dépendance",
@@ -1381,6 +1494,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Le texte serait inversé",
       "description": "Une étiquette ne peut pas être réfléchie : son texte serait inversé. Retournez les formes sans le texte, ou saisissez-le à l’emplacement voulu."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Pas encore de dimensions",
+      "description": "{{name}} n’a pas encore de dimensions. Saisissez ce qui est vide au-dessus du plan : mesurez la vôtre, car elles varient d’un fabricant à l’autre."
     },
     "NO_TARGET_PART": {
       "title": "Aucune pièce sélectionnée",
@@ -1447,6 +1564,13 @@
       "end": "Cette ligne de couture est fermée : elle n’a donc pas d’extrémité d’arrivée pour une couture.",
       "endpointFix": "Choisissez un coin existant sur la ligne fermée."
     },
+    "HOLE_NOT_PLACED": {
+      "title": "Bord introuvable",
+      "missing": "{{featureName}} est placé depuis un bord de {{sourceName}} qui n’existe plus : il n’a donc pas de place.",
+      "not-straight": "{{featureName}} est placé depuis le bord entre les coins {{from}} et {{to}} de {{sourceName}}, qui n’est pas droit : il n’a donc pas de place.",
+      "no-corner": "{{featureName}} est placé le long du bord entre les coins {{from}} et {{to}} de {{sourceName}}, mesuré depuis une extrémité où ne se rencontrent pas deux bords droits : il n’a donc pas de place.",
+      "fix": "Choisissez-lui un autre bord dans Propriétés, ou rétablissez ce bord tel qu’il était."
+    },
     "SOURCE_FAILED": {
       "title": "Échec de la source",
       "description": "{{sourceName}}, dont dépend cet élément, n’a pas pu être construit.",
@@ -1485,6 +1609,46 @@
       "title": "Les trous se chevauchent",
       "description": "Les trous de {{featureName}} ont un diamètre de {{diameter}} mais ne sont espacés que de {{spacing}} : ils se rejoignent en une seule fente.",
       "fix": "Augmentez le pas nominal ou utilisez un emporte-pièce plus petit."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Trou sur la couture",
+      "description_one": "{{featureName}} entame {{stitchingName}} sur {{count}} trou : le fil y a moins de cuir pour tenir.",
+      "description_other": "{{featureName}} entame {{stitchingName}} sur {{count}} trous : le fil y a moins de cuir pour tenir.",
+      "description_many": "{{featureName}} entame {{stitchingName}} sur {{count}} de trous : le fil y a moins de cuir pour tenir.",
+      "line": "{{featureName}} est sur {{stitchingName}}, sur le passage du fil.",
+      "fix": "Éloignez-le de la couture ou utilisez un trou plus petit, ou acceptez si c’est voulu.",
+      "capTitle": "Calotte sur la couture",
+      "cap_one": "La calotte de {{featureName}} recouvre {{count}} trou de {{stitchingName}} : elle repose sur le fil.",
+      "cap_other": "La calotte de {{featureName}} recouvre {{count}} trous de {{stitchingName}} : elle repose sur le fil.",
+      "cap_many": "La calotte de {{featureName}} recouvre {{count}} de trous de {{stitchingName}} : elle repose sur le fil.",
+      "capLine": "La calotte de {{featureName}} est au-dessus de {{stitchingName}} : elle repose sur le fil.",
+      "fixCap": "Éloignez-le de la couture ou utilisez une quincaillerie plus étroite, ou acceptez si c’est voulu."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Trou sur un pli",
+      "description": "{{featureName}} est sur {{foldName}} : il y a donc moins de cuir là où il se plie.",
+      "fix": "Éloignez-le du pli, ou acceptez si c’est voulu.",
+      "capTitle": "Calotte sur un pli",
+      "cap": "La calotte de {{featureName}} est au-dessus de {{foldName}} : elle ne peut pas reposer à plat là où le cuir se plie.",
+      "fixCap": "Éloignez-le du pli ou utilisez une quincaillerie plus étroite, ou acceptez si c’est voulu."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Deux trous découpés en un seul",
+      "description": "{{featureName}} rejoint {{otherName}} : deux trous sont découpés en un seul.",
+      "fix": "Déplacez l’un d’eux, supprimez-le s’il a été placé deux fois, ou acceptez si c’est voulu.",
+      "capTitle": "Pas de place pour la calotte",
+      "cap": "{{featureName}} et {{otherName}} sont trop proches : les trous ne se touchent pas, mais la calotte de l’un atteint l’autre.",
+      "fixCap": "Déplacez l’un d’eux ou utilisez une quincaillerie plus étroite, ou acceptez si c’est voulu."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Calotte au-delà du bord",
+      "description": "La calotte de {{featureName}} dépasse d’un bord de {{overhang}} : une partie n’a pas de cuir derrière elle.",
+      "fix": "Éloignez-le du bord ou utilisez une quincaillerie plus étroite, ou acceptez si c’est voulu."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "Trop large pour passer",
+      "description": "Le cuir mesure {{width}} de large le long de {{featureName}}, trop pour passer à plat dans {{hardwareName}}, qui mesure {{inside}} à l’intérieur.",
+      "fix": "Rétrécissez le cuir à cet endroit ou utilisez une quincaillerie plus large, ou acceptez si c’est voulu. Si deux pattes passent chacune autour de son propre anneau, dessinez un pli sur chacune, et non un pli symétrisé, et indiquez sur les deux autour de quoi il passe."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Espacement différent de la griffe",
@@ -1705,6 +1869,12 @@
     "duplicateDropped_one": "{{names}} renvoie à une pièce que vous n’avez pas dupliquée et est donc absent de la copie.",
     "duplicateDropped_other": "{{names}} renvoient à des pièces que vous n’avez pas dupliquées et sont donc absents des copies.",
     "duplicateDropped_many": "{{names}} renvoient à des pièces que vous n’avez pas dupliquées et sont donc absents des copies.",
+    "seamLost_one": "La couture sur {{pieces}} sera omise : elle est cousue à un coin que la copie n’a pas.",
+    "seamLost_other": "{{count}} coutures sur {{pieces}} seront omises : elles sont cousues à des coins que la copie n’a pas.",
+    "seamLost_many": "{{count}} de coutures sur {{pieces}} seront omises : elles sont cousues à des coins que la copie n’a pas.",
+    "duplicateSeamLost_one": "La couture sur {{pieces}} a été omise : elle était cousue à un coin que la copie n’a pas.",
+    "duplicateSeamLost_other": "{{count}} coutures sur {{pieces}} ont été omises : elles étaient cousues à des coins que la copie n’a pas.",
+    "duplicateSeamLost_many": "{{count}} de coutures sur {{pieces}} ont été omises : elles étaient cousues à des coins que la copie n’a pas.",
     "pasteFailedTitle": "Collage impossible",
     "pasteFailed": "Les pièces copiées n’ont pas pu être relues. Copiez-les de nouveau.",
     "featuresFrozen_one": "{{names}} dépend d’un objet que vous n’avez pas copié et sera donc collé dans sa forme actuelle.",
@@ -1795,7 +1965,7 @@
     "tooth": {
       "angle": "Angle",
       "blade": "Lame",
-      "holes": "Trous",
+      "holes": "Forme",
       "inverse": "Inversée",
       "lean": "Inclinaison",
       "length": "Longueur",
@@ -1859,10 +2029,16 @@
     "add-seam-allowance": "Ajouter une marge de couture",
     "change-fold-direction": "Changer le sens du pli",
     "change-fold-nesting": "Changer la pièce avec laquelle un pli se plie",
+    "change-fold-hardware": "Modifier ce qu’entoure un pli",
     "add-fold-allowance": "Ajouter la marge d’un pli",
     "remove-fold-allowance": "Retirer la marge d’un pli",
     "change-pocket-requirement": "Changer le contenu de la poche",
     "change-hardware-type": "Changer le type de quincaillerie",
+    "change-fastener": "Modifier la quincaillerie",
+    "count-by-itself": "Compter séparément",
+    "count-with-another": "Compter avec un autre trou",
+    "place-from-edge": "Maintenir depuis un bord",
+    "place-freely": "Placer librement",
     "change-marking-purpose": "Changer l’usage du marquage",
     "change-paper": "Changer le papier",
     "convert-to-path": "Modifier comme tracé",
@@ -2021,6 +2197,44 @@
     },
     "across": "Entre coutures",
     "down": "Profondeur"
+  },
+  "firstPiece": {
+    "title": "Réalisez votre première pièce",
+    "progress": "{{done}} sur {{total}}",
+    "done": "(fait)",
+    "chip": "Première pièce",
+    "close": "Fermer la liste",
+    "closeTooltip": "La fermer définitivement. Le menu Aide la fait revenir",
+    "days": {
+      "first": "Premier jour",
+      "next": "Jour suivant"
+    },
+    "steps": {
+      "pick": "Choisir quelque chose de petit",
+      "change": "L’adapter à votre goût",
+      "measure": "Imprimer et mesurer",
+      "sample": "Découper un échantillon et l’essayer",
+      "keep": "Corriger le patron et le garder"
+    },
+    "notes": {
+      "pick": "Un modèle s’ouvre, prêt à être modifié et imprimé.",
+      "change": "Modifiez une dimension, regardez le reste du patron suivre, puis enregistrez.",
+      "measure": "Le rectangle en bas d’une feuille doit mesurer 100 × 5 mm.",
+      "sample": "En cuir ou en papier. Notez ce que vous changeriez, puis indiquez le résultat.",
+      "keep": "Corrigez ce qui n’allait pas, puis enregistrez-le comme votre propre modèle."
+    },
+    "print": "Imprimer…",
+    "didMeasure": "Le rectangle mesurait-il 100 mm ?",
+    "yes": "Oui",
+    "no": "Non",
+    "scaled": "Quelque chose entre LeatherCAD et le papier a changé l’échelle. Imprimez à Taille réelle (100 %), jamais avec Ajuster ou Réduire, puis mesurez à nouveau.",
+    "guide": "Comment vérifier une impression",
+    "fits": "C’est bon",
+    "off": "Quelque chose cloche",
+    "later": "Pas encore",
+    "open": "Ouvrir {{name}}",
+    "ask": "Qu’a donné « {{name}} » ?",
+    "finished": "Votre première pièce est terminée. Son modèle est épinglé sur l’écran d’accueil."
   },
   "fold": {
     "with": "Se plie avec",
@@ -2257,6 +2471,7 @@
   "move": {
     "fromEdge": "à {{clearance}} du bord",
     "tooNear": "à {{clearance}} du bord · {{rule}}",
+    "overhang": "Calotte à {{overhang}} au-delà du bord",
     "left": "{{distance}} vers la gauche",
     "right": "{{distance}} vers la droite",
     "up": "{{distance}} vers le haut",
@@ -2352,9 +2567,9 @@
     "marksEvery": "À intervalles réguliers…",
     "marksStep": "Un repère toutes les",
     "marksStepSuffix": "paires",
-    "markedEvery_one": "Repères à chaque paire",
-    "markedEvery_other": "Repères toutes les {{count}} paires",
-    "markedEvery_many": "Repères tous les {{count}} de paires",
+    "markedEvery_one": "Chaque paire",
+    "markedEvery_other": "Toutes les {{count}} paires",
+    "markedEvery_many": "Toutes les {{count}} de paires",
     "sewTo": "Coudre à…"
   },
   "svgImport": {

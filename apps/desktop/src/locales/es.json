@@ -184,6 +184,7 @@
     "newVersion": "Hay una versión nueva disponible",
     "keyboardShortcuts": "Atajos de teclado",
     "gettingStarted": "Primeros pasos",
+    "firstPiece": "Lista de la primera pieza",
     "reportProblem": "Informar de un problema…"
   },
   "macMenu": {
@@ -308,7 +309,7 @@
       "name": "Círculo"
     },
     "hardware": {
-      "howTo": "Haz clic para perforar un agujero en la pieza seleccionada",
+      "howTo": "Broches, remaches, ojales, tornillos y botones Sam Browne · haz clic para perforar un agujero en la pieza seleccionada",
       "name": "Herrajes"
     },
     "line": {
@@ -356,6 +357,9 @@
     "cornerRadius": "Radio de esquina",
     "drawAs": "Dibujar como",
     "for": "Para",
+    "hole": "Agujero",
+    "justAHole": "Solo un agujero",
+    "otherSize": "Otra medida…",
     "punch": "Sacabocados"
   },
   "drawMode": {
@@ -526,17 +530,26 @@
     },
     "tools": {
       "actions": "Acciones",
+      "addHardware": "Añadir herraje",
       "addIron": "Añadir tenedor",
       "default": "Predeterminado",
       "delete": "Eliminar",
+      "deleteHardwareNote": "Los agujeros hechos para él conservan su medida y su nombre",
       "deleteNote": "Los conjuntos de agujeros hechos con él conservan su paso nominal",
       "forNewPieces": "Para piezas nuevas",
+      "hardwareIntro": "Tus propios broches, remaches y tornillos: lo que ofrecen la herramienta Herrajes y las Propiedades de un agujero. Cambiar uno aquí no cambia los agujeros ya perforados.",
+      "holeOf": "Agujero para {{name}}",
       "intro": "Tus tenedores y los valores con los que empieza cada nueva pieza, línea de puntadas y margen de costura. Cambiar un valor aquí no cambia lo que ya está dibujado.",
       "ironActions": "Acciones de {{name}}",
       "irons": "Tenedores",
+      "kind": "Tipo",
+      "kindOf": "Tipo de {{name}}",
       "makeDefault": "Usar {{name}} por defecto",
+      "measureYours": "Las medidas varían según el fabricante, así que mide los tuyos y escribe la medida que quieras. No perfores el agujero más ancho que el vástago.",
       "name": "Nombre",
+      "newHardware": "Herraje {{number}}",
       "newIron": "Tenedor {{number}}",
+      "noHardware": "Aún no hay herrajes. La herramienta Herrajes perfora solo un agujero hasta que añadas alguno.",
       "noIrons": "Aún no hay tenedores. Cada nuevo conjunto de agujeros usa el paso nominal del proyecto hasta que añadas uno.",
       "pitch": "Paso nominal",
       "pitchOf": "Paso nominal de {{name}}",
@@ -548,6 +561,7 @@
         "japanese": "Japoneses",
         "round": "Redondos"
       },
+      "widthOf": "Parte más ancha de {{name}}",
       "margin": {
         "name": "Retiro de puntadas",
         "note": "Distancia desde el borde hacia dentro para una nueva línea de puntadas y hacia fuera para un nuevo margen de costura."
@@ -626,6 +640,24 @@
     "nextStart": "No se eliminó nada. LeatherCAD volverá a intentarlo la próxima vez que se inicie.",
     "setAside": "La copia no se eliminó. Es posible que otra versión de LeatherCAD pueda abrirla: haz una copia de este archivo con un nombre que termine en .lcp y ábrela."
   },
+  "unopened": {
+    "title_one": "No se abrió un archivo",
+    "title_other": "No se abrieron {{count}} archivos",
+    "title_many": "No se abrieron {{count}} de archivos",
+    "more_one": "y {{count}} más",
+    "more_other": "y {{count}} más",
+    "more_many": "y {{count}} más",
+    "otherKind_one": "No es un proyecto de LeatherCAD. Los archivos de proyecto terminan en .lcp.",
+    "otherKind_other": "No son proyectos de LeatherCAD. Los archivos de proyecto terminan en .lcp.",
+    "otherKind_many": "No son proyectos de LeatherCAD. Los archivos de proyecto terminan en .lcp.",
+    "noPlace_one": "No está guardado en este equipo. Guárdalo en una carpeta y ábrelo desde allí.",
+    "noPlace_other": "No están guardados en este equipo. Guárdalos en una carpeta y ábrelos desde allí.",
+    "noPlace_many": "No están guardados en este equipo. Guárdalos en una carpeta y ábrelos desde allí.",
+    "tooMany_one": "LeatherCAD abre hasta {{limit}} proyectos soltados a la vez. Vuelve a soltarlo para abrirlo.",
+    "tooMany_other": "LeatherCAD abre hasta {{limit}} proyectos soltados a la vez. Vuelve a soltarlos para abrirlos.",
+    "tooMany_many": "LeatherCAD abre hasta {{limit}} proyectos soltados a la vez. Vuelve a soltarlos para abrirlos.",
+    "each": "Lo mismo para cada uno: {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "El disco está lleno, así que LeatherCAD no puede hacer copias del trabajo sin guardar. Guarda tu trabajo y libera espacio.",
@@ -634,6 +666,8 @@
     },
     "decline": "Ahora no",
     "detail": "El trabajo sin guardar de «{{name}}» se guardó automáticamente el {{when}}. «Recuperar» lo abre como un proyecto nuevo sin guardar y no toca el archivo original. Si eliges «Ahora no», la copia guardada se eliminará cuando salgas de LeatherCAD.",
+    "refused": "El trabajo sin guardar de «{{name}}» se guardó automáticamente el {{when}}, pero ahora no se puede abrir. La copia guardada se conserva, y LeatherCAD la volverá a ofrecer la próxima vez que se inicie.",
+    "refusedUnnamed": "El trabajo sin guardar se guardó automáticamente el {{when}}, pero ahora no se puede abrir. La copia guardada se conserva, y LeatherCAD la volverá a ofrecer la próxima vez que se inicie.",
     "recover": "Recuperar",
     "title": "LeatherCAD no se cerró correctamente"
   },
@@ -676,7 +710,7 @@
       "freezable": "se eliminará, salvo que lo conserves tal como está",
       "holes": "se eliminará: los agujeros necesitan su línea",
       "indirect": "se eliminará, salvo que conserves aquello de lo que depende",
-      "seamGone": "se eliminará: una costura necesita los agujeros de ambos lados",
+      "seamGone": "se eliminará: una costura necesita, en ambos lados, sus agujeros y las esquinas entre las que va",
       "seamIfKept": "se eliminará, salvo que conserves aquello de lo que dependen sus agujeros",
       "withSource": "se eliminará junto con aquello de lo que depende",
       "allowance": "volverá al tamaño con el que se dibujó, sin el margen de este pliegue",
@@ -685,6 +719,7 @@
       "fitIfKept": "volverá a la longitud con la que se dibujó, salvo que lo conserves tal como está"
     },
     "seams": "Costuras",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Falta la pieza",
     "deleteOnly": "Eliminar"
   },
@@ -713,6 +748,7 @@
     "openElsewhere": "«{{name}}» está abierto en otra pestaña, así que no se ha guardado nada encima. Elige otro nombre o cierra antes esa pestaña.",
     "keptUnreadable": "El trabajo sin guardar que se conservó de la última vez no se puede leer, así que no se ha abierto.",
     "keptUnreadableOf": "El trabajo sin guardar que se conservó de «{{name}}» no se puede leer, así que el proyecto se ha abierto tal como se guardó por última vez.",
+    "keptUnreadableShut": "El trabajo sin guardar que se conservó de «{{name}}» no se puede leer, y el proyecto tampoco se ha abierto.",
     "unsavable": "Este proyecto no se guardó porque no se podría volver a abrir. No se escribió nada.",
     "unsavableTooMuch": "Este proyecto no se guardó porque no se podría volver a abrir: cantidad excesiva de {{resource}} (límite {{limit}}). No se escribió nada.",
     "notRecoverable": "No se puede hacer una copia de recuperación de este proyecto tal como está ahora. Si LeatherCAD se cierra de forma inesperada, se perderán los últimos cambios.",
@@ -720,8 +756,11 @@
     "system": {
       "notFound": "El archivo no está ahí: se movió, cambió de nombre o se eliminó, o su disco no está conectado.",
       "denied": "LeatherCAD no tiene permiso para usar este archivo o su carpeta. Comprueba los permisos o elige otro lugar.",
+      "unreadable": "LeatherCAD no tiene permiso para leer este archivo o su carpeta. Comprueba sus permisos.",
       "full": "El disco está lleno. Libera espacio o elige otro lugar.",
       "readOnly": "No se puede escribir en este disco. Elige otro lugar.",
+      "folder": "Esto es una carpeta, no un proyecto de LeatherCAD.",
+      "tooLarge": "Este archivo es demasiado grande para ser un proyecto de LeatherCAD.",
       "notGranted": "LeatherCAD solo lee y escribe los archivos elegidos en sus propios cuadros de diálogo.",
       "notViewable": "LeatherCAD solo abre un PDF elegido en sus propios cuadros de diálogo.",
       "notAProject": "Solo se puede mover a la papelera un archivo de proyecto.",
@@ -754,12 +793,66 @@
       "svgShapeTests": "comparaciones de formas al repartir un dibujo SVG en piezas"
     }
   },
+  "edge": {
+    "choose": "Elegir un borde",
+    "corner": "Esquina {{number}}",
+    "corners": "Esquinas {{from}}–{{to}}",
+    "free": "Colocar libremente",
+    "freeHint": "Suelta el agujero del borde. Se queda donde está.",
+    "fromEdge": "Desde el borde",
+    "fromMiddle": "Desde el centro",
+    "fromSide": "Desde el lado",
+    "keep": "Mantener desde un borde",
+    "keepHint": "Mantiene el agujero a esta distancia del borde más cercano cuando la pieza cambia de tamaño. Ahora se queda donde está.",
+    "label": "Borde",
+    "measuredFrom": "Medido desde",
+    "middle": "Centro",
+    "side": {
+      "bottom": "Inferior",
+      "left": "Izquierdo",
+      "right": "Derecho",
+      "top": "Superior"
+    },
+    "toTheRight": "Desde su centro, un valor positivo va a la derecha y uno negativo a la izquierda.",
+    "upwards": "Desde su centro, un valor positivo va hacia arriba y uno negativo hacia abajo."
+  },
   "hardware": {
     "eyelet": "Ojal",
     "other": "Otro",
     "rivet": "Remache",
     "screw": "Tornillo",
-    "snap": "Broche"
+    "snap": "Broche",
+    "stud": "Botón Sam Browne"
+  },
+  "fastener": {
+    "countedElsewhere": "Contado con otro agujero",
+    "countedElsewhereNote": "Un broche o un remache que atraviesa dos piezas es uno solo para comprar: marca esta casilla en uno de sus dos agujeros.",
+    "holeWider": "El agujero es más ancho que esto. Vuelve a escribir la anchura o haz el agujero más pequeño.",
+    "keep": "Guardar en mis herrajes",
+    "mine": "Mis herrajes",
+    "name": "Herraje",
+    "narrowerThanHole": "El agujero mide {{size}}, y el herraje es como mínimo igual de ancho. {{enter}} usa {{size}}.",
+    "needsName": "Se guardará cuando tenga también un nombre.",
+    "needsWidth": "Se guardará cuando tenga también una anchura: mide el tuyo por su parte más ancha.",
+    "notListed": "No está en la lista",
+    "note": "El círculo fino del tablero muestra la anchura del herraje. El círculo nunca se imprime ni se corta.",
+    "remove": "Quitar herraje",
+    "unsized": "{{name}} (aún sin medidas)",
+    "widerThanHardware": "{{name}} mide {{size}}, y su agujero no puede ser más ancho. {{enter}} usa {{size}}.",
+    "width": "Anchura máx."
+  },
+  "ring": {
+    "goesRound": "Rodea",
+    "example": "Una anilla o una hebilla",
+    "inside": "Anchura interior",
+    "thickness": "Grosor del alambre",
+    "needsSizes": "Se guardará cuando tenga también sus dos medidas: mide el tuyo.",
+    "leather": "Cuero ahí",
+    "leatherNote": "La anchura del cuero a lo largo de este pliegue, de borde a borde. Una ranura solo cuenta en ella donde este pliegue, u otro alineado con él, continúa más allá de la ranura. Si otra pieza rodea la misma anilla o hebilla, indícalo en una sola de las dos, para que el Resumen muestre una.",
+    "notMeasured": "Sin medir",
+    "notMeasuredNote": "La anchura se lee donde un pliegue recto cruza el contorno de la pieza, con cuero a ambos lados.",
+    "putBetween": "Poner {{name}} en «Entre ambas»: {{thickness}}",
+    "putBetweenNote": "Iguala «Entre ambas» a su grosor. Solo para una anilla que queda entre estas dos piezas: si ambas la rodean, está dentro de las dos y no añade nada. Un alambre solo abulta en el pliegue, así que esto deja la pieza exterior más larga de lo debido en uno o dos grosores de alambre, y queda holgada alrededor de la anilla."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
@@ -1052,9 +1145,9 @@
     "area": "Área",
     "convertToPath": "Editar como trazado",
     "convertToPathNote": {
-      "circle": "Deja de ser un círculo: ya no podrás escribir su centro ni su diámetro, pero podrás estirarlo hasta formar un óvalo y mover sus puntos.",
-      "arc": "Deja de ser un arco: ya no podrás escribir su radio ni su barrido, pero podrás estirarlo de forma desigual y mover sus puntos.",
-      "rect": "Deja de ser un rectángulo: ya no podrás escribir su anchura, altura ni esquinas, pero podrás sesgarlo y mover sus puntos."
+      "circle": "Le da puntos que puedes mover y permite estirarlo hasta formar un óvalo. Deja de ser un círculo: ya no se puede escribir su diámetro.",
+      "arc": "Le da puntos que puedes mover y permite estirarlo de forma desigual. Deja de ser un arco: ya no se pueden escribir su radio ni su barrido.",
+      "rect": "Le da puntos que puedes mover y permite sesgarlo. Deja de ser un rectángulo: ya no se pueden escribir su anchura, altura ni esquinas."
     },
     "cut": "Cortar",
     "cutName": "Cortar, número de piezas",
@@ -1077,7 +1170,7 @@
     "measured": "Medido",
     "measures": "Mide",
     "mirrorFoldNote": "Refleja {{source}} respecto a {{fold}} y sigue a ambos. No se puede arrastrar por separado.",
-    "mirrorLabel": "Reflejar",
+    "mirrorLabel": "Copia reflejada",
     "mirrorLineNote": "Refleja {{source}} respecto a una línea fija: al mover {{source}}, este se mueve en sentido contrario, y al cambiar su tamaño cambia la distancia. Arrastra esta pieza para colocar el par.",
     "mirrors": "Refleja",
     "name": "Nombre",
@@ -1130,6 +1223,11 @@
     "figurePieces_many": "por cortar",
     "figureThreadCaption": "hilo",
     "hardware": "Herrajes",
+    "hardwareLineElsewhere": "{{what}}: contado con otro agujero",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, para {{count}} agujero",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, para {{count}} agujeros",
+    "hardwareLineShared_many": "{{what}} × {{pieces}}, para {{count}} de agujeros",
+    "hardwareSameNameRing": "{{name}} ({{inside}} interior, {{thickness}} de grosor)",
     "heading": "Resumen",
     "holes": "Agujeros por perforar",
     "leather": "Cuero, neto",
@@ -1243,6 +1341,8 @@
         "holes-need-stitch-line": "Los agujeros solo pueden seguir una línea de puntadas.",
         "row-needs-hole-row": "Solo una fila de agujeros puede seguir una línea de marcado con un paso nominal.",
         "row-needs-marking-line": "Una fila de agujeros solo puede seguir una línea de marcado.",
+        "place-needs-hardware-hole": "Solo un agujero para herraje se puede colocar desde un borde.",
+        "place-needs-outline": "Un agujero solo se puede colocar desde un borde de un contorno o de un vaciado.",
         "skive-needs-skive-marking": "Una franja de rebajado solo puede ser una marca de rebajado.",
         "skive-needs-outline": "Una franja de rebajado solo puede seguir un contorno o un vaciado.",
         "inset-needs-outline": "Una línea de puntadas solo puede trazarse hacia dentro desde un contorno o vaciado.",
@@ -1290,7 +1390,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Una pieza tiene un borde",
-      "description": "{{partName}} ya tiene un contorno, y un trozo de cuero tiene un solo borde exterior, así que no se puede completar reflejándolo en un pliegue. Eso sirve para lo que hay dentro de una pieza: ranuras, puntadas, herrajes. Dibuja el contorno entero o refleja la pieza para crear otra."
+      "description": "{{partName}} ya tiene su contorno, y un trozo de cuero tiene un solo borde exterior. Para una segunda pieza, refléjala a la derecha o abajo."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Colocado por su pliegue",
@@ -1325,6 +1425,14 @@
       "title": "Ya es un trazado",
       "description": "{{featureName}} no es una forma y no hay nada que convertir: un trazado dibujado ya tiene puntos y un elemento derivado sigue a su origen."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "No hay borde de referencia",
+      "description": "Ningún borde mostrado aquí es recto y termina en una esquina, así que {{featureName}} no se puede mantener desde ninguno."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Colocado por su original",
+      "description": "{{featureName}} refleja {{sourceName}}, así que va donde este vaya. Mantén {{sourceName}} desde un borde."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "Un agujero perforado sigue siendo redondo",
       "description": "{{featureName}} es un agujero perforado, así que sigue siendo redondo. Para una abertura ovalada, dibuja un vaciado."
@@ -1349,6 +1457,10 @@
     "CORNER_IN_USE": {
       "title": "Esquina en uso",
       "description": "{{usedByName}} está unido a esa esquina de {{featureName}} y esta edición la quitaría. Cambia primero {{usedByName}}."
+    },
+    "EDGE_IN_USE": {
+      "title": "Borde en uso",
+      "description": "{{usedByName}} está colocado desde ese borde de {{featureName}}, y este cambio lo convertiría en dos bordes. Cambia primero {{usedByName}}."
     },
     "NOT_DERIVED": {
       "title": "Sin origen",
@@ -1381,6 +1493,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "El texto quedaría al revés",
       "description": "Una etiqueta no puede reflejarse: se leería al revés. Voltea las formas dejando el texto o vuelve a escribirlo donde lo necesites."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Aún sin medidas",
+      "description": "{{name}} aún no tiene medidas. Escribe lo que está en blanco encima del tablero: mide el tuyo, porque varían según el fabricante."
     },
     "NO_TARGET_PART": {
       "title": "Ninguna pieza seleccionada",
@@ -1447,6 +1563,13 @@
       "end": "Esta línea de puntadas es cerrada, así que no tiene un extremo final para una costura.",
       "endpointFix": "Elige una esquina que exista en la línea cerrada."
     },
+    "HOLE_NOT_PLACED": {
+      "title": "Borde no encontrado",
+      "missing": "{{featureName}} está colocado desde un borde de {{sourceName}} que ya no existe, así que no tiene sitio.",
+      "not-straight": "{{featureName}} está colocado desde el borde entre las esquinas {{from}} y {{to}} de {{sourceName}}, que no es recto, así que no tiene sitio.",
+      "no-corner": "{{featureName}} está colocado a lo largo del borde entre las esquinas {{from}} y {{to}} de {{sourceName}}, medido desde un extremo donde no se encuentran dos bordes rectos, así que no tiene sitio.",
+      "fix": "Elige otro borde para él en Propiedades o deja ese borde como estaba."
+    },
     "SOURCE_FAILED": {
       "title": "Su origen ha fallado",
       "description": "No se pudo generar {{sourceName}}, de lo que depende.",
@@ -1485,6 +1608,46 @@
       "title": "Los agujeros se solapan",
       "description": "Los agujeros de {{featureName}} miden {{diameter}} de diámetro, pero solo hay {{spacing}} de separación entre ellos, así que se juntan en una sola ranura.",
       "fix": "Aumenta el paso nominal o usa un sacabocados menor."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Agujero sobre la costura",
+      "description_one": "{{featureName}} corta {{stitchingName}} en {{count}} agujero, así que ahí el hilo tiene menos cuero que lo sujete.",
+      "description_other": "{{featureName}} corta {{stitchingName}} en {{count}} agujeros, así que ahí el hilo tiene menos cuero que lo sujete.",
+      "description_many": "{{featureName}} corta {{stitchingName}} en {{count}} de agujeros, así que ahí el hilo tiene menos cuero que lo sujete.",
+      "line": "{{featureName}} está sobre {{stitchingName}} y estorba al hilo.",
+      "fix": "Apártalo de la costura o usa un agujero más pequeño, o acéptalo si es lo que quieres.",
+      "capTitle": "Cabeza sobre la costura",
+      "cap_one": "La cabeza de {{featureName}} tapa {{count}} agujero de {{stitchingName}}, así que queda sobre el hilo.",
+      "cap_other": "La cabeza de {{featureName}} tapa {{count}} agujeros de {{stitchingName}}, así que queda sobre el hilo.",
+      "cap_many": "La cabeza de {{featureName}} tapa {{count}} de agujeros de {{stitchingName}}, así que queda sobre el hilo.",
+      "capLine": "La cabeza de {{featureName}} está sobre {{stitchingName}}, así que queda sobre el hilo.",
+      "fixCap": "Apártalo de la costura o usa un herraje más estrecho, o acéptalo si es lo que quieres."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Agujero sobre un pliegue",
+      "description": "{{featureName}} está sobre {{foldName}}, así que hay menos cuero donde se dobla.",
+      "fix": "Apártalo del pliegue, o acéptalo si es lo que quieres.",
+      "capTitle": "Cabeza sobre un pliegue",
+      "cap": "La cabeza de {{featureName}} está sobre {{foldName}}, así que no puede asentar plana donde se dobla el cuero.",
+      "fixCap": "Apártalo del pliegue o usa un herraje más estrecho, o acéptalo si es lo que quieres."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Dos agujeros se cortan como uno",
+      "description": "{{featureName}} se junta con {{otherName}}, así que dos agujeros se cortan como uno.",
+      "fix": "Mueve uno de ellos, elimínalo si se colocó dos veces, o acéptalo si es lo que quieres.",
+      "capTitle": "No hay sitio para la cabeza",
+      "cap": "{{featureName}} y {{otherName}} están demasiado juntos: los agujeros no se tocan, pero la cabeza de uno llega al otro.",
+      "fixCap": "Mueve uno de ellos o usa un herraje más estrecho, o acéptalo si es lo que quieres."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Cabeza fuera del borde",
+      "description": "La cabeza de {{featureName}} sobresale {{overhang}} de un borde, así que parte de ella no tiene cuero detrás.",
+      "fix": "Aléjalo del borde o usa un herraje más estrecho, o acéptalo si es lo que quieres."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "Demasiado ancho para pasar",
+      "description": "El cuero mide {{width}} de ancho a lo largo de {{featureName}}, demasiado para pasar plano por {{hardwareName}}, que mide {{inside}} por dentro.",
+      "fix": "Estrecha el cuero ahí o usa un herraje más ancho, o acéptalo si es lo que quieres. Si dos lengüetas rodean cada una su propia anilla, dibuja un pliegue en cada una, no uno reflejado, e indica en ambos qué rodea."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "La separación difiere del tenedor",
@@ -1705,6 +1868,12 @@
     "duplicateDropped_one": "{{names}} hace referencia a una pieza que no duplicaste, así que se omitió en la copia.",
     "duplicateDropped_other": "{{names}} hacen referencia a piezas que no duplicaste, así que se omitieron en las copias.",
     "duplicateDropped_many": "{{names}} hacen referencia a piezas que no duplicaste, así que se omitieron en las copias.",
+    "seamLost_one": "La costura de {{pieces}} se omitirá: está cosida a una esquina que la copia no tiene.",
+    "seamLost_other": "{{count}} costuras de {{pieces}} se omitirán: están cosidas a esquinas que la copia no tiene.",
+    "seamLost_many": "{{count}} de costuras de {{pieces}} se omitirán: están cosidas a esquinas que la copia no tiene.",
+    "duplicateSeamLost_one": "La costura de {{pieces}} se omitió: estaba cosida a una esquina que la copia no tiene.",
+    "duplicateSeamLost_other": "{{count}} costuras de {{pieces}} se omitieron: estaban cosidas a esquinas que la copia no tiene.",
+    "duplicateSeamLost_many": "{{count}} de costuras de {{pieces}} se omitieron: estaban cosidas a esquinas que la copia no tiene.",
     "pasteFailedTitle": "No se pudo pegar",
     "pasteFailed": "No se pudieron volver a leer las piezas copiadas. Cópialas de nuevo.",
     "featuresFrozen_one": "{{names}} depende de algo que no copiaste, así que se pegará con la forma que tiene ahora.",
@@ -1795,7 +1964,7 @@
     "tooth": {
       "angle": "Ángulo",
       "blade": "Cuchilla",
-      "holes": "Agujeros",
+      "holes": "Forma",
       "inverse": "Inversa",
       "lean": "Inclinación",
       "length": "Longitud",
@@ -1859,10 +2028,16 @@
     "add-seam-allowance": "Añadir margen de costura",
     "change-fold-direction": "Cambiar dirección del pliegue",
     "change-fold-nesting": "Cambiar con qué se pliega un pliegue",
+    "change-fold-hardware": "Cambiar lo que rodea un pliegue",
     "add-fold-allowance": "Añadir el margen de un pliegue",
     "remove-fold-allowance": "Quitar el margen de un pliegue",
     "change-pocket-requirement": "Cambiar el contenido del bolsillo",
     "change-hardware-type": "Cambiar tipo de herraje",
+    "change-fastener": "Cambiar herraje",
+    "count-by-itself": "Contar por separado",
+    "count-with-another": "Contar con otro agujero",
+    "place-from-edge": "Mantener desde un borde",
+    "place-freely": "Colocar libremente",
     "change-marking-purpose": "Cambiar uso de la marca",
     "change-paper": "Cambiar papel",
     "convert-to-path": "Editar como trazado",
@@ -2021,6 +2196,43 @@
     },
     "across": "Entre líneas",
     "down": "Profundidad"
+  },
+  "firstPiece": {
+    "title": "Haz tu primera pieza",
+    "progress": "{{done}} de {{total}}",
+    "done": "(hecho)",
+    "chip": "Primera pieza",
+    "close": "Cerrar la lista",
+    "closeTooltip": "Cerrarla para siempre. Ayuda la recupera",
+    "days": {
+      "first": "Primer día",
+      "next": "Día siguiente"
+    },
+    "steps": {
+      "pick": "Elegir algo pequeño",
+      "change": "Hacerlo tuyo",
+      "measure": "Imprimir y medir",
+      "sample": "Cortar una muestra y probarla",
+      "keep": "Corregir el patrón y guardarlo"
+    },
+    "notes": {
+      "pick": "Una plantilla se abre lista para cambiar e imprimir.",
+      "change": "Cambia una medida, mira cómo la sigue el resto del patrón y guarda.",
+      "measure": "El recuadro al pie de una hoja debe medir 100 × 5 mm.",
+      "sample": "En cuero o en papel. Anota lo que cambiarías y di después cómo salió.",
+      "keep": "Cambia lo que no quedó bien y guárdalo como tu propia plantilla."
+    },
+    "print": "Imprimir…",
+    "didMeasure": "¿El recuadro midió 100 mm?",
+    "yes": "Sí",
+    "scaled": "Algo entre LeatherCAD y el papel cambió la escala. Imprime a Tamaño real (100 %), nunca con Ajustar o Reducir, y vuelve a medir.",
+    "guide": "Cómo comprobar una impresión",
+    "fits": "Encaja bien",
+    "off": "Algo falla",
+    "later": "Todavía no",
+    "open": "Abrir {{name}}",
+    "ask": "¿Cómo salió «{{name}}»?",
+    "finished": "Tu primera pieza está terminada. Su plantilla está fijada en la pantalla de inicio."
   },
   "fold": {
     "with": "Se pliega con",
@@ -2257,6 +2469,7 @@
   "move": {
     "fromEdge": "a {{clearance}} del borde",
     "tooNear": "a {{clearance}} del borde · {{rule}}",
+    "overhang": "Cabeza {{overhang}} fuera del borde",
     "left": "{{distance}} a la izquierda",
     "right": "{{distance}} a la derecha",
     "up": "{{distance}} hacia arriba",
@@ -2352,9 +2565,9 @@
     "marksEvery": "Cada varios pares…",
     "marksStep": "Marcar cada",
     "marksStepSuffix": "pares",
-    "markedEvery_one": "Marcado en todos los pares",
-    "markedEvery_other": "Marcado cada {{count}} pares",
-    "markedEvery_many": "Marcado cada {{count}} de pares",
+    "markedEvery_one": "Cada par",
+    "markedEvery_other": "Cada {{count}} pares",
+    "markedEvery_many": "Cada {{count}} de pares",
     "sewTo": "Coser a…"
   },
   "svgImport": {

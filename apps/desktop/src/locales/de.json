@@ -106,7 +106,7 @@
     "Delete": "Entf",
     "Enter": "Eingabe",
     "Escape": "Esc",
-    "Menu": "Menu",
+    "Menu": "Menü",
     "Middle-drag": "Mit mittlerer Maustaste ziehen",
     "Scroll": "Scrollen",
     "Shift": "Umschalt",
@@ -179,6 +179,7 @@
     "newVersion": "Eine neue Version ist verfügbar",
     "keyboardShortcuts": "Tastenkürzel",
     "gettingStarted": "Erste Schritte",
+    "firstPiece": "Checkliste für das erste Werkstück",
     "reportProblem": "Problem melden…"
   },
   "macMenu": {
@@ -300,7 +301,7 @@
       "name": "Kreis"
     },
     "hardware": {
-      "howTo": "Klicken, um ein Loch in das ausgewählte Teil zu stanzen",
+      "howTo": "Druckknöpfe, Nieten, Ösen, Schrauben und Knopfnieten · klicken, um ein Loch in das ausgewählte Teil zu stanzen",
       "name": "Beschläge"
     },
     "line": {
@@ -348,6 +349,9 @@
     "cornerRadius": "Eckenradius",
     "drawAs": "Zeichnen als",
     "for": "Für",
+    "hole": "Loch",
+    "justAHole": "Nur ein Loch",
+    "otherSize": "Andere Größe…",
     "punch": "Locheisen"
   },
   "drawMode": {
@@ -517,17 +521,26 @@
     },
     "tools": {
       "actions": "Aktionen",
+      "addHardware": "Beschlag hinzufügen",
       "addIron": "Prickeisen hinzufügen",
       "default": "Standard",
       "delete": "Löschen",
+      "deleteHardwareNote": "Dafür gestanzte Löcher behalten Maß und Namen",
       "deleteNote": "Mit diesem Eisen erstellte Nahtlochreihen behalten ihren Nennabstand",
       "forNewPieces": "Für neue Teile",
+      "hardwareIntro": "Ihre eigenen Druckknöpfe, Nieten und Schrauben: Sie stehen im Werkzeug „Beschläge“ und in den Eigenschaften eines Lochs zur Wahl. Eine Änderung hier ändert bereits gestanzte Löcher nicht.",
+      "holeOf": "Loch für {{name}}",
       "intro": "Ihre Prickeisen und die Werte, mit denen jedes neue Teil, jede neue Nahtlinie und jede neue Nahtzugabe beginnt. Eine Änderung hier ändert nichts, was bereits gezeichnet ist.",
       "ironActions": "Aktionen für {{name}}",
       "irons": "Prickeisen",
+      "kind": "Art",
+      "kindOf": "Art von {{name}}",
       "makeDefault": "{{name}} als Standard festlegen",
+      "measureYours": "Die Maße unterscheiden sich je nach Hersteller: Messen Sie Ihre Beschläge nach und geben Sie ein beliebiges Maß ein. Stanzen Sie das Loch nicht größer als den Stift.",
       "name": "Name",
+      "newHardware": "Beschlag {{number}}",
       "newIron": "Prickeisen {{number}}",
+      "noHardware": "Noch keine Beschläge. Das Werkzeug „Beschläge“ stanzt nur ein Loch, bis Sie welche hinzufügen.",
       "noIrons": "Noch keine Prickeisen. Neue Nahtlochreihen verwenden den Nennabstand des Projekts, bis Sie ein Eisen hinzufügen.",
       "pitch": "Nennabstand",
       "pitchOf": "Nennabstand von {{name}}",
@@ -539,6 +552,7 @@
         "japanese": "Japanisch",
         "round": "Rund"
       },
+      "widthOf": "Breiteste Stelle von {{name}}",
       "margin": {
         "name": "Nahtabstand zum Rand",
         "note": "Wie weit eine neue Nahtlinie vom Rand nach innen und eine neue Nahtzugabe nach außen versetzt wird."
@@ -616,6 +630,19 @@
     "nextStart": "Es wurde nichts gelöscht. LeatherCAD versucht es beim nächsten Start erneut.",
     "setAside": "Die Sicherung wurde nicht gelöscht. Eine andere Version von LeatherCAD kann sie möglicherweise öffnen: Erstellen Sie eine Kopie dieser Datei, deren Name auf .lcp endet, und öffnen Sie diese Kopie."
   },
+  "unopened": {
+    "title_one": "Eine Datei wurde nicht geöffnet",
+    "title_other": "{{count}} Dateien wurden nicht geöffnet",
+    "more_one": "und {{count}} weitere",
+    "more_other": "und {{count}} weitere",
+    "otherKind_one": "Das ist kein LeatherCAD-Projekt. Projektdateien enden auf .lcp.",
+    "otherKind_other": "Das sind keine LeatherCAD-Projekte. Projektdateien enden auf .lcp.",
+    "noPlace_one": "Die Datei ist nicht auf diesem Computer gespeichert. Speichern Sie sie in einem Ordner und öffnen Sie sie von dort.",
+    "noPlace_other": "Die Dateien sind nicht auf diesem Computer gespeichert. Speichern Sie sie in einem Ordner und öffnen Sie sie von dort.",
+    "tooMany_one": "LeatherCAD öffnet bis zu {{limit}} gemeinsam abgelegte Projekte. Legen Sie diese Datei erneut ab, um sie zu öffnen.",
+    "tooMany_other": "LeatherCAD öffnet bis zu {{limit}} gemeinsam abgelegte Projekte. Legen Sie diese Dateien erneut ab, um sie zu öffnen.",
+    "each": "Für jede gilt dasselbe: {{reason}}"
+  },
   "recovery": {
     "unwritten": {
       "full": "Der Datenträger ist voll, daher kann LeatherCAD ungespeicherte Arbeit nicht sichern. Speichern Sie Ihre Arbeit und geben Sie Speicherplatz frei.",
@@ -624,6 +651,8 @@
     },
     "decline": "Nicht jetzt",
     "detail": "Ungespeicherte Arbeit an „{{name}}“ wurde am {{when}} automatisch gesichert. „Wiederherstellen“ öffnet sie als neues, ungespeichertes Projekt und lässt die ursprüngliche Datei unverändert. Wenn Sie „Nicht jetzt“ wählen, wird die Sicherung gelöscht, sobald Sie LeatherCAD beenden.",
+    "refused": "Ungespeicherte Arbeit an „{{name}}“ wurde am {{when}} automatisch gesichert, lässt sich aber jetzt nicht öffnen. Die Sicherung bleibt erhalten, und LeatherCAD bietet sie beim nächsten Start erneut an.",
+    "refusedUnnamed": "Ungespeicherte Arbeit wurde am {{when}} automatisch gesichert, lässt sich aber jetzt nicht öffnen. Die Sicherung bleibt erhalten, und LeatherCAD bietet sie beim nächsten Start erneut an.",
     "recover": "Wiederherstellen",
     "title": "LeatherCAD wurde nicht ordnungsgemäß beendet"
   },
@@ -663,7 +692,7 @@
       "freezable": "wird gelöscht, sofern Sie es nicht unverändert behalten",
       "holes": "wird gelöscht: Löcher brauchen ihre Linie",
       "indirect": "wird gelöscht, sofern Sie nicht behalten, wovon es abhängt",
-      "seamGone": "wird gelöscht: Eine Naht braucht die Löcher auf beiden Seiten",
+      "seamGone": "wird gelöscht: Eine Naht braucht auf beiden Seiten ihre Löcher und die Ecken, zwischen denen sie verläuft",
       "seamIfKept": "wird gelöscht, sofern Sie nicht behalten, wovon ihre Löcher abhängen",
       "withSource": "wird zusammen mit dem gelöscht, wovon es abhängt",
       "allowance": "erhält wieder die gezeichnete Größe, ohne die Zugabe dieses Falzes",
@@ -672,6 +701,7 @@
       "fitIfKept": "erhält wieder die gezeichnete Länge, sofern Sie es nicht unverändert behalten"
     },
     "seams": "Nähte",
+    "seamTimes": "{{seam}} ×{{times}}",
     "missingSide": "Fehlendes Teil",
     "deleteOnly": "Löschen"
   },
@@ -700,6 +730,7 @@
     "openElsewhere": "„{{name}}“ ist in einem anderen Tab geöffnet. Daher wurde die Datei nicht überschrieben. Wählen Sie einen anderen Namen oder schließen Sie zuerst den anderen Tab.",
     "keptUnreadable": "Nicht gespeicherte Arbeit, die beim letzten Mal automatisch gesichert wurde, ist nicht lesbar und wurde daher nicht geöffnet.",
     "keptUnreadableOf": "Die für „{{name}}“ automatisch gesicherte, nicht gespeicherte Arbeit ist nicht lesbar. Das Projekt ist daher so geöffnet, wie es zuletzt gespeichert wurde.",
+    "keptUnreadableShut": "Die für „{{name}}“ gesicherte, nicht gespeicherte Arbeit ist nicht lesbar, und auch das Projekt selbst wurde nicht geöffnet.",
     "unsavable": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe. Es wurde nichts geschrieben.",
     "unsavableTooMuch": "Dieses Projekt wurde nicht gespeichert, weil es sich nicht wieder öffnen ließe: Die Grenze für „{{resource}}“ ist überschritten ({{limit}}). Es wurde nichts geschrieben.",
     "notRecoverable": "Von diesem Projekt lässt sich in seinem jetzigen Zustand keine Sicherung anlegen. Wird LeatherCAD unerwartet beendet, gehen Ihre letzten Änderungen verloren.",
@@ -707,8 +738,11 @@
     "system": {
       "notFound": "Die Datei ist nicht da: Sie wurde verschoben, umbenannt oder gelöscht, oder ihr Datenträger ist nicht verbunden.",
       "denied": "LeatherCAD darf auf diese Datei oder ihren Ordner nicht zugreifen. Prüfen Sie die Berechtigungen oder wählen Sie einen anderen Speicherort.",
+      "unreadable": "LeatherCAD darf diese Datei oder ihren Ordner nicht lesen. Prüfen Sie deren Berechtigungen.",
       "full": "Der Datenträger ist voll. Geben Sie Speicherplatz frei oder wählen Sie einen anderen Speicherort.",
       "readOnly": "Auf diesen Datenträger kann nicht geschrieben werden. Wählen Sie einen anderen Speicherort.",
+      "folder": "Das ist ein Ordner, kein LeatherCAD-Projekt.",
+      "tooLarge": "Diese Datei ist zu groß für ein LeatherCAD-Projekt.",
       "notGranted": "LeatherCAD liest und schreibt nur Dateien, die in den eigenen Dialogen gewählt wurden.",
       "notViewable": "LeatherCAD öffnet nur ein PDF, das in den eigenen Dialogen gewählt wurde.",
       "notAProject": "Nur eine Projektdatei kann in den Papierkorb verschoben werden.",
@@ -741,12 +775,66 @@
       "svgShapeTests": "Formvergleiche beim Aufteilen einer SVG-Zeichnung in Teile"
     }
   },
+  "edge": {
+    "choose": "Kante wählen",
+    "corner": "Ecke {{number}}",
+    "corners": "Ecken {{from}}–{{to}}",
+    "free": "Frei platzieren",
+    "freeHint": "Löst das Loch von der Kante. Es bleibt, wo es ist.",
+    "fromEdge": "Von der Kante",
+    "fromMiddle": "Von der Mitte",
+    "fromSide": "Von der Seite",
+    "keep": "Abstand zur Kante halten",
+    "keepHint": "Hält das Loch in diesem Abstand zur nächsten Kante, wenn sich die Größe des Teils ändert. Es bleibt jetzt, wo es ist.",
+    "label": "Kante",
+    "measuredFrom": "Gemessen von",
+    "middle": "Mitte",
+    "side": {
+      "bottom": "Unten",
+      "left": "Links",
+      "right": "Rechts",
+      "top": "Oben"
+    },
+    "toTheRight": "Von der Mitte aus liegt Plus rechts und Minus links.",
+    "upwards": "Von der Mitte aus liegt Plus oben und Minus unten."
+  },
   "hardware": {
     "eyelet": "Öse",
     "other": "Sonstiges",
     "rivet": "Niete",
     "screw": "Schraube",
-    "snap": "Druckknopf"
+    "snap": "Druckknopf",
+    "stud": "Knopfniete"
+  },
+  "fastener": {
+    "countedElsewhere": "Beim anderen Loch mitgezählt",
+    "countedElsewhereNote": "Ein Druckknopf oder eine Niete durch zwei Teile ist nur einmal zu kaufen: Setzen Sie den Haken bei einem seiner beiden Löcher.",
+    "holeWider": "Das Loch ist größer als diese Breite. Geben Sie die Breite erneut ein oder verkleinern Sie das Loch.",
+    "keep": "In „Meine Beschläge“ speichern",
+    "mine": "Meine Beschläge",
+    "name": "Beschlag",
+    "narrowerThanHole": "Das Loch misst {{size}}, und ein Beschlag ist mindestens so breit. {{enter}} übernimmt {{size}}.",
+    "needsName": "Wird gespeichert, sobald auch ein Name angegeben ist.",
+    "needsWidth": "Wird gespeichert, sobald auch eine Breite angegeben ist: Messen Sie Ihren Beschlag an der breitesten Stelle.",
+    "notListed": "Nicht in der Liste",
+    "note": "Der dünne Kreis auf der Zeichenfläche zeigt, wie breit der Beschlag ist. Der Kreis wird nie gedruckt oder geschnitten.",
+    "remove": "Beschlag entfernen",
+    "unsized": "{{name}} (noch ohne Maße)",
+    "widerThanHardware": "{{name}} ist {{size}} breit, und sein Loch ist höchstens so groß. {{enter}} übernimmt {{size}}.",
+    "width": "Breiteste Stelle"
+  },
+  "ring": {
+    "goesRound": "Umschließt",
+    "example": "Ein Ring oder eine Schnalle",
+    "inside": "Innenbreite",
+    "thickness": "Drahtstärke",
+    "needsSizes": "Wird gespeichert, sobald auch beide Maße angegeben sind: Messen Sie nach.",
+    "leather": "Leder dort",
+    "leatherNote": "Wie breit das Leder entlang dieses Falzes ist, von Kante zu Kante. Ein Schlitz zählt nur dort mit, wo dieser Falz oder ein anderer in gerader Verlängerung über den Schlitz hinausgeht. Führt ein anderes Teil um denselben Ring oder dieselbe Schnalle, geben Sie das nur bei einem der beiden an, damit die Übersicht ihn einmal aufführt.",
+    "notMeasured": "Nicht gemessen",
+    "notMeasuredNote": "Die Breite wird dort gemessen, wo ein gerader Falz den Umriss des Teils kreuzt, mit Leder auf beiden Seiten.",
+    "putBetween": "Bei „Dazwischen“ {{name}} eintragen: {{thickness}}",
+    "putBetweenNote": "Setzt „Dazwischen“ auf seine Stärke. Nur für einen Ring, der zwischen diesen beiden Teilen liegt: Umschließen beide den Ring, liegt er innerhalb beider und fügt nichts hinzu. Ein Draht trägt nur am Falz auf, daher wird das äußere Teil dadurch um eine bis zwei Drahtstärken zu lang und sitzt lose um den Ring."
   },
   "sheets": {
     "choiceTaped": "{{sheets}} ({{taped}})",
@@ -1016,9 +1104,9 @@
     "area": "Fläche",
     "convertToPath": "Als Pfad bearbeiten",
     "convertToPathNote": {
-      "circle": "Es ist dann kein Kreis mehr: Mittelpunkt und Durchmesser lassen sich nicht mehr eingeben, dafür können Sie die Form zu einem Oval dehnen und ihre Punkte verschieben.",
-      "arc": "Es ist dann kein Bogen mehr: Radius und Bogenwinkel lassen sich nicht mehr eingeben, dafür können Sie die Form ungleichmäßig dehnen und ihre Punkte verschieben.",
-      "rect": "Es ist dann kein Rechteck mehr: Breite, Höhe und Ecken lassen sich nicht mehr eingeben, dafür können Sie die Form scheren und ihre Punkte verschieben."
+      "circle": "Sie erhält Punkte zum Verschieben und lässt sich zu einem Oval dehnen. Sie ist dann kein Kreis mehr: Der Durchmesser lässt sich nicht mehr eingeben.",
+      "arc": "Sie erhält Punkte zum Verschieben und lässt sich ungleichmäßig dehnen. Sie ist dann kein Bogen mehr: Radius und Bogenwinkel lassen sich nicht mehr eingeben.",
+      "rect": "Sie erhält Punkte zum Verschieben und lässt sich scheren. Sie ist dann kein Rechteck mehr: Breite, Höhe und Ecken lassen sich nicht mehr eingeben."
     },
     "cut": "Zuschnitt",
     "cutName": "Zuschnitt, Anzahl der Teile",
@@ -1040,7 +1128,7 @@
     "measured": "Gemessen",
     "measures": "Misst",
     "mirrorFoldNote": "Spiegelt {{source}} an {{fold}} und folgt beiden. Lässt sich nicht einzeln ziehen.",
-    "mirrorLabel": "Verknüpft spiegeln",
+    "mirrorLabel": "Gespiegelte Kopie",
     "mirrorLineNote": "Spiegelt {{source}} an einer festen Linie. Wird {{source}} verschoben, bewegt sich dieses Teil in die Gegenrichtung; eine Größenänderung verändert den Abstand. Ziehen Sie dieses Teil, um das Paar zu platzieren.",
     "mirrors": "Spiegelt",
     "name": "Name",
@@ -1089,6 +1177,10 @@
     "figurePieces_other": "Zuschnitte",
     "figureThreadCaption": "Garn",
     "hardware": "Beschläge",
+    "hardwareLineElsewhere": "{{what}}: beim anderen Loch mitgezählt",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, für {{count}} Loch",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, für {{count}} Löcher",
+    "hardwareSameNameRing": "{{name}} (innen {{inside}}, {{thickness}} stark)",
     "heading": "Übersicht",
     "holes": "Zu stechende Löcher",
     "leather": "Leder, netto",
@@ -1198,6 +1290,8 @@
         "holes-need-stitch-line": "Nahtlöcher können nur einer Nahtlinie folgen.",
         "row-needs-hole-row": "Nur eine Lochreihe kann einer Markierungslinie mit einem Nennabstand folgen.",
         "row-needs-marking-line": "Eine Lochreihe kann nur einer Markierungslinie folgen.",
+        "place-needs-hardware-hole": "Nur ein Beschlagloch kann von einer Kante aus platziert werden.",
+        "place-needs-outline": "Ein Loch kann nur von einer Kante eines Umrisses oder eines Ausschnitts aus platziert werden.",
         "skive-needs-skive-marking": "Ein Schärfstreifen kann nur eine Markierung zum Schärfen sein.",
         "skive-needs-outline": "Ein Schärfstreifen kann nur einem Umriss oder einem Ausschnitt folgen.",
         "inset-needs-outline": "Eine Nahtlinie kann nur von einem Umriss oder Ausschnitt nach innen versetzt werden.",
@@ -1245,7 +1339,7 @@
     },
     "MIRROR_OUTLINE_ACROSS_FOLD": {
       "title": "Ein Teil hat einen Umriss",
-      "description": "{{partName}} hat bereits einen Umriss, und ein Stück Leder hat nur eine Außenkante. Sie lässt sich daher nicht durch Spiegeln am Falz vervollständigen. Das ist für Dinge innerhalb eines Teils gedacht: Schlitze, Nähte, Beschläge. Zeichnen Sie den ganzen Umriss oder spiegeln Sie das Teil, um ein zweites Teil zu erhalten."
+      "description": "{{partName}} hat bereits seinen Umriss, und ein Stück Leder hat nur eine Außenkante. Für ein zweites Teil spiegeln Sie es nach rechts oder nach unten."
     },
     "MIRROR_PLACED_BY_FOLD": {
       "title": "Durch den Falz platziert",
@@ -1280,6 +1374,14 @@
       "title": "Bereits gezeichnet",
       "description": "{{featureName}} ist keine umwandelbare Form. Ein gezeichneter Pfad hat bereits Punkte; ein abgeleitetes Element folgt seiner Quelle."
     },
+    "NO_STRAIGHT_EDGE": {
+      "title": "Keine Bezugskante",
+      "description": "Keine der hier gezeigten Kanten ist gerade und endet an einer Ecke, daher kann {{featureName}} an keiner ausgerichtet werden."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Vom Original platziert",
+      "description": "{{featureName}} spiegelt {{sourceName}} und folgt diesem. Halten Sie stattdessen {{sourceName}} im Abstand zu einer Kante."
+    },
     "HOLE_STAYS_ROUND": {
       "title": "Ein gestanztes Loch bleibt rund",
       "description": "{{featureName}} ist ein gestanztes Loch und bleibt daher rund. Für eine ovale Öffnung zeichnen Sie einen Ausschnitt."
@@ -1304,6 +1406,10 @@
     "CORNER_IN_USE": {
       "title": "Ecke wird verwendet",
       "description": "{{usedByName}} ist mit dieser Ecke von {{featureName}} verbunden; die Änderung würde sie entfernen. Ändern Sie zuerst {{usedByName}}."
+    },
+    "EDGE_IN_USE": {
+      "title": "Kante wird verwendet",
+      "description": "{{usedByName}} ist von dieser Kante von {{featureName}} aus platziert, und diese Änderung würde daraus zwei Kanten machen. Ändern Sie zuerst {{usedByName}}."
     },
     "NOT_DERIVED": {
       "title": "Folgt keiner Quelle",
@@ -1336,6 +1442,10 @@
     "TEXT_WOULD_READ_BACKWARDS": {
       "title": "Wäre spiegelverkehrt",
       "description": "Eine Beschriftung kann nicht gespiegelt werden, da sie dann rückwärts zu lesen wäre. Spiegeln Sie die Formen ohne den Text oder geben Sie ihn an der gewünschten Stelle neu ein."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Noch ohne Maße",
+      "description": "{{name}} hat noch keine Maße. Geben Sie die leeren Werte über der Zeichenfläche ein: Messen Sie nach, denn sie unterscheiden sich je nach Hersteller."
     },
     "NO_TARGET_PART": {
       "title": "Kein Teil ausgewählt",
@@ -1401,6 +1511,13 @@
       "end": "Diese Nahtlinie ist geschlossen und hat daher keinen Endpunkt für eine Naht.",
       "endpointFix": "Wählen Sie eine vorhandene Ecke auf der geschlossenen Linie."
     },
+    "HOLE_NOT_PLACED": {
+      "title": "Kante nicht gefunden",
+      "missing": "{{featureName}} ist von einer Kante von {{sourceName}} aus platziert, die es nicht mehr gibt, und hat daher keinen Platz.",
+      "not-straight": "{{featureName}} ist von der Kante zwischen den Ecken {{from}} und {{to}} von {{sourceName}} aus platziert. Sie ist nicht gerade, daher hat das Loch keinen Platz.",
+      "no-corner": "{{featureName}} ist entlang der Kante zwischen den Ecken {{from}} und {{to}} von {{sourceName}} platziert, gemessen von einem Ende, an dem sich keine zwei geraden Kanten treffen, und hat daher keinen Platz.",
+      "fix": "Wählen Sie in den Eigenschaften eine andere Kante dafür oder stellen Sie die Kante wieder wie zuvor her."
+    },
     "SOURCE_FAILED": {
       "title": "Quelle konnte nicht berechnet werden",
       "description": "{{sourceName}}, dem dieses Element folgt, konnte nicht erstellt werden.",
@@ -1438,6 +1555,44 @@
       "title": "Löcher überlappen sich",
       "description": "Die Löcher von {{featureName}} haben einen Durchmesser von {{diameter}}, liegen aber nur {{spacing}} auseinander. Sie laufen zu einem einzigen Schlitz zusammen.",
       "fix": "Vergrößern Sie den Nennabstand oder verwenden Sie ein kleineres Locheisen."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Loch auf der Naht",
+      "description_one": "{{featureName}} schneidet {{stitchingName}} an {{count}} Loch an. Der Faden hat dort weniger Leder als Halt.",
+      "description_other": "{{featureName}} schneidet {{stitchingName}} an {{count}} Löchern an. Der Faden hat dort weniger Leder als Halt.",
+      "line": "{{featureName}} liegt auf {{stitchingName}} und ist dem Faden im Weg.",
+      "fix": "Verschieben Sie das Loch von der Naht weg oder verwenden Sie ein kleineres Loch, oder akzeptieren Sie dies, wenn es so gewollt ist.",
+      "capTitle": "Kappe auf der Naht",
+      "cap_one": "Die Kappe von {{featureName}} verdeckt {{count}} Loch von {{stitchingName}} und liegt damit auf dem Faden.",
+      "cap_other": "Die Kappe von {{featureName}} verdeckt {{count}} Löcher von {{stitchingName}} und liegt damit auf dem Faden.",
+      "capLine": "Die Kappe von {{featureName}} liegt über {{stitchingName}} und damit auf dem Faden.",
+      "fixCap": "Verschieben Sie den Beschlag von der Naht weg oder verwenden Sie einen schmaleren, oder akzeptieren Sie dies, wenn es so gewollt ist."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Loch auf einem Falz",
+      "description": "{{featureName}} liegt auf {{foldName}}, sodass dort, wo sich das Leder biegt, weniger davon vorhanden ist.",
+      "fix": "Verschieben Sie das Loch vom Falz weg, oder akzeptieren Sie dies, wenn es so gewollt ist.",
+      "capTitle": "Kappe auf einem Falz",
+      "cap": "Die Kappe von {{featureName}} liegt über {{foldName}} und kann dort, wo sich das Leder biegt, nicht flach aufliegen.",
+      "fixCap": "Verschieben Sie den Beschlag vom Falz weg oder verwenden Sie einen schmaleren, oder akzeptieren Sie dies, wenn es so gewollt ist."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "Zwei Löcher werden zu einem",
+      "description": "{{featureName}} läuft in {{otherName}}, sodass zwei Löcher zu einem geschnitten werden.",
+      "fix": "Verschieben Sie eines davon, löschen Sie es, falls es doppelt gesetzt wurde, oder akzeptieren Sie dies, wenn es so gewollt ist.",
+      "capTitle": "Kein Platz für die Kappe",
+      "cap": "{{featureName}} und {{otherName}} liegen zu dicht beieinander: Die Löcher berühren sich nicht, aber eine Kappe auf dem einen reicht bis zum anderen.",
+      "fixCap": "Verschieben Sie eines davon oder verwenden Sie schmalere Beschläge, oder akzeptieren Sie dies, wenn es so gewollt ist."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Kappe über der Kante",
+      "description": "Die Kappe von {{featureName}} ragt {{overhang}} über eine Kante hinaus, sodass ein Teil davon kein Leder hinter sich hat.",
+      "fix": "Verschieben Sie den Beschlag weiter von der Kante weg oder verwenden Sie einen schmaleren, oder akzeptieren Sie dies, wenn es so gewollt ist."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "Zu breit zum Durchziehen",
+      "description": "Das Leder ist entlang {{featureName}} {{width}} breit, zu breit, um flach durch {{hardwareName}} mit {{inside}} Innenbreite zu passen.",
+      "fix": "Machen Sie das Leder dort schmaler oder nehmen Sie einen breiteren Beschlag, oder akzeptieren Sie dies, wenn es so gewollt ist. Führen zwei Laschen jeweils um einen eigenen Ring, zeichnen Sie auf jeder einen Falz, keinen gespiegelten, und geben Sie bei beiden an, was er umschließt."
     },
     "HOLE_SPACING_DEVIATION": {
       "title": "Istabstand weicht vom Nennabstand ab",
@@ -1649,6 +1804,10 @@
     "duplicateFrozen_other": "{{names}} folgen Teilen, die Sie nicht dupliziert haben. Die Kopien behalten daher die bisherige Form.",
     "duplicateDropped_one": "{{names}} verweist auf ein Teil, das Sie nicht dupliziert haben, und fehlt daher in der Kopie.",
     "duplicateDropped_other": "{{names}} verweisen auf Teile, die Sie nicht dupliziert haben, und fehlen daher in den Kopien.",
+    "seamLost_one": "Die Naht an {{pieces}} wird weggelassen: Sie ist an einer Ecke angenäht, die die Kopie nicht hat.",
+    "seamLost_other": "{{count}} Nähte an {{pieces}} werden weggelassen: Sie sind an Ecken angenäht, die die Kopie nicht hat.",
+    "duplicateSeamLost_one": "Die Naht an {{pieces}} wurde weggelassen: Sie war an einer Ecke angenäht, die die Kopie nicht hat.",
+    "duplicateSeamLost_other": "{{count}} Nähte an {{pieces}} wurden weggelassen: Sie waren an Ecken angenäht, die die Kopie nicht hat.",
     "pasteFailedTitle": "Einfügen fehlgeschlagen",
     "pasteFailed": "Die kopierten Teile konnten nicht wieder eingelesen werden. Kopieren Sie sie noch einmal.",
     "featuresFrozen_one": "{{names}} folgt etwas, das Sie nicht kopiert haben, und wird daher in der jetzigen Form eingefügt.",
@@ -1699,7 +1858,7 @@
     "height": "Höhe",
     "holeCount": "Löcher",
     "iron": "Prickeisen",
-    "notSet": "nicht festgelegt",
+    "notSet": "leer",
     "offset": "Versatz",
     "pitch": "Nennabstand",
     "purpose": "Zweck",
@@ -1730,7 +1889,7 @@
     "tooth": {
       "angle": "Winkel",
       "blade": "Klinge",
-      "holes": "Löcher",
+      "holes": "Form",
       "inverse": "Umgekehrt",
       "lean": "Neigung",
       "length": "Länge",
@@ -1794,10 +1953,16 @@
     "add-seam-allowance": "Nahtzugabe hinzufügen",
     "change-fold-direction": "Falzrichtung ändern",
     "change-fold-nesting": "Ändern, womit ein Falz gefaltet wird",
+    "change-fold-hardware": "Ändern, was ein Falz umschließt",
     "add-fold-allowance": "Falzzugabe hinzufügen",
     "remove-fold-allowance": "Falzzugabe entfernen",
     "change-pocket-requirement": "Inhalt des Fachs ändern",
     "change-hardware-type": "Beschlagtyp ändern",
+    "change-fastener": "Beschlag ändern",
+    "count-by-itself": "Einzeln zählen",
+    "count-with-another": "Beim anderen Loch mitzählen",
+    "place-from-edge": "Abstand zur Kante halten",
+    "place-freely": "Frei platzieren",
     "change-marking-purpose": "Markierungszweck ändern",
     "change-paper": "Papier ändern",
     "convert-to-path": "Als Pfad bearbeiten",
@@ -1941,6 +2106,44 @@
     },
     "across": "Zwischen Nähten",
     "down": "Tiefe"
+  },
+  "firstPiece": {
+    "title": "Ihr erstes Werkstück",
+    "progress": "{{done}} von {{total}}",
+    "done": "(erledigt)",
+    "chip": "Erstes Werkstück",
+    "close": "Checkliste schließen",
+    "closeTooltip": "Endgültig schließen. Über „Hilfe“ wieder aufrufbar",
+    "days": {
+      "first": "Erster Tag",
+      "next": "Nächster Tag"
+    },
+    "steps": {
+      "pick": "Etwas Kleines aussuchen",
+      "change": "Anpassen",
+      "measure": "Drucken und nachmessen",
+      "sample": "Muster zuschneiden und ausprobieren",
+      "keep": "Schnittmuster korrigieren und behalten"
+    },
+    "notes": {
+      "pick": "Eine Vorlage öffnet sich, bereit zum Ändern und Drucken.",
+      "change": "Ändern Sie ein Maß, sehen Sie zu, wie das übrige Schnittmuster folgt, und speichern Sie.",
+      "measure": "Das Rechteck am unteren Bogenrand sollte 100 × 5 mm messen.",
+      "sample": "Leder oder Papier. Notieren Sie, was Sie ändern würden, und geben Sie dann an, wie es geworden ist.",
+      "keep": "Ändern Sie, was nicht gepasst hat, und speichern Sie es als eigene Vorlage."
+    },
+    "print": "Drucken…",
+    "didMeasure": "Hat das Rechteck 100 mm gemessen?",
+    "yes": "Ja",
+    "no": "Nein",
+    "scaled": "Irgendetwas zwischen LeatherCAD und dem Papier hat skaliert. Drucken Sie mit „Tatsächliche Größe“ (100 %), niemals mit „Anpassen“ oder „Verkleinern“, und messen Sie erneut nach.",
+    "guide": "So prüfen Sie einen Ausdruck",
+    "fits": "Passt",
+    "off": "Etwas stimmt nicht",
+    "later": "Noch nicht",
+    "open": "{{name}} öffnen",
+    "ask": "Wie ist „{{name}}“ geworden?",
+    "finished": "Ihr erstes Werkstück ist fertig. Seine Vorlage ist auf dem Startbildschirm angeheftet."
   },
   "fold": {
     "with": "Gefaltet mit",
@@ -2172,6 +2375,7 @@
   "move": {
     "fromEdge": "{{clearance}} von der Kante",
     "tooNear": "{{clearance}} von der Kante · {{rule}}",
+    "overhang": "Kappe {{overhang}} über der Kante",
     "left": "{{distance}} nach links",
     "right": "{{distance}} nach rechts",
     "up": "{{distance}} nach oben",
@@ -2266,8 +2470,8 @@
     "marksEvery": "In regelmäßigen Abständen…",
     "marksStep": "Markierung alle",
     "marksStepSuffix": "Paare",
-    "markedEvery_one": "An jedem Paar markiert",
-    "markedEvery_other": "Alle {{count}} Paare markiert",
+    "markedEvery_one": "Jedes Paar",
+    "markedEvery_other": "Alle {{count}} Paare",
     "sewTo": "Vernähen mit…"
   },
   "svgImport": {
