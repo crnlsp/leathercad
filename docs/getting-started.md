@@ -373,8 +373,8 @@ not cut through both: move them apart, or *Export anyway*.
   **Ctrl+Enter** (**⌘Enter** on macOS) clicks beside a corner rather than on it; **Shift+Enter** is a
   Shift-click, for a square or a vertical guide. A polyline is closed on its first point, or finished
   by **Enter** again where you last clicked. **Edit points**, **Rotate** and **Scale** drag: **Enter**
-  takes hold, the arrows move it, and **Enter** lets go. **Esc** gives up what is under way, and again
-  goes back to Select. The status bar shows the crosshair's place, and a screen reader says it, with
+  takes hold, the arrows move it, and **Enter** lets go; so does any other key but **Esc**. **Esc**
+  gives up what is under way, and again goes back to Select. The status bar shows the crosshair's place, and a screen reader says it, with
   what it is on, each time it stops. Move the mouse over the board and it takes over.
 - **Copy and paste pieces:** with the board focused, **Ctrl+C** copies the pieces the selection
   is in, and **Ctrl+V** pastes them under the pointer — into this project or any other open tab,

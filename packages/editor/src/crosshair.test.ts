@@ -220,6 +220,22 @@ describe('the crosshair (U.37)', () => {
     expect(manager.crosshair()).toEqual({ x: 22, y: 20 });
   });
 
+  it('brings itself into view before it clicks, when a zoom has left it behind', () => {
+    const { manager, store, viewport, go, enter, said } = keys('hardware');
+    go({ x: 80, y: 40 });
+    viewport.zoomToPercent(1600);
+    expect(RectOps.containsPoint(viewport.visibleBounds(), { x: 80, y: 40 })).toBe(false);
+
+    enter();
+    expect(features(store)).toHaveLength(1);
+    expect(RectOps.containsPoint(viewport.visibleBounds(), { x: 80, y: 40 })).toBe(true);
+    expect(said.at(-1)).toMatchObject({ at: { x: 80, y: 40 }, did: 'moved' });
+
+    enter();
+    expect(manager.crosshair()).toEqual({ x: 80, y: 40 });
+    expect(features(store)).toHaveLength(2);
+  });
+
   it('is not moved while the pointer’s button is down', () => {
     const { manager } = keys('circle');
     manager.pointerDown(pointer({ x: 30, y: 30 }));
@@ -369,6 +385,19 @@ describe('every tool from the keyboard (U.37)', () => {
     expect(manager.underway()).toBe(false);
   });
 
+  it('keeps a run whose arc still waits for its through-point', () => {
+    const { manager, go, enter } = keys('polyline', { drawAs: () => 'marking' });
+    go({ x: 30, y: 15 });
+    enter();
+    manager.key(press('a', 'arc'));
+    go({ x: 60, y: 15 });
+    enter();
+    expect(manager.arcPending()).toBe(true);
+    enter();
+    expect(manager.underway()).toBe(true);
+    expect(manager.arcPending()).toBe(true);
+  });
+
   it('does not finish a polyline when a snap brings it back to the last point', () => {
     const { manager, enter } = keys('polyline', { drawAs: () => 'marking' });
     for (let i = 0; i < 2; i++) tap(manager, 'nudgeLeftBig');
@@ -480,6 +509,93 @@ describe('every tool from the keyboard (U.37)', () => {
       expect(store.inTransaction).toBe(false);
       expect(store.getState().document).toBe(held);
     }
+  });
+
+  describe('what is held is kept', () => {
+    const scaling = () => {
+      const board = keys('scale');
+      const before = board.store.getState().document;
+      board.go({ x: 80, y: 50 });
+      board.enter();
+      board.go({ x: 90, y: 55 });
+      const shown = board.store.getState().document;
+      expect(shown).not.toBe(before);
+      return { ...board, before, shown };
+    };
+
+    it('to whoever reads the document while it is held: a save, a close, a print', () => {
+      const { store, shown, go } = scaling();
+      expect(store.committedDocument).toBe(shown);
+      go({ x: 100, y: 60 });
+      expect(store.committedDocument).toBe(store.getState().document);
+    });
+
+    it.each<[string, (manager: ToolManager) => void]>([
+      ['a key of the window’s', (manager) => void manager.key(press('s'))],
+      ['another tool', (manager) => manager.activate('circle')],
+      ['a press or the focus elsewhere', (manager) => manager.letGo()],
+      ['the board closed with its tab', (manager) => manager.closed()],
+    ])('by %s, as one step', (_, leave) => {
+      const { manager, store, before, shown } = scaling();
+      leave(manager);
+      expect(store.inTransaction).toBe(false);
+      expect(store.getState().document).toBe(shown);
+      store.undo();
+      expect(store.getState().document).toBe(before);
+    });
+
+    it('through a modifier alone, which goes with the next arrow or Enter', () => {
+      const { manager, store } = scaling();
+      manager.key(press('Shift'));
+      expect(store.held).toBe(true);
+    });
+
+    it('and Undo then takes it back, and Redo brings it again', () => {
+      const { manager, store, before, shown } = scaling();
+      expect(manager.takeBack()).toBe(false);
+      store.undo();
+      expect(store.getState().document).toBe(before);
+      store.redo();
+      expect(store.getState().document).toBe(shown);
+    });
+
+    it('and Delete takes the point held, not the outline', () => {
+      const { manager, store, go, enter } = keys('polyline');
+      for (const at of [
+        { x: 130, y: 0 },
+        { x: 170, y: 0 },
+        { x: 170, y: 30 },
+        { x: 130, y: 30 },
+        { x: 130, y: 0 },
+      ]) {
+        go(at);
+        enter();
+      }
+      const corners = () => {
+        const source = drawnFeature(store)?.source;
+        return source?.kind === 'path' ? PathOps.vertices(source.path) : [];
+      };
+      manager.activate('points');
+      go({ x: 170, y: 30 });
+      enter();
+      go({ x: 170, y: 40 });
+      expect(manager.key(press('Delete', 'delete', 'removePoint'))).toBe(true);
+      expect(corners()).toHaveLength(3);
+      store.undo();
+      expect(corners()).toContainEqual({ x: 170, y: 40 });
+      expect(corners()).toHaveLength(4);
+    });
+
+    it('but a pointer’s drag is given up when the board closes under it', () => {
+      const { manager, store } = keys('scale');
+      const before = store.getState().document;
+      manager.pointerDown(pointer({ x: 80, y: 50 }));
+      manager.pointerMove(pointer({ x: 90, y: 55 }));
+      expect(store.committedDocument).toBe(before);
+      manager.closed();
+      expect(store.getState().document).toBe(before);
+      expect(store.inTransaction).toBe(false);
+    });
   });
 
   it('covers every tool but Select', () => {

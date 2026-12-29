@@ -33,8 +33,10 @@ export interface CrosshairBoard {
   readonly underway: () => boolean;
   /** The tool has a reason to say for doing nothing. */
   readonly refused: () => boolean;
-  /** Hands the tool a key as its own, not as a click. */
-  readonly toolKey: (event: KeyInput) => void;
+  /** An arc's end is placed and its through-point awaited (Q52). */
+  readonly arcPending: () => boolean;
+  /** Hands the tool a key as its own, not as a click. True when it did something. */
+  readonly toolKey: (event: KeyInput) => boolean;
   /** Hands the tool a pointer event, snapped as the pointer's own are; what it was handed. */
   readonly send: (kind: 'move' | 'down' | 'up', event: PointerInput) => PointerInput;
   /** Where the pointer is on the board, in device pixels; null when it is off it. */
@@ -65,8 +67,10 @@ interface Out {
 type Held = Pick<KeyInput, 'shiftKey' | 'ctrlKey'>;
 const NOTHING_HELD: Held = { shiftKey: false, ctrlKey: false };
 
-/** Kept clear of the board's edges, its rulers among them, in CSS pixels. */
+/** Kept this far inside the board's edges, clear of its rulers, in CSS pixels. */
 const EDGE_PX = 48;
+/** Nearer an edge than this it is off the board, or under a ruler. A click's snap may cross `EDGE_PX`. */
+const HIDDEN_PX = 36;
 
 /**
  * The pointer's stand-in for the arrow keys (U.37): one crosshair for every
@@ -131,11 +135,28 @@ export class Crosshair {
     this.last = null;
   }
 
-  /** It goes, letting go of what it held where that is: kept, as a nudge cut short is. */
+  /** It goes, letting go of what it held. */
   putAway(ctx: CrosshairContext): void {
-    if (this.out === null) return;
-    if (this.holding(ctx)) this.board.send('up', eventAt(ctx, this.out.at, NOTHING_HELD));
+    this.release(ctx, NOTHING_HELD);
     this.hide(ctx);
+  }
+
+  /**
+   * Something else comes: a key that is neither its own nor Escape, the pointer
+   * pressed or the focus gone elsewhere in the window. What it held is kept
+   * where it is, as a nudge cut short is, and it stays out.
+   */
+  letGo(ctx: CrosshairContext): void {
+    if (this.release(ctx, NOTHING_HELD)) this.say(ctx, 'placed');
+  }
+
+  /** Lets go of what it holds; false when it holds nothing. */
+  private release(ctx: CrosshairContext, held: Held): boolean {
+    if (this.out === null || !this.holding(ctx)) return false;
+    this.board.send('up', eventAt(ctx, this.out.at, held));
+    this.out = { ...this.out, at: this.out.landed.at };
+    ctx.invalidate();
+    return true;
   }
 
   /** Another tool: it stays out for one it works, and goes for Select. */
@@ -162,7 +183,7 @@ export class Crosshair {
       x: quantise(from.at.x + tenths.x / 10),
       y: quantise(from.at.y + tenths.y / 10),
     };
-    ctx.viewport.keepInView(RectOps.fromCorners(at, at), EDGE_PX * ctx.viewport.dpr);
+    this.reveal(ctx, at);
     this.aim(ctx, { ...from, at, held: new Set([...from.held, code]) }, NOTHING_HELD);
   }
 
@@ -178,27 +199,51 @@ export class Crosshair {
     return { x: Math.round(at.x), y: Math.round(at.y) };
   }
 
+  private reveal(ctx: CrosshairContext, at: Vec2): void {
+    ctx.viewport.keepInView(RectOps.fromCorners(at, at), EDGE_PX);
+  }
+
+  /** Whether the maker can see it: a zoom or a pan may have left it behind. */
+  private inSight(ctx: CrosshairContext, { x, y }: Vec2): boolean {
+    const view = ctx.viewport.visibleBounds();
+    const margin = ctx.viewport.pxToMm(HIDDEN_PX);
+    return (
+      x >= view.minX + margin &&
+      x <= view.maxX - margin &&
+      y >= view.minY + margin &&
+      y <= view.maxY - margin
+    );
+  }
+
   private enter(ctx: CrosshairContext, event: KeyInput): void {
     if (this.out === null) return;
     const { clicked, at } = this.out;
+    // Never a click the maker cannot see: that press only brings it into view.
+    if (!this.inSight(ctx, at)) {
+      this.reveal(ctx, at);
+      this.aim(ctx, this.out, NOTHING_HELD);
+      this.say(ctx, 'moved');
+      return;
+    }
     this.aim(ctx, this.out, event);
     const landed = this.out.landed.at;
 
-    if (this.holding(ctx)) {
-      this.board.send('up', eventAt(ctx, at, event));
-      this.out = { ...this.out, at: landed };
+    if (this.release(ctx, event)) {
       this.say(ctx, 'placed');
       return;
     }
     // Mid-shape, a second click on one point draws nothing: Enter there is the
-    // tool's own, which finishes a polyline.
+    // tool's own, which finishes a polyline — but not while an arc waits for
+    // its through-point, which that would throw away.
     if (clicked !== null && same(clicked, landed) && this.board.underway()) {
-      if (same(clicked, at)) this.board.toolKey(event);
+      const finishes = same(clicked, at) && !this.board.arcPending() && this.board.toolKey(event);
+      if (!finishes) this.say(ctx, 'nothing');
       return;
     }
 
     const before = ctx.store.getState();
     this.board.send('down', eventAt(ctx, at, event));
+    if (this.board.use() === 'drags') ctx.store.hold();
     if (!this.holding(ctx)) this.board.send('up', eventAt(ctx, at, event));
     // From where it landed, so the next step is measured from the corner it caught.
     this.out = { ...this.out, at: landed, clicked: landed };
@@ -213,11 +258,11 @@ export class Crosshair {
   }
 
   /**
-   * A dragging tool has hold of something: it has a transaction open. Read off
-   * the document, so a drag ended by Undo or a command is over here too.
+   * A dragging tool has hold of something: its transaction is open, and held.
+   * Read off the document, so a drag ended by Undo or a command is over here too.
    */
   private holding(ctx: CrosshairContext): boolean {
-    return this.board.use() === 'drags' && ctx.store.inTransaction;
+    return this.board.use() === 'drags' && ctx.store.held;
   }
 
   private aim(ctx: CrosshairContext, next: Omit<Out, 'landed'>, held: Held): void {

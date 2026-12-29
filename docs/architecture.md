@@ -309,6 +309,11 @@ store.commit();      // pushes one entry
 store.rollback();    // on Escape
 ```
 
+**A held gesture** (U.37) is one with no button down: Edit Points, Rotate or Scale between two presses of
+Enter. It can stay open while the maker saves, closes or changes tab, so `store.hold()` makes what it shows
+`committedDocument`, and undo, redo, a command or another gesture commits it, as a step, before its own work.
+Only `rollback` — Escape — gives it up. The next paragraph is every other transaction.
+
 Undo, redo or any command during a transaction rolls it back first, and a `preview` with no
 transaction open does nothing — so a drag that undo cancelled stays cancelled while the pointer
 keeps moving, and nothing half-finished ever enters history.

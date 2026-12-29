@@ -256,6 +256,71 @@ describe('transactions', () => {
     expect(store.getState().canUndo).toBe(false);
   });
 
+  describe('a gesture held with no button down (U.37)', () => {
+    const moved = (x: number) => translateFeatures(['feat-1'], { x, y: 0 });
+    const holding = () => {
+      const store = new DocumentStore(docWithRect());
+      const before = store.getState().document;
+      store.begin(moved(0).label);
+      store.hold();
+      store.preview(moved(5));
+      return { store, before, shown: store.getState().document };
+    };
+
+    it('is the committed document as it is shown, and the step an Undo names', () => {
+      const { store, before, shown } = holding();
+      expect(shown).not.toBe(before);
+      expect(store.committedDocument).toBe(shown);
+      expect(store.getState()).toMatchObject({ canUndo: true, undoLabel: { action: 'move' } });
+      store.preview(moved(9));
+      expect(store.committedDocument).toBe(store.getState().document);
+    });
+
+    it('is given up by rollback alone', () => {
+      const { store, before } = holding();
+      store.rollback();
+      expect(store.committedDocument).toBe(before);
+      expect(store.getState().canUndo).toBe(false);
+    });
+
+    it('is taken back by Undo, and Redo brings it again', () => {
+      const { store, before, shown } = holding();
+      store.undo();
+      expect(store.getState().document).toBe(before);
+      store.redo();
+      expect(store.getState().document).toBe(shown);
+    });
+
+    it('is kept as its own step by a command, or by another gesture, whatever comes', () => {
+      fc.assert(
+        fc.property(commandArb, fc.boolean(), (next, asGesture) => {
+          const { store, before, shown } = holding();
+          if (asGesture) {
+            store.begin(next.label);
+            store.preview(next);
+            store.rollback();
+          } else {
+            store.dispatch(next);
+            if (store.getState().document !== shown) store.undo();
+          }
+          expect(store.getState().document).toBe(shown);
+          store.undo();
+          expect(store.getState().document).toBe(before);
+        }),
+      );
+    });
+
+    it('that has changed nothing leaves no history, and Undo takes the step before', () => {
+      const store = new DocumentStore(docWithRect());
+      const before = store.getState().document;
+      store.dispatch(moved(3));
+      store.begin(moved(0).label);
+      store.hold();
+      store.undo();
+      expect(store.getState().document).toBe(before);
+    });
+  });
+
   it('a command during a drag cancels the drag, then applies to what was there before it', () => {
     const store = new DocumentStore(docWithRect());
     const start = store.getState().document;

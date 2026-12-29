@@ -308,7 +308,8 @@ export class ToolManager {
     use: () => this.active.crosshair,
     underway: () => this.underway(),
     refused: () => this.notice() !== null,
-    toolKey: (event) => void this.active.onKey?.(this.context, event),
+    arcPending: () => this.arcPending(),
+    toolKey: (event) => this.active.onKey?.(this.context, event) === true,
     send: (kind, event) => this.send(kind, event),
     pointerPx: () => this.pointerPx,
     pressed: () => this.pressed,
@@ -386,6 +387,7 @@ export class ToolManager {
 
     // A nudge still held is kept first: deactivating rolls back what is open.
     this.nudge.release(this.context);
+    this.keyPointer.letGo(this.context);
     // Deactivating must close any open transaction, or a half-drawn shape
     // would survive into the next tool.
     this.active.onDeactivate?.(this.context);
@@ -460,6 +462,23 @@ export class ToolManager {
   /** Where the crosshair's click would land, while the arrow keys have it out (U.37). */
   crosshair(): Vec2 | null {
     return this.keyPointer.place();
+  }
+
+  /** Something else in the window is in use: what the crosshair holds is kept, where it is (U.37). */
+  letGo(): void {
+    this.keyPointer.letGo(this.context);
+  }
+
+  /**
+   * The board is being taken down, for another tab or none: its tools go with
+   * it, and no gesture of theirs may stay open in a project that does not. A
+   * nudge and what the crosshair holds are kept; a pointer's drag is given up.
+   * Any other transaction is not the board's: a seam being chosen, say.
+   */
+  closed(): void {
+    this.nudge.release(this.context);
+    this.keyPointer.putAway(this.context);
+    if (this.pressed) this.active.onDeactivate?.(this.context);
   }
 
   /** The board is no longer the view: what the crosshair holds is let go of, and it goes. */
@@ -548,6 +567,9 @@ export class ToolManager {
       this.nudge.release(this.context);
     }
     if (this.keyPointer.keyDown(this.context, event)) return true;
+    // So does it what the crosshair holds, before the tool acts on it. Escape
+    // alone gives that up, and is the tool's.
+    if (event.key !== 'Escape' && !MODIFIER_KEYS.has(event.key)) this.letGo();
     if (this.active.onKey?.(this.context, event) === true) return true;
     if (this.underway()) return false;
     // Escape with nothing left to give up leaves the tool for the one the
@@ -597,6 +619,7 @@ export class ToolManager {
    * when nothing is under way, and the undo is the document's.
    */
   takeBack(): boolean {
+    this.letGo();
     if (!this.underway()) return false;
     this.keyPointer.tookBack();
     const press = (key: string, ...commands: readonly ToolKey[]): boolean =>

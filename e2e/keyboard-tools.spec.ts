@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
-import type { Feature, Project } from '../packages/domain/src/index.js';
+import { evaluate, type Feature, type Project } from '../packages/domain/src/index.js';
+import { anchorPointOf } from '../packages/editor/src/index.js';
 import { loadProject } from '../packages/persist/src/index.js';
 import { expectFeatures, expectPieces } from './counts.js';
 import { readNumber } from './cursorReadout.js';
@@ -155,10 +156,36 @@ test('each tool draws or places with the arrows and Enter alone (U.37)', async (
     expect(featuresOf(project).map((feature) => feature.kind)).toEqual(
       expect.arrayContaining(['fold-line', 'marking-line', 'hardware-hole', 'text-label']),
     );
-    expect(
-      shapeOf(featuresOf(project).find((feature) => feature.kind === 'hardware-hole')),
-    ).toMatchObject({ centre: { x: 70, y: 20 } });
-    expect(featuresOf(project).filter((feature) => feature.kind === 'measurement')).toHaveLength(1);
+    const only = <K extends Feature['kind']>(kind: K) => {
+      const [found, ...more] = featuresOf(project).filter((feature) => feature.kind === kind);
+      expect(more, kind).toEqual([]);
+      return found;
+    };
+    expect(shapeOf(only('hardware-hole'))).toMatchObject({ centre: { x: 70, y: 20 } });
+    expect(JSON.stringify(only('text-label')?.source)).toContain('{"x":80,"y":30}');
+    const arc = featuresOf(project)
+      .filter((feature) => feature.kind === 'marking-line')
+      .map(shapeOf)
+      .find((shape) => shape !== undefined) as {
+      centre: { x: number; y: number };
+      radius: number;
+    };
+    expect(arc).toMatchObject({ type: 'arc' });
+    expect(arc.centre.x).toBeCloseTo(25, 3);
+    expect(arc.centre.y).toBeCloseTo(20, 3);
+    expect(arc.radius).toBeCloseTo(10, 3);
+    // Held to the panel's two lower corners, not to where the clicks were.
+    const measured = only('measurement')?.source;
+    const ends = measured?.kind === 'measurement' ? [measured.a, measured.b] : [];
+    expect(ends.map((end) => end.kind === 'anchor' && end.featureId)).toEqual([
+      panel?.features[0]?.id,
+      panel?.features[0]?.id,
+    ]);
+    const resolved = evaluate(project);
+    expect(ends.map((end) => end.kind === 'anchor' && anchorPointOf(resolved, end))).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ]);
     expect(project.guides).toMatchObject([{ origin: { x: 20, y: -20 }, angleRad: 0 }]);
   });
 });
@@ -184,6 +211,65 @@ test('Rotate and Scale take hold with Enter and let go with Enter (U.37)', async
     const shape = shapeOf(featuresOf(await saved(app, window))[0]) as { rotation: number };
     expect(shape).toMatchObject({ width: 200, height: 120 });
     expect(shape.rotation).toBeCloseTo(Math.PI / 4, 6);
+  });
+});
+
+/** A saved 100 × 60 panel, twice the size while Scale still holds it. */
+async function holdingTwice(app: ElectronApplication, window: Page): Promise<void> {
+  const crosshair = new Crosshair(window);
+  await window.keyboard.press('r');
+  await crosshair.click(0, 0);
+  await crosshair.click(100, 60);
+  await saved(app, window);
+  await window.keyboard.press('s');
+  await crosshair.click(120, 72);
+  await crosshair.go(190, 114);
+  await expect(window.getByTestId('announce-save')).toHaveText('Unsaved changes');
+}
+
+const twice = { width: 200, height: 120 };
+const outlineOf = (project: Project): unknown => shapeOf(featuresOf(project)[0]);
+
+test('what Enter holds is saved as it is shown (U.37)', async () => {
+  await withApp(async (window, app) => {
+    await holdingTwice(app, window);
+    expect(outlineOf(await saved(app, window))).toMatchObject(twice);
+    // Let go by the key: one step, which Undo takes back.
+    await window.keyboard.press('ControlOrMeta+z');
+    await expect(window.getByTestId('announce-save')).toHaveText('Unsaved changes');
+    expect(outlineOf(await saved(app, window))).toMatchObject({ width: 100, height: 60 });
+  });
+});
+
+test('closing a tab, or the window, asks about what Enter holds (U.37)', async () => {
+  await withApp(async (window, app) => {
+    await holdingTwice(app, window);
+    // The window's own ✕, which is no key and no press the page hears.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+    const asked = window.getByTestId('unsaved-dialog');
+    await expect(asked).toBeVisible();
+    await window.keyboard.press('Escape');
+    await expect(asked).toHaveCount(0);
+
+    await board(window).focus();
+    await window.keyboard.press('ControlOrMeta+w');
+    await expect(asked).toBeVisible();
+    await window.keyboard.press('Escape');
+    expect(outlineOf(await saved(app, window))).toMatchObject(twice);
+  });
+});
+
+test('another tab and back keeps what Enter held, unsaved and one Undo away (U.37)', async () => {
+  await withApp(async (window, app) => {
+    await holdingTwice(app, window);
+    await window.keyboard.press('ControlOrMeta+n');
+    await expectPieces(window, 0);
+    await window.keyboard.press('ControlOrMeta+PageUp');
+    await expectPieces(window, 1);
+    await expect(window.getByTestId('announce-save')).toHaveText('Unsaved changes');
+    expect(outlineOf(await saved(app, window))).toMatchObject(twice);
+    await window.getByTestId('undo').click();
+    expect(outlineOf(await saved(app, window))).toMatchObject({ width: 100, height: 60 });
   });
 });
 

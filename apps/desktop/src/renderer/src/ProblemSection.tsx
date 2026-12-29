@@ -22,6 +22,12 @@ import { ProblemRows } from './ProblemList.js';
 import { ReasonedButton } from './ReasonedButton.js';
 
 /**
+ * Whether the gesture open is a fix's preview, to be cancelled: never one the
+ * keyboard holds, begun since, which is the maker's work (U.37).
+ */
+const previewOpen = (store: DocumentStore): boolean => store.inTransaction && !store.held;
+
+/**
  * Properties' list of what is wrong with the selection, each problem with the
  * one plainly safe fix it has, if any (9.17), and each warning with *Accept*
  * or *Un-accept* (9.16).
@@ -60,7 +66,7 @@ export function ProblemSection({
   const section = useRef<HTMLElement>(null);
   useEffect(
     () => () => {
-      if (preview.current !== null && store.inTransaction) store.rollback();
+      if (preview.current !== null && previewOpen(store)) store.rollback();
     },
     [store],
   );
@@ -86,7 +92,7 @@ export function ProblemSection({
     } else if (preview.current === fix) {
       preview.current = null;
       setPointing(null);
-      if (store.inTransaction) store.rollback();
+      if (previewOpen(store)) store.rollback();
     }
   };
 
@@ -95,7 +101,7 @@ export function ProblemSection({
     preview.current = null;
     setPointing(null);
     if (reason !== null) {
-      if (store.inTransaction) store.rollback();
+      if (previewOpen(store)) store.rollback();
       setRefused({ fix, reason });
       return;
     }

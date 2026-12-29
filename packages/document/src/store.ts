@@ -57,7 +57,12 @@ export class DocumentStore {
   private present: HistoryEntry;
 
   /** Set while a drag is in progress; not yet in history. */
-  private transaction: { label: HistoryLabel; base: HistoryEntry } | null = null;
+  private transaction: {
+    readonly label: HistoryLabel;
+    readonly base: HistoryEntry;
+    /** Nothing is holding it down: see `hold`. */
+    readonly held: boolean;
+  } | null = null;
 
   private listeners = new Set<() => void>();
   private resetListeners = new Set<() => void>();
@@ -80,13 +85,19 @@ export class DocumentStore {
   }
 
   getState(): StoreState {
+    // What a held gesture has done is the step an Undo takes back.
+    const held =
+      this.transaction?.held === true && this.present.document !== this.transaction.base.document
+        ? this.transaction
+        : null;
+    const canUndo = held !== null || this.past.length > 0;
     return {
       document: this.present.document,
       selection: this.present.selection,
-      canUndo: this.past.length > 0,
-      canRedo: this.future.length > 0,
-      undoLabel: this.past.length > 0 ? this.present.label : null,
-      redoLabel: this.future[this.future.length - 1]?.label ?? null,
+      canUndo,
+      canRedo: held === null && this.future.length > 0,
+      undoLabel: canUndo ? (held?.label ?? this.present.label) : null,
+      redoLabel: held === null ? (this.future[this.future.length - 1]?.label ?? null) : null,
       inTransaction: this.transaction !== null,
       resourceLimit: this.resourceLimit,
     };
@@ -121,10 +132,11 @@ export class DocumentStore {
   /**
    * Applies a command and pushes one history entry. A gesture still under way
    * is cancelled first, so the command applies to what was there before it and
-   * the half-finished preview never enters history.
+   * the half-finished preview never enters history — unless it is held, and so
+   * a step of its own already (`hold`).
    */
   dispatch(command: Command): void {
-    if (this.transaction !== null) this.rollback();
+    this.interrupt();
     const next = this.checkedApply(command, this.present.document);
     if (next === null) return;
     if (next === this.present.document) return; // A no-op earns no history.
@@ -153,8 +165,26 @@ export class DocumentStore {
    * presses of undo to reverse.
    */
   begin(label: HistoryLabel): void {
-    if (this.transaction !== null) this.rollback();
-    this.transaction = { label, base: this.present };
+    this.interrupt();
+    this.transaction = { label, base: this.present, held: false };
+  }
+
+  /**
+   * The gesture under way rests with no button down (U.37): it can stay open
+   * for as long as the maker likes, so what it shows is the document to
+   * whoever reads it — a save, a close, a print — and whatever comes next keeps
+   * it as a step. Only `rollback`, Escape's, gives it up.
+   */
+  hold(): void {
+    if (this.transaction === null || this.transaction.held) return;
+    this.transaction = { ...this.transaction, held: true };
+    this.emit();
+  }
+
+  /** Ends whatever gesture is open, for something else to begin. */
+  private interrupt(): void {
+    if (this.transaction?.held === true) this.commit();
+    else if (this.transaction !== null) this.rollback();
   }
 
   /**
@@ -210,17 +240,24 @@ export class DocumentStore {
     return this.transaction !== null;
   }
 
+  /** The gesture open is one held with no button down (`hold`). */
+  get held(): boolean {
+    return this.transaction?.held === true;
+  }
+
   /**
    * The document as it stands without a gesture still under way: what a drag
-   * began from, or the present one with none. Whatever is written to disk
+   * began from, or the present one with none, or with one held (`hold`). Whatever is written to disk
    * takes this, never a preview, which may yet be cancelled (Q36).
    */
   get committedDocument(): Document {
-    return (this.transaction?.base ?? this.present).document;
+    const from = this.transaction;
+    return (from === null || from.held ? this.present : from.base).document;
   }
 
   undo(): void {
     this.resourceLimit = null;
+    if (this.held) this.commit();
     if (this.transaction !== null) {
       this.rollback();
       return;
@@ -236,7 +273,7 @@ export class DocumentStore {
 
   redo(): void {
     this.resourceLimit = null;
-    if (this.transaction !== null) this.rollback();
+    this.interrupt();
     const next = this.future.pop();
     if (next === undefined) return;
 

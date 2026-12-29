@@ -27,6 +27,7 @@ import {
   createGuideTool,
   createTextTool,
   pickAt,
+  type CrosshairUse,
   type DrawMode,
   type EditPointsOptions,
   type HardwareOptions,
@@ -199,8 +200,8 @@ export interface CanvasStatus {
   readonly underway: boolean;
   /** An arc's end is placed and its through-point is awaited (Q52). */
   readonly arcPending: boolean;
-  /** The arrow keys have the crosshair out (U.37). */
-  readonly crosshair: boolean;
+  /** What Enter is to the tool while the arrow keys have the crosshair out (U.37); null while they do not. */
+  readonly crosshair: CrosshairUse | null;
 }
 
 /**
@@ -357,7 +358,7 @@ export function CanvasHost({
   const [underway, setUnderway] = useState(false);
   const [arcPending, setArcPending] = useState(false);
   /** The crosshair is out (U.37): where its click lands is what the readout and the rulers show. */
-  const [crosshair, setCrosshair] = useState(false);
+  const [crosshair, setCrosshair] = useState<CrosshairUse | null>(null);
   const crosshairRef = useRef<Vec2 | null>(null);
   /** Where in the window the pointer last was: a move to where it is, is no move. */
   const pointerWasRef = useRef<{ x: number; y: number } | null>(null);
@@ -754,6 +755,9 @@ export function CanvasHost({
   // its preview, and whether the board says a size is wanted (9.3b).
   useEffect(() => invalidate(), [hardware, invalidate]);
 
+  // This board goes with its tab: nothing it had open may stay so in the project.
+  useEffect(() => () => managerRef.current?.closed(), []);
+
   // Any change to the document or selection means a repaint.
   useEffect(() => store.subscribe(invalidate), [store, invalidate]);
 
@@ -895,7 +899,7 @@ export function CanvasHost({
     // The crosshair stands in for the pointer (U.37): the readout and the rulers
     // read where it lands, and a refusal is said beside it.
     const landing = managerRef.current?.crosshair() ?? null;
-    setCrosshair(landing !== null);
+    setCrosshair(landing === null ? null : (managerRef.current?.activeTool.crosshair ?? null));
     if (landing !== null) {
       const at = viewport.toScreen(landing);
       const beside = { x: at.x / viewport.dpr, y: at.y / viewport.dpr };
@@ -1169,11 +1173,21 @@ export function CanvasHost({
     window.addEventListener('keyup', onKeyUp, { capture: true });
     window.addEventListener('blur', endNudge);
     window.addEventListener('pointerdown', endNudge, { capture: true });
+    // What the crosshair holds is let go of, kept, for whatever else is used:
+    // a press anywhere, or the focus gone to a panel, a menu or a dialog (U.37).
+    const letGo = (event: Event): void => {
+      if (event.type === 'focusin' && event.target === canvasRef.current) return;
+      managerRef.current?.letGo();
+    };
+    window.addEventListener('pointerdown', letGo, { capture: true });
+    document.addEventListener('focusin', letGo);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp, { capture: true });
       window.removeEventListener('blur', endNudge);
       window.removeEventListener('pointerdown', endNudge, { capture: true });
+      window.removeEventListener('pointerdown', letGo, { capture: true });
+      document.removeEventListener('focusin', letGo);
     };
   }, [store, frames, cursor]);
 

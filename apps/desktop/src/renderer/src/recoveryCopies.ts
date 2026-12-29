@@ -47,12 +47,14 @@ export class RecoveryCopies {
    * since its copy, and no copy of it being made now.
    */
   due(tab: ProjectTab): boolean {
-    const { document, inTransaction } = tab.store.getState();
+    const { document } = tab.store.getState();
+    // Nothing shown that a gesture may yet cancel; one held is work like any other (U.37).
+    const settled = document === tab.store.committedDocument;
     return (
       isDirty(tab) &&
       // Its kept copy is still named by the session, and holds this very work.
       tab.kept?.document !== document &&
-      !inTransaction &&
+      settled &&
       !this.making.has(tab.id) &&
       this.written.get(tab.id) !== document
     );

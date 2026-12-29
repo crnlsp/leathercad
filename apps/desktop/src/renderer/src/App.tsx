@@ -2043,7 +2043,7 @@ export function App({
         sizable: chipSubject(storeState.document.project, storeState.selection) !== null,
         underway: status?.underway ?? false,
         arcPending: status?.arcPending ?? false,
-        crosshair: status?.crosshair ?? false,
+        crosshair: status?.crosshair ?? null,
       }),
     [
       activeTool,

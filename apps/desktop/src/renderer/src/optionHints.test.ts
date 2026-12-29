@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import type { CrosshairUse } from '@leathercad/editor';
+
 import en from '../../locales/en.json';
 import { flatten } from '../../shared/i18n.js';
 import { fitHints, hintsFor, SHEETS_HINTS, type Hint, type HintSituation } from './optionHints.js';
@@ -21,7 +23,7 @@ const SITUATIONS: readonly HintSituation[] = [
     [false, true].flatMap((selected) =>
       [false, true].flatMap((underway) =>
         [false, true].flatMap((sizable) =>
-          [false, true].map((crosshair) => ({
+          ([null, 'clicks', 'drags'] as const).map((crosshair) => ({
             tool: tool.id,
             selected,
             sizable,
@@ -119,18 +121,17 @@ describe('the hints of each tool and state', () => {
 });
 
 describe('with the crosshair out (U.37)', () => {
-  const at = (tool: HintSituation['tool'], underway = false) =>
-    hintsFor({ tool, selected: true, sizable: true, underway, crosshair: true });
+  const at = (tool: HintSituation['tool'], crosshair: CrosshairUse | null) =>
+    hintsFor({ tool, selected: true, sizable: true, underway: true, crosshair });
 
-  it('say its click first, for every tool but Select', () => {
-    for (const { id } of ALL_TOOLS) {
-      expect(at(id)[0]?.key === 'crosshairClick', id).toBe(id !== 'select');
-    }
+  it('say what Enter is to the tool first, and nothing of it while it is away', () => {
+    expect(at('circle', 'clicks')[0]?.words).toBe('hints.crosshairClicks');
+    expect(at('points', 'drags')[0]?.words).toBe('hints.crosshairDrags');
+    expect(at('circle', null).some((hint) => hint.key === 'crosshairClick')).toBe(false);
   });
 
-  it('say what Enter does to a drag, and how it finishes a polyline', () => {
-    expect(at('points')[0]?.words).toBe('hints.crosshairDrags');
-    expect(at('polyline', true).map((hint) => hint.words)).toContain('hints.finishesInPlace');
+  it('say how Enter finishes a polyline then', () => {
+    expect(at('polyline', 'clicks').map((hint) => hint.words)).toContain('hints.finishesInPlace');
   });
 });
 
