@@ -19,6 +19,7 @@ import {
   emptyDocument,
   fitGusset,
   fitGussetRefusal,
+  flipFeatures,
   mirrorAcrossFold,
   pathPart,
   placeHardwareFromEdge,
@@ -1282,8 +1283,8 @@ export function bag(): Project {
       stud.fastener,
     ),
     renameFeature('flap-hole', 'Goes over the stud'),
-    // Kept from the flap's tip. It goes over the front's stud: one to buy (9.38).
-    placeHardwareFromEdge('flap-hole'),
+    // Drawn, not kept from the tip: its slit is drawn, and they stay together, and a
+    // half-round tip has no straight edge. Over the front's stud: one to buy (9.38).
     setCountedElsewhere('flap-hole', true),
     addMarkingLine(
       'flap',
@@ -2154,17 +2155,70 @@ describe('the bag, checked as leatherwork (9.31)', () => {
     );
   });
 
-  it('keeps the stud from the mouth, and its hole from the flap’s tip (9.40)', () => {
-    const placed = (id: string) => {
-      const { source } = resolved(bag(), id).feature;
-      if (source.kind !== 'derived' || source.op.type !== 'from-edge')
-        throw new Error(`${id} is kept from an edge`);
-      const { insetMm, along } = source.op;
-      return { from: source.sourceId, insetMm, along };
-    };
-    const middle = { from: 'middle', offsetMm: 0 };
-    expect(placed('front-stud')).toEqual({ from: 'front-outline', insetMm: 65, along: middle });
-    expect(placed('flap-hole')).toEqual({ from: 'flap-outline', insetMm: 20, along: middle });
+  it('keeps the stud from the mouth, and draws its hole in the flap beside its slit (9.40)', () => {
+    const { source } = resolved(bag(), 'front-stud').feature;
+    expect(source).toMatchObject({
+      kind: 'derived',
+      sourceId: 'front-outline',
+      op: { type: 'from-edge', insetMm: 65, along: { from: 'middle', offsetMm: 0 } },
+    });
+    // Not from an edge: it would leave its slit behind, and have no place on a round tip.
+    expect(resolved(bag(), 'flap-hole').feature.source.kind).toBe('shape');
+  });
+
+  const flapFeatures = () =>
+    bag()
+      .parts.find((part) => part.id === 'flap')!
+      .features.map((feature) => feature.id);
+
+  it.each([
+    [
+      'turned half round',
+      () => {
+        const { minX, maxX, minY, maxY } = boxOf(bag(), 'flap-outline');
+        const [x, y] = [(minX + maxX) / 2, (minY + maxY) / 2];
+        return transformFeatures(
+          flapFeatures(),
+          MatOps.composeAll(
+            MatOps.fromTranslation(at(-x, -y)),
+            MatOps.fromRotation(Math.PI),
+            MatOps.fromTranslation(at(x, y)),
+          ),
+        );
+      },
+    ],
+    ['flipped top to bottom', () => flipFeatures(flapFeatures(), 'vertical')],
+  ] as const)(
+    'keeps the slit on the flap’s hole when the flap is %s and made longer',
+    (_, turn) => {
+      const turned = turn().apply({ project: bag() }).project;
+      /** From the hole's middle to the slit's: which way the slit leaves it, and how far. */
+      const apart = (project: Project) => {
+        const centre = (id: string) => {
+          const { minX, maxX, minY, maxY } = boxOf(project, id);
+          return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+        };
+        const [hole, slit] = [centre('flap-hole'), centre('flap-slit')];
+        return [slit.x - hole.x, slit.y - hole.y];
+      };
+      // Turned, the slit leaves the hole the other way, towards the tip's old side.
+      expect(apart(turned)[1]).toBeCloseTo(-apart(bag())[1]!, 6);
+      const longer = typed(turned, ['flap'], (shape) => ({ ...shape, height: 200 }));
+      apart(turned).forEach((mm, i) => expect(apart(longer)[i]).toBeCloseTo(mm, 6));
+      // Flipped alone, the flap's stitching no longer matches the back's; the height adds nothing.
+      const codes = (project: Project) =>
+        diagnose(project).map(({ featureId, problem }) => [featureId, problem.code]);
+      expect(codes(longer)).toEqual(codes(turned));
+    },
+  );
+
+  it('still has the flap’s hole, to print, when the flap’s tip is made half round', () => {
+    const round = typed(bag(), ['flap'], (shape) => ({
+      ...shape,
+      radii: { ...shape.radii, bottomLeft: flap.width / 2, bottomRight: flap.width / 2 },
+    }));
+    expect(boxOf(round, 'flap-hole')).toEqual(boxOf(bag(), 'flap-hole'));
+    expect(diagnose(round)).toEqual([]);
   });
 
   it('buys one stud for its two holes, and two D-rings for the tabs (9.40)', () => {

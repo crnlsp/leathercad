@@ -68,7 +68,7 @@ for (const [id, name] of [
         await window.getByTestId('feature-row-front-stud').click();
         await expect(fromEdge).toHaveValue('65');
         await window.getByTestId('feature-row-flap-hole').click();
-        await expect(fromEdge).toHaveValue('20');
+        await expect(fromEdge).toHaveCount(0);
         await expect(window.getByTestId('counted-elsewhere')).toBeChecked();
       }
       if (id === 'belt') {

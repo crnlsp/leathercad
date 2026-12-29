@@ -571,8 +571,9 @@ Two steps:
 **If the second step is forgotten, the app may say nothing**: at 50 mm shorter or 100 mm longer it reports no
 problem, because every hole is still on the leather. The two dimensions beside the strap are the check. They are
 read from the drawing and print: from the fold to the middle hole, 950.0 as shipped, and from there to the
-tip, **150.0 at every size**. Any other figure there means the holes were left behind. No derivation
-places holes from a piece's end, so they cannot follow its length.
+tip, **150.0 at every size**. Any other figure there means the holes were left behind. *From the edge*
+keeps a single hole at its distance from an end, but no derivation does that for a row, so these five
+cannot follow the strap's length by themselves.
 
 The dimensions are held by two small marks beside the fold and the middle hole, because an end of a plain line
 cannot hold one. They print as faint dashed arrowheads, in the marking role: never cut, never punched, and
@@ -872,7 +873,7 @@ Added by 9.40. The list to buy from reads **D-ring × 2** and **Stud × 1, for 2
 | What | Says | Where from |
 |---|---|---|
 | The front's hole, 4 mm | *Stud*, 6.5 mm across its head; kept **65 mm from the mouth**, at its middle | The one maker's head size in the table above |
-| The flap's hole, 6 mm | *Stud*, 6.5 mm, *Counted with another hole*; kept **20 mm from the tip**, at its middle | The same stud |
+| The flap's hole, 6 mm | *Stud*, 6.5 mm, *Counted with another hole*; drawn **20 mm from the tip**, at its middle, not *From the edge*: its slit is drawn with it | The same stud |
 | The tab's fold | *D-ring*, 25 mm inside, wire 4 mm thick | The rings this bag is drawn for. **The 4 mm wire is our own, with no source** |
 
 ### Seams
@@ -915,8 +916,9 @@ outside of a round corner.
 ### Limits to know
 
 - **The gusset follows the front only.** Give the back the same size.
-- **Two things are drawn, not derived:** the flap's slit and the tab's fold. A typed size keeps both on the
-  middle, and the slit on the flap's hole. **Scale does not keep the slit there:** draw it again.
+- **Three things are drawn, not derived:** the flap's hole, its slit and the tab's fold. A typed size keeps
+  them on the middle, the hole 20 mm from the tip and the slit on the hole. **Scale does not keep the slit
+  there:** at 1.2 times it stands 0.6 mm clear of the hole, so draw it again.
 - **The corners are where it can go wrong.** See *The flange*.
 
 ### Paper
@@ -945,7 +947,9 @@ move both the source hole and the fold and check the counterpart follows.
 Since 9.40 the hole says it is for a **Rivet**, and the list to buy from reads **Rivet × 1, for 2 holes**: one
 through two layers. Its *Widest part* is **4 mm, which is the hole drawn and not a rivet's cap.** No source
 here says which rivet this 4 mm hole takes: *My hardware* starts its 6, 7 and 9 mm rivets on holes of 2.5 and
-3 mm (9.3b). Type your rivet's own width. The ring the strap folds round is not said, as no size is known.
+3 mm (9.3b). The 4 mm is not a rivet's measured size, so type your rivet's own width. To punch a wider hole,
+5 mm say, type *Widest part* first: while it reads 4 mm the hole is refused (*Rivet is 4 mm, and its hole is
+no wider*). The ring the strap folds round is not said, as no size is known.
 
 ## Coaster
 
