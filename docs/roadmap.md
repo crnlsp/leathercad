@@ -92,9 +92,6 @@ pull request, ticked by the pull request that finishes it.
 - ✅ **9.38 A list to buy from** — one snap through two pieces counts once, and rivets in a row are counted.
 - ✅ **9.39 Rings and buckles** — a fold says what it goes round, and a tab too wide for its ring is said.
 - ✅ **9.40 Templates use it** — the bag's stud follows its flap; the belt and the key fob name their hardware.
-- ☐ **9.41 Hardware set through slits** (conditional) — prong magnets, and a stud's hole and slit in one. It
-  starts only once a real magnet and a real stud have been measured (the plan's D7); if that has not happened
-  by the release candidate, it moves to *Later* in a change of its own.
 
 ### The first day
 
@@ -182,7 +179,12 @@ Shipped in [1.8](history/roadmap-1.8.md#depth--leather-has-thickness): 9.1, 9.21
 
 ### Hardware that fits
 
-Moved into [1.9](#19--the-next-release) whole on 2026-12-25: 9.23, 9.3 and 9.24.
+Moved into [1.9](#19--the-next-release) whole on 2026-12-25: 9.23, 9.3 and 9.24. One part came back:
+
+- **9.41 Hardware set through slits** (conditional), moved here from 1.9 on 2026-12-29 — prong magnets, and
+  a stud's hole and slit in one. The maintainer does no physical testing in 1.9, and it starts only once a
+  real magnet and a real stud have been measured
+  ([the 1.9 plan](superpowers/plans/2026-12-25-release-1.9.md), D7). Until then a magnet is marked by hand.
 
 ### Robust shapes
 
