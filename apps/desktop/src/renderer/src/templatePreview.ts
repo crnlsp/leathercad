@@ -3,6 +3,7 @@ import { evaluate, type Project } from '@leathercad/domain';
 import type { LengthUnit } from '@leathercad/core';
 import { RectOps, type Rect } from '@leathercad/geometry';
 import {
+  FASTENER_LINE,
   GROUND,
   buildDisplayList,
   renderToSvgString,
@@ -65,7 +66,9 @@ export function pictureOf(
 /**
  * What a list row's thumbnail keeps: the lines, fills and folds that make the
  * shape. Words, dimensions, holes, markers and construction are a few pixels
- * there, and only blur what it is (8.14); the large preview keeps them.
+ * there, and only blur what it is (8.14); the large preview keeps them. So is
+ * the circle saying how wide a hole's hardware is (9.3a), a line of its own
+ * weight: the hole itself stays.
  */
 const SHAPE_KINDS: ReadonlySet<DisplayItem['kind']> = new Set([
   'path',
@@ -73,8 +76,13 @@ const SHAPE_KINDS: ReadonlySet<DisplayItem['kind']> = new Set([
   'hatch',
   'fold-tick',
 ]);
+const isHardwareWidth = (item: DisplayItem): boolean =>
+  item.kind === 'path' && item.role === 'hardware' && item.stroke.widthPx === FASTENER_LINE.widthPx;
 const shapeOnly = (item: DisplayItem): boolean =>
-  SHAPE_KINDS.has(item.kind) && item.role !== 'annotation' && item.role !== 'construction';
+  SHAPE_KINDS.has(item.kind) &&
+  item.role !== 'annotation' &&
+  item.role !== 'construction' &&
+  !isHardwareWidth(item);
 
 /**
  * A template drawn (8.14): its pieces as the board draws them, on the board's
