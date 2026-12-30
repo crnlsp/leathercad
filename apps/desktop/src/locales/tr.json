@@ -1,0 +1,2598 @@
+{
+  "app": {
+    "untitled": "Adsız",
+    "untitledNumbered": "Adsız {{number}}",
+    "windowTitle": "{{name}} — LeatherCAD",
+    "windowTitleUnsaved": "• {{name}} — LeatherCAD",
+    "drawing": "Çizim"
+  },
+  "tabs": {
+    "strip": "Projeler",
+    "region": "Açık projeler",
+    "close": "Kapat: {{name}}",
+    "closeTooltip": "Bu projeyi kapat",
+    "unsaved": "{{name}}, kaydedilmemiş değişiklikler var",
+    "add": "Yeni sekme",
+    "addTooltip": "Yeni sekmede proje başlat ya da aç",
+    "menu": "Proje menüsü",
+    "menuUpdate": "Proje menüsü — yeni sürüm var",
+    "menuTooltip": "Yeni, aç, kaydet, farklı kaydet, yeniden adlandır ve son projeler",
+    "noProject": "Açık proje yok",
+    "alreadyOpen": "{{name}} zaten açık",
+    "all": "Tüm sekmeler",
+    "allTooltip": "Açık olan tüm projeler",
+    "unsavedNote": "Kaydedilmemiş değişiklikler",
+    "dropHere": "Buraya taşı"
+  },
+  "tabMenu": {
+    "label": "Menü: {{name}}",
+    "rename": "Yeniden adlandır…",
+    "save": "Kaydet",
+    "saveAs": "Farklı kaydet…",
+    "reload": "Diskten yeniden yükle",
+    "reloadNote": "Dosyanın son kaydedilmiş hali",
+    "duplicate": "Yeni proje olarak çoğalt",
+    "showInFolder": "Klasörde göster",
+    "copyPath": "Dosya yolunu kopyala",
+    "trash": "Dosyayı geri dönüşüm kutusuna taşı…",
+    "close": "Kapat",
+    "closeOthers": "Diğer sekmeleri kapat",
+    "noFile": "Henüz bir dosyaya kaydedilmedi",
+    "onlyTab": "Başka açık sekme yok",
+    "trashTitle": "“{{name}}” geri dönüşüm kutusuna taşınsın mı?",
+    "trashBody": "{{file}} geri dönüşüm kutusuna gider, oradan geri yükleyebilirsiniz. Sekmesi kapanır.",
+    "trashBodyUnsaved": "{{file}} geri dönüşüm kutusuna gider, oradan geri yükleyebilirsiniz. Sekmesi kapanır ve kaydedilmemiş değişiklikleri kaybolur.",
+    "trashConfirm": "Geri dönüşüm kutusuna taşı",
+    "trashFailedTitle": "“{{name}}” geri dönüşüm kutusuna taşınmadı",
+    "trashFailed": "Dosya geri dönüşüm kutusuna taşınamadı. {{reason}}"
+  },
+  "outside": {
+    "changed": "{{file}} LeatherCAD dışında değiştirildi.",
+    "gone": "{{file}} LeatherCAD dışında taşındı ya da silindi.",
+    "reload": "Yeniden yükle",
+    "keep": "Benimkini koru",
+    "save": "Yeniden kaydet",
+    "dismiss": "Uyarıyı kapat"
+  },
+  "rename": {
+    "title": "Yeniden adlandırılmadı",
+    "exists": "Bu klasörde “{{file}}” adlı bir dosya zaten var. Başka bir ad seçin.",
+    "invalid": "“{{name}}” dosya adı olamaz. / \\ : * ? \" < > | karakterlerini ve sistemin kendine ayırdığı adları kullanmayın.",
+    "failed": "Dosya yeniden adlandırılamadı, bu yüzden proje eski adıyla kalıyor. {{reason}}",
+    "followExists": "Projenin adı yeniden “{{name}}” oldu, ama dosyasının adı değişmedi: klasörde “{{file}}” adlı bir dosya zaten var."
+  },
+  "start": {
+    "title": "Yeni proje",
+    "fromTemplate": "Tüm şablonlar…",
+    "allTemplates_one": "Tüm şablonlar ({{count}})…",
+    "allTemplates_other": "Tüm şablonlar ({{count}})…",
+    "open": "Var olan projeyi aç",
+    "lede": "Yeni bir kalıba başlayın, diskten bir kalıp açın ya da kaldığınız yerden devam edin.",
+    "pin": "Başa sabitle: {{name}}",
+    "unpin": "Sabitlemeyi kaldır: {{name}}",
+    "pinTooltip": "Listenin başında tut",
+    "unpinTooltip": "Son projelerin arasına geri koy",
+    "remove": "Listeden kaldır: {{name}}",
+    "removeTooltip": "Listeden kaldır. Dosya silinmez"
+  },
+  "actions": {
+    "cancel": "Vazgeç",
+    "close": "Kapat",
+    "delete": "Sil",
+    "deletePart": "Parçayı sil",
+    "duplicate": "Çoğalt",
+    "duplicatePart": "Parçayı çoğalt",
+    "hide": "Gizle",
+    "lock": "Kilitle",
+    "save": "Kaydet",
+    "show": "Göster",
+    "unlock": "Kilidi aç",
+    "yes": "Evet",
+    "no": "Hayır"
+  },
+  "keys": {
+    "Alt": "Alt",
+    "Down": "↓",
+    "End": "End",
+    "Home": "Home",
+    "Insert": "Ins",
+    "Left": "←",
+    "PageDown": "PgDn",
+    "PageUp": "PgUp",
+    "Right": "→",
+    "Up": "↑",
+    "Backspace": "Backspace",
+    "Ctrl": "Ctrl",
+    "Delete": "Del",
+    "Enter": "Enter",
+    "Escape": "Esc",
+    "Menu": "Menü",
+    "Middle-drag": "Orta tuşla sürükle",
+    "Scroll": "Tekerlek",
+    "Shift": "Shift",
+    "Space": "Boşluk",
+    "Tab": "Tab",
+    "drag": "sürükle"
+  },
+  "projectBar": {
+    "exportMore": "Diğer dışa aktarma yolları",
+    "exportMoreTooltip": "Lazer kesici, CNC ve vektör çizim programları için milimetre ölçülü SVG ya da DXF",
+    "exportPdf": "PDF dışa aktar",
+    "exportTooltip": "1:1 ölçekte PDF olarak kaydet: {{sheets}}. Yazdırırken Gerçek boyut (%100) seçin",
+    "help": "Yardım",
+    "helpTooltip": "Yardım",
+    "name": "Proje adı",
+    "output": "Çıktı",
+    "paper": "Kâğıt: {{sheets}}",
+    "paperLong": "{{count}} × {{paper}} {{orientation}}",
+    "paperPopover": {
+      "orientation": "Kâğıt yönü",
+      "option_one": "{{paper}} · {{count}} sayfa",
+      "option_other": "{{paper}} · {{count}} sayfa",
+      "sheets_one": "{{count}} sayfa",
+      "sheets_other": "{{count}} sayfa",
+      "summary": "{{sheets}} · {{taped}}",
+      "nothingTaped": "bantlanacak parça yok",
+      "seeSheets": "Sayfaları gör",
+      "limited": "{{paper}} — çok fazla sayfa"
+    },
+    "paperShort": "{{count}} × {{paper}}",
+    "print": "Yazdır",
+    "printTooltip": "Önce önizle, sonra 1:1 ölçekte yazdır: {{sheets}}",
+    "problems": "Sorunlar: {{counts}}",
+    "problemsNone": "Sorunlar: düzeltilecek bir şey yok",
+    "problemsShow": "Sorunlar: {{counts}}. Sorunları göster",
+    "problemsShowNone": "Sorunlar: düzeltilecek bir şey yok. Sorunları göster",
+    "problemsNoneTooltip": "Düzeltilecek bir şey yok",
+    "problemsTooltip": "{{counts}}. Sorunlar bölümünde göster",
+    "saved": "Kaydedildi",
+    "unsaved": "Kaydedilmemiş değişiklikler"
+  },
+  "menu": {
+    "about": "LeatherCAD hakkında",
+    "exportDxf": "DXF dışa aktar…",
+    "exportDxfNote": "R12, milimetre ölçülü, lazer ve CNC programları için",
+    "exportNothing": "Henüz dışa aktarılacak bir şey yok. Hiçbir parçada kesilecek çizgi yok.",
+    "exportSvg": "SVG dışa aktar…",
+    "exportSvgNote": "Milimetre ölçülü, lazer kesici, çizici (plotter) ve vektör çizim programları için",
+    "new": "Yeni proje",
+    "open": "Aç…",
+    "recent": "Son projeler",
+    "recentEmpty": "Açtığınız ya da kaydettiğiniz projeler burada görünür.",
+    "rename": "Yeniden adlandır…",
+    "renameNote": "Dosyanın adı ve PDF’in alt bilgisi de değişir",
+    "save": "Kaydet",
+    "saveAs": "Farklı kaydet…",
+    "settings": "Ayarlar…",
+    "recentGone": "Bu proje artık yerinde yok",
+    "recentGoneDetail": "Taşınmış, adı değiştirilmiş ya da silinmiş, bu yüzden listeden çıkarıldı.",
+    "projectsGone_one": "{{count}} proje artık yerinde yok",
+    "projectsGone_other": "{{count}} proje artık yerinde yok",
+    "tabsGone_one": "Taşınmış, adı değiştirilmiş ya da silinmiş, bu yüzden sekmesi açılmadı.",
+    "tabsGone_other": "Taşınmış, adları değiştirilmiş ya da silinmişler, bu yüzden sekmeleri açılmadı.",
+    "newFromTemplate": "Şablondan yeni proje…",
+    "saveAsTemplate": "Şablon olarak kaydet…",
+    "importSvg": "SVG kalıp içe aktar…",
+    "importSvgNote": "Inkscape ya da Illustrator çizimleri, gerçek ölçüsünde",
+    "insertPieces": "Şablondan parça ekle…",
+    "insertPiecesNote": "Kaydettiğiniz parçalar ya da herhangi bir şablonun parçaları",
+    "newVersion": "Yeni sürüm var",
+    "keyboardShortcuts": "Klavye kısayolları",
+    "gettingStarted": "Başlangıç",
+    "firstPiece": "İlk parça için yapılacaklar",
+    "reportProblem": "Sorun bildir…"
+  },
+  "macMenu": {
+    "edit": "Düzen",
+    "redo": "Yinele",
+    "undo": "Geri al"
+  },
+  "hints": {
+    "addsOrRemoves": "ekler ya da çıkarır",
+    "allKeys": "tüm tuşlar",
+    "arcNext": "Sonraki noktaya tıklayın",
+    "arcStart": "Yayın başlangıcına tıklayın",
+    "arcsNext": "sıradaki parça çizgiyi yay yapar",
+    "backToSelect": "Seç aracına döner",
+    "cancels": "vazgeçer",
+    "circleDrag": "Merkezden dışa sürükleyin ya da önce merkeze, sonra çembere tıklayın",
+    "circleRim": "Çemberin geçeceği yere tıklayın",
+    "clickSelects": "Tıklayınca seçilir",
+    "deletes": "siler",
+    "dragBox": "Seçmek için sürükleyip kutu çizin",
+    "dragMoves": "Sürükleyince taşınır",
+    "editsSizes": "ölçüleri düzenler",
+    "finishes": "bitirir",
+    "goesStraight": "düz çizgiye döner",
+    "hardwarePick": "delinecek parçayı seçtirir",
+    "hardwarePunch": "Delik açmak için tıklayın",
+    "holdsProportions": "oranları korur",
+    "holdsSteps": "15° adımlarla ilerler",
+    "keepSquare": "kare tutar",
+    "lineDrag": "Bir uçtan öbürüne sürükleyin ya da iki uca tıklayın",
+    "lineEnd": "Bitiş noktasına tıklayın",
+    "measureFirst": "Arasını ölçmek için iki köşeye tıklayın",
+    "measureSecond": "İkinci köşeye tıklayın",
+    "pointsAdd": "Nokta eklemek için kenara basın",
+    "pointsMove": "Taşımak için noktayı sürükleyin",
+    "pointsPick": "düzenlenecek çizilmiş çizgiyi seçtirir",
+    "pointsRemove": "noktayı kaldırır",
+    "pointsRound": "köşeyi yuvarlatır",
+    "polylineClose": "Kapatmak için ilk noktaya tıklayın",
+    "polylinePoints": "Noktalara sırayla tıklayın",
+    "polylineThrough": "Yayın geçeceği bir noktaya tıklayın",
+    "rectangleCorner": "Karşı köşeye tıklayın",
+    "rectangleDrag": "Sürükleyin ya da iki köşeye tıklayın",
+    "rotateDrag": "Döndürmek için çevresinde sürükleyin",
+    "rotatePick": "döndürülecek olanı seçtirir",
+    "scaleDrag": "Merkezine göre boyutlandırmak için sürükleyin",
+    "scalePick": "boyutlandırılacak olanı seçtirir",
+    "sheetsClick": "Nereye basılacağını görmek için parçaya tıklayın",
+    "sheetsExport": "PDF dışa aktarır",
+    "sheetsPrint": "yazdırır",
+    "takesBack": "son noktayı geri alır",
+    "textPick": "etiketlenecek parçayı seçtirir",
+    "textPlace": "Etiket koymak için tıklayın",
+    "textType": "sonra yazısını Özellikler’de girin",
+    "typeSize": "Ölçü yazın"
+  },
+  "work": {
+    "redo": "Yinele",
+    "region": "Çalışma",
+    "undo": "Geri al",
+    "redoTooltip": "Yinele: {{action}}",
+    "undoTooltip": "Geri al: {{action}}"
+  },
+  "status": {
+    "focus": "Odak",
+    "panels": "Paneller",
+    "parts": "Parçalar",
+    "properties": "Özellikler",
+    "sheetOf": "Sayfa {{number}} / {{count}}",
+    "announcePieces_one": "{{names}} seçildi",
+    "announcePieces_other": "{{count}} parça seçildi: {{names}}",
+    "announceFeatures_one": "{{names}} içinde {{count}} öğe seçildi",
+    "announceFeatures_other": "{{names}} içinde {{count}} öğe seçildi",
+    "saved": "Kaydedildi: {{name}}",
+    "exported": "Dışa aktarıldı: {{name}}",
+    "exportedUnopened": "Dışa aktarıldı: {{name}}. Bu bilgisayarda onu açan bir uygulama bulunamadı.",
+    "savedTemplate": "Şablon olarak kaydedildi. Tüm şablonlar › Benim bölümünde bulabilirsiniz"
+  },
+  "view": {
+    "design": "Tasarım",
+    "designBoard": "Tasarım çalışma alanı",
+    "designTooltip": "Parçaları tasarla",
+    "label": "Görünüm",
+    "sheets": "Sayfalar",
+    "sheetsBoard": "Sayfalar çalışma alanı",
+    "sheetsNamed_one": "Sayfalar, {{count}} sayfa",
+    "sheetsNamed_other": "Sayfalar, {{count}} sayfa",
+    "sheetsTooltip": "Parçaların kâğıda nasıl basılacağını gör"
+  },
+  "zoom": {
+    "fit": "Sığdır",
+    "fitDrawing": "Çizimi sığdır",
+    "fitSelection": "Seçimi sığdır",
+    "fitTooltip": "Çizimi sığdırın ya da çalışma alanında boş bir yere çift tıklayın",
+    "level": "Yakınlaştırma, %{{percent}}",
+    "levelTooltip": "Sığdır ya da bir orana yakınlaştır",
+    "nothingSelected": "Sığdırmak için çalışma alanında bir şey seçin",
+    "onDesignOnly": "Yalnız Tasarım’da: sayfalar hep bütün olarak sığdırılır",
+    "percent": "%{{percent}}",
+    "title": "Yakınlaştırma",
+    "trueSize": "Gerçek boyut, %{{percent}}"
+  },
+  "tools": {
+    "collapsedTooltip": "{{name}} — {{howTo}}",
+    "hideNames": "Araç adlarını gizle",
+    "label": "Araçlar",
+    "showNames": "Araç adlarını göster",
+    "group": {
+      "draw": "Çiz",
+      "modify": "Değiştir",
+      "place": "Yerleştir"
+    },
+    "arc": {
+      "howTo": "Başlangıca, bitişe, sonra yayın geçeceği bir noktaya tıklayın",
+      "name": "Yay"
+    },
+    "circle": {
+      "howTo": "Merkezden dışa sürükleyin ya da önce merkeze, sonra çemberin geçeceği yere tıklayın",
+      "name": "Daire"
+    },
+    "hardware": {
+      "howTo": "Çıtçıt, perçin, kuşgözü, vida ve vidalı düğme · seçili parçada delik açmak için tıklayın",
+      "name": "Aksesuar"
+    },
+    "line": {
+      "howTo": "Bir uçtan öbürüne sürükleyin ya da iki uca tıklayın · {{shift}} 15° adımlarla ilerletir",
+      "name": "Çizgi"
+    },
+    "measure": {
+      "howTo": "Arasını ölçmek için iki köşeye tıklayın",
+      "name": "Ölç"
+    },
+    "points": {
+      "howTo": "Taşımak için noktayı sürükleyin · nokta eklemek için kenara basın · {{removePoint}} son basılan noktayı kaldırır · {{roundCorner}} o köşeyi yuvarlatır ya da sivriltir",
+      "name": "Nokta düzenle"
+    },
+    "polyline": {
+      "howTo": "Noktalara sırayla tıklayın · {{arc}} sıradaki parça çizgiyi yay yapar: önce bitişine, sonra üzerindeki bir noktaya tıklayın · {{straight}} düz çizgiye döner · kapatmak için ilk noktaya tıklayın · {{finish}} bitirir · {{takeBack}} son noktayı kaldırır",
+      "name": "Çoklu çizgi"
+    },
+    "rectangle": {
+      "howTo": "Köşeden köşeye sürükleyin ya da iki köşeye tıklayın · {{shift}} kare tutar",
+      "name": "Dikdörtgen"
+    },
+    "rotate": {
+      "howTo": "Seçimi merkezi etrafında döndürmek için sürükleyin",
+      "name": "Döndür"
+    },
+    "scale": {
+      "howTo": "Seçimi merkezine göre boyutlandırmak için sürükleyin · {{shift}} oranları korur",
+      "name": "Boyutlandır"
+    },
+    "select": {
+      "howTo": "Seçmek için tıklayın · {{shift}} ile tıklamak ekler ya da çıkarır · kutuyla seçmek için boş yerde sürükleyin · taşımak için seçimi sürükleyin · {{delete}} siler",
+      "name": "Seç"
+    },
+    "text": {
+      "howTo": "Seçili parçaya etiket koymak için tıklayın, sonra yazısını Özellikler’de girin",
+      "name": "Yazı"
+    },
+    "guide": {
+      "name": "Kılavuzlar",
+      "howTo": "Yatay kılavuz için tıklayın, dikey kılavuz için {{shift}} ile tıklayın · eğik kılavuz için iki noktadan geçecek şekilde, örneğin bir kenar boyunca sürükleyin · Özellikler’de düzenlemek için kılavuzu seçin"
+    }
+  },
+  "toolOptions": {
+    "cornerRadius": "Köşe yarıçapı",
+    "drawAs": "Çizim türü",
+    "for": "Ne için",
+    "hole": "Delik",
+    "justAHole": "Yalnız delik",
+    "otherSize": "Başka ölçü…",
+    "punch": "Delgeç"
+  },
+  "drawMode": {
+    "cut-out": "İç kesim",
+    "fold": "Katlama",
+    "marking": "İşaret",
+    "outline": "Dış hat",
+    "stitch": "Dikiş hattı",
+    "stitch-allowance": "Dikiş hattı + pay"
+  },
+  "drawGroup": {
+    "cut": "Kesim",
+    "mark": "İşaret",
+    "stitch": "Dikiş"
+  },
+  "drawModeTip": {
+    "cut-out": "Seçili parçanın içinde bir boşluk",
+    "fold": "Seçili parçanın katlandığı yer",
+    "marking": "Seçili parçada yol gösteren çizgi, hiç kesilmez",
+    "outline": "Yeni bir parçanın kesim kenarı",
+    "stitch": "Seçili parçada bir çizgi boyunca delikler",
+    "stitch-allowance": "Dikiş hattından yola çıkan yeni bir parça"
+  },
+  "shortcutSheet": {
+    "filter": "Ada ya da tuşa göre ara",
+    "filterLabel": "Kısayollarda ara",
+    "none": "“{{query}}” için kısayol bulunamadı.",
+    "change": "Değiştir…",
+    "area": {
+      "design": "Tasarım",
+      "sheets": "Sayfalar",
+      "editing": "Düzenleme",
+      "app": "Proje ve pencere"
+    }
+  },
+  "shortcuts": {
+    "or": "ya da",
+    "group": {
+      "drawing": "Çizerken",
+      "edit": "Düzen",
+      "editingPoints": "Nokta düzenlerken",
+      "file": "Dosya",
+      "parts": "Parçalar’da",
+      "tools": "Araçlar",
+      "view": "Görünüm",
+      "window": "Pencere",
+      "field": "Yazı alanında",
+      "nudge": "Seçimi azar azar kaydırma"
+    },
+    "nudgeLeft": "1 mm sola taşı",
+    "nudgeRight": "1 mm sağa taşı",
+    "nudgeUp": "1 mm yukarı taşı",
+    "nudgeDown": "1 mm aşağı taşı",
+    "nudgeLeftBig": "10 mm sola taşı",
+    "nudgeRightBig": "10 mm sağa taşı",
+    "nudgeUpBig": "10 mm yukarı taşı",
+    "nudgeDownBig": "10 mm aşağı taşı",
+    "nudgeLeftFine": "0,1 mm sola taşı",
+    "nudgeRightFine": "0,1 mm sağa taşı",
+    "nudgeUpFine": "0,1 mm yukarı taşı",
+    "nudgeDownFine": "0,1 mm aşağı taşı",
+    "selectAllPieces": "Tüm parçaları seç",
+    "copyPieces": "Parçaları ya da öğeleri kopyala",
+    "pastePieces": "Parçaları ya da öğeleri yapıştır",
+    "duplicatePiece": "Parçaları ya da öğeleri çoğalt",
+    "arc": "Sıradaki parça çizgi: yay",
+    "straight": "Sıradaki parça çizgi: düz",
+    "cancel": "Vazgeç, seçimi bırak ya da odak modundan çık",
+    "contextMenu": "Seçimin menüsünü aç",
+    "delete": "Seçimi sil",
+    "design": "Tasarım’ı göster",
+    "editSizes": "Dış hattın ölçülerini yaz",
+    "exportPdf": "PDF dışa aktar",
+    "finishPolyline": "Çoklu çizgiyi bitir",
+    "fit": "Çizimi pencereye sığdır",
+    "fitSelection": "Seçimi pencereye sığdır",
+    "focusMode": "Odak modu: iki paneli de gizle",
+    "selectionBar": "Seçim çubuğuna geç ya da çubuktan çık",
+    "fullScreen": "Tam ekran",
+    "keyboardShortcuts": "Klavye kısayolları",
+    "newProject": "Yeni proje",
+    "openProject": "Proje aç",
+    "pan": "Görünümü kaydır",
+    "print": "Yazdır",
+    "quit": "Çık",
+    "nextTab": "Sonraki proje sekmesi",
+    "previousTab": "Önceki proje sekmesi",
+    "closeTab": "Proje sekmesini kapat",
+    "moveTabLeft": "Proje sekmesini sola taşı",
+    "moveTabRight": "Proje sekmesini sağa taşı",
+    "reopenTab": "Kapatılan sekmeyi yeniden aç",
+    "redo": "Yinele",
+    "removePoint": "Son basılan noktayı kaldır",
+    "rename": "Parçayı ya da öğeyi yeniden adlandır",
+    "roundCorner": "Köşeyi yuvarlat ya da sivrilt",
+    "save": "Kaydet",
+    "saveAs": "Farklı kaydet",
+    "settings": "Ayarlar",
+    "sheets": "Sayfaları göster",
+    "square": "Kare ya da 15° adımlı çizgi",
+    "takeBack": "Çoklu çizginin ya da yayın son noktasını kaldır",
+    "toggleParts": "Parçalar’ı ya da Sayfalar’ı göster veya gizle",
+    "toggleProperties": "Özellikler’i göster ya da gizle",
+    "toggleVisible": "Parçayı ya da öğeyi gizle veya göster",
+    "trueSize": "Gerçek boyuta getir, %100",
+    "undo": "Geri al",
+    "zoom": "İmlecin olduğu yere yakınlaştır ya da uzaklaştır",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "gettingStarted": "Başlangıç rehberini aç",
+    "nextProblem": "Sonraki soruna git",
+    "previousProblem": "Önceki soruna git"
+  },
+  "settings": {
+    "unkept": "Ayarlarınız kaydedilemedi, bu değişiklik kalıcı olmayabilir.",
+    "sections": "Bölümler",
+    "title": "Ayarlar",
+    "section": {
+      "appearance": "Görünüş",
+      "general": "Genel",
+      "language": "Dil",
+      "shortcuts": "Klavye kısayolları",
+      "tools": "Aletlerim",
+      "updates": "Güncellemeler"
+    },
+    "recent": {
+      "clear": "Listeyi temizle",
+      "count_one": "Şu an listede {{count}} proje var.",
+      "count_other": "Şu an listede {{count}} proje var.",
+      "name": "Son projeler",
+      "none": "Şu an listede proje yok.",
+      "note": "Proje menüsü en son açtığınız ya da kaydettiğiniz projeleri listeler."
+    },
+    "units": {
+      "length": "Uzunluk birimi",
+      "lengthNote": "Ölçülerin ve alanların hangi birimle gösterileceği, birim yazmadan girilen sayının da hangi birim sayılacağı. Projeler milimetre olarak saklanır. Alet ölçüleri, deri kalınlığı ve basılan her şey milimetre kalır.",
+      "mm": "Milimetre (mm)",
+      "in": "İnç (in)",
+      "area": "Deri alanı birimi",
+      "areaNote": "Özette, işe giden toplam derinin hangi birimle gösterileceği.",
+      "dm2": "Desimetrekare, desi (dm²)",
+      "ft2": "Ayak kare (ft²)"
+    },
+    "newProjects": {
+      "name": "Yeni projelerin kâğıdı",
+      "note": "Boş, içe aktarılan ya da LeatherCAD ile gelen bir şablondan açılan yeni projenin başlayacağı kâğıt. Kendi şablonlarınız kaydettiğiniz kâğıtla, var olan projeleriniz de kendi kâğıdıyla kalır."
+    },
+    "keepUnsaved": {
+      "name": "Kapatırken kaydedilmemiş projeleri sakla",
+      "note": "Sormadan kapatır. Kaydedilmemiş değişikliği olan projeler bir dahaki sefere yine kaydedilmemiş olarak açılır."
+    },
+    "legend": {
+      "name": "Çizgi açıklamalarında işaretlerin adını göster",
+      "note": "Kapalıyken açıklamalar, siz açana kadar küçük bir düğme olarak durur."
+    },
+    "selectionBar": {
+      "name": "Seçili parçanın altında seçim çubuğunu göster",
+      "note": "Parçanın dikişinin nasıl çıktığını ve sıradaki adımı gösterir. Kapalıyken tuşu da çalışmaz."
+    },
+    "smartGuides": {
+      "name": "Akıllı kılavuzlar",
+      "note": "Taşıdığınız şeyi çevresindeki parçalara ve kılavuzlara hizalar. Kapalıyken de taşınanlar köşeleri, orta noktaları ve çizgileri yakalar."
+    },
+    "toolNames": {
+      "name": "Araç çubuğunda araç adlarını göster",
+      "note": "Kapalıyken her araç yalnız tuşunu gösterir. Dar pencerede her zaman yalnız tuşlar görünür."
+    },
+    "tools": {
+      "actions": "İşlemler",
+      "addHardware": "Aksesuar ekle",
+      "addIron": "Zımba ekle",
+      "default": "Varsayılan",
+      "delete": "Sil",
+      "deleteHardwareNote": "Onun için açılan delikler ölçüsünü ve adını korur",
+      "deleteNote": "Onunla yapılan dikiş delikleri diş aralığını korur",
+      "forNewPieces": "Yeni parçalar için",
+      "hardwareIntro": "Kendi çıtçıt, perçin ve vidalarınız: Aksesuar aracında ve deliğin Özellikler’inde bunlar sunulur. Burada yapılan değişiklik, açılmış delikleri değiştirmez.",
+      "holeOf": "Delik: {{name}}",
+      "intro": "Zımbalarınız ve her yeni parçanın, dikiş hattının ve birleşim payının başlangıç değerleri. Burada bir değeri değiştirmek, çizilmiş olanı değiştirmez.",
+      "ironActions": "İşlemler: {{name}}",
+      "irons": "Zımbalar",
+      "kind": "Tür",
+      "kindOf": "Tür: {{name}}",
+      "makeDefault": "Varsayılan yap: {{name}}",
+      "measureYours": "Ölçüler markaya göre değişir, kendinizinkini ölçüp istediğiniz ölçüyü yazın. Deliği, aksesuarın geçen milinden geniş açmayın.",
+      "name": "Ad",
+      "newHardware": "Aksesuar {{number}}",
+      "newIron": "Zımba {{number}}",
+      "noHardware": "Henüz aksesuar yok. Siz ekleyene kadar Aksesuar aracı yalnız delik açar.",
+      "noIrons": "Henüz zımba yok. Siz ekleyene kadar yeni dikiş delikleri projenin diş aralığını kullanır.",
+      "pitch": "Diş aralığı",
+      "pitchOf": "Diş aralığı: {{name}}",
+      "rename": "Yeniden adlandır",
+      "style": "Dişler",
+      "styleOf": "Dişler: {{name}}",
+      "styles": {
+        "french": "Fransız",
+        "japanese": "Japon",
+        "round": "Yuvarlak"
+      },
+      "widthOf": "En geniş yeri: {{name}}",
+      "margin": {
+        "name": "Dikiş payı",
+        "note": "Yeni dikiş hattının kenardan ne kadar içeride başlayacağı, yeni birleşim payının da ne kadar dışarı taşacağı."
+      },
+      "thickness": {
+        "name": "Deri kalınlığı",
+        "note": "Her yeni parçaya yazılır, katlama payı da buna göre hesaplanır. Kalınlık kaydetmemek için boş bırakın."
+      },
+      "pocketEase": {
+        "name": "Cep bolluğu",
+        "note": "Deri ve dikiş için cepte kart ölçüsünün üstüne bırakılan ek boşluk. İstemiyorsanız boş bırakın."
+      }
+    },
+    "language": {
+      "invite": "LeatherCAD’i kullananlar çeviriyor. {{link}}",
+      "inviteLink": "Kendi dilinize çevrilmesine yardım edin",
+      "name": "Görüntüleme dili",
+      "note": "Menülerdeki, panellerdeki ve iletilerdeki yazılar. Proje her dilde aynıdır.",
+      "system": "Sistem dilini kullan ({{language}})",
+      "unavailable": "Sisteminizin dili ({{language}}) henüz yok, bu yüzden LeatherCAD şu dilde açıldı: {{fallback}}.",
+      "option": "{{own}} — {{here}}",
+      "preview": "{{language}} (ön sürüm)",
+      "previewNote": "Ön sürümdeki bir dil henüz tam çevrilmemiştir: kalan yazılar İngilizce görünür.",
+      "followedPreview": "Sisteminizin dili ({{language}}) henüz ön sürüm.",
+      "unregistered": "{{language}} (henüz desteklenmiyor)"
+    },
+    "shortcuts": {
+      "intro": "Değiştir düğmesine, sonra yeni tuşlara basın. {{escape}}, {{tab}}, {{enter}} ve sabit tuşlar değiştirilemez.",
+      "change": "Değiştir",
+      "changeLabel": "Tuşlarını değiştir: {{command}}",
+      "listening": "Yeni tuşlara basın · {{escape}} iptal eder",
+      "reset": "Sıfırla",
+      "resetLabel": "Varsayılan tuşlarına döndür: {{command}}",
+      "resetAll": "Tümünü sıfırla",
+      "fixed": "Sabit",
+      "reserved": "{{key}} kendi görevinde kalır. Başka tuşlara basın.",
+      "unusable": "Bu tuş ya da birlikte basılan yardımcı tuş kısayolda kullanılamaz. Başka tuşlara basın.",
+      "needsModifier": "“{{command}}” yazı alanlarında da çalışır: ona bir işlev tuşu (F1, F2 gibi) ya da Ctrl gibi bir yardımcı tuşla basılan tuşlar verin.",
+      "clash": "{{keys}} zaten “{{command}}” için kullanılıyor.",
+      "clashFixed": "{{keys}} zaten “{{command}}” için kullanılıyor; bu kısayol sabittir, yer değiştirilemez.",
+      "swap": "Yer değiştir",
+      "cancel": "Vazgeç",
+      "changed": "Yeni tuşlar atandı: {{command}}.",
+      "wasReset": "Varsayılan tuşlara dönüldü: {{command}}.",
+      "swapped": "{{command}} ile {{other}} kısayolları yer değiştirdi.",
+      "allReset": "Bütün tuşlar varsayılana döndü.",
+      "typesOther": "Bu şekilde basınca tuş “{{typed}}” yazıyor, bu yüzden kısayol olamaz. Başka tuşlara basın.",
+      "typesSize": "Rakam, nokta ve virgül çalışma alanında ölçü yazmaya yarar, bu yüzden Ctrl gibi bir tuşla birlikte basılmalıdır. Başka tuşlara basın.",
+      "unassigned": "Atanmamış"
+    },
+    "updates": {
+      "note": "LeatherCAD yeni sürüm olup olmadığına yalnız siz isteyince, buradan ya da durum çubuğundaki sürüm numarasından, GitHub’da bakar. Sizinle ya da kalıplarınızla ilgili hiçbir şey gönderilmez, hiçbir şey indirilmez veya kurulmaz.",
+      "now": "Şimdi denetle",
+      "checking": "Denetleniyor…",
+      "again_one": "{{count}} dakika sonra yeniden denetleyin",
+      "again_other": "{{count}} dakika sonra yeniden denetleyin",
+      "managed": "LeatherCAD’in bu kopyasını Flathub güncel tutar, bu yüzden program kendisi denetlemez.",
+      "managedByStore": "LeatherCAD’in bu kopyasını Microsoft Store güncel tutar, bu yüzden program kendisi denetlemez."
+    }
+  },
+  "about": {
+    "blurb": "Tam 1:1 ölçekte yazdırılan deri kalıpları. Apache License 2.0 ile ücretsiz ve açık kaynak.",
+    "logFolder": "Günlük klasörünü göster",
+    "notices": "Üçüncü taraf bildirimleri",
+    "reporting": "Sorun bildirmek için Yardım menüsünden Sorun bildir’i seçin ve günlük dosyasını ekleyin.",
+    "source": "GitHub’da kaynak kodu",
+    "version": "Sürüm {{version}}",
+    "noticesInDevelopment": "Üçüncü taraf bildirimleri yayın derlemesinde yazılır (pnpm build)."
+  },
+  "leftOut": {
+    "title": "Kaydedilmemiş çalışma açılmadı",
+    "crash": "LeatherCAD düzgün kapanmadığında kalan kaydedilmemiş çalışma okunamıyor, bu yüzden kurtarılmadı.",
+    "keptUnlisted": "LeatherCAD, geçen seferden saklanan kaydedilmemiş çalışmalara bakamadı.",
+    "crashUnlisted": "LeatherCAD, düzgün kapanmadığı bir seferden kalan kaydedilmemiş çalışma olup olmadığına bakamadı.",
+    "nextStart": "Hiçbir şey silinmedi. LeatherCAD bir sonraki açılışta yeniden deneyecek.",
+    "setAside": "Kopya silinmedi. LeatherCAD’in başka bir sürümü açabilir: bu dosyanın adı .lcp ile biten bir kopyasını oluşturun ve onu açın."
+  },
+  "unopened": {
+    "title_one": "Bir dosya açılmadı",
+    "title_other": "{{count}} dosya açılmadı",
+    "more_one": "ve {{count}} dosya daha",
+    "more_other": "ve {{count}} dosya daha",
+    "otherKind_one": "Bu bir LeatherCAD projesi değil. Proje dosyalarının adı .lcp ile biter.",
+    "otherKind_other": "Bunlar LeatherCAD projesi değil. Proje dosyalarının adı .lcp ile biter.",
+    "noPlace_one": "Dosya bu bilgisayarda kayıtlı değil. Bir klasöre kaydedip oradan açın.",
+    "noPlace_other": "Dosyalar bu bilgisayarda kayıtlı değil. Bir klasöre kaydedip oradan açın.",
+    "tooMany_one": "LeatherCAD birlikte bırakılan en çok {{limit}} projeyi açar. Açmak için bu dosyayı yeniden sürükleyip bırakın.",
+    "tooMany_other": "LeatherCAD birlikte bırakılan en çok {{limit}} projeyi açar. Açmak için bu dosyaları yeniden sürükleyip bırakın.",
+    "each": "Hepsi için aynı: {{reason}}"
+  },
+  "recovery": {
+    "unwritten": {
+      "full": "Disk dolu, bu yüzden LeatherCAD kaydedilmemiş çalışmayı yedekleyemiyor. Çalışmanızı kaydedin ve diskte yer açın.",
+      "denied": "LeatherCAD kendi klasörüne yazamıyor, bu yüzden kaydedilmemiş çalışmayı yedekleyemiyor. Çalışmanızı kaydedin.",
+      "other": "LeatherCAD kaydedilmemiş çalışmayı yedekleyemiyor ({{reason}}). Çalışmanızı kaydedin."
+    },
+    "decline": "Şimdi değil",
+    "detail": "“{{name}}” projesindeki kaydedilmemiş çalışma otomatik olarak saklandı ({{when}}). “Kurtar” bunu yeni, kaydedilmemiş bir proje olarak açar ve asıl dosyaya dokunmaz. “Şimdi değil”i seçerseniz saklanan kopya LeatherCAD’den çıktığınızda silinir.",
+    "refused": "“{{name}}” projesindeki kaydedilmemiş çalışma otomatik olarak saklandı ({{when}}), ama şu anda açılamıyor. Saklanan kopya duruyor, LeatherCAD bir sonraki açılışta yeniden önerecek.",
+    "refusedUnnamed": "Kaydedilmemiş çalışma otomatik olarak saklandı ({{when}}), ama şu anda açılamıyor. Saklanan kopya duruyor, LeatherCAD bir sonraki açılışta yeniden önerecek.",
+    "recover": "Kurtar",
+    "title": "LeatherCAD düzgün kapanmadı"
+  },
+  "unsaved": {
+    "discard": "Kaydetme",
+    "title": "“{{name}}” projesindeki değişiklikler kaydedilsin mi?",
+    "consequence": {
+      "close": "Kaydetmeden kapatırsanız değişiklikleriniz kaybolur.",
+      "unkept": "“Kapatırken kaydedilmemiş projeleri sakla” açık, ama bu çalışma saklanamadı. Kaydetmeden kapatırsanız değişiklikleriniz kaybolur.",
+      "reload": "Yeniden yükleme, dosyayı son kaydedilen haliyle açar ve değişiklikleriniz kaybolur."
+    }
+  },
+  "overwrite": {
+    "title": "Daha yeni olan “{{file}}” dosyasının üzerine yazılsın mı?",
+    "consequence": "Siz bu dosyayı burada açtıktan ya da son kez kaydettikten sonra başka bir program onu değiştirdi. Üzerine yazarsanız o değişiklikler kaybolur.",
+    "replace": "Üzerine yaz",
+    "saveAs": "Farklı kaydet…"
+  },
+  "unsavedProjects": {
+    "title_one": "{{count}} projedeki değişiklikler kaydedilsin mi?",
+    "title_other": "{{count}} projedeki değişiklikler kaydedilsin mi?",
+    "consequence": "Kaydetmeden kapatırsanız bu projelerdeki değişiklikler kaybolur.",
+    "saveAll": "Tümünü kaydet"
+  },
+  "deleteDialog": {
+    "deleteAll": "Tümünü sil",
+    "features_one": "{{count}} öğe",
+    "features_other": "{{count}} öğe",
+    "follow": "Şu öğeler sildiğiniz şeye bağlı:",
+    "freeze_one": "{{count}} öğeyi olduğu gibi koru",
+    "freeze_other": "{{count}} öğeyi olduğu gibi koru",
+    "freezeTooltip": "Biçimlerini korurlar, sildiğiniz şeye bağlı olmaktan çıkarlar",
+    "thisPart": "bu parça",
+    "title": "{{what}} silinsin mi?",
+    "note": {
+      "direct": "silinecek: korunacak bir biçimi yok",
+      "freezable": "olduğu gibi korumazsanız silinecek",
+      "holes": "silinecek: delikler çizgisi olmadan kalamaz",
+      "indirect": "bağlı olduğu öğeyi korumazsanız silinecek",
+      "seamGone": "silinecek: dikiş birleşimi için iki tarafta da delikler ve aralarında uzandığı köşeler gerekir",
+      "seamIfKept": "deliklerinin bağlı olduğu öğeyi korumazsanız silinecek",
+      "withSource": "bağlı olduğu öğeyle birlikte silinecek",
+      "allowance": "çizildiği ölçüye dönecek, bu katlamanın payı kalkacak",
+      "allowanceIfKept": "olduğu gibi korumazsanız çizildiği ölçüye dönecek",
+      "fit": "çizildiği uzunluğa dönecek, artık bu dikiş birleşimine uydurulmuş olmayacak",
+      "fitIfKept": "olduğu gibi korumazsanız çizildiği uzunluğa dönecek"
+    },
+    "seams": "Dikiş birleşimleri",
+    "seam": "{{a}} · {{b}}",
+    "seamTimes": "{{seam}} ×{{times}}",
+    "missingSide": "Eksik parça",
+    "deleteOnly": "Sil"
+  },
+  "failure": {
+    "board": "Çalışma alanı çizilemedi. Çalışmanız değişmedi: son değişikliği geri alın ya da çalışmanızı kaydedin.",
+    "panel": "Bu panel gösterilemedi. Çalışmanız değişmedi: son değişikliği geri alın ya da başka bir şey seçin.",
+    "dialogTitle": "Bu pencere çalışmayı durdurdu",
+    "dialog": "Çalışmanız değişmedi. Bunu kapatıp yeniden deneyin.",
+    "windowTitle": "LeatherCAD çalışmayı durdurdu",
+    "window": "Kaydedilmemiş çalışmanız saklandı. LeatherCAD’i kapatıp yeniden açın, çalışmanız size geri önerilecek. Ardından sağ alttaki Sorun bildir ile günlük dosyasını gönderebilirsiniz."
+  },
+  "file": {
+    "exportDxfTitle": "DXF dışa aktar",
+    "exportSvgTitle": "SVG dışa aktar",
+    "exportTitle": "PDF dışa aktar",
+    "invalid": "Bu proje dosyası açılamıyor: {{problems}}",
+    "thicknessTitle": "Deri kalınlığını kontrol edin",
+    "thicknessKept": "{{project}} projesindeki {{piece}} parçası, kalınlıkları farklı katlamalarla kaydedilmişti: {{said}}. Artık her parçanın tek kalınlığı var, bu yüzden en büyüğü alındı: {{kept}}.",
+    "notArchive": "Bu dosya açılamıyor: LeatherCAD projesi değil ya da bozuk.",
+    "notProject": "Bu dosya açılamıyor: LeatherCAD projesi değil.",
+    "entryMissing": "Bu proje dosyası bozuk ve açılamıyor: içinde {{entry}} yok.",
+    "notJson": "Bu proje dosyası bozuk ve açılamıyor: içindeki {{entry}} okunamıyor.",
+    "schema": "Bu proje dosyası bozuk ve açılamıyor: içindeki {{entry}} proje biçimine uymuyor.",
+    "schemaAt": "Bu proje dosyası bozuk ve açılamıyor: içindeki {{entry}} proje biçimine uymuyor. Yeri: {{where}}.",
+    "unexpected": "LeatherCAD’in beklemediği bir sorun oluştu ({{reason}}).",
+    "openElsewhere": "“{{name}}” başka bir sekmede açık, bu yüzden üzerine kaydedilmedi. Başka bir ad seçin ya da önce o sekmeyi kapatın.",
+    "keptUnreadable": "Geçen seferden saklanan kaydedilmemiş çalışma okunamıyor, bu yüzden açılmadı.",
+    "keptUnreadableOf": "“{{name}}” için saklanan kaydedilmemiş çalışma okunamıyor, bu yüzden proje son kaydedilen haliyle açıldı.",
+    "keptUnreadableShut": "“{{name}}” için saklanan kaydedilmemiş çalışma okunamıyor, projenin kendisi de açılmadı.",
+    "unsavable": "Bu proje kaydedilmedi, çünkü kaydedilse yeniden açılamazdı. Hiçbir şey yazılmadı.",
+    "unsavableTooMuch": "Bu proje kaydedilmedi, çünkü kaydedilse yeniden açılamazdı. Sınır aşıldı: {{resource}} (en çok {{limit}}). Hiçbir şey yazılmadı.",
+    "notRecoverable": "Bu projenin şu anki haliyle kurtarma kopyası oluşturulamıyor. LeatherCAD beklenmedik şekilde kapanırsa son değişiklikleriniz kaybolur.",
+    "unsavableAt": "Bu proje kaydedilmedi, çünkü kaydedilse yeniden açılamazdı. Şuradaki değer proje dosyasına yazılamaz: {{where}}. Hiçbir şey yazılmadı.",
+    "system": {
+      "notFound": "Dosya yerinde yok: taşınmış, adı değiştirilmiş ya da silinmiş, veya bulunduğu disk bağlı değil.",
+      "denied": "LeatherCAD’in bu dosyayı ya da klasörünü kullanma izni yok. İzinleri kontrol edin ya da başka bir yer seçin.",
+      "unreadable": "LeatherCAD’in bu dosyayı ya da klasörünü okuma izni yok. İzinleri kontrol edin.",
+      "full": "Disk dolu. Yer açın ya da başka bir yer seçin.",
+      "readOnly": "Bu diske yazılamıyor. Başka bir yer seçin.",
+      "folder": "Bu bir klasör, LeatherCAD projesi değil.",
+      "tooLarge": "Bu dosya bir LeatherCAD projesi olamayacak kadar büyük.",
+      "notGranted": "LeatherCAD yalnız kendi pencerelerinde seçilen dosyaları okur ve yazar.",
+      "notViewable": "LeatherCAD yalnız kendi pencerelerinde seçilen bir PDF’i açar.",
+      "notAProject": "Yalnız proje dosyaları geri dönüşüm kutusuna taşınabilir.",
+      "noSuchTemplate": "Bu şablon artık yerinde yok."
+    },
+    "newer": "Bu dosya LeatherCAD’in daha yeni bir sürümüyle kaydedilmiş. Açmak için LeatherCAD’i güncelleyin. (Dosyanın biçimi: {{format}}. Bu sürümün okuyabildiği en yeni biçim: {{current}}.)",
+    "newerNamed": "Bu dosya LeatherCAD {{version}} ile kaydedilmiş, bu sizdekinden daha yeni bir sürüm. Açmak için LeatherCAD’i güncelleyin. (Dosyanın biçimi: {{format}}. Bu sürümün okuyabildiği en yeni biçim: {{current}}.)",
+    "openTitle": "Proje aç",
+    "pdfFailed": "PDF yazılamadı ({{reason}}). Hiçbir şey kaydedilmedi.",
+    "pdfUnavailable": "PDF yazılamadı: arka planda çalışan işlem başlamadı ya da durdu. Hiçbir şey kaydedilmedi.",
+    "dxf": "DXF",
+    "pdf": "PDF",
+    "project": "LeatherCAD projesi",
+    "saveTitle": "Projeyi kaydet",
+    "svg": "SVG",
+    "resourceLimit": "Sınır aşıldı: {{resource}} (en çok {{limit}}). Açık olan projeniz değişmedi.",
+    "resources": {
+      "archiveBytes": "proje arşivinin bayt sayısı",
+      "expandedBytes": "proje arşivinin açılmış haldeki bayt sayısı",
+      "entries": "arşivdeki dosya sayısı",
+      "nodes": "proje belgesindeki değer sayısı",
+      "features": "parça, öğe ve kılavuz sayısı",
+      "acceptedSize": "kabul edilen uyarılardaki karakter sayısı",
+      "segments": "parça çizgi sayısı",
+      "characters": "metin karakteri sayısı",
+      "holes": "delik sayısı",
+      "pages": "sayfa sayısı",
+      "svgBytes": "SVG dosyasının bayt sayısı",
+      "svgExpandedBytes": "SVG dosyasının açılmış haldeki karakter sayısı",
+      "svgShapeTests": "SVG çizimini parçalara ayırırken yapılan şekil karşılaştırması sayısı"
+    }
+  },
+  "edge": {
+    "choose": "Kenar seçin",
+    "corner": "Köşe {{number}}",
+    "corners": "Köşe {{from}}–{{to}}",
+    "free": "Serbest yerleştir",
+    "freeHint": "Kenara bağlılığı kaldırır. Delik olduğu yerde kalır.",
+    "fromEdge": "Kenardan",
+    "fromMiddle": "Ortadan",
+    "fromSide": "Yandan",
+    "keep": "Kenara uzaklığını koru",
+    "keepHint": "Parçanın ölçüsü değişince delik en yakın kenara hep bu uzaklıkta kalır. Şimdiki yeri değişmez.",
+    "label": "Kenar",
+    "measuredFrom": "Ölçümün başladığı yer",
+    "middle": "Orta",
+    "side": {
+      "bottom": "Alt",
+      "left": "Sol",
+      "right": "Sağ",
+      "top": "Üst"
+    },
+    "toTheRight": "Kenarın ortasından ölçerken artı değer sağa, eksi değer sola gider.",
+    "upwards": "Kenarın ortasından ölçerken artı değer yukarı, eksi değer aşağı gider."
+  },
+  "hardware": {
+    "eyelet": "Kuşgözü",
+    "other": "Diğer",
+    "rivet": "Perçin",
+    "screw": "Vida",
+    "snap": "Çıtçıt",
+    "stud": "Vidalı düğme (Sam Browne)"
+  },
+  "fastener": {
+    "countedElsewhere": "Başka bir delikle birlikte sayıldı",
+    "countedElsewhereNote": "İki parçadan birden geçen çıtçıt ya da perçin tek adet alınır: iki deliğinden birinde bunu işaretleyin.",
+    "holeWider": "Delik bundan geniş. Genişliği yeniden yazın ya da deliği küçültün.",
+    "keep": "Aksesuarlarıma kaydet",
+    "mine": "Aksesuarlarım",
+    "name": "Aksesuar",
+    "narrowerThanHole": "Delik {{size}}, aksesuar en az bu genişlikte olmalı. {{enter}} tuşuna basınca {{size}} kullanılır.",
+    "needsName": "Adını da yazınca kaydedilir.",
+    "needsWidth": "Genişliğini de yazınca kaydedilir: elinizdekini en geniş yerinden ölçün.",
+    "notListed": "Listede yok",
+    "note": "Çalışma alanındaki ince daire aksesuarın genişliğini gösterir. Hiçbir zaman yazdırılmaz ve kesilmez.",
+    "remove": "Aksesuarı kaldır",
+    "unsized": "{{name}} (ölçüsü henüz yok)",
+    "widerThanHardware": "{{name}} {{size}} genişliğinde, deliği bundan geniş olamaz. {{enter}} tuşuna basınca {{size}} kullanılır.",
+    "width": "En geniş yeri"
+  },
+  "ring": {
+    "goesRound": "Geçtiği aksesuar",
+    "example": "Halka ya da toka",
+    "inside": "İç genişlik",
+    "thickness": "Tel kalınlığı",
+    "needsSizes": "İki ölçüsünü de yazınca kaydedilir: elinizdekini ölçün.",
+    "leather": "Buradaki deri",
+    "leatherNote": "Bu katlama boyunca derinin kenardan kenara genişliği. Yarık şeklindeki bir açıklık, ancak bu katlama ya da aynı hizadaki bir başkası onun ötesinde de sürüyorsa genişliğe katılır. Aynı halka ya da tokadan başka bir parça da geçiyorsa aksesuarı ikisinden yalnız birinde belirtin, böylece Özet’te bir kez listelenir.",
+    "notMeasured": "Ölçülmedi",
+    "notMeasuredNote": "Genişlik, düz bir katlamanın parçanın dış hattını kestiği ve iki yanında da deri bulunan yerde ölçülür.",
+    "putBetween": "Araya koy: {{name}}, {{thickness}}",
+    "putBetweenNote": "“Aradaki kalınlık” değerini bunun kalınlığına ayarlar. Yalnız bu iki parçanın arasında duran halka içindir: iki parça da halkadan geçiyorsa halka ikisinin de içinde kalır ve bir şey eklemez. Tel yalnız katlama yerinde kalınlık yapar, bu yüzden dıştaki parça bir ile iki tel kalınlığı kadar fazla uzun olur ve halkanın çevresinde bol durur."
+  },
+  "sheets": {
+    "choiceTaped": "{{sheets}} ({{taped}})",
+    "count_one": "{{count}} sayfa {{paper}}, {{orientation}}",
+    "count_other": "{{count}} sayfa {{paper}}, {{orientation}}",
+    "failedNotPrinted_one": "{{count}} sorunlu öğe yazdırılmaz.",
+    "failedNotPrinted_other": "{{count}} sorunlu öğe yazdırılmaz.",
+    "paper": "Kâğıt",
+    "partNotPrinted": "{{name}} yazdırılmaz.",
+    "namedNotPrinted": "{{names}} yazdırılmaz.",
+    "partNotInFile": "{{name}} dosyada yok.",
+    "namedNotInFile": "{{names}} dosyada yok.",
+    "partsNotInFile_one": "{{count}} parça dosyada yok.",
+    "partsNotInFile_other": "{{count}} parça dosyada yok.",
+    "partsNotPrinted_one": "{{count}} parça yazdırılmaz.",
+    "partsNotPrinted_other": "{{count}} parça yazdırılmaz.",
+    "physical": "{{paper}}, {{width}} × {{height}} mm. Her sayfaya en çok {{printWidth}} × {{printHeight}} mm yazdırılır: kalanı kenar boşlukları ve ölçek kontrolü içindir. 1:1 yazdırılır, sayfaya sığsın diye asla küçültülüp büyütülmez.",
+    "scaleCheckOnly": "{{sheets}}, yalnız ölçek kontrolü",
+    "summary": "{{sheets}}.",
+    "taped": "{{names}} bantla birleştirilir",
+    "tapedPieces_one": "{{count}} parça bantla birleştirilir",
+    "tapedPieces_other": "{{count}} parça bantla birleştirilir",
+    "orientation": {
+      "landscape": "yatay",
+      "portrait": "dikey"
+    },
+    "placedForYou": "LeatherCAD parçaları sayfalara sizin yerinize yerleştirir. Yerleşimi değiştirmek için başka bir kâğıt seçin."
+  },
+  "sheetNumbers": {
+    "list": "Sayfa {{numbers}}",
+    "one": "Sayfa {{number}}",
+    "range": "Sayfa {{first}}–{{last}}"
+  },
+  "sheetsView": {
+    "drawingTools": "Çizim araçları Tasarım görünümünde · {{design}}",
+    "sheetCount_one": "{{count}} sayfa",
+    "sheetCount_other": "{{count}} sayfa",
+    "sheetHeading": "{{sheet}} · {{pieces}}",
+    "noPieces": "Parça yok",
+    "assembly": "Birleştirme şeması: {{name}}",
+    "pieceTurned": "{{names}}, 90° döndürüldü",
+    "tapeJoin": "Sayfa birleşimi",
+    "tapedLabel": "{{name}} · {{sheets}}",
+    "turnedMark": "90° döndürüldü",
+    "tapedMark": "Bantlı",
+    "turnedLegend": "sayfaya sığsın diye döndürülen parçayı gösterir.",
+    "tapedHeading": "Sayfalara bölünüp bantla birleştirilen",
+    "tapedNone": "Yok. Her parça tek sayfaya sığıyor.",
+    "tapedWithMap": "{{sheets}} · şeması sayfa {{number}}",
+    "notPrintedHeading": "Yazdırılmayan",
+    "onTheSheets": "sayfalardaki yeri",
+    "scale": "Ölçek",
+    "sheet_one": "Sayfa",
+    "sheet_other": "Sayfalar",
+    "sheetsOf": "{{sheets}} / {{count}}",
+    "range": "{{first}}–{{last}}",
+    "placement": "Yerleşim",
+    "asDrawn": "Çizildiği gibi",
+    "turned": "90° döndürüldü",
+    "taped": "Bantlı",
+    "fitsOne": "Gerekmez, tek sayfaya sığıyor",
+    "manySelected_one": "{{count}} parça seçili. Nereye yazdırıldığını görmek için birini seçin.",
+    "manySelected_other": "{{count}} parça seçili. Nereye yazdırıldığını görmek için birini seçin.",
+    "measure": "Yazdırdıktan sonra sayfanın altındaki 100 × 5 mm kutuyu ölçün.",
+    "tape": "Bant",
+    "fullScale": "%100"
+  },
+  "tapedAcross": {
+    "list": "{{name}} şu sayfalara bölünür, bantla birleştirilir: {{numbers}}.",
+    "one": "{{name}} şu sayfada, bantla birleştirilir: {{number}}.",
+    "range": "{{name}} şu sayfalara bölünür, bantla birleştirilir: {{first}}–{{last}}."
+  },
+  "print": {
+    "failed_one": "{{count}} sorunlu öğe",
+    "failed_other": "{{count}} sorunlu öğe",
+    "hidden_one": "{{count}} gizli öğe",
+    "hidden_other": "{{count}} gizli öğe",
+    "leftOff_one": "{{features}} yazdırılmaz.",
+    "leftOff_other": "{{features}} yazdırılmaz.",
+    "notPrinted": "Yazdırılmaz",
+    "taped": "{{sheets}}, bantlı",
+    "turned": "{{sheets}}, döndürüldü",
+    "reason": {
+      "hidden": "Gizli.",
+      "nothing-drawn": "İçinde çizim yok.",
+      "nothing-to-cut": "İçinde yalnız yazı var, kesilecek çizgi yok.",
+      "problems": "Görünen kısmında sorunlar var."
+    }
+  },
+  "printPreview": {
+    "actualSize": "PDF’i kaydedin, sonra Gerçek boyut (%100) ayarıyla yazdırın. Sığdır ya da Küçült ayarını asla kullanmayın.",
+    "copies": "Kopya sayısı",
+    "failed": "{{printer}} yazdırma işini kabul edemedi: {{reason}}",
+    "findingPrinters": "Yazıcılar aranıyor…",
+    "include": "Sayfa {{number}} yazdırılsın",
+    "landscape": "Yatay",
+    "loading": "PDF hazırlanıyor…",
+    "measure": "Yazdırdıktan sonra ölçeği kontrol etmek için sayfanın altındaki 100 × 5 mm kutuyu ölçün.",
+    "noPrinters": "Bu bilgisayarda kurulu yazıcı yok.",
+    "noScaling": "Ölçekleme yok",
+    "noScalingDetail": "Sayfalar yazıcıya tam göründüğü gibi, ölçekleme kapalı olarak gider.",
+    "noScalingCorrected": "%100, sonra düzeltme",
+    "noScalingCorrectedDetail": "Yazıcının ölçeklemesi kapalıdır, yalnız bu yazıcının düzeltmesi uygulanır. Böylece sayfalardaki ölçüler doğru çıkar.",
+    "paperMissing": "{{printer}} yazıcısında {{paper}} kâğıdı yok. Başka bir kâğıt ya da yazıcı seçin.",
+    "portrait": "Dikey",
+    "someSheets": "{{chosen}} seçili, toplam {{sheets}}",
+    "printCopies": "{{print}} × {{copies}}",
+    "printSheets_one": "{{count}} sayfa yazdır",
+    "printSheets_other": "{{count}} sayfa yazdır",
+    "printer": "Yazıcı",
+    "problems": "Sorunlar",
+    "problemsLead": "Tasarımda {{counts}} var. Oluşturulabilen her şey sayfalarda.",
+    "savePdf": "PDF kaydet…",
+    "sending": "Gönderiliyor…",
+    "sent": "{{printer}} yazıcısına gönderildi, iş numarası {{job}}.",
+    "sheets": "Sayfalar",
+    "title": "Yazdır",
+    "unavailable": {
+      "no-cups": "LeatherCAD bu bilgisayarın yazdırma sistemine ulaşamıyor.",
+      "platform": "LeatherCAD bu sistemde henüz doğrudan yazdıramıyor."
+    }
+  },
+  "calibration": {
+    "again": "Yeniden kalibre et…",
+    "calibrate": "Bu yazıcıyı kalibre et…",
+    "corrected": "Bu yazıcı için düzeltildi. Ölçek: kâğıdın enine {{x}}, boyuna {{y}}.",
+    "horizontal": "Yatay çizgi, çizilen uzunluk {{length}} mm",
+    "jobTitle": "LeatherCAD yazıcı kalibrasyonu",
+    "lead": "Yalnız %100 / Gerçek boyut ayarında bile ölçüsü tutmayan yazıcılar içindir. Düzeltme yalnız bu yazıcıya, LeatherCAD’den yazdırırken uygulanır.",
+    "measureStep": "Her çizgiyi çelik cetvelle uçtan uca ölçün ve çıkan ölçüyü yazın.",
+    "printPage": "Kalibrasyon sayfasını yazdır",
+    "printStep": "Kalibrasyon sayfasını {{paper}} kâğıda yazdırın: {{x}} mm uzunluğunda yatay, {{y}} mm uzunluğunda dikey bir çizgi.",
+    "remove": "Düzeltmeyi kaldır",
+    "result": "Bu yazıcıya gönderilen sayfalar şu ölçekle yazdırılacak: kâğıdın enine {{x}}, boyuna {{y}}.",
+    "save": "Düzeltmeyi kaydet",
+    "saveFailed": "Düzeltme kaydedilemedi: {{reason}}",
+    "title": "Yazıcıyı kalibre et: {{printer}}",
+    "tooFar": "Bu kadar fark neredeyse her zaman yazıcıdan değil, yazdırma ayarından kaynaklanır. Ölçeklemeyi %100 / Gerçek boyut yapıp yeniden deneyin.",
+    "unknown": "Kayıtlı yazıcı kalibrasyonları okunamadı, bu yüzden bu baskıya düzeltme uygulanmıyor.",
+    "vertical": "Dikey çizgi, çizilen uzunluk {{length}} mm"
+  },
+  "exportDialog": {
+    "format": "Biçim",
+    "pdfIntro": "Seçtiğiniz kâğıda göre bütün sayfalar, 1:1 ölçekte. Dosyayı Gerçek boyut (%100) ayarıyla yazdırın. Kâğıt projeye aittir: burada değiştirirseniz her yerde değişir.",
+    "writing": "Dosya yazılıyor…",
+    "custom": "Kendi katman seçiminiz",
+    "export": "Dışa aktar…",
+    "exportAnyway": "Yine de dışa aktar…",
+    "intent": "Kullanım amacı",
+    "intents": {
+      "laser-cut": {
+        "name": "Lazer kesim",
+        "note": "Dış hatlar ve aksesuar delikleri"
+      },
+      "stitch-guide": {
+        "name": "Dikiş kılavuzu",
+        "note": "Dikiş hatları ve delikleri"
+      },
+      "template-print": {
+        "name": "Kalıp çıktısı",
+        "note": "Bütün katmanlar: kalıbın tamamı"
+      }
+    },
+    "intro": "Çizim, çalışma alanındaki yerleşimiyle ve milimetre olarak aktarılır. Dosyaya hangi katmanların gireceğini seçin.",
+    "layers": "Katmanlar",
+    "nothing": "Dışa aktarılacak bir şey yok. Seçilen katmanların hiçbirinde çizilecek çizgi yok.",
+    "overlap": "Şu parçaların kesim hatları üst üste biniyor ya da birbirine değiyor: {{parts}}. Lazer kesimden önce bu parçaları birbirinden ayırın ya da yine de dışa aktarın.",
+    "page": "Sayfa ölçüsü {{width}} × {{height}} olacak",
+    "roles": {
+      "annotation": "Ölçüler, etiketler ve parça adları",
+      "cut": "Kesim hatları",
+      "fold": "Katlama çizgileri",
+      "hardware": "Aksesuar delikleri",
+      "mark": "İşaret çizgileri",
+      "stitch": "Dikiş hatları",
+      "stitch-holes": "Dikiş delikleri"
+    },
+    "stitchHolesNote": "Her delik, zımbasının dişine göre kesilir. Dişi belirtilmemiş delikler, merkezi gösteren {{size}} dairelerdir",
+    "title": "{{format}} dışa aktar"
+  },
+  "exportNotice": {
+    "counts_one": "Tasarımda {{counts}} var, Sorunlar’da listelenir. Oluşturulabilen her şey PDF’te.",
+    "counts_other": "Tasarımda {{counts}} var, Sorunlar’da listelenir. Oluşturulabilen her şey PDF’te.",
+    "countsFile_one": "Tasarımda {{counts}} var, Sorunlar’da listelenir. Oluşturulabilen her şey dosyada.",
+    "countsFile_other": "Tasarımda {{counts}} var, Sorunlar’da listelenir. Oluşturulabilen her şey dosyada.",
+    "inPart": "parça: {{part}}",
+    "omitted": "— oluşturulamadığı için PDF’te yer almıyor.",
+    "omittedFile": "— her biri oluşturulamadığı için dosyada yok.",
+    "omittedLead_one": "Bu öğe PDF’te yok",
+    "omittedLead_other": "Bu {{count}} öğe PDF’te yok",
+    "omittedLeadFile_one": "Bu öğe dosyada yok",
+    "omittedLeadFile_other": "Bu {{count}} öğe dosyada yok",
+    "tiled_one": "“{{name}}” {{size}} boyutunda, {{paper}} {{orientation}} kâğıda sığmıyor: {{count}} sayfaya basıldı, {{rows}} × {{columns}}.",
+    "tiled_other": "“{{name}}” {{size}} boyutunda, {{paper}} {{orientation}} kâğıda sığmıyor: {{count}} sayfaya basıldı, {{rows}} × {{columns}}.",
+    "tiledAcross": "1:1 ölçekte, {{overlap}} üst üste binecek şekilde. Bir sayfayı kesikli çizgiden kesin, yanındakinin üstüne koyun ve artı işaretlerini çakıştırın.",
+    "tiledDrawn": "{{piece}} (çevresine çizilenlerle birlikte {{onPaper}})",
+    "tiledFits": "{{printed}} {{paper}} {{orientation}} kâğıda bütün olarak sığar.",
+    "tiledLead_one": "Bu parça birden çok sayfaya bölünerek basılıyor",
+    "tiledLead_other": "Bu {{count}} parça birden çok sayfaya bölünerek basılıyor",
+    "tiledNoPaper": "{{printed}} Desteklenen hiçbir kâğıda bütün olarak sığmaz.",
+    "titleCheck": "PDF dışa aktarıldı, kontrol etmeniz gereken bir şey var",
+    "titleCheckFile": "{{format}} dışa aktarıldı, kontrol etmeniz gereken bir şey var",
+    "titleTiled": "PDF birden çok sayfaya bölünerek dışa aktarıldı"
+  },
+  "panels": {
+    "featureIn": "{{feature}} · {{part}}",
+    "help": "Bunun hakkında",
+    "hideParts": "Parçaları gizle",
+    "hideSheets": "Sayfaları gizle",
+    "showSheets": "Sayfaları göster",
+    "sheetsFoldedCount_one": "Sayfalar, daraltılmış, {{count}} parça",
+    "sheetsFoldedCount_other": "Sayfalar, daraltılmış, {{count}} parça",
+    "hideProperties": "Özellikleri gizle",
+    "partsFoldedCount_one": "Parçalar, daraltılmış, {{count}} parça",
+    "partsFoldedCount_other": "Parçalar, daraltılmış, {{count}} parça",
+    "propertiesFolded": "Özellikler, daraltılmış",
+    "showParts": "Parçaları göster",
+    "showProperties": "Özellikleri göster"
+  },
+  "parts": {
+    "actions": "İşlemler: {{name}}",
+    "mirroredPair": "{{drawn}} + {{turned}} aynalı",
+    "count_one": "{{count}} parça",
+    "count_other": "{{count}} parça",
+    "duplicateNote": "Bunun yanına, kendi dikişi olan bir kopya koyar",
+    "empty": "Henüz parça yok. {{rectangle}} tuşuna basın, sonra sürükleyerek ya da iki köşeye tıklayarak bir parça çizin.",
+    "emptyPart": "Boş",
+    "hidePart": "Parçayı gizle",
+    "isEditing": "Noktaları {{tool}} ile düzenleniyor",
+    "isHidden": "Gizli",
+    "isLocked": "Kilitli",
+    "mirrorsMark": "Altında durduğu öğenin aynalı kopyası",
+    "notPrinted": "Basılmıyor. {{reason}}",
+    "remove": "Parçayı sil",
+    "rename": "Ad",
+    "rowHoles_one": "{{count}} delik",
+    "rowHoles_other": "{{count}} delik",
+    "rowProblems_one": "{{count}} (sorun, en ciddisi: {{severity}})",
+    "rowProblems_other": "{{count}} (sorun, en ciddisi: {{severity}})",
+    "showPart": "Parçayı göster",
+    "title": "Parçalar"
+  },
+  "featureKind": {
+    "cut-out": "İç kesim",
+    "fold-line": "Katlama çizgisi",
+    "hardware-hole": "Aksesuar deliği",
+    "hole-row": "Delik sırası",
+    "marking-line": "İşaret çizgisi",
+    "measurement": "Ölçü",
+    "outline": "Dış hat",
+    "stitch-hole-set": "Dikiş delikleri",
+    "stitch-line": "Dikiş hattı",
+    "text-label": "Yazı etiketi"
+  },
+  "properties": {
+    "add": "Ekle",
+    "addAllowanceHint": "Bu dikiş hattının dışında, onun biçimini takip eden bir kesim kenarı",
+    "addHoleRowHint": "Bu çizgi boyunca eşit aralıklı, iki ucunda da birer delik olan sıra: kemer delikleri, perçin ya da bağcık için",
+    "addHolesHint": "Bu hat boyunca, zımbanızın diş aralığında delikler",
+    "addOverallSizeHint": "Parçanın kenardan kenara eni ve boyu. Yuvarlak hatlı parçada bu, köşeden köşeye ölçüden büyüktür",
+    "addStitchLineHint": "Bu kenardan içeride duran ve kenar değişince onu takip eden bir dikiş hattı",
+    "addSkiveBandHint": "Katlar birleşince kabarmasın diye derinin bu kenar boyunca inceltileceği yer. Kenarı takip eder, taralı basılır ve hiç kesilmez",
+    "afterOutline": {
+      "title": "Dış hattan sonra",
+      "stitchLine": "Dikiş hattı",
+      "holes": "Delikler",
+      "note": "Ayarlar içindeki {{tools}} bölümüne kaydedilir. Yeni parçada “Dikiş hattı + pay” ve sonraki adımlar bunu kullanır."
+    },
+    "area": "Alan",
+    "convertToPath": "Çizgi olarak düzenle",
+    "convertToPathNote": {
+      "circle": "Taşıyabileceğiniz noktalar verir ve şekli oval olarak esnetmenizi sağlar. Artık daire olmaz: çapı yazılarak girilemez.",
+      "arc": "Taşıyabileceğiniz noktalar verir ve şekli eşit olmayan biçimde esnetmenizi sağlar. Artık yay olmaz: yarıçapı ve yay açısı yazılarak girilemez.",
+      "rect": "Taşıyabileceğiniz noktalar verir ve şekli yana yatırmanızı sağlar. Artık dikdörtgen olmaz: genişliği, yüksekliği ve köşeleri yazılarak girilemez."
+    },
+    "cut": "Kesim adedi",
+    "cutName": "Kesilecek parça adedi",
+    "mirroredPair": "Aynalı çift",
+    "mirroredPairNote": "Sağ ve sol parçalar için yarısı, kalıp ters çevrilerek kesilir. Basılan sayfada bu, parçanın altında yazar.",
+    "grain": "Deri yönü",
+    "grainName": "Deri yönü, derece olarak",
+    "thicknessName": "Deri kalınlığı",
+    "drawing": "Çizilmekte olan dikdörtgen",
+    "flipLabel": "Çevir",
+    "foldMirror": "Katlamanın karşısına",
+    "follows": "Bağlı olduğu",
+    "frozenNote": "Önceden bağlı olduğu öğe: {{source}}. Artık onu takip etmiyor, son biçimi korundu.",
+    "itsOriginal": "asıl öğe",
+    "length": "Uzunluk",
+    "locked": "Kilitli",
+    "manySelected_one": "{{count}} öğe seçili",
+    "manySelected_other": "{{count}} öğe seçili",
+    "measured": "Ölçülen",
+    "measures": "Neyi ölçüyor",
+    "mirrorFoldNote": "{{fold}} çizgisine göre {{source}} ile aynalıdır ve ikisini de takip eder. Tek başına sürüklenemez.",
+    "mirrorLabel": "Aynalı kopya",
+    "mirrorLineNote": "Sabit bir çizgiye göre {{source}} ile aynalıdır. Bu yüzden {{source}} taşınınca bu ters yöne gider, boyutu değişince aradaki boşluk değişir. Çifti yerleştirmek için bu parçayı sürükleyin.",
+    "mirrors": "Aynaladığı",
+    "name": "Ad",
+    "nothingSelected": "Hiçbir şey seçili değil. {{rectangle}} ile çizin ya da {{select}} ile bir şey seçin.",
+    "piece": "Parça",
+    "perimeter": "Çevre",
+    "problems_one": "Sorun",
+    "problems_other": "Sorunlar",
+    "reads": "Ölçü",
+    "title": "Özellikler",
+    "flip": {
+      "horizontal": "Sağ–sol",
+      "vertical": "Üst–alt"
+    },
+    "flipHint": "Olduğu yerde ters çevirir. Hiçbir şey bağlı kalmaz.",
+    "mirror": {
+      "horizontal": "Sağına",
+      "vertical": "Altına"
+    },
+    "mirrorHint": {
+      "counterpart": "Aynı parçada, buna bağlı aynalı bir kopya. Bunun biçimini takip eder.",
+      "piece": "Yeni parça olarak aynalı bir kopya. Bu parçanın biçimini takip eder."
+    },
+    "job": {
+      "paper": "{{paper}}, {{orientation}}",
+      "scaleCheckOnly": "{{paper}}, {{orientation}}, yalnız ölçek kontrolü"
+    },
+    "manyPartsSelected_one": "{{count}} parça seçili",
+    "manyPartsSelected_other": "{{count}} parça seçili",
+    "overallSize": "Toplam ölçü",
+    "seamAllowance": "Birleşim payı",
+    "skiveBand": "Tıraş şeridi",
+    "change": "Değiştir",
+    "result": "Sonuç"
+  },
+  "production": {
+    "copied": "Kopyalandı",
+    "copy": "Kopyala",
+    "copyFailed": "Kopyalanamadı",
+    "copySummary": "Özeti kopyala",
+    "cutList": "Kesim listesi",
+    "figureHoles_one": "delik",
+    "figureHoles_other": "delik",
+    "figureLeatherFeet": "{{area}} ft²",
+    "figurePieces_one": "kesilecek",
+    "figurePieces_other": "kesilecek",
+    "figureThread": "{{length}} m",
+    "figureThreadYards": "{{length}} yd",
+    "figureThreadCaption": "iplik",
+    "hardware": "Aksesuar",
+    "hardwareLine": "{{what}} × {{pieces}}",
+    "hardwareLineElsewhere": "{{what}}: başka bir delikle birlikte sayıldı",
+    "hardwareLineShared_one": "{{what}} × {{pieces}}, {{count}} delik için",
+    "hardwareLineShared_other": "{{what}} × {{pieces}}, {{count}} delik için",
+    "hardwareSameName": "{{name}} ({{width}})",
+    "hardwareSameNameRing": "{{name}} (iç ölçü {{inside}}, kalınlık {{thickness}})",
+    "hardwareUnnamed": "{{type}} Ø {{diameter}}",
+    "heading": "Özet",
+    "holes": "Açılacak delik",
+    "leather": "Deri, net",
+    "leatherNote": "İç kesimler düşülmüş net alandır, satın alınacak miktar değildir: fire, deri yönü ve kusurlar için payı siz ekleyin.",
+    "leatherValue": "yaklaşık {{cm2}} cm² ({{dm2}} dm²)",
+    "leatherValueFeet": "yaklaşık {{in2}} in² ({{ft2}} ft²)",
+    "mirroredPair": "{{drawn}} + {{turned}} aynalı",
+    "noStitching": "Henüz dikiş yok",
+    "none": "Yok",
+    "pieceLine_one": "{{name}} ×{{quantity}}, {{count}} delik",
+    "pieceLine_other": "{{name}} ×{{quantity}}, {{count}} delik",
+    "pieceLineNoHoles": "{{name}} ×{{quantity}}",
+    "pieceLineMirrored_one": "{{name}} {{drawn}} + {{turned}} aynalı, {{count}} delik",
+    "pieceLineMirrored_other": "{{name}} {{drawn}} + {{turned}} aynalı, {{count}} delik",
+    "pieceLineMirroredNoHoles": "{{name}} {{drawn}} + {{turned}} aynalı",
+    "pieces": "Kesilecek",
+    "quantity": "×{{count}}",
+    "textTitle": "{{name}}: üretim",
+    "thread": "İplik",
+    "threadRule": "Tahminidir: {{factor}} × {{stitching}} dikiş, {{round}} adımlarla yukarı yuvarlanır.",
+    "threadValue": "yaklaşık {{length}} m",
+    "threadValueYards": "yaklaşık {{length}} yd",
+    "figureLeather": "{{area}} dm²",
+    "figureLeatherCaption": "deri"
+  },
+  "legend": {
+    "hide": "Çizgi açıklamalarını gizle",
+    "title": "Çizgi açıklamaları",
+    "tooltip": "Çizgi açıklamaları: {{names}}",
+    "names": {
+      "cut-edge": "Dış hat",
+      "cut-out": "İç kesim",
+      "fold-mountain": "Dışa katlama",
+      "fold-valley": "İçe katlama",
+      "hardware-hole": "Aksesuar deliği",
+      "linked": "Başka bir çizgiyi takip eder ya da aynalar",
+      "marking": "İşaret çizgisi",
+      "measurement": "Ölçü",
+      "mirror-across-fold": "Katlamaya göre aynalı",
+      "piece": "Parça",
+      "seam-allowance": "Birleşim payı",
+      "stitch-holes": "Dikiş delikleri",
+      "stitch-line": "Dikiş hattı"
+    }
+  },
+  "caption": {
+    "cut": "{{name}} ×{{quantity}}",
+    "cutMirrored": "{{name}} {{drawn}} + {{turned}} aynalı",
+    "holes_one": "{{count}} delik · diş aralığı {{pitch}}",
+    "holes_other": "{{count}} delik · diş aralığı {{pitch}}",
+    "size": "{{width}} × {{height}}",
+    "unnamed": "Parça"
+  },
+  "spacing": {
+    "matches": "Delik aralığı diş aralığına uyuyor",
+    "squeezed": "Delik aralığı %{{percent}} daraldı",
+    "squeezedUnder": "Delik aralığındaki daralma %{{percent}} altında",
+    "stretched": "Delik aralığı %{{percent}} genişledi",
+    "stretchedUnder": "Delik aralığındaki genişleme %{{percent}} altında"
+  },
+  "problems": {
+    "withSubject": "{{name}}: {{sentence}}",
+    "badge_one": "{{count}} sorun, en ciddisi: {{severity}}",
+    "badge_other": "{{count}} sorun, en ciddisi: {{severity}}",
+    "severity": {
+      "error": "hata",
+      "info": "bilgi",
+      "warning": "uyarı"
+    },
+    "panel": {
+      "none": "Düzeltilecek bir şey yok.",
+      "title": "Sorunlar",
+      "next": "Sonraki sorun",
+      "previous": "Önceki sorun"
+    },
+    "drawing": {
+      "cut-out": "İç kesim",
+      "outline": "Dış hat",
+      "seam": "Dikiş hattı"
+    },
+    "DUPLICATE_ID": {
+      "title": "Aynı kimlik iki kez kullanılmış",
+      "description": "İki öğe aynı kimliği taşıyor: {{featureId}}."
+    },
+    "SOURCE_MISSING": {
+      "title": "Bağlı olduğu öğe yok",
+      "description": "“{{featureName}}” var olmayan bir öğeye bağlı."
+    },
+    "FOLLOWS_ITSELF": {
+      "title": "Kendine bağlı",
+      "description": "“{{featureName}}” kendine bağlanamaz."
+    },
+    "WOULD_LOOP": {
+      "title": "Kısır döngü oluşur",
+      "description": "“{{featureName}}”, “{{sourceName}}” üzerinden dönüp kendine bağlanmış olur."
+    },
+    "CYCLE": {
+      "title": "Kendine bağlı",
+      "description": "“{{featureName}}” öğesinin bağlantıları dönüp yine kendisine geliyor."
+    },
+    "DERIVATION_INCOMPATIBLE": {
+      "title": "Buna bağlanamaz",
+      "rule": {
+        "allowance-needs-closed-line": "Birleşim payı için kapalı bir dikiş hattı gerekir: dış hat, parçanın çevresini tam dönmelidir.",
+        "allowance-needs-outer": "Dikiş hattından yalnız parçanın dış hattı oluşturulabilir, iç kesim oluşturulamaz.",
+        "allowance-needs-outline": "Dikiş hattından dışarı doğru pay verilerek yalnız dış hat oluşturulabilir.",
+        "allowance-needs-stitch-line": "Dış hat, dışarı doğru pay verilerek yalnız bir dikiş hattından oluşturulabilir.",
+        "allowance-needs-whole-run": "Birleşim payı dikiş hattının tamamını izler; böylece oluşan dış hat kapalı olur.",
+        "holes-need-hole-set": "Dikiş hattına diş aralığıyla yalnız dikiş delikleri dizilebilir.",
+        "holes-need-stitch-line": "Dikiş delikleri yalnız bir dikiş hattına dizilebilir.",
+        "row-needs-hole-row": "İşaret çizgisine belirli bir aralıkla yalnız delik sırası dizilebilir.",
+        "row-needs-marking-line": "Delik sırası yalnız bir işaret çizgisine dizilebilir.",
+        "place-needs-hardware-hole": "Kenardan ölçü verilerek yalnız aksesuar deliği yerleştirilebilir.",
+        "place-needs-outline": "Delik yalnız bir dış hattın ya da iç kesimin kenarından ölçü verilerek yerleştirilebilir.",
+        "skive-needs-skive-marking": "Tıraş şeridi yalnız bir tıraşlama işareti olabilir.",
+        "skive-needs-outline": "Tıraş şeridi yalnız bir dış hattı ya da iç kesimi izleyebilir.",
+        "inset-needs-outline": "Dikiş hattı yalnız bir dış hattan ya da iç kesimden pay verilerek oluşturulabilir.",
+        "inset-needs-stitch-line": "Dış hattan içeri doğru pay verilerek yalnız dikiş hattı oluşturulabilir.",
+        "mirror-keeps-kind": "Aynalı kopya, aslıyla aynı türden olmalıdır.",
+        "mirror-keeps-role": "Aynalanan kesim çizgisinin görevi değişmez: dış hattın aynalı kopyası dış hat, iç kesiminki iç kesim olur.",
+        "fold-allowance-needs-outer": "Katlama payı yalnız parçanın dış hattına eklenebilir.",
+        "fold-allowance-needs-drawn-outline": "Katlama payı, başka bir hatta bağlı olana değil, kendi çizdiğiniz dış hatta eklenir.",
+        "fold-allowance-needs-fold": "Dış hat yalnız bir katlama çizgisinden açılabilir.",
+        "fold-allowance-needs-own-fold": "Dış hat yalnız kendi parçasındaki bir katlamadan açılabilir.",
+        "fold-allowance-needs-drawn-fold": "Dış hat, başka bir katlamaya bağlı olandan değil, yalnız kendi çizdiğiniz katlamadan açılabilir."
+      }
+    },
+    "PART_ALREADY_HAS_OUTER": {
+      "title": "Zaten bir dış hattı var",
+      "description": "“{{partName}}” parçasının zaten bir dış hattı var: {{outerName}}. Bunu iç kesim olarak çizin ya da yeni bir parçaya başlayın.",
+      "allowance": "“{{partName}}” parçasının kesileceği hat belli: {{outerName}}. O kenar ile dikiş arasında kalan deri zaten birleşim payıdır."
+    },
+    "CONTOUR_NOT_CLOSED": {
+      "title": "Kapalı bir şekil değil",
+      "inner": "{{subject}} kapalı değil, iki ucu açık; bu yüzden parçadan kesilip çıkarılacak bir alan yok. İşaret çizgisi olarak çizin.",
+      "innerClosable": "{{subject}} kapalı değil, iki ucu açık; bu yüzden parçadan kesilip çıkarılacak bir alan yok. Şekli kapatın ya da işaret çizgisi olarak çizin.",
+      "outer": "{{subject}} kapalı değil, iki ucu açık; bu yüzden kesilecek bir parça yok. İşaret çizgisi olarak çizin.",
+      "outerClosable": "{{subject}} kapalı değil, iki ucu açık; bu yüzden kesilecek bir parça yok. Şekli kapatın ya da işaret çizgisi olarak çizin."
+    },
+    "MEASURE_REF_MISSING": {
+      "title": "Ölçtüğü yer yok",
+      "description": "“{{featureName}}” artık çizimde olmayan bir yere bağlı."
+    },
+    "MEASURE_NEEDS_ANCHOR": {
+      "title": "Ölçüye başlanacak köşe yok",
+      "description": "Ölçünün iki ucu da birer köşede olmalıdır; böylece çizim değişse de aynı yerde kalır. Bir köşeyi gösterin."
+    },
+    "MEASURE_ACROSS_PARTS": {
+      "title": "Ölçü tek parça üzerinde alınır",
+      "description": "O köşe başka bir parçada: {{otherPartName}}. Ölçünün iki ucu da aynı parçada olmalıdır."
+    },
+    "FOLLOWS_ANOTHER_PART": {
+      "title": "Başka bir parçada",
+      "description": "“{{sourceName}}” başka bir parçada: {{otherPartName}}. Bu yüzden “{{featureName}}” yanlış parçayla basılır. Bu parçadaki bir öğeye bağlayın."
+    },
+    "MIRROR_FOLD_MISSING": {
+      "title": "Katlama çizgisi artık yok",
+      "description": "“{{featureName}}” artık var olmayan bir katlama çizgisine göre aynalanmış."
+    },
+    "MIRROR_OUTLINE_ACROSS_FOLD": {
+      "title": "Bir parçanın tek dış hattı olur",
+      "description": "“{{partName}}” parçasının dış hattı zaten var ve bir deri parçasının tek dış hattı olur. İkinci bir parça için sağa ya da aşağıya aynalayın."
+    },
+    "MIRROR_PLACED_BY_FOLD": {
+      "title": "Yerini katlama çizgisi belirliyor",
+      "description": "“{{featureName}}”, “{{foldName}}” çizgisine göre aynalandığı için yerini o çizgi belirler. “{{foldName}}” ya da “{{sourceName}}” öğesini taşıyın."
+    },
+    "FOLD_NOT_STRAIGHT": {
+      "title": "Katlama çizgisi düz değil",
+      "description": "Aynalamak için tek bir düz katlama çizgisi gerekir, bu çizgi ise düz değil.",
+      "fix": "Düz bir katlama çizgisi çizin ya da başka bir çizgiye göre aynalayın."
+    },
+    "MIRROR_WOULD_SCALE": {
+      "title": "Aynalı kopya aslıyla aynı kalmalı",
+      "description": "Bu ölçekle “{{featureName}}”, aslı olan “{{sourceName}}” ile aynı kalamaz. Aslını yeniden boyutlandırın ya da parçanın tamamını orantılı boyutlandırın."
+    },
+    "MIRROR_NO_AXIS": {
+      "title": "Aynalanacak çizgi yok",
+      "description": "Eni boyu olan bir şekil seçin. Ayna çizgisi şeklin kenarına yerleştirilir."
+    },
+    "FEATURE_LOCKED": {
+      "title": "Kilitli",
+      "description": "“{{featureName}}” kilitli olduğu için değiştirilemez ve silinemez. Önce Parçalar bölümünde kilidini açın."
+    },
+    "FEATURE_MISSING": {
+      "title": "Böyle bir öğe yok",
+      "description": "Bu öğe artık yok."
+    },
+    "NOT_A_DRAWN_PATH": {
+      "title": "Düzenlenecek nokta yok",
+      "description": "“{{featureName}}” öğesinin kendi noktaları yok. Şeklin ölçülerini Özellikler bölümünde değiştirin ya da orada “Çizgi olarak düzenle” seçeneğini kullanın. Başka bir öğeden oluşturulan öğe, aslına bağlı kalır."
+    },
+    "NOT_A_SHAPE": {
+      "title": "Zaten çizilmiş",
+      "description": "“{{featureName}}” hazır bir şekil değil, bu yüzden dönüştürülecek bir şey yok: çizilmiş çizginin zaten noktaları vardır, başka bir öğeden oluşturulan öğe ise aslına bağlı kalır."
+    },
+    "NO_STRAIGHT_EDGE": {
+      "title": "Ölçü alınacak kenar yok",
+      "description": "Burada görünen kenarların hiçbiri ucunda köşe olan düz bir kenar değil; bu yüzden “{{featureName}}” bir kenara göre yerleştirilemez."
+    },
+    "PLACED_BY_ORIGINAL": {
+      "title": "Yerini aslı belirliyor",
+      "description": "“{{featureName}}”, “{{sourceName}}” öğesinin aynalı kopyası olduğu için onunla birlikte hareket eder. Kenardan ölçüyü “{{sourceName}}” öğesine verin."
+    },
+    "HOLE_STAYS_ROUND": {
+      "title": "Delgeçle açılan delik yuvarlak kalır",
+      "description": "“{{featureName}}” delgeçle açılan bir delik olduğu için yuvarlak kalır. Oval bir açıklık için iç kesim çizin."
+    },
+    "POINT_EDIT_DEGENERATE": {
+      "title": "Çok az nokta",
+      "description": "Bu işlemden sonra “{{featureName}}” öğesinde ya çok az nokta ya da uzunluğu sıfır olan bir kenar kalır."
+    },
+    "ROUNDING_DOES_NOT_FIT": {
+      "title": "Yuvarlatma sığmıyor",
+      "description": "“{{featureName}}” öğesinin o noktasına {{radius}} yarıçaplı yuvarlatma sığmıyor. Bunun için iki düz kenar arasında bir köşe gerekir; kenarların ikisi de yeterince uzun olmalıdır."
+    },
+    "NOT_A_ROUNDED_CORNER": {
+      "title": "Sivriltilecek köşe yok",
+      "description": "“{{featureName}}” öğesinin o noktası iki düz kenar arasında yuvarlatılmış bir köşe değil; bu yüzden sivriltilecek bir şey yok."
+    },
+    "FIX_NO_LONGER_APPLIES": {
+      "title": "Bu düzeltme artık geçerli değil",
+      "resolved": "Bu düzeltmenin gidereceği sorun zaten ortadan kalkmış.",
+      "changed": "Bu düzeltme önerildikten sonra kalıp değişti. Soruna yeniden bakın."
+    },
+    "CORNER_IN_USE": {
+      "title": "Köşe kullanılıyor",
+      "description": "“{{usedByName}}”, “{{featureName}}” öğesinin o köşesine bağlı ve bu değişiklik köşeyi ortadan kaldırır. Önce “{{usedByName}}” öğesini değiştirin."
+    },
+    "EDGE_IN_USE": {
+      "title": "Kenar kullanılıyor",
+      "description": "“{{usedByName}}”, “{{featureName}}” öğesinin o kenarından ölçü alınarak yerleştirilmiş ve bu değişiklik kenarı ikiye böler. Önce “{{usedByName}}” öğesini değiştirin."
+    },
+    "NOT_DERIVED": {
+      "title": "Hiçbir şeye bağlı değil",
+      "description": "“{{featureName}}” hiçbir öğeye bağlı değil, bu yüzden değiştirilecek bir kaynağı yok."
+    },
+    "DERIVED_MOVED_ALONE": {
+      "title": "Bağlı olduğu öğeyle birlikte taşınır",
+      "description": "Bağlı olduğu öğe: {{rootName}}. Onu taşıyın."
+    },
+    "TRANSFORM_FLATTENS": {
+      "title": "Şekil yassılaşıp yok olur",
+      "description": "Bu işlem şekli tamamen yassıltıp yok eder."
+    },
+    "WOULD_BECOME_ELLIPSE": {
+      "title": "Ovale dönüşür",
+      "description": "Daire ya da yay orantısız esnetilirse ovale dönüşür, bu da mümkün değildir. Orantılı ölçekleyin ya da önce Özellikler bölümünde “Çizgi olarak düzenle” seçeneğini kullanın."
+    },
+    "WOULD_SHEAR": {
+      "title": "Yamulur",
+      "description": "Döndürülmüş bir dikdörtgen tek yöne esnetilirse yamulur, köşeleri artık dik olmaz. Dikdörtgeni 0° konumuna geri döndürün, orantılı boyutlandırın ya da önce Özellikler bölümünde “Çizgi olarak düzenle” seçeneğini kullanın."
+    },
+    "TEXT_WOULD_DISTORT": {
+      "title": "Harfler bozulur",
+      "description": "Yazı yalnız orantılı ölçeklenir, yoksa harfler esneyip bozulur. {{shift}} tuşunu basılı tutun ya da boyutu Özellikler bölümünde ayarlayın."
+    },
+    "DIMENSION_NOT_MIRRORED": {
+      "title": "Ölçü aynalanmaz, yeniden alınır",
+      "description": "“{{featureName}}” çizimi ölçer; aynalı kopyası, aynalanan şekle ait olmayan bir sayı gösterir. Şekilleri aynalayın, sonra aynalı kopyayı ölçün."
+    },
+    "TEXT_WOULD_READ_BACKWARDS": {
+      "title": "Yazı ters çıkar",
+      "description": "Etiket aynalanamaz, yazısı ters çıkar. Şekilleri çevirip yazıları olduğu gibi bırakın ya da istediğiniz yere yeniden yazın."
+    },
+    "HARDWARE_NOT_SIZED": {
+      "title": "Ölçüsü girilmemiş",
+      "description": "“{{name}}” için henüz ölçü girilmemiş. Çalışma alanının üstündeki boş yerleri doldurun: ölçüler markaya göre değiştiği için kendi elinizdekini ölçün."
+    },
+    "NO_TARGET_PART": {
+      "title": "Parça seçilmedi",
+      "cut-out": "Önce bir parça seçin: iç kesim, üzerine çizildiği parçaya ait olur.",
+      "label": "Önce bir parça seçin: etiket, üzerine yazıldığı parçaya ait olur.",
+      "line": "Önce bir parça seçin: katlama ya da işaret çizgisi, üzerine çizildiği parçaya ait olur."
+    },
+    "TARGET_SPANS_PARTS": {
+      "title": "Birden çok parça seçili",
+      "description": "Yalnız bir parça seçin: bu öğe tek bir parçaya ait olur."
+    },
+    "PARAMETER_INVALID": {
+      "title": "Kullanılamayan sayı",
+      "at-least": "“{{featureName}}” için {{parameter}} çok küçük. Kullanılabilecek en küçük değer: {{minimum}}.",
+      "finite": "“{{featureName}}” için {{parameter}} kullanılabilir bir sayı değil.",
+      "non-negative": "“{{featureName}}” için {{parameter}} {{value}} olarak girilmiş; eksi değer olamaz.",
+      "positive": "“{{featureName}}” için {{parameter}} {{value}} olarak girilmiş; sıfırdan büyük olmalıdır.",
+      "at-most": "“{{featureName}}” için {{parameter}} çok büyük. Zımbanın diş aralığı olan {{maximum}} aşılırsa delik yanındakiyle birleşir.",
+      "parameter": {
+        "allowance": "birleşim payı",
+        "corner radius": "köşe yarıçapı",
+        "end offset": "bitiş boşluğu",
+        "glide": "ayna çizgisi boyunca kaydırma",
+        "height": "yükseklik",
+        "inset": "kenar payı",
+        "mirror angle": "ayna açısı",
+        "mirror axis": "ayna çizgisi",
+        "pitch": "diş aralığı",
+        "position": "konum",
+        "radius": "yarıçap",
+        "rotation": "dönüş açısı",
+        "start angle": "başlangıç açısı",
+        "start offset": "başlangıç boşluğu",
+        "sweep": "yay açısı",
+        "text size": "yazı boyutu",
+        "tooth diameter": "diş çapı",
+        "thickness left": "kalan kalınlık",
+        "tooth length": "diş uzunluğu",
+        "tooth slant": "diş açısı",
+        "tooth width": "ağız kalınlığı",
+        "width": "genişlik"
+      },
+      "fix": "Özellikler bölümünde sınırlar içinde bir sayı girin."
+    },
+    "OFFSET_COLLAPSED": {
+      "title": "Pay sığmıyor",
+      "inward": "{{distance}} pay bu kenar için çok fazla, bu yüzden çizgi çizilemiyor.",
+      "outward": "Bu dikiş hattının dışına {{distance}} pay verilemiyor, bu yüzden dış hat yok.",
+      "fix": "Özellikler bölümünde kenar payını ya da birleşim payını azaltın veya bağlı olduğu çizgiyi genişletin."
+    },
+    "OFFSET_SPLIT": {
+      "title": "Paylı çizgi bölündü",
+      "description_one": "“{{featureName}}” için pay verilince çizgi {{pieces}} ayrı parçaya bölündü. Yalnız en büyüğü çizildi, {{count}} parça dışarıda kaldı.",
+      "description_other": "“{{featureName}}” için pay verilince çizgi {{pieces}} ayrı parçaya bölündü. Yalnız en büyüğü çizildi, {{count}} parça dışarıda kaldı.",
+      "fix": "Kenar payını ya da birleşim payını azaltın veya bağlı olduğu dış hattın dar yerlerini genişletin."
+    },
+    "ANCHOR_MISSING": {
+      "title": "Köşe ya da uç bulunamadı",
+      "description": "Dikilecek bölüm için {{anchor}} numaralı köşe seçilmiş, ama bu dış hattaki köşe sayısı {{available}}. Bu yüzden bölümün yeri bulunamıyor.",
+      "noCorners": "Bu dış hatta aralarında bölüm seçilecek köşe yok, bu yüzden yalnız tamamı izlenebilir.",
+      "fix": "Özellikler bölümünde dikilecek bölüm için var olan köşeleri seçin ya da çizginin tamamını kullanın.",
+      "start": "Bu dikiş hattı kapalı, bu yüzden dikiş birleşimi için bir başlangıç ucu yok.",
+      "end": "Bu dikiş hattı kapalı, bu yüzden dikiş birleşimi için bir bitiş ucu yok.",
+      "endpointFix": "Kapalı hattaki köşelerden birini seçin."
+    },
+    "HOLE_NOT_PLACED": {
+      "title": "Kenar bulunamadı",
+      "missing": "“{{featureName}}” için ölçü alınan “{{sourceName}}” kenarı artık yok, bu yüzden yeri belli değil.",
+      "not-straight": "“{{featureName}}” için ölçü alınan kenar düz değil, bu yüzden yeri belli değil. Kenar: {{sourceName}}, köşe {{from}} ile {{to}} arası.",
+      "no-corner": "“{{featureName}}” için ölçünün başladığı uçta iki düz kenar birleşmiyor, bu yüzden yeri belli değil. Kenar: {{sourceName}}, köşe {{from}} ile {{to}} arası.",
+      "fix": "Özellikler bölümünde başka bir kenar seçin ya da o kenarı eski haline getirin."
+    },
+    "SOURCE_FAILED": {
+      "title": "Bağlı olduğu öğe oluşturulamadı",
+      "description": "Bunun bağlı olduğu “{{sourceName}}” oluşturulamadı.",
+      "fix": "Önce onu düzeltin, bu da onunla birlikte yeniden oluşur."
+    },
+    "GEOMETRY_FAILED": {
+      "title": "Oluşturulamadı",
+      "description": "“{{featureName}}” oluşturulamadı ({{detail}}), bu yüzden dışa aktarılan dosyada yer almayacak.",
+      "fix": "Özellikler bölümünde değerlerini kontrol edin ya da bağlı olduğu öğeyi sadeleştirin veya yeniden çizin."
+    },
+    "TEXT_GLYPH_MISSING": {
+      "title": "Yazdırılamıyor",
+      "label": "“{{text}}” yazısında bu yazı tipinin basamadığı karakterler var: {{characters}}. Yerlerine kutu çıkar.",
+      "part": "“{{text}}” adında bu yazı tipinin basamadığı karakterler var: {{characters}}. Yerlerine kutu çıkar.",
+      "fixLabel": "Etiketi Latin harfleriyle yeniden yazın.",
+      "fixPart": "Parçaya Latin harfleriyle yeni bir ad verin."
+    },
+    "TEXT_TOO_SMALL_TO_PRINT": {
+      "title": "Yazı baskı için çok küçük",
+      "description": "“{{featureName}}” yazısının büyük harfleri {{height}} yüksekliğinde basılır. Kâğıtta rahat okunması için en az {{minimum}} gerekir.",
+      "fix": "Özellikler bölümünde “Boyut” değerini artırın."
+    },
+    "CONTOUR_SELF_INTERSECTS": {
+      "title": "Dış hat kendini kesiyor",
+      "description_one": "“{{featureName}}” bir yerde kendi üzerinden geçiyor, bu yüzden nereden kesileceği belli değil.",
+      "description_other": "“{{featureName}}” {{count}} yerde kendi üzerinden geçiyor, bu yüzden nereden kesileceği belli değil.",
+      "fix": "Çizgi kendi üzerinden geçmeyecek şekilde yeniden çizin."
+    },
+    "CONTOUR_HAS_NO_AREA": {
+      "title": "Dış hat bir alan çevrelemiyor",
+      "description": "“{{featureName}}” öğesinin genişliği yok, bu yüzden kesilecek bir deri parçası oluşmuyor.",
+      "fix": "Yeniden çizin ya da yanlışlıkla geldiyse silin."
+    },
+    "HOLES_OVERLAP": {
+      "title": "Delikler birbirine giriyor",
+      "description": "“{{featureName}}” deliklerinin çapı {{diameter}}, delik aralığı ise yalnız {{spacing}}. Bu yüzden delikler birleşip tek bir yarık olur.",
+      "fix": "Diş aralığını artırın ya da daha küçük bir delgeç kullanın."
+    },
+    "HARDWARE_OVER_STITCHING": {
+      "title": "Dikişin üstünde delik",
+      "description_one": "“{{featureName}}”, “{{stitchingName}}” dikişinin {{count}} deliğine giriyor; orada ipliği tutacak deri azalıyor.",
+      "description_other": "“{{featureName}}”, “{{stitchingName}}” dikişinin {{count}} deliğine giriyor; orada ipliği tutacak deri azalıyor.",
+      "line": "“{{featureName}}”, “{{stitchingName}}” üzerinde duruyor ve ipliğin yolunu kesiyor.",
+      "fix": "Dikişin üstünden çekin ya da daha küçük bir delik kullanın; bilerek yaptıysanız kabul edin.",
+      "capTitle": "Dikişin üstünde aksesuar başlığı",
+      "cap_one": "“{{featureName}}” aksesuarının başlığı, “{{stitchingName}}” dikişinin {{count}} deliğini örtüyor ve ipliğin üstüne oturuyor.",
+      "cap_other": "“{{featureName}}” aksesuarının başlığı, “{{stitchingName}}” dikişinin {{count}} deliğini örtüyor ve ipliğin üstüne oturuyor.",
+      "capLine": "“{{featureName}}” aksesuarının başlığı “{{stitchingName}}” üzerine geliyor ve ipliğin üstüne oturuyor.",
+      "fixCap": "Dikişin üstünden çekin ya da daha dar bir aksesuar kullanın; bilerek yaptıysanız kabul edin."
+    },
+    "HARDWARE_ON_FOLD": {
+      "title": "Katlamanın üstünde delik",
+      "description": "“{{featureName}}”, “{{foldName}}” üzerinde; bu yüzden derinin büküldüğü yerde daha az deri kalıyor.",
+      "fix": "Katlamanın üstünden çekin; bilerek yaptıysanız kabul edin.",
+      "capTitle": "Katlamanın üstünde aksesuar başlığı",
+      "cap": "“{{featureName}}” aksesuarının başlığı “{{foldName}}” üzerine geliyor; derinin büküldüğü yerde düz oturamaz.",
+      "fixCap": "Katlamanın üstünden çekin ya da daha dar bir aksesuar kullanın; bilerek yaptıysanız kabul edin."
+    },
+    "HARDWARE_HOLES_MEET": {
+      "title": "İki delik birleşiyor",
+      "description": "“{{featureName}}” ile “{{otherName}}” birbirine giriyor; kesilince iki delik tek delik olur.",
+      "fix": "Birini kaydırın, yanlışlıkla iki kez konduysa birini silin; bilerek yaptıysanız kabul edin.",
+      "capTitle": "Başlığa yer yok",
+      "cap": "“{{featureName}}” ile “{{otherName}}” birbirine çok yakın: delikler birbirine değmiyor, ama birinin başlığı ötekine taşıyor.",
+      "fixCap": "Birini kaydırın ya da daha dar bir aksesuar kullanın; bilerek yaptıysanız kabul edin."
+    },
+    "HARDWARE_OVERHANGS": {
+      "title": "Başlık kenardan taşıyor",
+      "description": "“{{featureName}}” aksesuarının başlığı kenardan {{overhang}} taşıyor; bu yüzden bir kısmının altında deri yok.",
+      "fix": "Kenardan uzaklaştırın ya da daha dar bir aksesuar kullanın; bilerek yaptıysanız kabul edin."
+    },
+    "STRAP_TOO_WIDE": {
+      "title": "İçinden geçemeyecek kadar geniş",
+      "description": "“{{featureName}}” boyunca derinin genişliği {{width}}, “{{hardwareName}}” iç genişliği ise {{inside}}. Deri bu kadar genişken içinden düz geçmez.",
+      "fix": "Deriyi o yerde daraltın ya da daha geniş bir aksesuar kullanın; bilerek yaptıysanız kabul edin. İki dilin her biri kendi halkasından geçiyorsa her birine ayrı bir katlama çizin, aynalı kopya kullanmayın ve ikisinde de neyin çevresinden geçtiğini belirtin."
+    },
+    "HOLE_SPACING_DEVIATION": {
+      "title": "Delik aralığı zımbaya uymuyor",
+      "description": "Delik aralığı {{achieved}}, zımbanın diş aralığı ise {{pitch}}. Bu yüzden dikiş zımbası her deliğe denk gelmez.",
+      "fix": "İkisini yaklaştırmak için diş aralığını ya da kenar payını değiştirin."
+    },
+    "HOLE_SPACING_UNEVEN": {
+      "title": "Delik aralıkları eşit değil",
+      "description": "“{{featureName}}” bölümlerinde delik aralığı {{narrowest}} ile {{widest}} arasında değişiyor; fark köşelerde belli olur.",
+      "fix": "Her yerde aynı aralık için “Köşeler” ayarını “Kesintisiz” yapın ya da bölümlerin uzunluğunu değiştirin."
+    },
+    "HOLE_COUNT_TOO_LOW": {
+      "title": "Çok az delik",
+      "description_one": "“{{featureName}}” üzerinde {{count}} delik var, dikiş için en az iki delik gerekir.",
+      "description_other": "“{{featureName}}” üzerinde {{count}} delik var, dikiş için en az iki delik gerekir.",
+      "none": "“{{featureName}}” üzerinde hiç delik yok, dikiş için en az iki delik gerekir.",
+      "fix": "En az iki delik sığması için diş aralığını küçültün ya da dikilen bölümü uzatın."
+    },
+    "PART_HAS_NO_OUTER_CONTOUR": {
+      "title": "Kesilecek bir şey yok",
+      "description": "“{{partName}}” parçasında dikiş ve işaretler var ama dış hat yok; bu yüzden kesilecek bir deri parçası oluşmuyor.",
+      "fix": "Bir dış hat çizin ya da bunları başka bir parçaya taşıyın."
+    },
+    "CUT_OUT_OUTSIDE_PART": {
+      "title": "İç kesim parçanın dışında",
+      "description": "“{{featureName}}” ait olduğu dış hattın içinde değil, bu yüzden hiçbir şey kesmiyor.",
+      "fix": "Parçanın üzerine taşıyın."
+    },
+    "OUTSIDE_PART": {
+      "title": "Derinin dışında",
+      "holes": "Bazı delikler derinin dışına düşüyor: dış hattı aşıyor ya da bir iç kesime denk geliyor. Bu yüzden orada açılamazlar.",
+      "line": "“{{featureName}}” derinin dışına taşıyor, bu yüzden bir kısmı işaretlenemez.",
+      "fix": "Yeniden derinin üzerine taşıyın ya da Özellikler bölümünde bağlı olduğu çizgiyi veya kenar payını değiştirin.",
+      "fixEnds": "Yalnız uçlardaki delikler derinin dışında: kenardan içeri almak için Özellikler bölümünde “Başlangıç boşluğu” ve “Bitiş boşluğu” değerlerini artırın."
+    },
+    "HOLE_TOO_CLOSE_TO_EDGE": {
+      "title": "Kenara çok yakın",
+      "description": "“{{featureName}}” ile kenar arasında yalnız {{clearance}} kalıyor. Delik için en az {{minimum}} gerekir, yoksa deri yırtılabilir.",
+      "fix": "Kenar payını artırın ya da daha küçük bir delik kullanın.",
+      "fixEnds": "Yalnız uçlardaki delikler kenara çok yakın: kenardan içeri almak için Özellikler bölümünde “Başlangıç boşluğu” ve “Bitiş boşluğu” değerlerini artırın."
+    },
+    "POCKET_TOO_NARROW": {
+      "title": "Cep çok dar",
+      "id-1": "Cebin dikişler arasındaki genişliği {{width}}. {{ease}} bollukla bir kredi kartı için {{needed}} gerekir.",
+      "size": "Cebin dikişler arasındaki genişliği {{width}}. {{ease}} bollukla içine girecek şey için {{needed}} gerekir.",
+      "fix": "Yan dikişlerin arasını açın ya da parçayı genişletin."
+    },
+    "POCKET_TOO_SHALLOW": {
+      "title": "Cep çok sığ",
+      "id-1": "“{{featureName}}” ile dikilen cebin ağzından dibine derinliği {{depth}}. Kredi kartının tamamen girmesi için {{needed}} gerekir.",
+      "size": "“{{featureName}}” ile dikilen cebin ağzından dibine derinliği {{depth}}. İçine girecek şeyin tamamen girmesi için {{needed}} gerekir.",
+      "fix": "Parçanın boyunu uzatın; kartın dışarı taşmasını istiyorsanız Özellikler bölümünde “Tamamen içine alsın” işaretini kaldırın."
+    },
+    "POCKET_NOT_MEASURABLE": {
+      "title": "Cep kontrol edilemedi",
+      "width": "“{{featureName}}” içine bir şey girecek, ama genişliği kontrol edilemiyor: bunun için iki düz yanı ve bir dibi olan, ağzı açık bir dikiş gerekir.",
+      "opening": "“{{featureName}}” içine girecek şeyi tamamen almalı, ama derinliği kontrol edilemiyor: dış hatta, dikişin iki ucunun üstünde bir cep ağzı bulunamadı.",
+      "fix": "Dış hattın içinde, iki düz yanı ve bir dibi olan, ağzı açık bir dikiş çizin ya da Özellikler bölümünde “İçine girecek” ayarını “Belirtilmedi” yapın."
+    },
+    "EMPTY_PART": {
+      "title": "Boş parça",
+      "description": "“{{partName}}” parçasının içinde hiçbir şey yok, bu yüzden kesilecek ya da yazdırılacak bir şey de yok.",
+      "fix": "İçine çizim yapın ya da Parçalar bölümünden silin."
+    },
+    "counts": {
+      "error_one": "{{count}} hata",
+      "error_other": "{{count}} hata",
+      "warning_one": "{{count}} uyarı",
+      "warning_other": "{{count}} uyarı",
+      "info_one": "{{count}} bilgi",
+      "info_other": "{{count}} bilgi",
+      "accepted_one": "{{count}} kabul edildi",
+      "accepted_other": "{{count}} kabul edildi"
+    },
+    "accepted": "Kabul edildi",
+    "accept": "Kabul et",
+    "acceptedFull": "Kabul edilmedi: bu projenin dosyasında kabul edilen uyarılara ayrılan yer dolu. Önce artık gerekmeyen birinin kabulünü geri alın.",
+    "acceptHint": "Nedeni değişene kadar bu uyarıyı saymaz.",
+    "unaccept": "Kabulü geri al",
+    "unacceptHint": "Bu uyarıyı yeniden sayar.",
+    "SEAM_NOT_A_HOLE_SET": {
+      "title": "Dikiş birleşimi için delik gerekir",
+      "description": "Dikiş birleşiminin iki tarafı da dikiş deliklerinden ya da onların aynalı kopyasından oluşmalıdır."
+    },
+    "SEAM_HAS_NO_LENGTH": {
+      "title": "Dikiş birleşiminin uzunluğu yok",
+      "description": "Dikiş birleşiminin uzunluğu belli olsun diye en az bir taraf iki köşe ya da iki uç arasında olmalıdır."
+    },
+    "SEAM_SIDE_MISSING": {
+      "title": "Dikiş birleşiminin bir tarafı eksik",
+      "description": "Bu dikiş birleşimindeki deliklerin bir tarafı yok ya da oluşturulamadı, bu yüzden birleşim kontrol edilemiyor.",
+      "fix": "Eksik dikiş deliklerini geri getirin ya da bağlı oldukları öğeyi düzeltin. Dikiş birleşimi projede kalır."
+    },
+    "SEAM_JOINS_ITSELF": {
+      "title": "Delikler kendileriyle dikiliyor",
+      "description": "Bu dikiş birleşiminin iki tarafı da aynı delikler, bu yüzden hiçbir şeyi birleştirmiyor.",
+      "fix": "İkinci taraf için öteki parçanın dikiş deliklerini seçin; katlayıp dikecekseniz aynı deliklerin başka bir bölümünü seçin."
+    },
+    "SEAM_PAIRS_NO_HOLES": {
+      "title": "Dikiş birleşiminde delik yok",
+      "description": "Bu dikiş birleşiminin iki tarafında da dikiş deliği yok, bu yüzden hiçbir şeyi birleştirmiyor.",
+      "fix": "Her iki taraf için üzerinde delik olan daha uzun bir bölüm seçin."
+    },
+    "SEAM_RUNS_OFF_THE_LINE": {
+      "title": "Dikiş birleşimi hattını aşıyor",
+      "description": "Dikiş birleşimi için {{length}} gerekiyor, ama seçilen yönde bu tarafta yalnız {{available}} var.",
+      "fix": "Başka bir köşeden başlayın, ters yöne gidin ya da öteki tarafı kısaltın."
+    },
+    "SEAM_REQUIRES_CLOSED_LINE": {
+      "description": "“Çepeçevre” için kapalı bir dikiş hattı gerekir. Açık bir hatta köşeler ya da uçlar arasında bir bölüm seçin.",
+      "title": "“Çepeçevre” için kapalı hat gerekir"
+    },
+    "SEAM_HOLE_COUNT_MISMATCH": {
+      "title": "Dikilecek delik sayıları farklı",
+      "description": "Bu bölümdeki delik sayıları: “{{a}}” {{countA}}, “{{b}}” {{countB}}. Bu yüzden delik deliğe dikilemezler.",
+      "fix": "Parçalardan birinin boyutu değiştiyse ötekini de aynı şekilde değiştirin. Değişmediyse iki tarafın delik sayısı eşit olacak şekilde bölümleri ya da diş aralığını değiştirin."
+    },
+    "SEAM_HOLES_DRIFT": {
+      "title": "Eşleşen delikler kayıyor",
+      "description": "“{{a}}” ile “{{b}}” arasında {{pair}}. delik çiftinde {{drift}} kayma var (ilk delikten başlayarak dikiş boyunca ölçüldü).",
+      "fix": "Eşleşen deliklerdeki kayma {{limit}} sınırını aşmayacak şekilde bölüm uzunluklarını ya da diş aralığını değiştirin."
+    },
+    "FOLD_ALLOWANCE_REFUSED": {
+      "title": "Katlama payı eklenemiyor",
+      "reason": {
+        "not-said": "“{{fold}}” için hangi parçayla katlandığı belirtilmemiş, bu yüzden katlama payı hesaplanamıyor.",
+        "other-piece-gone": "“{{fold}}” için seçilen öteki parça bu projede yok, bu yüzden katlama payı hesaplanamıyor.",
+        "thickness-not-said": "Parçaların en az birinde deri kalınlığı girilmemiş, bu yüzden katlama payı hesaplanamıyor.",
+        "inner-layer": "“{{fold}}” ayarına göre bu parça iç kat. Uzatılması gereken dış kattır; payı o parçanın kendi katlamasından ekleyin.",
+        "fold-bent": "“{{fold}}” düz değil; dış hat yalnız tek bir düz çizgiden açılabilir.",
+        "not-crossed": "“{{fold}}” kendi parçasının dış hattını kesmiyor.",
+        "curve-crossed": "“{{fold}}” parçanın dış hattını eğri bir yerden kesiyor. Kestiği iki kenar da orada düz olmalıdır.",
+        "crossed-again": "“{{fold}}” parçanın dış hattını ikiden fazla yerde kesiyor, bu yüzden açılacak tek bir yer yok.",
+        "no-outline": "Bu parçanın uzatılacak bir dış hattı yok.",
+        "outline-not-drawn": "Bu parçanın dış hattı başka bir dış hatta bağlı. Katlama payını bağlı olduğu dış hatta ekleyin.",
+        "fold-not-drawn": "“{{fold}}” başka bir katlamaya bağlı. Katlama payını bağlı olduğu katlamadan ekleyin.",
+        "drawn-beyond": "“{{about}}” elle çizildiği için dış hat kayınca eski yerinde kalır; “{{fold}}” çizgisinin öteki tarafında da çizilmiş bir şey var. Bir tarafı katlama çizgisine göre aynalayın ya da dış hatta bağlayın.",
+        "would-break": "“{{about}}” uzatılmış dış hatla oluşturulamıyor.",
+        "already": "Dış hatta zaten “{{about}}” için katlama payı var; yalnız bir katlama payı olabilir."
+      }
+    },
+    "FOLD_ALLOWANCE_APPLIED": {
+      "title": "Katlama payıyla gösteriliyor",
+      "description": "“{{featureName}}” katlama payı eklenmiş haliyle gösteriliyor; bu pay çizimin parçası değil. Katlamadaki payı kaldırın, bu değişikliği yapın, sonra payı yeniden ekleyin."
+    },
+    "FOLD_ALLOWANCE_NOT_APPLIED": {
+      "title": "Katlama payı eklenmedi",
+      "description": "“{{featureName}}” katlama için uzatılamıyor. {{reason}}",
+      "fix": "Bunu düzeltin ya da katlamadaki payı kaldırın."
+    },
+    "DRAWN_BEYOND_FOLD": {
+      "title": "Katlama payı eklenince geride kaldı",
+      "description": "“{{featureName}}”, “{{foldName}}” çizgisinin ötesine çizilmişti; katlama payı oradaki dış hattı {{allowance}} dışarı kaydırdı. Öğe ise çizildiği yerde kaldı.",
+      "fix": "Uzayan parçada istediğiniz yerde mi diye bakın; değilse taşıyın, doğruysa bunu kabul edin."
+    },
+    "GUSSET_FIT_REFUSED": {
+      "title": "Körük uydurulamıyor",
+      "reason": {
+        "side-missing": "Bu dikiş birleşiminin bir tarafındaki dikiş yok, bu yüzden uzunluk ölçülemiyor.",
+        "same-piece": "Bu dikiş birleşiminin iki tarafı da aynı parçada, bu yüzden biri ötekinin körüğü olamaz.",
+        "joint-not-said": "Gereken uzunluğu görmek için “{{gusset}}” parçasının “{{panel}}” parçasına nasıl dikileceğini seçin.",
+        "length-follows": "Bu dikiş birleşiminin bir tarafı uzunluğunu ötekinden alıyor. İkisinin de nerede başlayıp nerede bittiğini seçin.",
+        "thickness-not-said": "Gereken uzunluğu görmek için “{{gusset}}” parçasının deri kalınlığını girin.",
+        "gusset-not-straight": "“{{gusset}}” parçasındaki dikiş düz değil. Bu yolla yalnız düz bir şerit ölçülebilir.",
+        "margin-not-known": "“{{panel}}” parçasındaki dikiş dış hatta bağlı değil, bu yüzden kenardan ne kadar içeriden dikildiği bilinmiyor.",
+        "curve-not-read": "“{{panel}}” parçasındaki dikişte elle çizilmiş bir eğri var; yalnız düz kısımlar ve yuvarlak köşeler ölçülebilir.",
+        "sharp-corner": "“{{panel}}” parçasındaki dikişin bu birleşimde sivri bir köşesi var; dik duran bir şerit bu köşeyi dönemez. Parçanın köşesini dikiş payından daha büyük bir yarıçapla yuvarlatın ya da körüğün kenarını dışa kıvırın.",
+        "bend-too-tight": "“{{panel}}” bu dikiş birleşiminde çok dar dönüyor; “{{gusset}}” bu kalınlıkla o kadar bükülemez.",
+        "outline-not-drawn": "“{{gusset}}” parçasının dış hattı başka bir dış hatta bağlı. Bağlı olduğu dış hattı uydurun.",
+        "opened-at-fold": "“{{gusset}}” parçasında katlama payı var; bir dış hat yalnız tek yerden değiştirilebilir.",
+        "already": "“{{gusset}}” zaten bir dikiş birleşimine uydurulmuş; yalnız bir birleşime uydurulabilir.",
+        "stitching-not-following": "“{{gusset}}” parçasındaki dikiş dış hatta bağlı değil, bu yüzden onunla birlikte değişmez.",
+        "panel-fitted": "“{{panel}}” parçasının kendisi başka bir dikiş birleşimine uydurulmuş. Önce o uyumu kaldırın.",
+        "no-straight-part": "“{{gusset}}” parçasının bu dikiş birleşiminde uzatılıp kısaltılabilecek düz bir kısmı yok.",
+        "too-short": "“{{gusset}}” parçasının düz kısmı, kısaltılması gereken miktardan daha kısa.",
+        "not-square": "“{{gusset}}” parçasının kenarları, kısaltılacağı yerde paralel değil.",
+        "curve-crossed": "“{{gusset}}” parçasının uzunluğunun değişeceği yerde eğri bir kenar var. Orada iki kenar da düz olmalıdır.",
+        "crossed-again": "“{{gusset}}” uzunluğunun değişeceği yerden bir kez daha geçiyor, bu yüzden değiştirilecek tek bir yer yok.",
+        "no-outline": "“{{gusset}}” parçasının değiştirilecek bir dış hattı yok.",
+        "drawn-beyond": "“{{about}}” elle çizildiği için “{{gusset}}” parçasının ucu kayınca eski yerinde kalır; parçanın öteki ucunda da çizilmiş bir şey var. Birini dış hatta bağlayın ya da körüğü uydurduktan sonra çizin.",
+        "would-break": "“{{about}}” uydurulan dış hatla oluşturulamıyor."
+      }
+    },
+    "GUSSET_FITTED": {
+      "title": "Dikiş birleşimine uydurulmuş haliyle gösteriliyor",
+      "description": "“{{featureName}}” dikiş birleşimine uydurulmuş haliyle gösteriliyor; bu uyum çizimin parçası değil. Dikiş birleşimindeki uyumu kaldırın, bu değişikliği yapın, sonra yeniden uydurun."
+    },
+    "GUSSET_NOT_FITTED": {
+      "title": "Körük uydurulmadı",
+      "description": "“{{gusset}}” dikiş birleşimi için gereken uzunluğa getirilemiyor. {{reason}}",
+      "fix": "Bunu düzeltin ya da dikiş birleşimindeki uyumu kaldırın."
+    },
+    "DRAWN_BEYOND_FIT": {
+      "title": "Körük uydurulunca geride kaldı",
+      "out": "Körük “{{panel}}” parçasına uydurulurken bir ucu {{change}} dışarı kaydı. O uca çizilmiş olan “{{featureName}}” ise çizildiği yerde kaldı.",
+      "in": "Körük “{{panel}}” parçasına uydurulurken bir ucu {{change}} içeri kaydı. O uca çizilmiş olan “{{featureName}}” ise çizildiği yerde kaldı.",
+      "fix": "Uydurulan parçada istediğiniz yerde mi diye bakın; değilse taşıyın, doğruysa bunu kabul edin."
+    }
+  },
+  "pieces": {
+    "copiedTitle": "Kopyalandı",
+    "lossName": "{{feature}} ({{part}})",
+    "frozen_one": "{{names}}, kopyalamadığınız bir parçayı takip ediyor. Bu yüzden şu anki biçimiyle yapıştırılacak.",
+    "frozen_other": "{{names}}, kopyalamadığınız parçaları takip ediyor. Bu yüzden şu anki biçimleriyle yapıştırılacaklar.",
+    "dropped_one": "{{names}}, kopyalamadığınız bir parçaya bağlı. Bu yüzden dışarıda kalacak.",
+    "dropped_other": "{{names}}, kopyalamadığınız parçalara bağlı. Bu yüzden dışarıda kalacaklar.",
+    "duplicatedTitle": "Çoğaltıldı",
+    "duplicateFrozen_one": "{{names}}, çoğaltmadığınız bir parçayı takip ediyor. Bu yüzden kopyası o anki biçimiyle kaldı.",
+    "duplicateFrozen_other": "{{names}}, çoğaltmadığınız parçaları takip ediyor. Bu yüzden kopyaları o anki biçimleriyle kaldı.",
+    "duplicateDropped_one": "{{names}}, çoğaltmadığınız bir parçaya bağlı. Bu yüzden kopyaya alınmadı.",
+    "duplicateDropped_other": "{{names}}, çoğaltmadığınız parçalara bağlı. Bu yüzden kopyalara alınmadılar.",
+    "seamLost_one": "Dikiş birleşimi dışarıda kalacak ({{pieces}}): kopyada olmayan bir köşeye dikili.",
+    "seamLost_other": "{{count}} dikiş birleşimi dışarıda kalacak ({{pieces}}): kopyada olmayan köşelere dikililer.",
+    "duplicateSeamLost_one": "Dikiş birleşimi kopyaya alınmadı ({{pieces}}): kopyada olmayan bir köşeye dikiliydi.",
+    "duplicateSeamLost_other": "{{count}} dikiş birleşimi kopyaya alınmadı ({{pieces}}): kopyada olmayan köşelere dikiliydiler.",
+    "pasteFailedTitle": "Yapıştırılamadı",
+    "pasteFailed": "Kopyalanan parçalar geri okunamadı. Yeniden kopyalayın.",
+    "featuresFrozen_one": "{{names}}, kopyalamadığınız bir şeyi takip ediyor. Bu yüzden şu anki biçimiyle yapıştırılacak.",
+    "featuresFrozen_other": "{{names}}, kopyalamadığınız şeyleri takip ediyor. Bu yüzden şu anki biçimleriyle yapıştırılacaklar.",
+    "featuresDropped_one": "{{names}} için kopyalamadığınız bir şey gerekiyor ve kendine ait bir biçimi yok. Bu yüzden dışarıda kalacak.",
+    "featuresDropped_other": "{{names}} için kopyalamadığınız şeyler gerekiyor ve kendilerine ait biçimleri yok. Bu yüzden dışarıda kalacaklar.",
+    "featuresDuplicateFrozen_one": "{{names}}, çoğaltmadığınız bir şeyi takip ediyor. Bu yüzden kopyası o anki biçimiyle kaldı.",
+    "featuresDuplicateFrozen_other": "{{names}}, çoğaltmadığınız şeyleri takip ediyor. Bu yüzden kopyaları o anki biçimleriyle kaldı.",
+    "featuresDuplicateDropped_one": "{{names}} için çoğaltmadığınız bir şey gerekiyor ve kendine ait bir biçimi yok. Bu yüzden kopyaya alınmadı.",
+    "featuresDuplicateDropped_other": "{{names}} için çoğaltmadığınız şeyler gerekiyor ve kendilerine ait biçimleri yok. Bu yüzden kopyalara alınmadılar.",
+    "pasteIntoTitle": "Yapıştırılacak parçayı seçin",
+    "pasteInto": "Öğelerin yapıştırılacağı parçayı seçin, sonra yapıştırın."
+  },
+  "contextMenu": {
+    "emptyPart": "Parça boş",
+    "hideNote": "Yeniden gösterilene kadar PDF’e de girmez",
+    "label": "Seçim",
+    "copy_one": "Parçayı kopyala",
+    "copy_other": "{{count}} parçayı kopyala",
+    "saveAsTemplate_one": "Parçayı şablon olarak kaydet…",
+    "saveAsTemplate_other": "{{count}} parçayı şablon olarak kaydet…",
+    "saveAsTemplateFeatures": "Şablon olarak kaydetmek için parçanın tamamını seçin.",
+    "paste_one": "Parçayı yapıştır",
+    "paste_other": "{{count}} parçayı yapıştır",
+    "copyFeatures_one": "Öğeyi kopyala",
+    "copyFeatures_other": "{{count}} öğeyi kopyala",
+    "pasteFeatures_one": "Öğeyi yapıştır",
+    "pasteFeatures_other": "{{count}} öğeyi yapıştır",
+    "flip": {
+      "horizontal": "Yatay çevir",
+      "vertical": "Dikey çevir"
+    }
+  },
+  "editor": {
+    "bottomLeftRadius": "Sol alt köşe yarıçapı",
+    "bottomRightRadius": "Sağ alt köşe yarıçapı",
+    "cornerRadii": "Köşe yarıçapları",
+    "corners": "Köşeler",
+    "custom": "Özel",
+    "decimals": "Ondalık basamak",
+    "diameter": "Çap",
+    "direction": "Yön",
+    "drawnByHand": "Bunun ölçüleri değil, noktaları var. Nokta düzenle ({{points}}) ile değiştirin.",
+    "drawnByHandLabel": "Elle çizilmiş",
+    "edgeMargin": "Kenar payı",
+    "endOffset": "Bitiş boşluğu",
+    "fit": "Yerleşim",
+    "height": "Yükseklik",
+    "holeCount": "Delik sayısı",
+    "iron": "Zımba",
+    "notSet": "ayarlanmadı",
+    "offset": "Uzaklık",
+    "pitch": "Diş aralığı",
+    "purpose": "Amaç",
+    "radius": "Yarıçap",
+    "runs": "Bölümler",
+    "size": "Boyut",
+    "spacing": "Delik aralığı",
+    "start": "Başlangıç",
+    "startOffset": "Başlangıç boşluğu",
+    "sweep": "Yay açısı",
+    "text": "Yazı",
+    "thickness": "Kalınlık",
+    "thicknessLeft": "Kalan kalınlık",
+    "topLeftRadius": "Sol üst köşe yarıçapı",
+    "topRightRadius": "Sağ üst köşe yarıçapı",
+    "turn": "Dönüş",
+    "width": "Genişlik",
+    "fold": {
+      "mountain": "Dışa",
+      "valley": "İçe"
+    },
+    "holes": {
+      "continuous": "Kesintisiz",
+      "exact-pitch": "Tam bu diş aralığı",
+      "fit-whole": "Eşit, tam sayıda delik",
+      "hole-at-corner": "Her köşede bir delik"
+    },
+    "tooth": {
+      "angle": "Açı",
+      "blade": "Ağız kalınlığı",
+      "holes": "Biçim",
+      "inverse": "Ters",
+      "lean": "Eğim",
+      "length": "Uzunluk",
+      "longerThanPitch": "Diş aralığından ({{size}}) uzun yarık, sonraki deliğe taşar. {{enter}} ile {{size}} kullanılır.",
+      "round": "Yuvarlak",
+      "slit": "Yarık",
+      "stacked": "İki parçayı yüz yüze üst üste koyup lazerle mi kesiyorsunuz? Yarıkları çapraz gelmesin diye birinde Ters seçin.",
+      "standard": "Standart",
+      "shape": "Delik biçimi",
+      "saysRound": "Yuvarlak, {{diameter}}",
+      "saysSlit": "Yarık, {{angle}}°"
+    },
+    "belowSmallest": "Buraya girilebilecek en küçük değer {{size}}. {{enter}} ile bu değer kullanılır.",
+    "lengthError": {
+      "beyondLimit": "Bir projenin alabileceğinden büyük: her iki yönde en çok {{limit}}",
+      "mixed": "Toplama yazarken her sayıya birimini ekleyin, örneğin 10cm + 5mm. 3½ inç için 3 1/2in yazın",
+      "notALength": "Bu bir uzunluk değil. Her sayıya birimi bir kez yazın, iki uzunluğu birbiriyle çarpmayın ya da bölmeyin",
+      "notFinite": "Bunun sonucu bir sayı çıkmıyor",
+      "syntax": "Bu ölçü okunamadı. 95, 95-2*3.5 ya da 3.75in gibi yazın",
+      "unit": "“{{unit}}” burada geçerli bir birim değil. mm, cm ya da in kullanın"
+    },
+    "numberError": {
+      "beyondLimit": "Bu alanın alabileceğinden büyük: her iki yönde en çok {{limit}}"
+    },
+    "marking": {
+      "alignment": "Hizalama",
+      "glue-area": "Yapıştırma alanı",
+      "logo": "Logo",
+      "other": "Diğer",
+      "skive": "Tıraşlama"
+    },
+    "run": {
+      "label": "Dikilen kenarlar",
+      "whole": "Çepeçevre",
+      "between": "Köşeler arası",
+      "from": "Başlangıç köşesi",
+      "to": "Bitiş köşesi",
+      "corner": "Köşe {{number}}",
+      "open": {
+        "top": "Üstü açık",
+        "bottom": "Altı açık",
+        "left": "Solu açık",
+        "right": "Sağı açık"
+      }
+    },
+    "cornersDiffer": "farklı",
+    "eachCorner": "Her köşeye ayrı yarıçap"
+  },
+  "fixes": {
+    "shorten": "{{length}} kısalt: {{name}}",
+    "lengthen": "{{length}} uzat: {{name}}",
+    "margin": "Kenardan {{margin}} içeri al: {{name}}",
+    "hint": "Ön izlemek için bir düzeltmenin üzerine gelin."
+  },
+  "history": {
+    "add": "Ekle: {{name}}",
+    "add-dimension": "Ölçü ekle",
+    "add-overall-size": "Toplam ölçü ekle",
+    "add-label": "Etiket ekle",
+    "add-point": "Nokta ekle",
+    "add-seam-allowance": "Birleşim payı ekle",
+    "change-fold-direction": "Katlama yönünü değiştir",
+    "change-fold-nesting": "Birlikte katlanan parçayı değiştir",
+    "change-fold-hardware": "Katlamanın sardığı aksesuarı değiştir",
+    "add-fold-allowance": "Katlama payı ekle",
+    "remove-fold-allowance": "Katlama payını kaldır",
+    "change-pocket-requirement": "Cebe girecek şeyi değiştir",
+    "change-hardware-type": "Aksesuar türünü değiştir",
+    "change-fastener": "Aksesuarı değiştir",
+    "count-by-itself": "Tek başına say",
+    "count-with-another": "Başka bir delikle birlikte say",
+    "place-from-edge": "Kenara uzaklığını koru",
+    "place-freely": "Serbest yerleştir",
+    "change-marking-purpose": "İşaretin amacını değiştir",
+    "change-paper": "Kâğıdı değiştir",
+    "convert-to-path": "Çizgi olarak düzenle",
+    "delete": "Sil: {{what}}",
+    "deleteKeepFrozen": "Sil: {{what}}, korunan: {{frozen}}",
+    "deleteWithDependents_one": "Sil: {{what}} ve ona bağlı {{count}} öğe",
+    "deleteWithDependents_other": "Sil: {{what}} ve ona bağlı {{count}} öğe",
+    "deleteWithDependentsKeepFrozen_one": "Sil: {{what}} ve ona bağlı {{count}} öğe, korunan: {{frozen}}",
+    "deleteWithDependentsKeepFrozen_other": "Sil: {{what}} ve ona bağlı {{count}} öğe, korunan: {{frozen}}",
+    "duplicate": "Çoğalt: {{name}}",
+    "duplicate-part": "Parçayı çoğalt",
+    "duplicate-pieces_one": "Parçayı çoğalt",
+    "duplicate-pieces_other": "{{count}} parçayı çoğalt",
+    "insert-pieces_one": "Parça ekle",
+    "insert-pieces_other": "{{count}} parça ekle",
+    "paste_one": "Parçayı yapıştır",
+    "paste_other": "{{count}} parçayı yapıştır",
+    "paste-features_one": "Öğeyi yapıştır",
+    "paste-features_other": "{{count}} öğeyi yapıştır",
+    "duplicate-features_one": "Öğeyi çoğalt",
+    "duplicate-features_other": "{{count}} öğeyi çoğalt",
+    "import_one": "Parçayı içe aktar",
+    "import_other": "{{count}} parçayı içe aktar",
+    "fix": "Düzelt: {{name}}",
+    "edit-derivation": "Bağlı öğenin ayarını düzenle",
+    "edit-dimension": "Ölçüyü düzenle",
+    "edit-label": "Etiketi düzenle",
+    "edit-shape": "Şekli düzenle",
+    "features_one": "{{count}} öğe",
+    "features_other": "{{count}} öğe",
+    "flip-horizontal": "Yatay çevir",
+    "flip-vertical": "Dikey çevir",
+    "follow": "Takip et: {{name}}",
+    "follow-another": "Başka bir öğeyi takip et",
+    "hide_one": "Öğeyi gizle",
+    "hide_other": "{{count}} öğeyi gizle",
+    "hide-part": "Parçayı gizle",
+    "lock_one": "Kilitle",
+    "lock_other": "{{count}} öğeyi kilitle",
+    "mirror_one": "Aynala",
+    "mirror_other": "{{count}} öğeyi aynala",
+    "mirror-across-fold_one": "Katlamaya göre aynala",
+    "mirror-across-fold_other": "{{count}} öğeyi katlamaya göre aynala",
+    "move": "Taşı",
+    "move-point": "Noktayı taşı",
+    "new-document": "Yeni belge",
+    "new-project": "Yeni proje",
+    "open": "Aç",
+    "open-sample": "Örneği aç",
+    "recover": "Kurtar",
+    "remove-point": "Noktayı kaldır",
+    "rename": "Yeniden adlandır",
+    "rename-part": "Parçayı yeniden adlandır",
+    "rename-project": "Projeyi yeniden adlandır",
+    "resize-label": "Etiketi boyutlandır",
+    "rotate": "Döndür",
+    "round-corner": "Köşeyi yuvarlat",
+    "scale": "Boyutlandır",
+    "set-quantity": "Adedi ayarla",
+    "cut-mirrored-pair": "Aynalı çift olarak kes",
+    "cut-alike": "Hepsini aynı kes (aynasız)",
+    "set-grain": "Deri yönünü ayarla",
+    "clear-grain": "Deri yönünü temizle",
+    "set-thickness": "Deri kalınlığını ayarla",
+    "clear-thickness": "Deri kalınlığını temizle",
+    "sharpen-corner": "Köşeyi sivrilt",
+    "show_one": "Öğeyi göster",
+    "show_other": "{{count}} öğeyi göster",
+    "show-part": "Parçayı göster",
+    "transform": "Dönüştür",
+    "unlock_one": "Kilidi aç",
+    "unlock_other": "{{count}} öğenin kilidini aç",
+    "delete-part": "Parçayı sil",
+    "accept-warning": "Uyarıyı kabul et",
+    "unaccept-warning": "Uyarı kabulünü geri al",
+    "add-guide": "Kılavuz ekle",
+    "edit-guide": "Kılavuzu düzenle",
+    "delete-guide": "Kılavuzu sil",
+    "align": "Seçimi hizala",
+    "distribute": "Seçimi eşit dağıt",
+    "add-seam": "Birbirine dik: {{name}} + {{other}}",
+    "edit-seam": "Dikiş birleşimini düzenle: {{name}} + {{other}}",
+    "remove-seam": "Dikiş birleşimini sök",
+    "change-gusset": "Dikiş birleşiminin körüğünü değiştir",
+    "fit-gusset": "Körüğü uydur",
+    "remove-gusset-fit": "Körük uyumunu kaldır"
+  },
+  "fieldMenu": {
+    "label": "Düzenle",
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "selectAll": "Tümünü seç",
+    "nothingSelected": "Önce yazının bir bölümünü seçin"
+  },
+  "chips": {
+    "title": "Seçili dış hattın ölçüleri",
+    "titleDrawing": "Çizilmekte olan dikdörtgenin ölçüleri",
+    "hint": {
+      "next": "sonraki",
+      "make": "oluşturur",
+      "cancel": "vazgeçer"
+    },
+    "cornerName": "Köşe yarıçapı, dört köşe birden",
+    "corner": "r",
+    "margin": "kenar payı",
+    "mixed": "farklı",
+    "tooLarge": {
+      "halfHeight": "Köşe yarıçapı yüksekliğin yarısından ({{size}}) büyük. {{enter}} ile {{size}} kullanılır.",
+      "halfWidth": "Köşe yarıçapı genişliğin yarısından ({{size}}) büyük. {{enter}} ile {{size}} kullanılır.",
+      "height": "Köşe yarıçapı yüksekliğin izin verdiğinden ({{size}}) büyük. {{enter}} ile {{size}} kullanılır.",
+      "width": "Köşe yarıçapı genişliğin izin verdiğinden ({{size}}) büyük. {{enter}} ile {{size}} kullanılır."
+    },
+    "tooSmall": {
+      "width": "Genişlik, köşeler için gerekenden ({{size}}) az. {{enter}} ile {{size}} kullanılır.",
+      "height": "Yükseklik, köşeler için gerekenden ({{size}}) az. {{enter}} ile {{size}} kullanılır."
+    }
+  },
+  "pocket": {
+    "title": "İç ölçü",
+    "width": "Dikiş hatları arası genişlik",
+    "depth": "Dikiş derinliği",
+    "value": "{{value}}",
+    "note": "Dikişlerin ortasından ortasına ölçülür. Derinlik, dikişin iki ucunu birleştiren çizgiden başlar; cebin ağzı daha yukarıda olabilir.",
+    "holds": {
+      "label": "İçine girecek",
+      "none": "Belirtilmedi",
+      "id-1": "Kredi kartı, {{width}} × {{height}}",
+      "size": "Başka bir ölçü",
+      "width": "Genişlik",
+      "height": "Yükseklik",
+      "ease": "Bolluk",
+      "fully": "Tamamen içine alsın",
+      "invite": "Sığıp sığmadığını kontrol etmek için içine ne gireceğini belirtin.",
+      "fits": "Sığar: iç genişlik {{width}}, içine girecek {{content}}, bolluk yok.",
+      "fitsEase": "Sığar: iç genişlik {{width}}, içine girecek {{content}}, bolluk {{ease}}.",
+      "tooNarrow": "Çok dar: iç genişlik {{width}}, içine girecek {{content}}, bolluk yok.",
+      "tooNarrowEase": "Çok dar: iç genişlik {{width}}, içine girecek {{content}}, bolluk {{ease}}.",
+      "down": "Derinlik, “{{piece}}” kenarından aşağı {{depth}}; bu kenar dikiş uçlarından {{rise}} yukarıda. Belirtilen yükseklik {{content}}.",
+      "unbuilt": "Dikiş hattı oluşana kadar kontrol edilmez.",
+      "note": "Yalnız dikişi kontrol eder, derinin kalınlığını ya da ipliğin çekmesini hesaba katmaz: bunlar için cebin eninde bolluk bırakın. “Tamamen içine alsın” seçiliyse içindeki, cep ağzının altında kalmalıdır; seçili değilse derinlik yalnız gösterilir."
+    },
+    "across": "Dikişler arası",
+    "down": "Derinlik"
+  },
+  "firstPiece": {
+    "title": "İlk parçanızı yapın",
+    "progress": "{{done}} / {{total}}",
+    "done": "(bitti)",
+    "chip": "İlk parça",
+    "close": "Yapılacaklar listesini kapat",
+    "closeTooltip": "Tamamen kapatır. Yardım menüsünden geri getirebilirsiniz",
+    "days": {
+      "first": "İlk gün",
+      "next": "Ertesi gün"
+    },
+    "steps": {
+      "pick": "Küçük bir şey seçin",
+      "change": "Kendinize göre değiştirin",
+      "measure": "Yazdırıp ölçün",
+      "sample": "Bir deneme kesip bakın",
+      "keep": "Kalıbı düzeltip saklayın"
+    },
+    "notes": {
+      "pick": "Şablon, değiştirilmeye ve yazdırılmaya hazır açılır.",
+      "change": "Bir ölçüyü değiştirin, kalıbın geri kalanının buna uyduğunu görün, sonra kaydedin.",
+      "measure": "Sayfanın altındaki kutu 100 × 5 mm ölçülmelidir.",
+      "sample": "Deri ya da kâğıt olabilir. Değiştirmek istediklerinizi not alın, sonra nasıl olduğunu belirtin.",
+      "keep": "Tutmayan yerleri değiştirin, sonra kendi şablonunuz olarak kaydedin."
+    },
+    "print": "Yazdır…",
+    "didMeasure": "Kutu 100 mm geldi mi?",
+    "yes": "Evet",
+    "no": "Hayır",
+    "scaled": "LeatherCAD ile kâğıt arasında bir ayar ölçüyü değiştirmiş. Gerçek boyutta (%100) yazdırın, Sığdır ya da Küçült seçeneğini asla kullanmayın, sonra yeniden ölçün.",
+    "guide": "Baskı nasıl kontrol edilir",
+    "fits": "Oldu",
+    "off": "Tutmayan bir yer var",
+    "later": "Henüz değil",
+    "open": "Aç: {{name}}",
+    "ask": "“{{name}}” nasıl oldu?",
+    "finished": "İlk parçanız bitti. Şablonu başlangıç ekranına sabitlendi."
+  },
+  "fold": {
+    "with": "Birlikte katlandığı parça",
+    "none": "Belirtilmedi",
+    "gone": "Silinmiş parça",
+    "layer": "Bu parça",
+    "outer": "Dış kat",
+    "inner": "İç kat",
+    "between": "Aradaki kalınlık",
+    "invite": "Dıştaki parçanın ne kadar uzun olması gerektiğini görmek için birlikte katlandığı parçayı seçin.",
+    "goneNote": "Birlikte katlandığı parça bu projede yok. Katlama payını görmek için başka bir parça seçin.",
+    "thicknessNotSaid_one": "Katlama payını görmek için şu parçanın deri kalınlığını girin: {{pieces}}.",
+    "thicknessNotSaid_other": "Katlama payını görmek için şu parçaların deri kalınlığını girin: {{pieces}}.",
+    "reading": "Katlama payı: {{allowance}}. İçteki parçanın ({{inner}}) üzerine katlanıp düz durması için dıştaki parça ({{outer}}) bu kadar daha uzun olmalıdır.",
+    "note": "Yarım tur katlama içindir: π × iki katın orta çizgileri arasındaki mesafe. “Aradaki kalınlık”, bu iki parçanın arasında kalan şeyin (örneğin kâğıt paranın) iş açıkken düz ölçülen kalınlığıdır: katlanmış deste bunun iki katıdır. İçteki parçanın içinde kalanlar, örneğin ceplerindeki kartlar, sayılmaz. Büküm yerindeki sıkışma, dikişin çekmesi ve katlama boyunca yapılan tıraşlama hesaba katılmaz. Çizdiğiniz dış hat korunur: payı eklemek onu katlama yerinden açar; bir kalınlık değişirse pay da buna uyar.",
+    "applied": "Katlama payı: {{allowance}}, bu katlamaya eklendi. Dıştaki parça ({{outer}}) çizildiğinden bu kadar daha uzun; katlama çizgisi eklenen payın ortasında.",
+    "add": "Katlama payı ekle",
+    "remove": "Katlama payını kaldır",
+    "asDrawn": "Bunlar çizdiğiniz ölçüler. “{{fold}}” için eklenen katlama payı parçayı bu ölçülerden {{allowance}} daha uzun yapar.",
+    "asDrawnFailed": "Bunlar çizdiğiniz ölçüler. “{{fold}}” için katlama payı eklenemedi."
+  },
+  "leather": {
+    "tryFirst": "Hesaplandı, ama henüz deride denenmedi. Önce artık bir deride deneyin."
+  },
+  "gusset": {
+    "side": "Körük",
+    "none": "İkisi de değil",
+    "bendsRound": "{{gusset}}, {{panel}} parçasının çevresini dolanır",
+    "joint": "Dikiliş biçimi",
+    "notSaid": "Belirtilmedi",
+    "joints": {
+      "turned": "Kenar dışa dik kıvrılır, diğer parçaya yatık dikilir",
+      "on-panel": "Kesik kenar diğer parçanın yüzüne oturur ya da kenar içe dik kıvrılır",
+      "round-panel": "Diğer parçanın kesik kenarını dolanır"
+    },
+    "longer": "{{gusset}}: bu dikiş birleşimi boyunca {{needed}} gerekiyor, kendi boyu {{own}}; yani {{difference}} kısa. {{panel}}: dikişi boyunca {{along}}.",
+    "shorter": "{{gusset}}: bu dikiş birleşimi boyunca {{needed}} gerekiyor, kendi boyu {{own}}; yani {{difference}} uzun. {{panel}}: dikişi boyunca {{along}}.",
+    "right": "{{gusset}}: bu dikiş birleşimi boyunca {{needed}} gerekiyor ve boyu tam bu kadar. {{panel}}: dikişi boyunca {{along}}.",
+    "fitted": "{{gusset}} uyduruldu: bu dikiş birleşimi boyunca {{needed}}. {{panel}}: dikişi boyunca {{along}}.",
+    "note": "Dikiş hattı boyunca, bir uçtan öbür uca ölçülür. Körük kalınlığının ortasından bükülür; bu yüzden her köşede, kendi kalınlığına ve derisinin nereden geçtiğine göre diğer parçadan daha uzun ya da daha kısa olması gerekir. Kenarı dışa dik kıvrılıyorsa ya da katlama yerinden dikiliyorsa, dikiş hattı diğer parçanınkinin üstüne gelir ve boyları aynıdır. Kenarı içe dik kıvrılıyorsa, duvarı dikişin dışından dolanır ve daha uzun olması gerekir. Düz bir dikiş birleşiminde ikisi aynıdır. Diğer parçanın kalınlığı körüğü hiçbir zaman uzatmaz. Delikler her parçada kendi boyuna eşit aralıkla dizilir, bu yüzden köşelerde yine de birebir denk gelmeyebilir. Uydurma, düz bir bölümün boyunu değiştirir; çizdiğiniz dış hat korunur, bir kalınlık ya da diğer parça değişirse körük de buna uyar. Dikiş birleşimini sökmek uyumu da kaldırır.",
+    "fit": "Körüğü uydur",
+    "remove": "Uyumu kaldır",
+    "asDrawnLonger": "Bunlar çizdiğiniz ölçüler. {{panel}} ile uyum, parçayı bu ölçülerden {{change}} daha uzun yapar.",
+    "asDrawnShorter": "Bunlar çizdiğiniz ölçüler. {{panel}} ile uyum, parçayı bu ölçülerden {{change}} daha kısa yapar.",
+    "asDrawnFailed": "Bunlar çizdiğiniz ölçüler. {{panel}} parçasına uydurulamadı."
+  },
+  "selectionBar": {
+    "title": "{{piece}} parçasının dikişi",
+    "noStitching": "Henüz dikiş yok",
+    "noHoles": "Henüz delik yok",
+    "holesHidden": "Delikler gizli; bu yüzden sayılmaz ve yazdırılmaz.",
+    "holes_one": "{{count}} delik",
+    "holes_other": "{{count}} delik",
+    "spacing": "{{spacing}}, diş aralığı {{pitch}}",
+    "stretched": "%{{percent}} genişledi",
+    "stretchedUnder": "%{{percent}} değerinden az genişledi",
+    "squeezed": "%{{percent}} daraldı",
+    "squeezedUnder": "%{{percent}} değerinden az daraldı",
+    "runs": "bölümler {{runs}}",
+    "cut": "Kesilecek ×{{quantity}}",
+    "next": "Sıradaki",
+    "done": "bitti:",
+    "step": {
+      "stitchLine": "Dikiş hattı",
+      "holes": "Dikiş delikleri",
+      "allowance": "Birleşim payı",
+      "cutEdge": "Kesim kenarı"
+    }
+  },
+  "updates": {
+    "current": "En son sürümü kullanıyorsunuz.",
+    "available": "LeatherCAD {{version}} çıktı.",
+    "availableLink": "Yenilikleri gör ve indir",
+    "failed": "Yeni sürüm olup olmadığına bakılamadı. Bağlantınızı kontrol edin ya da daha sonra yeniden deneyin.",
+    "checkedAt": "Son kontrol: {{time}}"
+  },
+  "templates": {
+    "title": "Şablondan yeni proje",
+    "mineEmpty": "Şablon olarak kaydettiğiniz projeler burada görünür. Proje menüsünden ya da sekme menüsünden kaydedebilirsiniz.",
+    "use": "Şablonu kullan",
+    "insertTitle": "Şablondan parça ekle",
+    "insert_one": "Parçayı ekle",
+    "insert_other": "{{count}} parça ekle",
+    "piecesToInsert": "Eklenecek parçalar",
+    "savedTitle": "Şablon olarak kaydedildi",
+    "insertedTitle": "Eklendi",
+    "remove": "Kaldır: {{name}}",
+    "bifoldWallet": {
+      "name": "İkiye katlanan cüzdan",
+      "description": "Bir dış parça ve ona uygun bir astar, ikisi de katlanır; iki kart cebi vardır. Astarı katlı durumdayken yapıştırın, delikleri açmadan önce kenarını dış parçayla sıfırlayın."
+    },
+    "longWallet": {
+      "name": "Uzun cüzdan",
+      "description": "Kitap gibi açılır: her yarısında bir kâğıt para cebi ve dört kart cebi vardır, dikiş birleşimleri birbirini tutar. Katlamadan yalnız dış parça geçer. Önce dikilmiş bir denemeyle yapısını kontrol edin."
+    },
+    "passportCover": {
+      "name": "Pasaport kılıfı",
+      "description": "Bir pasaport alır; pasaportun kapakları iki yandaki ceplere girer, dikiş birleşimleri birbirini tutar. Yaklaşık 32 sayfalık pasaporta göredir: daha kalınını önce ölçün. Dikilmiş bir denemeyle yapısını kontrol edin."
+    },
+    "cardHolder": {
+      "name": "Kartlık",
+      "description": "Bir dış parça ve her yüzüne bir cep; birbirini tutan üç dikiş birleşimi vardır. Takımın tamamını kesmeden önce dikilmiş bir denemeyle yapısını kontrol edin."
+    },
+    "watchStrap": {
+      "name": "Saat kayışı",
+      "description": "Kulaklar arası {{lug}} olan saat ve {{buckle}} toka için: uçları kıvrılan iki astarlı yarım, yedi ayar deliği ve iki köprü. Önce dikilmiş bir denemeyle yapısını kontrol edin."
+    },
+    "belt": {
+      "name": "Kemer",
+      "description": "95 beden: tokanın katlama yerinden orta deliğe {{beltSize}}, eni {{beltWidth}}, köprüsü serbesttir. Tokayı iki vida tutar; o ucu önce artık bir deride deneyin. Başka beden için kayışın yüksekliğini değiştirin, sonra “Hole line” (delik çizgisi) ve “Middle hole” (orta delik) öğelerini de aynı miktarda kaydırın: kemerin ucu orta delikten {{beltTip}} ileride kalır."
+    },
+    "sheath": {
+      "name": "Bıçak kılıfı",
+      "description": "En çok {{bladeLength}} boyunda, {{bladeWidth}} eninde ve {{bladeSpine}} kalınlığında namlu için; eni en çok {{sheathBelt}} olan kemere takılır. Bıçağın sırtı boyunca katlanır ve keskin ağzı iplikten uzak tutan bir ara fitilin üzerinden dikilir. Sağ el içindir. Bıçağı yalnız kılıfın sıkılığı tutar: önce kendi bıçağınıza sararak kâğıt bir modelle, sonra dikilmiş bir denemeyle sınayın."
+    },
+    "bag": {
+      "name": "Körüklü çanta",
+      "description": "Eni {{bagWidth}}, boyu {{bagHeight}}, derinliği yaklaşık {{bagDepth}}; kapağı, vidalı düğmesi ve sizin ekleyeceğiniz askı için iki yanında birer halkası vardır. Körüğün kenarları dışa dik kıvrılıp ön ve arka parçaya dikilir. Körük ön parçanın ölçüsüne uyar: arka parçaya da aynı ölçüyü verin. Önce dikilmiş bir denemeyle yapısını kontrol edin."
+    },
+    "keyFob": {
+      "name": "Anahtarlık",
+      "description": "Uçları yuvarlak bir şerit; halkadan geçirilip katlanır ve tek perçinle kapatılır. İki perçin deliği, katlamanın iki yanında hep karşılıklı kalır."
+    },
+    "coaster": {
+      "name": "Bardak altlığı",
+      "description": "Köşeleri yumuşatılmış, çepeçevre dikişli, kenarı {{side}} olan kare"
+    },
+    "saveTitle": "Şablon olarak kaydet",
+    "saveName": "Şablon adı",
+    "save": "Şablonu kaydet",
+    "replace": "Üzerine yaz",
+    "exists": "“{{name}}” adlı bir şablon zaten var. Üzerine yazın ya da başka bir ad seçin.",
+    "invalid": "Şablona “{{name}}” adı verilemez. Başka bir ad seçin.",
+    "saved": "“{{name}}” şablonu olarak kaydedildi.",
+    "pieces_one": "Kesilecek {{count}} parça",
+    "pieces_other": "Kesilecek {{count}} parça",
+    "search": "Şablon ara",
+    "searchLabel": "Şablonları ad, açıklama ya da etikete göre ara",
+    "show": {
+      "all": "Tümü",
+      "builtin": "Hazır",
+      "mine": "Benim"
+    },
+    "showLabel": "Göster",
+    "sortLabel": "Sırala",
+    "sort": {
+      "name": "Ad (A–Z)",
+      "nameDesc": "Ad (Z–A)",
+      "recent": "Son kullanılan",
+      "newest": "Önce en yeni",
+      "oldest": "Önce en eski"
+    },
+    "group": {
+      "pinned": "Sabitlenenler",
+      "others": "Diğer şablonlar",
+      "foldPinned": "Sabitlenen şablonları gizle",
+      "unfoldPinned": "Sabitlenen şablonları göster"
+    },
+    "count": "{{shown}} / {{total}}",
+    "countAll_one": "{{count}} şablon",
+    "countAll_other": "{{count}} şablon",
+    "noMatch": "“{{query}}” ile eşleşen şablon yok.",
+    "clearSearch": "Aramayı temizle",
+    "builtInBadge": "Hazır",
+    "changedOn": "Değiştirilme: {{date}}",
+    "fact": {
+      "pieces": "Kesilecek parça",
+      "layout": "Kalıp yerleşimi",
+      "changed": "Değiştirilme"
+    },
+    "overallSize": "{{width}} × {{height}}",
+    "pin": "Sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "rename": "Yeniden adlandır…",
+    "renameLabel": "Şablon adı",
+    "duplicate": "Çoğalt",
+    "duplicateMine": "Kendi şablonum olarak çoğalt",
+    "edit": "Kalıbı düzenle",
+    "editTooltip": "Kalıbını değiştirmek için sekmede açar. Kaydedince şablon güncellenir",
+    "export": "Dışa aktar…",
+    "showInFolder": "Klasörde göster",
+    "delete": "Sil",
+    "import": "Şablon içe aktar…",
+    "importTooltip": "Diskteki bir proje dosyasını şablonlarınıza ekler",
+    "notShown": "Şablonun ayrıntıları az önce okunamamıştı. Şimdi görünüyor: değişikliğinizi yeniden yapın.",
+    "unkept": "Şablon değiştirilemedi: {{reason}}",
+    "importRefused": "“{{name}}” şablonlarınıza eklenmedi. {{reason}}",
+    "builtInLocked": "Hazır şablonlar değiştirilemez. Kendinize göre düzenlemek için birini çoğaltın.",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Ne için olduğu ve nelere dikkat edileceği",
+    "tags": "Etiketler",
+    "tagsPlaceholder": "Virgülle ayırın, örneğin kemer, kahverengi",
+    "removed": "“{{name}}” kaldırıldı.",
+    "undo": "Geri al",
+    "copyName": "{{name}} kopyası",
+    "importTitle": "Şablon içe aktar",
+    "exportTitle": "Şablonu dışa aktar",
+    "nothingChosen": "Bir şablon seçin.",
+    "wordsTitle": "Açıklama ve etiketler",
+    "saveWords": "Kaydet",
+    "editDetails": "Açıklamayı ve etiketleri düzenle…",
+    "actionsFor": "{{name}} için işlemler",
+    "sortChosen": "Sıralama: {{sort}}"
+  },
+  "guides": {
+    "title": "Kılavuzlar",
+    "help": "Cetvelden bir kılavuz sürükleyin, yatay kılavuz için çalışma alanına tıklayın ya da iki noktadan geçecek şekilde sürükleyin. Çizdikleriniz kılavuzlara yakalanır; kılavuzlar hiçbir zaman yazdırılmaz. Taşımak, konumunu ve açısını yazmak ya da paralel kılavuz eklemek için birini seçin.",
+    "horizontal": "Yatay kılavuz",
+    "vertical": "Dikey kılavuz",
+    "item": "Kılavuz {{number}}",
+    "delete": "Kılavuzu sil",
+    "placeHint": "Tıklayınca yatay kılavuz koyar",
+    "verticalHint": "dikey kılavuz koyar",
+    "dragHint": "İki noktadan geçecek şekilde sürükleyin",
+    "selected": "Kılavuz seçildi",
+    "parallel": {
+      "title": "Paralel kılavuz",
+      "distance": "Mesafe",
+      "above": "Üste ekle",
+      "below": "Alta ekle",
+      "left": "Sola ekle",
+      "right": "Sağa ekle"
+    }
+  },
+  "alignment": {
+    "centre": "Merkez",
+    "extentCentre": "Kapladığı alanın merkezi"
+  },
+  "move": {
+    "delta": "Δx {{x}} · Δy {{y}}",
+    "fromEdge": "kenara {{clearance}}",
+    "tooNear": "kenara {{clearance}} · {{rule}}",
+    "overhang": "Başlığı kenardan {{overhang}} taşıyor",
+    "withOverhang": "{{clearance}} · {{overhang}}",
+    "left": "{{distance}} sola",
+    "right": "{{distance}} sağa",
+    "up": "{{distance}} yukarı",
+    "down": "{{distance}} aşağı",
+    "moved": "Taşındı: {{directions}}.",
+    "movedNear": "Taşındı: {{directions}}; {{clearance}}.",
+    "notMoved": "Eski yerine kondu."
+  },
+  "arrange": {
+    "title": "Hizala",
+    "help": "Seçilenleri dış kenarlarına göre hizalar. Parça bütün olarak taşınır. Aralıkları eşitlemek en dıştaki öğeleri yerinde bırakır.",
+    "position": "Konum",
+    "left": "Sol",
+    "bottom": "Alt",
+    "moveBy": "Şu kadar taşı",
+    "right": "Sağa",
+    "up": "Yukarı",
+    "move": "Taşı",
+    "beyondLimit": "Bu, seçimi projenin sınırı dışına çıkarır; sınır her yönde {{limit}}. {{enter}} tuşu {{size}} değerini kullanır.",
+    "moveBeyondLimit": "Bu kadar taşımak seçimi projenin sınırı dışına çıkarır; sınır her yönde {{limit}}.",
+    "x": {
+      "min": "Sola hizala",
+      "centre": "Yatayda ortala",
+      "max": "Sağa hizala",
+      "distribute": "Yatay aralıkları eşitle"
+    },
+    "y": {
+      "min": "Alta hizala",
+      "centre": "Dikeyde ortala",
+      "max": "Üste hizala",
+      "distribute": "Dikey aralıkları eşitle"
+    },
+    "row": {
+      "x": "Yatay",
+      "y": "Dikey"
+    },
+    "reason": {
+      "count_one": "Birbirinden bağımsız en az {{count}} öğe seçin.",
+      "count_other": "Birbirinden bağımsız en az {{count}} öğe seçin.",
+      "unresolved": "Seçimin bir kısmı oluşturulamadı.",
+      "linked": "Bu öğeler birbirine bağlı. Bağımsız parçaları hizalayın ya da bunların kaynağını taşıyın.",
+      "order": "Bu ölçülerde, sıra değişmeden aralıklar eşitlenemez. En dıştaki öğeleri birbirinden uzaklaştırın."
+    },
+    "face": {
+      "x": {
+        "min": "Sol",
+        "centre": "Ortala",
+        "max": "Sağ",
+        "distribute": "Eşitle"
+      },
+      "y": {
+        "min": "Alt",
+        "centre": "Ortala",
+        "max": "Üst",
+        "distribute": "Eşitle"
+      }
+    }
+  },
+  "seams": {
+    "title": "Dikiş birleşimleri",
+    "make": "Birlikte dik…",
+    "allRound": "Çepeçevre",
+    "corner": "Köşe {{number}}",
+    "start": "Başlangıç",
+    "end": "Bitiş",
+    "between": "{{from}} → {{to}}",
+    "from": "{{anchor}} noktasından · {{direction}}",
+    "next": "Hat boyunca ileri",
+    "previous": "Hat boyunca geri",
+    "verdict": "{{a}} {{relation}} {{b}} delik · kayma {{drift}}",
+    "lengths": "Bölüm boyları: {{a}} · {{b}}. En büyük kayma {{pair}} numaralı çiftte.",
+    "missing": "Dikiş delikleri yok",
+    "sideA": "Birinci taraf",
+    "sideB": "İkinci taraf",
+    "holes": "Parça ve dikiş delikleri",
+    "where": "Neresi",
+    "run": "{{name}} · {{length}} · {{count}} delik",
+    "customBetween": "Köşeler ya da uçlar arası…",
+    "customFrom": "Bir köşeden ya da uçtan başlayan bölüm…",
+    "fromAnchor": "Nereden",
+    "toAnchor": "Nereye",
+    "direction": "Yön",
+    "sew": "Dik",
+    "save": "Dikiş birleşimini kaydet",
+    "cancel": "Vazgeç",
+    "show": "Dikiş birleşimini göster",
+    "edit": "Düzenle",
+    "unsew": "Sök",
+    "sewnTo": "{{piece}} parçasına dikili · {{stretch}}",
+    "marks": "Hizalama işaretleri",
+    "marksNone": "Yok",
+    "marksEnds": "İlk ve son çift",
+    "marksEvery": "Birkaç çiftte bir…",
+    "marksStep": "İşaret aralığı",
+    "marksStepSuffix": "çift",
+    "markedEvery_one": "Her çift",
+    "markedEvery_other": "Her {{count}} çiftte bir",
+    "sewTo": "Şuna dik…"
+  },
+  "svgImport": {
+    "openTitle": "SVG kalıbı içe aktar",
+    "reading": "Okunuyor: {{name}}…",
+    "fileType": "SVG çizimi",
+    "title": "İçe aktar: {{name}}",
+    "size": "Boyut",
+    "sizeValue": "{{width}} × {{height}}",
+    "scale": "Ölçek",
+    "scaleFile": "Dosyanın kendi birimleri",
+    "scale96": "İnç başına 96 piksel (Inkscape)",
+    "scale72": "İnç başına 72 piksel (Illustrator)",
+    "askDensity": "Çizimde birim yok; bu yüzden boyutu, hangi programda çizildiğine bağlı. İnç başına kaç piksel?",
+    "pieces": "Parçalar",
+    "piecesValue_one": "{{count}} parça",
+    "piecesValue_other": "{{count}} parça",
+    "contents": "İçindekiler",
+    "cutOuts_one": "{{count}} iç kesim",
+    "cutOuts_other": "{{count}} iç kesim",
+    "stitchLines_one": "{{count}} dikiş hattı",
+    "stitchLines_other": "{{count}} dikiş hattı",
+    "folds_one": "{{count}} katlama",
+    "folds_other": "{{count}} katlama",
+    "markings_one": "{{count}} işaret çizgisi",
+    "markings_other": "{{count}} işaret çizgisi",
+    "holes_one": "Sıra halindeki {{diameter}} çapında {{count}} küçük daire, açılacak deliğe benziyor. İçe aktarılmaz: bunu dikiş hattı ya da delik sırası oluşturur.",
+    "holes_other": "Sıra halindeki {{diameter}} çapında {{count}} küçük daire, açılacak deliklere benziyor. İçe aktarılmaz: bunları dikiş hattı ya da delik sırası oluşturur.",
+    "leftOutTitle": "Alınmayanlar",
+    "leftOut": {
+      "element_one": "{{count}} “{{name}}” öğesi",
+      "element_other": "{{count}} “{{name}}” öğesi",
+      "kinds": {
+        "text_one": "{{count}} yazı",
+        "text_other": "{{count}} yazı",
+        "image_one": "{{count}} resim, yüklenmedi",
+        "image_other": "{{count}} resim, yüklenmedi",
+        "use_one": "{{count}} klon ya da bağlantılı şekil, izlenmedi",
+        "use_other": "{{count}} klon ya da bağlantılı şekil, izlenmedi",
+        "foreignObject_one": "{{count}} gömülü web içeriği, yüklenmedi",
+        "foreignObject_other": "{{count}} gömülü web içeriği, yüklenmedi",
+        "script_one": "{{count}} betik (script), çalıştırılmadı",
+        "script_other": "{{count}} betik (script), çalıştırılmadı",
+        "filter_one": "{{count}} filtre efekti",
+        "filter_other": "{{count}} filtre efekti",
+        "clipPath_one": "{{count}} kırpma, uygulanmadı: gizlediği kısım da olduğu gibi gelir",
+        "clipPath_other": "{{count}} kırpma, uygulanmadı: gizledikleri kısımlar da olduğu gibi gelir",
+        "mask_one": "{{count}} maske, uygulanmadı",
+        "mask_other": "{{count}} maske, uygulanmadı"
+      },
+      "outside-piece_one": "Bütün parçaların dışında kalan {{count}} çizgi",
+      "outside-piece_other": "Bütün parçaların dışında kalan {{count}} çizgi",
+      "open-on-cut-layer_one": "Kesim katmanında {{count}} açık çizgi; hiçbir şey kesmez",
+      "open-on-cut-layer_other": "Kesim katmanında {{count}} açık çizgi; hiçbir şey kesmez"
+    },
+    "rolesNote": "Kapalı çizgiler kesilir, açık olanlar işaret çizgisidir. Adı cut (kesim), stitch (dikiş) ya da fold (katlama) olan katmanda ise katmanın adı geçerlidir.",
+    "noPieces": "Bu çizimde kapalı bir dış hat yok; bu yüzden içe aktarılacak parça da yok.",
+    "intoProject": "Bu projeye aktar",
+    "asNew": "Yeni proje olarak aktar",
+    "refusedTitle": "Çizim içe aktarılamadı",
+    "refused": {
+      "INVALID_SVG": "Bu dosya SVG çizimi olarak okunamadı.",
+      "UNSUPPORTED_SVG": "Bu çizimde LeatherCAD’in henüz okuyamadığı bir uzunluk ya da ayar var.",
+      "SCALE_REQUIRED": "Bu çizimde LeatherCAD’in okuyabileceği bir ölçü yok.",
+      "UNSAFE_SVG": "Bu çizim, başka dosyalara ulaşabilecek ya da çizimi değiştirebilecek tanımlar (entity) içeriyor; bu yüzden LeatherCAD onu okumaz.",
+      "BEYOND_LIMIT": "Bu çizim içe aktarılamayacak kadar büyük: başlangıç noktasından uzaklığı {{limit}} sınırını aşıyor, proje bu kadarını almaz.",
+      "tooBig": "Bu çizim içe aktarılamayacak kadar büyük: öğe ya da eğri adımı sayısı {{limit}} sınırını aşıyor.",
+      "svgBytes": "Bu dosya {{limit}} MB sınırını aşıyor; LeatherCAD daha büyüğünü içe aktarmaz.",
+      "svgExpandedBytes": "Bu çizimin içindeki tanımlar (entity) açılınca {{limit}} MB sınırını aşıyor; bu yüzden LeatherCAD onu okumaz.",
+      "segments": "Bu çizimdeki parça çizgi sayısı {{limit}} sınırını aşıyor; proje bu kadarını almaz.",
+      "svgShapeTests": "Bu çizimde parçalara ayrılamayacak kadar çok şekil var.",
+      "characters": "Bu çizim içe aktarılamayacak kadar büyük: parçaları ve adları toplam {{limit}} karakter sınırını aşıyor.",
+      "pages": "Bu çizim içe aktarılamayacak kadar büyük: 1:1 yazdırılınca {{limit}} sayfa sınırını aşıyor."
+    }
+  },
+  "report": {
+    "title": "Sorun bildir",
+    "kind": "Konu nedir?",
+    "wrong": "Bir sorun var",
+    "idea": "Bir fikrim var",
+    "what": "Ne oldu?",
+    "steps": "Ne yapınca oluyor? (isteğe bağlı)",
+    "ideaWhat": "Ne yapmaya çalışıyorsunuz?",
+    "ideaSteps": "Ne işinizi kolaylaştırır? (isteğe bağlı)",
+    "public": "GitHub’daki bildirimleri herkes görebilir; bildirim için GitHub hesabı gerekir.",
+    "goesWith": "Bildirimle birlikte gidenler",
+    "version": "Sürüm",
+    "system": "Sistem",
+    "language": "Dil",
+    "files": "Eklenecek dosyalar",
+    "picture": "Pencerenin görüntüsü",
+    "pictureLarge": "Görüntüyü büyük göster",
+    "pictureBack": "Bildirime dön",
+    "project": "Bu proje",
+    "log": "Programın günlüğü",
+    "logNote": "Ana klasörünüz ve kullanıcı adınız çıkarılır. Dosyalarınızın, klasörlerinizin, projelerinizin ve yazıcılarınızın adları yine de geçebilir.",
+    "continue": "GitHub’da devam et",
+    "copy": "Bildirimi kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Kopyalanamadı",
+    "saved": "Dosyalarınız tek bir .zip olarak kaydedildi ve klasöründe gösteriliyor. Onu GitHub sayfasındaki “What happened” (Ne oldu) kutusuna sürükleyin.",
+    "shortened": "Yazdıklarınız bağlantı adresine sığmadı; bu yüzden sayfada yalnız baş kısmı var. Metnin tamamı panonuzda: oraya yapıştırın.",
+    "cancelled": ".zip kaydedilmedi, bu yüzden hiçbir şey açılmadı. Dosyalar olmadan devam etmek için işaretlerini kaldırın.",
+    "zipFailed": ".zip kaydedilemedi, bu yüzden hiçbir şey açılmadı: {{reason}}",
+    "browserFailed": "Tarayıcı açılamadı. Yazdıklarınızı kaybetmemek için “Bildirimi kopyala” düğmesini kullanın.",
+    "saveTitle": "Bildirim dosyalarını kaydet",
+    "zipType": "Zip arşivi"
+  }
+}
