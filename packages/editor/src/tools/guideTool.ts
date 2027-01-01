@@ -39,6 +39,7 @@ export function createGuideTool(nextId: () => string): Tool {
     id: 'guide',
     label: 'Guide',
     cursor: 'crosshair',
+    crosshair: 'clicks',
     onPointerDown(_ctx, event) {
       if (event.button !== 0) return;
       state = { kind: 'pressed', id: nextId(), from: event.at, vertical: event.shiftKey };

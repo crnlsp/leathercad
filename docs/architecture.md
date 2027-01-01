@@ -309,6 +309,11 @@ store.commit();      // pushes one entry
 store.rollback();    // on Escape
 ```
 
+**A held gesture** (U.37) is one with no button down: Edit Points, Rotate or Scale between two presses of
+Enter. It can stay open while the maker saves, closes or changes tab, so `store.hold()` makes what it shows
+`committedDocument`, and undo, redo, a command or another gesture commits it, as a step, before its own work.
+Only `rollback` — Escape — gives it up. The next paragraph is every other transaction.
+
 Undo, redo or any command during a transaction rolls it back first, and a `preview` with no
 transaction open does nothing — so a drag that undo cancelled stays cancelled while the pointer
 keeps moving, and nothing half-finished ever enters history.
@@ -520,6 +525,12 @@ accumulate. Every tool must handle Escape by rolling back its transaction and re
 An Escape the tool does not claim — it had nothing to give up — is the `ToolManager`'s: on any
 tool but Select it goes back to Select (QA U11), so cancelling a shape and then leaving the tool is
 two presses, and shapes drawn one after another need none.
+
+**The keyboard's pointer** (U.37). With any tool but Select the arrow keys move a crosshair
+(`packages/editor/src/crosshair.ts`), and Enter clicks at it. The `ToolManager` hands the tool the
+same `PointerInput`s, through the same snapping, as it does for the pointer, so a tool has no
+keyboard path of its own; it declares `crosshair: 'clicks'`, or `'drags'` when Enter is the press and
+the next Enter the release. A new tool must declare one: a test holds that only Select has none.
 
 Ephemeral drawing state (points placed so far) lives in the tool, not in the document. A half-drawn
 polyline is not part of the file.

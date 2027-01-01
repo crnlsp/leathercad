@@ -51,8 +51,11 @@ const STEPS: Readonly<Record<NudgeKey, Vec2>> = {
 
 const NUDGE_KEYS = Object.keys(STEPS) as readonly NudgeKey[];
 
-/** The step a press asks for, by what the keymap makes of it — never by the key's name. */
-function stepOf(event: NudgePress): Vec2 | null {
+/**
+ * The step a press asks for, in tenths of a millimetre, by what the keymap
+ * makes of it — never by the key's name. The crosshair's steps too (U.37).
+ */
+export function stepOf(event: NudgePress): Vec2 | null {
   const key = NUDGE_KEYS.find((candidate) => event.means.has(candidate));
   return key === undefined ? null : STEPS[key];
 }

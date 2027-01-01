@@ -1,3 +1,5 @@
+import type { CrosshairUse } from '@leathercad/editor';
+
 import type { MessageKey } from '../../shared/i18n.js';
 import type { Binding, CommandId } from './keymap.js';
 import type { ToolId } from './tools.js';
@@ -32,6 +34,8 @@ export interface HintSituation {
   readonly underway: boolean;
   /** A polyline's arc has its end and awaits the point it passes through (Q52). */
   readonly arcPending?: boolean;
+  /** What Enter is to the tool while the crosshair is out (U.37); null or absent while it is not. */
+  readonly crosshair?: CrosshairUse | null;
 }
 
 /** Shift, held: a modifier on its own, which no command binds. */
@@ -177,8 +181,33 @@ const BY_TOOL: Readonly<Record<Exclude<ToolId, 'select'>, ToolHints>> = {
   },
 };
 
+/** The most hints a state has. */
+const MOST = 4;
+
 /** The hints for a tool in a state, in the order they are shown. */
-export function hintsFor({
+export function hintsFor(situation: HintSituation): readonly Hint[] {
+  const hints = toolHintsFor(situation);
+  const enter = situation.crosshair ?? null;
+  if (enter === null) return hints;
+  // While the crosshair is out, Enter is its click first: what the pointer's
+  // hints call a click is that key, and the lowest of them gives way to it.
+  return [
+    press(
+      'crosshairClick',
+      enter === 'drags' ? 'hints.crosshairDrags' : 'hints.crosshairClicks',
+      1,
+    ),
+    ...hints
+      .filter((hint) => hint.rank < MOST)
+      .map((hint) => ({
+        ...hint,
+        ...(hint.key === 'finishPolyline' ? { words: 'hints.finishesInPlace' as const } : {}),
+        rank: hint.rank + 1,
+      })),
+  ];
+}
+
+function toolHintsFor({
   tool,
   selected,
   sizable,

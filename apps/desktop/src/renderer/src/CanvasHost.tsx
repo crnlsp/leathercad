@@ -27,6 +27,7 @@ import {
   createGuideTool,
   createTextTool,
   pickAt,
+  type CrosshairUse,
   type DrawMode,
   type EditPointsOptions,
   type HardwareOptions,
@@ -67,6 +68,7 @@ import { flushSync } from 'react-dom';
 import { selectedParts } from './sheetContents.js';
 import { useI18n } from './i18n.js';
 import { describeProblem } from './problemText.js';
+import { announceCrosshair } from './crosshairWords.js';
 import { announceMove, clearanceWords, deltaWords, gapWords, overhangWords } from './moveWords.js';
 import type { RightClicked } from './contextMenu.js';
 import { designContent } from './designContent.js';
@@ -74,7 +76,7 @@ import { CanvasFrames } from './canvasFrames.js';
 import { observePixelRatio, pixelRatio, resizeBackingStore } from './canvasDensity.js';
 import { sheetPlanFor, sheetsPagesFor } from './sheets.js';
 import { featureKey, partKey } from './partsTree.js';
-import { IS_MAC } from './keyCaps.js';
+import { IS_MAC, useKeyLabel } from './keyCaps.js';
 import {
   commandFor,
   keyForTools,
@@ -198,6 +200,8 @@ export interface CanvasStatus {
   readonly underway: boolean;
   /** An arc's end is placed and its through-point is awaited (Q52). */
   readonly arcPending: boolean;
+  /** What Enter is to the tool while the arrow keys have the crosshair out (U.37); null while they do not. */
+  readonly crosshair: CrosshairUse | null;
 }
 
 /**
@@ -285,7 +289,7 @@ export function CanvasHost({
    * The point under the pointer, in mm, for the status bar's readout: set on
    * every move, so not in the status, whose every change renders the window
    * (PERF-007). Snapped where a click would snap; null off the board and on
-   * the Sheets view.
+   * the Sheets view. The crosshair's while the arrow keys have it out (U.37).
    */
   cursor: PointerValue<Vec2 | null>;
   /**
@@ -353,6 +357,11 @@ export function CanvasHost({
   const [drawing, setDrawing] = useState<SizeDraft | null>(null);
   const [underway, setUnderway] = useState(false);
   const [arcPending, setArcPending] = useState(false);
+  /** The crosshair is out (U.37): where its click lands is what the readout and the rulers show. */
+  const [crosshair, setCrosshair] = useState<CrosshairUse | null>(null);
+  const crosshairRef = useRef<Vec2 | null>(null);
+  /** Where in the window the pointer last was: a move to where it is, is no move. */
+  const pointerWasRef = useRef<{ x: number; y: number } | null>(null);
   /**
    * The showing camera's zoom (U.4), read as each frame is painted — every
    * change to a camera repaints, whatever made it: the wheel, a key, the zoom
@@ -644,8 +653,10 @@ export function CanvasHost({
     [nextId],
   );
 
-  /** What the live region last said of a move kept (3.17), and how many have been. */
+  /** What the live region last said, of a move kept (3.17) or the crosshair (U.37), and how many times it has spoken. */
   const [announced] = useState(() => new PointerValue<Announcement | null>(null));
+  const announce = (words: string): void =>
+    announced.set({ words, count: (announced.get()?.count ?? 0) + 1 });
   const managerRef = useRef<ToolManager | null>(null);
   if (managerRef.current === null) {
     managerRef.current = new ToolManager(
@@ -661,11 +672,8 @@ export function CanvasHost({
           tRef.current(label === 'centre' ? 'alignment.centre' : 'alignment.extentCentre'),
         distanceWords: (mm) => gapWords(mm, i18nRef.current),
         lengthUnit: () => i18nRef.current.units.length,
-        moved: (readout) =>
-          announced.set({
-            words: announceMove(readout, i18nRef.current),
-            count: (announced.get()?.count ?? 0) + 1,
-          }),
+        moved: (readout) => announce(announceMove(readout, i18nRef.current)),
+        crosshairStopped: (stop) => announce(announceCrosshair(stop, i18nRef.current.t)),
         requestDelete: (ids) => requestDeleteRef.current(ids),
         requestDeletePart: (partId) => requestDeletePartRef.current(partId),
       },
@@ -746,6 +754,9 @@ export function CanvasHost({
   // What the Hardware tool places, chosen or typed while the pointer is still:
   // its preview, and whether the board says a size is wanted (9.3b).
   useEffect(() => invalidate(), [hardware, invalidate]);
+
+  // This board goes with its tab: nothing it had open may stay so in the project.
+  useEffect(() => () => managerRef.current?.closed(), []);
 
   // Any change to the document or selection means a repaint.
   useEffect(() => store.subscribe(invalidate), [store, invalidate]);
@@ -885,8 +896,27 @@ export function CanvasHost({
     setDrawing((current) => (sameDraft(current, sizing) ? current : sizing));
     setUnderway(managerRef.current?.underway() ?? false);
     setArcPending(managerRef.current?.arcPending() ?? false);
+    // The crosshair stands in for the pointer (U.37): the readout and the rulers
+    // read where it lands, and a refusal is said beside it.
+    const landing = managerRef.current?.crosshair() ?? null;
+    setCrosshair(landing === null ? null : (managerRef.current?.activeTool.crosshair ?? null));
+    if (landing !== null) {
+      const at = viewport.toScreen(landing);
+      const beside = { x: at.x / viewport.dpr, y: at.y / viewport.dpr };
+      const was = pointerCss.get();
+      if (was === null || !approxEq(was.x, beside.x) || !approxEq(was.y, beside.y)) {
+        pointerCss.set(beside);
+      }
+      cursor.set(landing);
+      pointerRef.current = landing;
+    } else if (crosshairRef.current !== null && cursor.get() === crosshairRef.current) {
+      // Put away, and the pointer has not spoken since.
+      cursor.set(null);
+      pointerRef.current = null;
+    }
+    crosshairRef.current = landing;
     renderRulers(context, view, DEFAULT_RULER_STYLE, pointerRef.current, unit);
-  }, [store, paintSheets, chipRoom, content, move]);
+  }, [store, paintSheets, chipRoom, content, move, cursor, pointerCss]);
 
   useEffect(() => frames.start(paint), [frames, paint]);
 
@@ -986,7 +1016,7 @@ export function CanvasHost({
   // control says the camera painted last, so waiting for an animation frame —
   // which a hidden window never runs — left Design saying the Sheets' zoom.
   useEffect(() => {
-    managerRef.current?.pointerLeave();
+    managerRef.current?.boardLeft();
     hoveredRef.current = null;
     hoverRow?.set(null);
     hoveredPartRef.current = null;
@@ -1001,8 +1031,9 @@ export function CanvasHost({
       sizing: drawing,
       underway,
       arcPending,
+      crosshair,
     });
-  }, [notice, onStatus, sheetUnder, zoom, drawing, underway, arcPending]);
+  }, [notice, onStatus, sheetUnder, zoom, drawing, underway, arcPending, crosshair]);
 
   // The readout is the window's: blank once this board goes, for another tab or for none.
   useEffect(
@@ -1072,7 +1103,8 @@ export function CanvasHost({
             ? new Set([...meaningsForTools(event, IS_MAC), ...meaningsOnBoard(event, IS_MAC)])
             : meaningsForTools(event, IS_MAC),
           shiftKey: event.shiftKey,
-          ctrlKey: event.ctrlKey,
+          ctrlKey: event.ctrlKey || event.metaKey,
+          repeat: event.repeat,
         }) === true;
       // A key the tool claimed is not also a shortcut: the window skips an
       // event whose default is prevented.
@@ -1141,11 +1173,21 @@ export function CanvasHost({
     window.addEventListener('keyup', onKeyUp, { capture: true });
     window.addEventListener('blur', endNudge);
     window.addEventListener('pointerdown', endNudge, { capture: true });
+    // What the crosshair holds is let go of, kept, for whatever else is used:
+    // a press anywhere, or the focus gone to a panel, a menu or a dialog (U.37).
+    const letGo = (event: Event): void => {
+      if (event.type === 'focusin' && event.target === canvasRef.current) return;
+      managerRef.current?.letGo();
+    };
+    window.addEventListener('pointerdown', letGo, { capture: true });
+    document.addEventListener('focusin', letGo);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp, { capture: true });
       window.removeEventListener('blur', endNudge);
       window.removeEventListener('pointerdown', endNudge, { capture: true });
+      window.removeEventListener('pointerdown', letGo, { capture: true });
+      document.removeEventListener('focusin', letGo);
     };
   }, [store, frames, cursor]);
 
@@ -1252,6 +1294,13 @@ export function CanvasHost({
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLCanvasElement>) => {
+      // Chromium sends a move for a pointer lying still when what is under it
+      // changes; only a real one takes over from the crosshair (U.37).
+      const was = pointerWasRef.current;
+      pointerWasRef.current = { x: event.clientX, y: event.clientY };
+      const still = was === null || (was.x === event.clientX && was.y === event.clientY);
+      if (still && (managerRef.current?.crosshair() ?? null) !== null) return;
+
       const viewport = camera();
       const panning = panningRef.current;
 
@@ -1438,6 +1487,15 @@ export function CanvasHost({
 
   // The board's name, for the one Tab stop it is (U.14).
   const boardName = view === 'sheets' ? t('view.sheetsBoard') : t('view.designBoard');
+  // How the tool in hand is used from here without a pointer (U.37), for who cannot see the hints.
+  const keyLabel = useKeyLabel();
+  const crosshairUse = tools.find((tool) => tool.id === toolId)?.crosshair;
+  const crosshairHow =
+    view === 'sheets' || crosshairUse === undefined
+      ? undefined
+      : t(crosshairUse === 'drags' ? 'crosshair.howDrags' : 'crosshair.howClicks', {
+          key: keyLabel('crosshairClick'),
+        });
 
   return (
     <div className="canvas-host" ref={containerRef}>
@@ -1450,6 +1508,7 @@ export function CanvasHost({
         tabIndex={0}
         role="application"
         aria-label={boardName}
+        aria-description={crosshairHow}
         style={{ cursor: view === 'sheets' ? 'default' : toolCursor }}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
@@ -1457,8 +1516,10 @@ export function CanvasHost({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={() => {
-          cursor.set(null);
-          pointerRef.current = null;
+          if (crosshairRef.current === null) {
+            cursor.set(null);
+            pointerRef.current = null;
+          }
           hoveredRef.current = null;
           hoverRow?.set(null);
           if (hoveredPartRef.current !== null) onHoverPartRef.current?.(null);
@@ -1636,7 +1697,7 @@ function MoveChipAt({
 
 /**
  * Says a move once it is kept — a drag's or a nudge's — in the readout's words
- * (smart-guides spec §11). Two live regions take turns, so two nudges of the
+ * (smart-guides spec §11), and where the crosshair stopped (U.37). Two live regions take turns, so two nudges of the
  * same step are both said: the same words again in one region, though in a
  * fresh node, are no change to a screen reader.
  */

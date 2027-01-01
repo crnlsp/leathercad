@@ -53,6 +53,7 @@ export function createArcTool(nextId: () => string): Tool {
     id: 'arc',
     label: 'Arc',
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

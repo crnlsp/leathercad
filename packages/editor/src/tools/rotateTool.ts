@@ -53,6 +53,7 @@ export function createRotateTool(): Tool {
     id: 'rotate',
     label: 'Rotate',
     cursor: 'crosshair',
+    crosshair: 'drags',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

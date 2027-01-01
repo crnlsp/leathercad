@@ -167,6 +167,19 @@ export const CANVAS = {
   overlay: { preview: ACCENT.tanInk, box: GROUND.inkDim, snap: '#b0369c' },
 
   /**
+   * The crosshair the arrow keys move (U.37): in the ink the rulers' ticks and
+   * the previews are, on a casing of the ground. In CSS pixels.
+   */
+  crosshair: {
+    colour: ACCENT.tanInk,
+    casing: GROUND.ground,
+    armPx: 14,
+    gapPx: 5,
+    widthPx: 2,
+    casingPx: 1.5,
+  },
+
+  /**
    * The paper reference's visual language only (F.5; the feature is later):
    * corner ticks around the printable area, in the 100 mm grid's value, hidden
    * below 2 px/mm, beneath the geometry and never clipping it.

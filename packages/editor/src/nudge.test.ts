@@ -296,31 +296,24 @@ describe('nudging the selection with the arrow keys (3.14)', () => {
     manager.pointerUp(pointer(400, 400));
     expect(manager.underway()).toBe(true);
 
-    expect(tap(manager, 'ArrowRight', 'nudgeRight')).toBe(false);
+    tap(manager, 'ArrowRight', 'nudgeRight');
     expect(boxOf(project(store), 'pocket').minX).toBe(200);
   });
 
-  it('moves the selection with a drawing tool chosen and nothing under way', () => {
-    const { manager, store } = harness();
-    manager.activate('rectangle');
-    store.select(['pocket']);
+  it.each(['rectangle', 'points'])(
+    'moves nothing with %s chosen, whose arrows are the crosshair’s (U.37)',
+    (tool) => {
+      const { manager, store } = harness();
+      store.select(['pocket']);
+      manager.activate(tool);
+      const before = store.getState().document;
 
-    expect(tap(manager, 'ArrowRight', 'nudgeRight')).toBe(true);
-    expect(boxOf(project(store), 'pocket').minX).toBe(201);
-  });
+      expect(tap(manager, 'ArrowRight', 'nudgeRight')).toBe(true);
 
-  it('moves nothing with Edit Points chosen, where an arrow is kept for the picked point', () => {
-    const { manager, store } = harness();
-    store.select(['pocket']);
-    manager.activate('points');
-    const before = store.getState().document;
-
-    // Claimed, so no other command the maker gave an arrow runs instead.
-    expect(tap(manager, 'ArrowRight', 'nudgeRight')).toBe(true);
-
-    expect(store.getState().document).toBe(before);
-    expect(store.inTransaction).toBe(false);
-  });
+      expect(store.getState().document).toBe(before);
+      expect(store.inTransaction).toBe(false);
+    },
+  );
 
   it('lands any run of steps on the storage quantum, exactly where their sum is', () => {
     const step = fc.constantFrom<readonly [ToolKey, number, number]>(

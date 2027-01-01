@@ -20,6 +20,7 @@ export function createTextTool(nextId: () => string): Tool {
     id: 'text',
     label: 'Text',
     cursor: 'text',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

@@ -79,7 +79,8 @@ piece, as a click on its heading in Parts is (`selectParts`, Q29), so a drag mov
 
 ## 4. Keyboard movement (3.14) and typed position (3.15)
 
-**Nudge.** With the board focused and something selected: an arrow key moves the selection 1 mm;
+**Nudge.** With the board focused and something selected (since U.37, with the Select tool: any
+other's arrows move its crosshair): an arrow key moves the selection 1 mm;
 Shift+arrow 10 mm; Alt+arrow 0.1 mm (Option on macOS). Bound through the keymap
 ([`keymap.ts`](../../../apps/desktop/src/renderer/src/keymap.ts)), so Settings › Keyboard
 shortcuts lists and rebinds them and `?` shows them. Arrows keep their meaning in a field, a tree,

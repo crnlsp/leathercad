@@ -48,6 +48,7 @@ export function createCircleTool(nextId: () => string): Tool {
     id: 'circle',
     label: 'Circle',
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

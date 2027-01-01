@@ -438,6 +438,9 @@ anything said twice, and for a stop that says only *push button*.
    where you were.
 7. Press Ctrl+comma, then Tab to *Show lengths in*: its name, *combo box* and *Millimetres (mm)*.
    Press Enter, then the down arrow: *Inches (in)*. Press Escape: nothing has changed.
+8. Press Tab to the board, then C: *The arrow keys move a crosshair, and Enter clicks at it.* Hold the
+   right arrow and let go: one place, such as *x 72.0 mm, y 40.0 mm*. Press Enter: *Placed at* that place.
+   Press Shift and the right arrow, then Enter: *Panel 2 selected*, or the name the new piece has.
 
 | Date | Desktop, and Orca's version | Result, by step |
 |---|---|---|

@@ -341,6 +341,7 @@ describe('which keys can change', () => {
         'cancel',
         'contextMenu',
         'copy',
+        'crosshairClick',
         'cut',
         'editSizes',
         'finishPolyline',
@@ -631,6 +632,7 @@ describe('properties of changing keys', () => {
   it('never lets one press be heard by two commands in the same place, after any steps (on review)', () => {
     const PLACES = [
       ['window', 'canvas', 'board', 'tree'],
+      ['crosshair'],
       ['polyline'],
       ['points'],
       ['field'],

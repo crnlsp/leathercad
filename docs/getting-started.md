@@ -363,10 +363,19 @@ not cut through both: move them apart, or *Export anyway*.
   keys move what is selected 1 mm, **Shift** with an arrow 10 mm, and **Alt** with an arrow (**⌥**
   on macOS) 0.1 mm. One press is one Undo step, and so is a key held down. **Ctrl+A** selects every
   piece on the board that is neither hidden nor locked. A locked piece stays where it is, and the
-  board says why. In a field, the Parts list, a menu or the tabs, the same keys stay theirs, and
-  with **Edit points** chosen the arrows move nothing. If you
+  board says why. In a field, the Parts list, a menu or the tabs, the same keys stay theirs. That
+  is with **Select** (**V**); with any other tool the arrows move its crosshair, below. If you
   had already given one of these keys to another command, yours is kept and the new one reads
   *Not assigned* in Settings.
+- **Drawing by keyboard:** choose a tool by its letter, and with the board focused the arrow keys
+  bring out a crosshair and move it, by the same 1, 10 and 0.1 mm. **Enter** clicks there: two
+  corners make a rectangle, one click a hole, a label or a guide. It snaps as the pointer does, and
+  **Ctrl+Enter** (**⌘Enter** on macOS) clicks beside a corner rather than on it; **Shift+Enter** is a
+  Shift-click, for a square or a vertical guide. A polyline is closed on its first point, or finished
+  by **Enter** again where you last clicked. **Edit points**, **Rotate** and **Scale** drag: **Enter**
+  takes hold, the arrows move it, and **Enter** lets go; so does any other key but **Esc**. **Esc**
+  gives up what is under way, and again goes back to Select. The status bar shows the crosshair's place, and a screen reader says it, with
+  what it is on, each time it stops. Move the mouse over the board and it takes over.
 - **Copy and paste pieces:** with the board focused, **Ctrl+C** copies the pieces the selection
   is in, and **Ctrl+V** pastes them under the pointer — into this project or any other open tab,
   with their stitching, holes, quantities and the seams between them. The right-click menu has
@@ -473,11 +482,6 @@ not cut through both: move them apart, or *Export anyway*.
 
 What LeatherCAD does not do yet, so it does not surprise you on the bench. Bugs confirmed on one
 system are listed in each release's notes instead.
-
-**Without a pointer, only a rectangle can be drawn.** Press **R**, type its width and height and
-press **Enter**. Everything already in a project can be selected, moved and changed with the
-keys, a template's pieces too; a circle, an arc, a line, hardware, text, a measurement or
-a guide needs a mouse, a pen or a touchpad to place it.
 
 **The pocket check (*Holds*) is geometric.** It measures the stitching and the outline, nothing
 else:

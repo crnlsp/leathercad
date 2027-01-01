@@ -124,7 +124,7 @@ export async function sew(window: Page, a: SideChoice, b: SideChoice): Promise<v
 }
 
 /** Has the next save dialog answer `file`, and the system viewer open nothing. */
-async function answerSaveWith(app: ElectronApplication, file: string): Promise<void> {
+export async function answerSaveWith(app: ElectronApplication, file: string): Promise<void> {
   await app.evaluate(({ dialog, shell }, path) => {
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
     shell.openPath = async () => '';

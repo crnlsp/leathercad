@@ -171,6 +171,9 @@ from it: the ends of a measurement.
 **Reference graph** — Derivations and references together. Always acyclic, and every edge always
 resolves ([ADR 0009](adr/0009-explicit-resolution-when-deleting-a-source.md)).
 
+**Crosshair** — What the arrow keys move on the board with any tool but Select, in the pointer's
+place: Enter clicks at it. Not the *cursor*, which is where either would land.
+
 **Freeze** — On deleting a source, keeping a derived dependent as drawn geometry, from its last
 resolved shape, instead of deleting it. For a counterpart whose fold is deleted, freezing captures the
 line the fold was on instead, so the counterpart still mirrors its source. Only ever the user's

@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import type { CrosshairUse } from '@leathercad/editor';
+
 import en from '../../locales/en.json';
 import { flatten } from '../../shared/i18n.js';
 import { fitHints, hintsFor, SHEETS_HINTS, type Hint, type HintSituation } from './optionHints.js';
@@ -20,7 +22,15 @@ const SITUATIONS: readonly HintSituation[] = [
   ...ALL_TOOLS.flatMap((tool) =>
     [false, true].flatMap((selected) =>
       [false, true].flatMap((underway) =>
-        [false, true].map((sizable) => ({ tool: tool.id, selected, sizable, underway })),
+        [false, true].flatMap((sizable) =>
+          ([null, 'clicks', 'drags'] as const).map((crosshair) => ({
+            tool: tool.id,
+            selected,
+            sizable,
+            underway,
+            crosshair,
+          })),
+        ),
       ),
     ),
   ),
@@ -107,6 +117,21 @@ describe('the hints of each tool and state', () => {
       expect(picks(false), tool).toBe(true);
       expect(picks(true), tool).toBe(false);
     }
+  });
+});
+
+describe('with the crosshair out (U.37)', () => {
+  const at = (tool: HintSituation['tool'], crosshair: CrosshairUse | null) =>
+    hintsFor({ tool, selected: true, sizable: true, underway: true, crosshair });
+
+  it('say what Enter is to the tool first, and nothing of it while it is away', () => {
+    expect(at('circle', 'clicks')[0]?.words).toBe('hints.crosshairClicks');
+    expect(at('points', 'drags')[0]?.words).toBe('hints.crosshairDrags');
+    expect(at('circle', null).some((hint) => hint.key === 'crosshairClick')).toBe(false);
+  });
+
+  it('say how Enter finishes a polyline then', () => {
+    expect(at('polyline', 'clicks').map((hint) => hint.words)).toContain('hints.finishesInPlace');
   });
 });
 

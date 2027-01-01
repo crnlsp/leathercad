@@ -50,6 +50,7 @@ export function createMeasureTool(nextId: () => string, measure: () => MeasureKi
     id: 'measure',
     label: 'Measure',
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerDown(ctx, event) {
       if (event.button !== 0) return;

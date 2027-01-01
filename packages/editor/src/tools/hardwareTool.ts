@@ -47,6 +47,7 @@ export function createHardwareTool(
     id: 'hardware',
     label: 'Hardware',
     cursor: 'crosshair',
+    crosshair: 'clicks',
 
     onPointerMove(ctx, event) {
       hoverMm = event.at;
