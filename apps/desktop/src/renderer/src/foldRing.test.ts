@@ -47,18 +47,12 @@ describe('the leather’s width where a kept project folds', () => {
 
   it('the bag’s ring tab, cut twice, needs two', () => {
     const bag = kept('bag');
-    const folds = bag.parts.flatMap((part) =>
-      part.features.filter((f) => f.kind === 'fold-line' && f.name === 'Fold round the ring'),
-    );
-    const said = folds.reduce(
-      (document, fold) => setFoldHardware(fold.id, D_RING).apply(document),
-      { project: bag },
-    );
     const rings = (project: Project) =>
       productionSummary(evaluate(project)).hardware.filter((line) => 'insideMm' in line);
-    expect(rings(bag)).toEqual([]);
-    expect(rings(said.project)).toEqual([{ ...D_RING, holes: 0, pieces: 2 }]);
-    const hidden = setFeatureVisible([folds[0]!.id], false).apply(said);
+    expect(rings(bag)).toEqual([{ ...D_RING, holes: 0, pieces: 2 }]);
+    const unsaid = setFoldHardware('tab-fold', undefined).apply({ project: bag });
+    expect(rings(unsaid.project)).toEqual([]);
+    const hidden = setFeatureVisible(['tab-fold'], false).apply({ project: bag });
     expect(rings(hidden.project)).toEqual([]);
   });
 });

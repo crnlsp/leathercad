@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { setFastener } from '@leathercad/document';
+import type { Project } from '@leathercad/domain';
 import { loadProject } from '@leathercad/persist';
 import { MatOps } from '@leathercad/geometry';
 import { worldToScreen } from '@leathercad/render';
@@ -88,6 +90,22 @@ describe('a template’s picture', () => {
     expect(drawn('mm')).toContain('>950.0<');
     expect(drawn('in')).toContain('>37.40 in<');
     expect(drawn('in')).not.toContain('950.0');
+  });
+
+  it('leaves how wide hardware is to the large preview: a row draws only its holes (9.40)', () => {
+    const shipped = loadProject(
+      new Uint8Array(
+        readFileSync(resolve(import.meta.dirname, '../../../../../fixtures/projects/bag.lcp')),
+      ),
+    ).project;
+    const unsaid = ['front-stud', 'flap-hole'].reduce(
+      (document, id) => setFastener(id, undefined).apply(document),
+      { project: shipped },
+    ).project;
+    const row = (project: Project) => templatePreview(project, 64, 42, 'shape');
+    const large = (project: Project) => templatePreview(project, 360, 200, { dimensionsIn: 'mm' });
+    expect(row(shipped)).toBe(row(unsaid));
+    expect(large(shipped)).not.toBe(large(unsaid));
   });
 
   it('draws the belt lying down and the wallet as the board has it', () => {

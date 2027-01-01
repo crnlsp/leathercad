@@ -135,14 +135,12 @@ describe('the bifold wallet', () => {
 describe('the key fob', () => {
   it('buys one rivet for the pair of holes that meet across its fold', () => {
     const summary = summaryOf(template('key-fob'));
-    expect(summary.hardware).toEqual([
-      { name: null, hardwareType: 'rivet', diameterMm: 4, holes: 2, pieces: 1 },
-    ]);
+    expect(summary.hardware).toEqual([{ name: 'Rivet', widthMm: 4, holes: 2, pieces: 1 }]);
   });
 
   it('lists that rivet under the cut list, with the two holes it is for', () => {
     const { hardware } = productionSheet(summaryOf(template('key-fob')), english);
-    expect(hardware).toEqual(['Rivet Ø 4 mm × 1, for 2 holes']);
+    expect(hardware).toEqual(['Rivet × 1, for 2 holes']);
   });
 });
 
