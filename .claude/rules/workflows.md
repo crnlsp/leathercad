@@ -28,6 +28,7 @@ follows; the rest is the convention every existing workflow keeps.
   - a job that runs only for the changes that can break it (`tools/ci/changes.mjs`), when every
     change that can break it still runs it;
   - a check whose failure does not depend on the pull request, such as a new advisory against a
-    dependency the pull request did not touch, moving to a scheduled run (`nightly.yml`);
+    dependency the pull request did not touch, moving to a scheduled run (`nightly.yml`), and the
+    pull request's own run failing only on what it adds (`tools/ci/new-advisories.mjs`);
   - Windows, macOS and the Flatpak moving to that run, for every pull request into `develop`. Every
     pull request into `main` still runs them all.

@@ -413,7 +413,7 @@ counts by its old path too, and a path that is not certainly documentation count
 | `static` | every change |
 | `test`, `e2e`, `visual`, Linux's `installers` leg | `code`, `deps`, `workflows` |
 | Windows and macOS (`cross-platform`, and their `installers` legs), and the Flatpak | only a pull request into `main`; `nightly.yml` runs them on `develop` every night |
-| `dependencies` | `deps`; `nightly.yml` scans `develop` every night |
+| `dependencies` | `deps`, `workflows`, failing only on an advisory `develop` does not have yet (`tools/ci/new-advisories.mjs`); `nightly.yml` scans all of `develop` every night |
 | `workflows` | `workflows` |
 
 **A pull request into `develop` runs on Linux alone, whatever it changes** (since 2026-12-24; from the
@@ -457,7 +457,8 @@ e2e      pnpm build             # Playwright + Electron, incl. the axe scan, on 
 visual   pnpm test:visual       # pixel diffs in the pinned container
 
 workflows     actionlint, zizmor   # workflow syntax, injection, pinning
-dependencies  osv-scanner          # the lockfile against known vulnerabilities
+dependencies  osv-scanner          # the lockfile against known vulnerabilities: what a pull
+                                   # request adds, or for main everything in it
 
 installers    installers.yml       # the packaged smoke test and every installer,
                                    # on Linux; Windows and macOS nightly, and for main
@@ -517,7 +518,7 @@ comments on the open one, and the first run that passes closes it. A job GitHub 
 says nothing about the code, so it touches no issue: the run's summary names it, and a second
 schedule the same night tries it again. Weekly (`weekly.yml`): mutation testing of `geometry` and
 `domain`, reporting a failure as an issue too. CodeQL runs on every pull request and push, and
-OpenSSF Scorecard on `main`; both skipped themselves while the repository was private.
+OpenSSF Scorecard on the default branch; both skipped themselves while the repository was private.
 
 GitHub runs a schedule from the workflow file on the default branch, `main`, which holds the last
 release, while the code is being written on `develop`. The two schedules handle that differently:

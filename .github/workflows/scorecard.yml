@@ -4,9 +4,12 @@ name: Scorecard
 # pinned dependencies, branch protection, token permissions, and more. It
 # needs a public repository, so it skips itself until there is one.
 
+# It scores the default branch and refuses a push to any other, so the job runs
+# for whichever of the two that is.
+
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   schedule:
     - cron: '53 5 * * 4'
   branch_protection_rule:
@@ -16,7 +19,9 @@ permissions: {}
 jobs:
   analysis:
     name: Scorecard analysis
-    if: ${{ !github.event.repository.private }}
+    if: >-
+      ${{ !github.event.repository.private &&
+      (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

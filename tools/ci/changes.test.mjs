@@ -102,10 +102,10 @@ describe('the jobs each kind runs', () => {
     });
   });
 
-  test('workflows adds the linters', () => {
+  test('workflows adds the linters, and the scan, whose own steps it may change', () => {
     assert.deepEqual(run('workflows'), {
       tests: true,
-      scan: false,
+      scan: true,
       lint: true,
     });
   });

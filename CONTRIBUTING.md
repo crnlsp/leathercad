@@ -137,7 +137,15 @@ check is green it merges itself
 ([`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml)); if the ruleset asks
 for an approval first, it waits for one. A major update arrives as a pull request of its own and
 waits for you to decide, as do the release-please pull request and every pull request from a
-person. To hold a Dependabot pull request back — before pushing to its branch, say — add the
+person. So does an update whose size Dependabot's commit does not tell.
+
+**A security update** merges itself the same way, minor or patch, when it comes into `develop`. GitHub
+opens those against the repository's default branch, whatever `dependabot.yml` says
+([options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)).
+While that is `main`, the *Release gate* refuses them: bring the fix into `develop` in a pull request
+of its own, and close Dependabot's.
+
+To hold a Dependabot pull request back — before pushing to its branch, say — add the
 `no-auto-merge` label and click *Disable auto-merge*: the workflow asks again after every push, and
 the label is what makes it leave the pull request alone.
 
@@ -223,7 +231,7 @@ on your own machine. The rest, and what each one wants:
 | *Tests*, green locally | Usually poppler: CI runs the print checks that skip without it |
 | *Unit tests on windows-latest* or *macos-latest* | A pull request into `develop` runs on Linux only: these run for one into `main`, and every night on `develop`, where a failure is an issue labelled `nightly-…`. To have them before a merge, start *Nightly* by hand on the branch. Usually a path or a line ending. Make the test pass on every platform; never skip it on one. A job `cancelled` as *not acquired by Runner* tested nothing: GitHub had no machine, so run it again |
 | *Pixel diffs* | Look at the run's `visual-diffs` artifact. If the change is meant, `pnpm build`, then `pnpm test:visual --update-snapshots`, and look at every image before committing it |
-| *Known vulnerabilities* | It runs on a pull request that changes the lockfile or what shapes it, and every night on `develop`, where a failure is an issue labelled `nightly-vulnerabilities`. osv-scanner names the advisory. Raise the version in `pnpm-workspace.yaml`'s `overrides`, with the advisory and why, and remove the entry when the dependency catches up. Only when no fixed release exists inside the range the dependent asks for, ignore the advisory in `osv-scanner.toml` for at most 14 days, with its reason and an issue that removes it |
+| *Known vulnerabilities* | It runs on a pull request that changes the lockfile, what shapes it or a workflow, and fails only on an advisory `develop` does not have yet, so the pull request brought it. Every night it scans all of `develop`, where a failure is an issue labelled `nightly-vulnerabilities`; a pull request into `main` is held to the whole lockfile too. Both name the advisory. Raise the version in `pnpm-workspace.yaml`'s `overrides`, with the advisory and why, and remove the entry when the dependency catches up. Only when no fixed release exists inside the range the dependent asks for, ignore the advisory in `osv-scanner.toml` for at most 14 days, with its reason and an issue that removes it |
 | *Ready to merge* | It is red because a job it waits for failed or was cancelled, and its log lists each one's result. Fix that job; a cancelled run needs only *Re-run all jobs* |
 | *Verifier guard* | It fails for one reason: the pull request modifies, deletes or renames a shipped migration (`packages/persist/src/migrations/v*_to_v*.ts`). A shipped migration is immutable, so a file an earlier version saved loads as it always did. Put the change in a new migration; adding one is fine |
 | *Workflow security* | zizmor or actionlint names the line: an action not pinned to a commit, an expression written into a script instead of passed through `env`, a permission wider than the job needs |

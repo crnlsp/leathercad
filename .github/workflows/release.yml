@@ -57,6 +57,8 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          # Without it, the repository's default branch.
+          target-branch: main
 
   # installers.yml smoke-tests each platform's build, then makes the files
   # this release attaches, from the tag. A job that calls a workflow takes no

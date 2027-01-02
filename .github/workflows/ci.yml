@@ -460,10 +460,14 @@ jobs:
           version: 1.30.1
           advanced-security: false
 
-  # Only for a change to what the app is built from. An advisory published
-  # against a dependency the pull request did not touch is not the pull
-  # request's to fix: nightly.yml scans develop every night and opens an
-  # issue (.claude/rules/workflows.md).
+  # Only for a change to what the app is built from, or to a workflow. An
+  # advisory published against a dependency the pull request did not touch is
+  # not the pull request's to fix: nightly.yml scans develop every night and
+  # opens an issue (.claude/rules/workflows.md). So a pull request into develop
+  # fails only on an advisory develop does not have yet. Before, one against
+  # any package held back every dependency update, Dependabot's among them,
+  # until somebody fixed it by hand. A pull request into main, a release, is
+  # held to the whole lockfile, as is a run started by hand.
   dependencies:
     name: Known vulnerabilities
     needs: changes
@@ -474,6 +478,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merge GitHub made of the pull request, and its first parent:
+          # the branch it targets.
+          fetch-depth: 2
 
       # Every package in the lockfile against the OSV database. A fix goes in
       # pnpm-workspace.yaml `overrides`, with the advisory and its reason.
@@ -481,9 +488,54 @@ jobs:
       # for does an advisory go in osv-scanner.toml instead, for at most 14
       # days, with its reason and an issue that removes it.
       - name: osv-scanner
+        if: github.event_name != 'pull_request' || github.base_ref == 'main'
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: --config=osv-scanner.toml --lockfile=pnpm-lock.yaml
+
+      - name: The lockfile before this pull request
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        run: mkdir before && git show HEAD^1:pnpm-lock.yaml > before/pnpm-lock.yaml
+
+      # These two only write down what they find. osv-scanner exits the same
+      # whether it found an advisory or could not scan, so neither decides: the
+      # last step does. It fails if a report is missing, or if a scan failed and
+      # its report names nothing, which is what one that could not reach OSV
+      # leaves.
+      - name: Scan it
+        id: before
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --config=osv-scanner.toml
+            --format=json
+            --output-file=before.json
+            --lockfile=before/pnpm-lock.yaml
+
+      - name: Scan this pull request's
+        id: after
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --config=osv-scanner.toml
+            --format=json
+            --output-file=after.json
+            --lockfile=pnpm-lock.yaml
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: No advisory develop does not have
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        env:
+          BEFORE: ${{ steps.before.outcome }}
+          AFTER: ${{ steps.after.outcome }}
+        run: node tools/ci/new-advisories.mjs before.json "$BEFORE" after.json "$AFTER"
 
   # Every installer, smoke-tested and built on Linux, Windows and macOS by
   # installers.yml, the same workflow the release builds with, from its tag.
