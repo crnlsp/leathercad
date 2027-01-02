@@ -1,4 +1,4 @@
-import { EPS_LENGTH, QUANTUM_MM, approxEq, approxLte } from '@leathercad/core';
+import { EPS_LENGTH, EPS_POINT, QUANTUM_MM, approxEq, approxLte } from '@leathercad/core';
 import {
   MatOps,
   PathOps,
@@ -14,7 +14,7 @@ import {
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { goesThrough, leatherAlongFold } from './leatherAlongFold.js';
+import { APART_MM, goesThrough, leatherAlongFold } from './leatherAlongFold.js';
 import type { Material } from './material.js';
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
@@ -155,6 +155,15 @@ describe('how wide the leather is along a fold (9.39)', () => {
     expect(widthOf(BELT, crease(at(0, 62.5), at(38, 62.5)))).toBeCloseTo(38, 9);
   });
 
+  it('ends at a corner the fold all but touches', () => {
+    // Found by the nightly run: the corner is 8e-6 mm off the fold, which would
+    // cut the side beside it 1e-6 mm further on.
+    const corner = at(29.877876430563134, 37.4);
+    const piece = of(ring(at(34.5, 0), corner, at(28.26074552797022, 42.90351743905824)));
+    const fold = crease(at(-51.1, 37.4), at(100, 37.4 - 151.1e-7));
+    expect(Math.abs((leatherAlongFold(piece, fold)?.to.x ?? 0) - corner.x)).toBeLessThan(EPS_POINT);
+  });
+
   it('is not said where no leather folds: off the piece, or along its edge', () => {
     expect(widthOf(TAB, crease(at(250, 300), at(300, 300)))).toBeNull();
     expect(widthOf(TAB, crease(at(260, 240), at(284, 240)))).toBeNull();
@@ -198,8 +207,8 @@ describe('how wide the leather is along a fold (9.39)', () => {
           ),
       );
 
-    /** The stretch of a line inside a convex polygon, by clipping it to each side in turn. */
-    function clipped(points: readonly Vec2[], through: Vec2, along: Vec2): number {
+    /** Where a line enters and leaves a convex polygon, by clipping it to each side in turn. */
+    function clipped(points: readonly Vec2[], through: Vec2, along: Vec2) {
       let [from, to] = [-Infinity, Infinity];
       points.forEach((a, i) => {
         const b = points[(i + 1) % points.length]!;
@@ -212,22 +221,42 @@ describe('how wide the leather is along a fold (9.39)', () => {
         } else if (slope > 0) from = Math.max(from, -start / slope);
         else to = Math.min(to, -start / slope);
       });
-      return Math.max(0, to - from);
+      return { from, to };
     }
 
     it('is the part of the line inside a convex piece', () => {
       fc.assert(
         fc.property(convex, mm(-60, 60), mm(-60, 60), angle, (points, x, y, turn) => {
           const along = at(Math.cos(turn), Math.sin(turn));
-          const inside = clipped(points, at(x, y), along);
+          const { from, to } = clipped(points, at(x, y), along);
+          const inside = Math.max(0, to - from);
           fc.pre(inside === 0 || inside > 0.01);
           // Along one of its own sides nothing turns, which has an example above.
-          const off = points.map((p) => Math.abs(Vec2Ops.cross(along, Vec2Ops.sub(p, at(x, y)))));
-          fc.pre(off.every((mm, i) => Math.max(mm, off[(i + 1) % off.length]!) > 0.01));
+          const off = points.map((p) => Vec2Ops.cross(along, Vec2Ops.sub(p, at(x, y))));
+          fc.pre(
+            off.every(
+              (mm, i) => Math.max(Math.abs(mm), Math.abs(off[(i + 1) % off.length]!)) > 0.01,
+            ),
+          );
           const reach = Vec2Ops.scale(along, 400);
           const fold = crease(Vec2Ops.sub(at(x, y), reach), Vec2Ops.add(at(x, y), reach));
           const width = widthOf(of(ring(...points)), fold);
-          expect(approxEq(width ?? 0, inside, 1e-6)).toBe(true);
+          if (inside === 0) {
+            expect(width).toBeNull();
+            return;
+          }
+          // A corner this close is on the fold, and its leather ends there: so
+          // each end is where the line has it, or would, moved by as little.
+          const moved = [-APART_MM, APART_MM, ...off.filter((mm) => Math.abs(mm) <= APART_MM)].map(
+            (mm) =>
+              clipped(points, Vec2Ops.add(at(x, y), Vec2Ops.scale(Vec2Ops.perp(along), mm)), along),
+          );
+          const froms = [from, ...moved.map((each) => each.from)];
+          const tos = [to, ...moved.map((each) => each.to)];
+          // Not a sliver, where moving it that little takes the leather away.
+          fc.pre(Math.max(...froms) - from < inside / 10 && to - Math.min(...tos) < inside / 10);
+          expect(width).toBeGreaterThan(Math.min(...tos) - Math.max(...froms) - 1e-6);
+          expect(width).toBeLessThan(Math.max(...tos) - Math.min(...froms) + 1e-6);
         }),
       );
     });
