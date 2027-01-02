@@ -33,7 +33,7 @@ export interface Crease {
  * How far two points that were drawn as one may lie apart: each is stored to
  * the quantum, so an edge and a fold drawn along it may be one either side.
  */
-const APART_MM: Mm = 2 * QUANTUM_MM;
+export const APART_MM: Mm = 2 * QUANTUM_MM;
 
 /** Whether leather this wide goes through a ring this wide inside. Level, it does. */
 export function goesThrough(widthMm: Mm, insideMm: Mm): boolean {
