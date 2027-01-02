@@ -42,7 +42,9 @@ overrides:
   'typed-rest-client>qs': 6.16.1
   # GHSA-g3hv-75wg-m249, denial of service through globparts amplification.
   # Only minimatch 11.0.1 and later are fixed, and no 9.x or 10.x backport
-  # came. GHSA-3924-r96c-gp9w, in 11.0.6 to 11.0.9, is fixed in 11.0.10.
+  # came. GHSA-3924-r96c-gp9w, in 11.0.6 to 11.0.9, is fixed in 11.0.10;
+  # GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8, GHSA-69rp-mmxg-f33g,
+  # GHSA-p9q2-3w37-w9wr and GHSA-x3pc-7mcg-p4r2, all by 11.0.25.
   # This forces a major, as the tar entry does, so it holds
   # only while what the dependents call is unchanged: 11 has 10's entry
   # points and drops just `makeRe`, and @eslint/config-array,
@@ -52,11 +54,19 @@ overrides:
   # tooling only; nothing in the shipped app imports minimatch. The 3.x and
   # 5.x lines are not affected, and stay. Remove each line when its
   # dependents ask for 11 themselves. The minimatch@11 line keeps those that
-  # ask for ^11 off 11.0.9, which Dependabot resolves while 11.0.10 is inside
-  # its cooldown; remove it once their own floor is 11.0.10.
-  'minimatch@9': ^11.0.10
-  'minimatch@10': ^11.0.10
-  'minimatch@11': ^11.0.10
+  # ask for ^11 off older releases, which Dependabot resolves while a fixed
+  # one is inside its cooldown; remove it once their own floor is 11.0.25.
+  'minimatch@9': ^11.0.25
+  'minimatch@10': ^11.0.25
+  'minimatch@11': ^11.0.25
+  # GHSA-69rp-mmxg-f33g again, in the matcher minimatch 11 is built on. 1.1.11
+  # fixes it, inside the range minimatch asks for. Remove when minimatch's own
+  # floor is 1.1.11.
+  '@isaacs/nonrecursive-glob-match': ^1.1.11
+  # GHSA-2xrw-5p2q-h55j. 4.3.3 is the fixed release, inside the ^4 range its
+  # dependents ask for. Development and packaging tooling only. Remove when
+  # they resolve 4.3.3 themselves.
+  'js-yaml@4': ^4.3.3
   # GHSA-68fv-2mgg-jv7q. postcss (Vite) and magicast (Vitest's coverage)
   # resolved 1.2.1; 1.2.2 is the fixed release. Development tooling only.
   source-map-js: ^1.2.2
@@ -69,17 +79,20 @@ overrides:
   # within their ^7 range. Development and packaging tooling only; nothing
   # in the shipped app imports cross-spawn. Remove when they resolve 7.1.0.
   cross-spawn: ^7.1.0
-  # GHSA-25mm-r35j-6hgm and 19 more; 8.0.2 fixes them all, and no 7.x
-  # backport came. app-builder-lib and node-gyp ask for ^7. This forces a
-  # major, so it holds only while what runs here is unchanged: tar 8 keeps
-  # `extract({ file, cwd, strip })`, the one call app-builder-lib's
-  # electronGet makes when it downloads packaging tools. Its `create`, for
-  # tar.* targets, and node-gyp's streamed `extract`, which tar 8 dropped,
-  # never run: the targets are AppImage, deb, NSIS and dmg, and
+  # GHSA-25mm-r35j-6hgm and 19 more; 8.0.2 fixes them all, and no 7.x backport
+  # came. GHSA-2h56-6pjq-xv8m, GHSA-4fq2-59rh-c7cw, GHSA-5vw7-xqq4-x9hg,
+  # GHSA-q375-c72j-q2hj, GHSA-q6pp-gp3x-fc7h and GHSA-qxp6-2fh7-hvwj, in
+  # 8.1.3, are all fixed by 8.2.1, and GHSA-h4px-73qx-fmc4, which 8.2.0
+  # brought, by 8.2.2. app-builder-lib and node-gyp ask for ^7.
+  # This forces a major, so it holds only while what runs here is unchanged:
+  # tar 8 keeps `extract({ file, cwd, strip })`, the one call
+  # app-builder-lib's electronGet makes when it downloads packaging tools. Its
+  # `create`, for tar.* targets, and node-gyp's streamed `extract`, which tar
+  # 8 dropped, never run: the targets are AppImage, deb, NSIS and dmg, and
   # `npmRebuild: false` keeps @electron/rebuild, node-gyp's caller, away.
   # Check that again before changing either. Packaging tooling only; nothing
   # in the shipped app imports tar. Remove when they ask for 8 themselves.
-  tar: ^8.0.2
+  tar: ^8.2.2
   # GHSA-rfgr-cjwv-66j6, ReDoS in range parsing. 5.7.3, 6.3.2 and 7.8.6 are
   # the fixed releases, each inside the range its dependents ask for (#401).
   # Development and packaging tooling only. Remove each line when its
