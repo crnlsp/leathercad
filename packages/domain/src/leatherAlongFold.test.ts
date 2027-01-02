@@ -245,16 +245,18 @@ describe('how wide the leather is along a fold (9.39)', () => {
             expect(width).toBeNull();
             return;
           }
-          // A corner this close is on the fold, and its leather ends there: so
-          // each end is where the line has it, or would, moved by as little.
-          const moved = [-APART_MM, APART_MM, ...off.filter((mm) => Math.abs(mm) <= APART_MM)].map(
-            (mm) =>
-              clipped(points, Vec2Ops.add(at(x, y), Vec2Ops.scale(Vec2Ops.perp(along), mm)), along),
-          );
-          const froms = [from, ...moved.map((each) => each.from)];
-          const tos = [to, ...moved.map((each) => each.to)];
-          // Not a sliver, where moving it that little takes the leather away.
-          fc.pre(Math.max(...froms) - from < inside / 10 && to - Math.min(...tos) < inside / 10);
+          const movedBy = (mm: number) =>
+            clipped(points, Vec2Ops.add(at(x, y), Vec2Ops.scale(Vec2Ops.perp(along), mm)), along);
+          // Not a sliver, where moving it by what counts as on the fold takes
+          // the leather away.
+          for (const moved of [movedBy(-APART_MM), movedBy(APART_MM)]) {
+            fc.pre(moved.from - from < inside / 10 && to - moved.to < inside / 10);
+          }
+          // A corner that close is on the fold, and its leather ends there: so
+          // each end is where the line has it, or would, moved to that corner.
+          const ends = [0, ...off.filter((mm) => Math.abs(mm) <= APART_MM)].map(movedBy);
+          const froms = ends.map((each) => each.from);
+          const tos = ends.map((each) => each.to);
           expect(width).toBeGreaterThan(Math.min(...tos) - Math.max(...froms) - 1e-6);
           expect(width).toBeLessThan(Math.max(...tos) - Math.min(...froms) + 1e-6);
         }),
