@@ -58,16 +58,23 @@ async function widen(window: Page, width: string): Promise<void> {
 
 type Point = { readonly x: number; readonly y: number };
 
-/** What the board draws round each of these places in the window. */
+/**
+ * What the board draws round each of these places in the window. Read from a
+ * copy: Chromium takes a canvas read twice off the GPU, and every line on it is
+ * then drawn a shade otherwise. CI's Macs have a GPU, and its Linux runners none.
+ */
 function drawnAt(window: Page, places: readonly Point[]): Promise<string[]> {
   return window.getByTestId('editor-canvas').evaluate((element, places) => {
     const canvas = element as HTMLCanvasElement;
     const box = canvas.getBoundingClientRect();
     const ratio = canvas.width / box.width;
     const [reach, across] = [4, 8].map((px) => Math.round(px * ratio)) as [number, number];
+    const copy = document.createElement('canvas');
+    [copy.width, copy.height] = [canvas.width, canvas.height];
+    const context = copy.getContext('2d', { willReadFrequently: true })!;
+    context.drawImage(canvas, 0, 0);
     return places.map(({ x, y }) =>
-      canvas
-        .getContext('2d')!
+      context
         .getImageData(
           Math.round((x - box.x) * ratio) - reach,
           Math.round((y - box.y) * ratio) - reach,
