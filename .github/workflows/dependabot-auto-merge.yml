@@ -6,9 +6,10 @@ name: Dependabot auto-merge
 # GitHub's auto-merge for those PRs, so each one merges by itself once every
 # required check is green. It does not skip, approve or weaken a check.
 #
-# Majors, the release-please PR and every human's PR are left alone: the job
-# runs only for the two grouped branches below, and dependabot.yml puts nothing
-# but minor and patch updates in those groups.
+# Majors, the release-please PR and every human's PR are left alone. Security
+# updates are merged as the weekly ones are, when they come to develop: GitHub
+# opens them against the default branch, whatever dependabot.yml says, so they
+# come here only while that is develop (CONTRIBUTING.md, "Branches").
 
 on:
   pull_request:
@@ -31,17 +32,12 @@ jobs:
     # wrote the PR. A pull request from a fork has a person as its author and
     # never gets here.
     #
-    # The branch prefix is the second lock. Only the two grouped
-    # minor-and-patch PRs are named; a major, or a Dependabot security update,
-    # has another branch name and waits for a human.
-    #
-    # The label is the third: since every push asks again, "Disable auto-merge"
-    # alone would be undone by the next one. A person holding a PR back adds
-    # `no-auto-merge`, and the job leaves it alone (CONTRIBUTING.md, "Branches").
+    # The label is the second lock: since every push asks again, "Disable
+    # auto-merge" alone would be undone by the next one. A person holding a PR
+    # back adds `no-auto-merge`, and the job leaves it alone (CONTRIBUTING.md,
+    # "Branches").
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      (startsWith(github.head_ref, 'dependabot/npm_and_yarn/develop/dependencies-') ||
-       startsWith(github.head_ref, 'dependabot/github_actions/develop/actions-')) &&
       !contains(github.event.pull_request.labels.*.name, 'no-auto-merge')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -51,11 +47,22 @@ jobs:
       contents: write # the merge itself, once GitHub performs it for this token
       pull-requests: write # turning auto-merge on is a change to the pull request
     steps:
+      # The third lock: how far the update goes, the furthest of a group's. Read
+      # from the message of Dependabot's own signed commit, or worked out from
+      # the versions in it, as a security update's must be.
+      - name: What it updates
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # A major waits for a human, and so does an update whose size is not known.
       # --auto asks GitHub to merge when the required checks pass, rather than
       # now, so the branch rulesets still decide. --subject keeps the squash
       # commit's title the PR title, the Conventional Commit release-please
       # reads (CONTRIBUTING.md, "Commits and pull requests").
       - name: Enable auto-merge
+        if: >-
+          steps.update.outputs.update-type == 'version-update:semver-minor' ||
+          steps.update.outputs.update-type == 'version-update:semver-patch'
         env:
           # Through the environment, never interpolated into the script.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

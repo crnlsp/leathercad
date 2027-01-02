@@ -63,13 +63,14 @@ export function classify(files) {
  * they are not here. Nor are Windows, macOS and the Flatpak: no pull request
  * into develop waits for them, whatever it changes. nightly.yml runs them on
  * develop, and a pull request into main runs everything (ci.yml `changes`). The
- * scan answers only for the lockfile, and the linters only for workflows.
+ * scan answers for the lockfile, and runs for workflows because its steps are
+ * in one; the linters answer only for workflows.
  */
 export function gates(kinds) {
   const any = (...names) => names.some((name) => kinds.has(name));
   return {
     tests: any('code', 'deps', 'workflows'),
-    scan: any('deps'),
+    scan: any('deps', 'workflows'),
     lint: any('workflows'),
   };
 }

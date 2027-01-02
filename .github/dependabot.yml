@@ -18,7 +18,7 @@ updates:
     # Only minor and patch updates are grouped, and
     # .github/workflows/dependabot-auto-merge.yml merges that group once CI
     # passes. A major matches no group, so Dependabot opens it as a PR of its
-    # own, outside the branch prefix the workflow trusts: it waits for a human.
+    # own, which the workflow leaves alone: it waits for a human.
     # (`update-types` here takes bare `minor` and `patch`; `ignore` below
     # spells the same thing `version-update:semver-major`.)
     groups:
