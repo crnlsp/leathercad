@@ -499,8 +499,11 @@ jobs:
 
       # These two only write down what they find. osv-scanner exits the same
       # whether it found an advisory or could not scan, so neither decides: the
-      # step after them does, and fails if either report is missing.
+      # last step does. It fails if a report is missing, or if a scan failed and
+      # its report names nothing, which is what one that could not reach OSV
+      # leaves.
       - name: Scan it
+        id: before
         if: github.event_name == 'pull_request' && github.base_ref != 'main'
         continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
@@ -512,6 +515,7 @@ jobs:
             --lockfile=before/pnpm-lock.yaml
 
       - name: Scan this pull request's
+        id: after
         if: github.event_name == 'pull_request' && github.base_ref != 'main'
         continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
@@ -528,7 +532,10 @@ jobs:
 
       - name: No advisory develop does not have
         if: github.event_name == 'pull_request' && github.base_ref != 'main'
-        run: node tools/ci/new-advisories.mjs before.json after.json
+        env:
+          BEFORE: ${{ steps.before.outcome }}
+          AFTER: ${{ steps.after.outcome }}
+        run: node tools/ci/new-advisories.mjs before.json "$BEFORE" after.json "$AFTER"
 
   # Every installer, smoke-tested and built on Linux, Windows and macOS by
   # installers.yml, the same workflow the release builds with, from its tag.

@@ -54,15 +54,18 @@ jobs:
         id: update
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      # A major waits for a human, and so does an update whose size is not known.
+      # A major waits for a human, and so does an update whose size is not known:
+      # Dependabot can name one of a group without the version it had, and
+      # update-type, the furthest of those that are known, passes over it.
       # --auto asks GitHub to merge when the required checks pass, rather than
       # now, so the branch rulesets still decide. --subject keeps the squash
       # commit's title the PR title, the Conventional Commit release-please
       # reads (CONTRIBUTING.md, "Commits and pull requests").
       - name: Enable auto-merge
         if: >-
-          steps.update.outputs.update-type == 'version-update:semver-minor' ||
-          steps.update.outputs.update-type == 'version-update:semver-patch'
+          (steps.update.outputs.update-type == 'version-update:semver-minor' ||
+          steps.update.outputs.update-type == 'version-update:semver-patch') &&
+          !contains(fromJSON(steps.update.outputs.updated-dependencies-json).*.updateType, '')
         env:
           # Through the environment, never interpolated into the script.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

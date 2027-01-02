@@ -23,7 +23,7 @@ const scan = (packages) => ({
   ],
 });
 const added = (before, after) =>
-  newAdvisories(advisories(scan(before)), advisories(scan(after))).map(
+  newAdvisories(advisories(scan(before), 'success'), advisories(scan(after), 'success')).map(
     ({ name, version, id }) => `${name}@${version} ${id}`,
   );
 
@@ -57,8 +57,8 @@ describe('the advisories a pull request brings', () => {
   });
 
   test('a scan that found nothing has no advisories', () => {
-    assert.deepEqual(advisories({ results: [] }), []);
-    assert.deepEqual(advisories({ results: null }), []);
+    assert.deepEqual(advisories({ results: [] }, 'success'), []);
+    assert.deepEqual(advisories({ results: null }, 'success'), []);
   });
 });
 
@@ -69,30 +69,35 @@ describe('run as CI runs it', () => {
     writeFileSync(path, content);
     return path;
   };
-  const clean = file(JSON.stringify(scan({})));
-  const found = file(JSON.stringify(scan({ 'tar@8.1.3': ['GHSA-1'] })));
+  // With how osv-scanner's step ended: it fails whenever it finds anything.
+  const clean = [file(JSON.stringify(scan({}))), 'success'];
+  const found = [file(JSON.stringify(scan({ 'tar@8.1.3': ['GHSA-1'] }))), 'failure'];
+  const run = (before, after) =>
+    spawnSync(process.execPath, [script, ...before, ...after], { encoding: 'utf8' });
 
   test('passes when nothing is new, and still names what develop has', () => {
-    const out = execFileSync(process.execPath, [script, found, found], { encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [script, ...found, ...found], { encoding: 'utf8' });
     assert.match(out, /GHSA-1/);
   });
 
   test('fails on a new one, naming it', () => {
-    const run = spawnSync(process.execPath, [script, clean, found], { encoding: 'utf8' });
-    assert.equal(run.status, 1);
-    assert.match(run.stdout, /^::error .*tar 8\.1\.3.*GHSA-1/m);
+    const { status, stdout } = run(clean, found);
+    assert.equal(status, 1);
+    assert.match(stdout, /^::error .*tar 8\.1\.3.*GHSA-1/m);
   });
 
-  // A scan that fails writes no file, or not JSON; reading that as "nothing
-  // found" would pass whatever the pull request brings.
+  // Reading a scan that failed as "nothing found" would pass whatever the pull
+  // request brings. One that could not reach OSV still writes a report, empty.
   for (const [what, broken] of [
-    ['is missing', join(tmpdir(), 'no-such-scan.json')],
-    ['is not JSON', file('')],
-    ['is not a scan', file('{}')],
+    ['is missing', [join(tmpdir(), 'no-such-scan.json'), 'failure']],
+    ['is not JSON', [file(''), 'failure']],
+    ['is not a scan', [file('{}'), 'failure']],
+    ['failed and names nothing', [file('{"results":[]}'), 'failure']],
+    ['does not say how it ended', [clean[0]]],
   ]) {
     test(`fails when a scan ${what}`, () => {
-      assert.notEqual(spawnSync(process.execPath, [script, clean, broken]).status, 0);
-      assert.notEqual(spawnSync(process.execPath, [script, broken, clean]).status, 0);
+      assert.notEqual(run(clean, broken).status, 0);
+      assert.notEqual(run(broken, clean).status, 0);
     });
   }
 });
