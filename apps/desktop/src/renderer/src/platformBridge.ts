@@ -44,6 +44,7 @@ interface PreloadBridge {
   getUserConfigDir(): Promise<string>;
   getAppVersion(): Promise<string>;
   setDocumentEdited(edited: boolean): Promise<void>;
+  windowStays(): Promise<void>;
   setKeyCapture(capturing: boolean): Promise<void>;
   writeRecovery(tab: string, data: Uint8Array): Promise<void>;
   clearRecovery(tab: string): Promise<void>;

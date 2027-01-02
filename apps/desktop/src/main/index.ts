@@ -504,6 +504,9 @@ app.whenReady().then(() => {
     (capturing) => {
       keyCapture = capturing;
     },
+    () => {
+      quitAsked = false;
+    },
     updates,
     projectWatch,
     kept,
@@ -569,7 +572,17 @@ app.on('will-quit', (event) => {
   });
 });
 
+// Unsaved work holds the window while the maker is asked about it, and Electron
+// gives up a quit the window refused. *Don't save* then closes the window alone,
+// which on macOS left the app running after Quit. So the quit is remembered
+// until the window goes, or the maker answers *Cancel* (`windowStays`).
+let quitAsked = false;
+app.on('before-quit', () => {
+  quitAsked = true;
+});
+
 app.on('window-all-closed', () => {
-  // Linux and Windows quit with the last window; macOS conventionally does not.
-  if (process.platform !== 'darwin') app.quit();
+  // Linux and Windows quit with the last window; macOS conventionally does not,
+  // unless quitting is what closed it.
+  if (quitAsked || process.platform !== 'darwin') app.quit();
 });

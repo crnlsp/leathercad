@@ -1290,12 +1290,12 @@ export function App({
 
   /**
    * Closing with *Keep unsaved projects* on (8.12): each unsaved tab's work
-   * written to a kept copy, then the session naming them, then the window
-   * goes. A copy that could not be written is asked about after all, as
-   * closing always did: nothing is let go without a word.
+   * written to a kept copy, then the session naming them. A copy that could
+   * not be written is asked about after all, as closing always did: nothing is
+   * let go without a word. False when an answer is *Cancel*.
    */
   const keepUnsaved = preferences.keepUnsaved;
-  const keepUnsavedThenClose = useCallback(async () => {
+  const keepAllUnsaved = useCallback(async (): Promise<boolean> => {
     const host = getPlatformHost();
     const unsaved = tabs.tabs.filter(isDirty);
     const kept = new Set<string>();
@@ -1314,7 +1314,7 @@ export function App({
       }
     }
     const left = unsaved.filter((each) => !kept.has(each.id));
-    for (const each of left) if (!(await confirmDiscard('unkept', each))) return;
+    for (const each of left) if (!(await confirmDiscard('unkept', each))) return false;
     closing.current = true;
     try {
       await host.keepSession(sessionOf((each) => (kept.has(each.id) ? each.id : null)));
@@ -1323,12 +1323,12 @@ export function App({
       // asked about too, as if it could not be kept.
       closing.current = false;
       for (const each of unsaved) {
-        if (kept.has(each.id) && !(await confirmDiscard('unkept', each))) return;
+        if (kept.has(each.id) && !(await confirmDiscard('unkept', each))) return false;
       }
       closing.current = true;
       await host.keepSession(sessionOf(() => null)).catch(() => undefined);
     }
-    window.close();
+    return true;
   }, [confirmDiscard, sessionOf, tabs, version]);
 
   // Kept as the tabs change, and every few seconds for the cameras, which
@@ -1452,7 +1452,19 @@ export function App({
   // the question is asked instead. An answer that lets it go closes the window
   // again, past this guard.
   const closing = useRef(false);
+  // The question is on screen, or the work is being kept: a second close, or
+  // Ctrl+Q after the close button, waits for the same answer.
+  const leaving = useRef(false);
   useEffect(() => {
+    const letAllGo = async (): Promise<boolean> => {
+      if (!(await confirmDiscardAll())) return false;
+      closing.current = true;
+      // Work let go is let go: no copy it was handed over in brings it back.
+      await getPlatformHost()
+        .keepSession(sessionOf(() => null))
+        .catch(() => undefined);
+      return true;
+    };
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
       if (closing.current) return;
       // A size typed and not entered is unsaved work too: leaving its field
@@ -1463,25 +1475,24 @@ export function App({
       if (!tabs.tabs.some(isDirty)) return;
       event.preventDefault();
       event.returnValue = false;
+      if (leaving.current) return;
+      leaving.current = true;
       // *Keep unsaved projects* (8.12): nothing is asked; the work goes with
       // the session, and comes back at the next start, unsaved.
-      if (keepUnsaved) {
-        void keepUnsavedThenClose();
-        return;
-      }
-      void confirmDiscardAll().then((proceed) => {
-        if (!proceed) return;
-        closing.current = true;
-        // Work let go is let go: no copy it was handed over in brings it back.
-        void getPlatformHost()
-          .keepSession(sessionOf(() => null))
-          .catch(() => undefined)
-          .then(() => window.close());
-      });
+      void (keepUnsaved ? keepAllUnsaved() : letAllGo())
+        .then(async (proceed) => {
+          if (proceed) window.close();
+          // For a quit that asked: it is over, and the app goes on.
+          else await getPlatformHost().windowStays();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          leaving.current = false;
+        });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [confirmDiscardAll, keepSessionNow, keepUnsaved, keepUnsavedThenClose, sessionOf, tabs]);
+  }, [confirmDiscardAll, keepAllUnsaved, keepSessionNow, keepUnsaved, sessionOf, tabs]);
 
   // Whether a newer release exists (8.9): asked only when the maker presses
   // *Check now* in Settings or the version in the status bar. The main

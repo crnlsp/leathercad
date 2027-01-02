@@ -143,6 +143,13 @@ export interface PlatformHost {
   setDocumentEdited(edited: boolean): Promise<void>;
 
   /**
+   * The maker answered *Cancel* as the window was closing, so it stays. If it
+   * was closing for a quit, that quit is over: on macOS, closing the window
+   * later leaves the app running, as it does when nobody asked to quit.
+   */
+  windowStays(): Promise<void>;
+
+  /**
    * Whether Settings is listening for a new key (U.12). While it is, the main
    * process leaves the keys it hears before any field — Full screen, Quit,
    * the developer tools — to the renderer, so they can be given to a command.
