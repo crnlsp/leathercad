@@ -46,6 +46,8 @@ const platformBridge = {
   setDocumentEdited: (edited: boolean): Promise<void> =>
     ipcRenderer.invoke(IPC.setDocumentEdited, edited),
 
+  windowStays: (): Promise<void> => ipcRenderer.invoke(IPC.windowStays),
+
   setKeyCapture: (capturing: boolean): Promise<void> =>
     ipcRenderer.invoke(IPC.setKeyCapture, capturing),
 

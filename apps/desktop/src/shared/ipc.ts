@@ -18,6 +18,7 @@ export const IPC = {
   getUserConfigDir: 'platform:getUserConfigDir',
   getAppVersion: 'platform:getAppVersion',
   setDocumentEdited: 'platform:setDocumentEdited',
+  windowStays: 'platform:windowStays',
   setKeyCapture: 'platform:setKeyCapture',
   writeRecovery: 'platform:writeRecovery',
   clearRecovery: 'platform:clearRecovery',

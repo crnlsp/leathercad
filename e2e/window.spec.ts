@@ -116,6 +116,37 @@ test('Quit, and *Don’t save*, ends the app', async () => {
   await expectToEnd(app, () => window.getByTestId('unsaved-discard').click());
 });
 
+test('Quit asked for twice, and *Don’t save* once, ends the app', async () => {
+  const { app, window } = await openApp();
+  await drawAPanel(window, { parts: '1' });
+  await quit(app);
+  await expect(window.getByTestId('unsaved-dialog')).toBeVisible();
+  await quit(app);
+  await expectToEnd(app, () => window.getByTestId('unsaved-discard').click());
+});
+
+// On macOS closing the window leaves the app running, so a quit remembered
+// past its *Cancel* would end the app the next time its window was closed.
+test('Quit, then *Cancel*: closing the window later leaves the app running on macOS', async () => {
+  test.skip(process.platform !== 'darwin', 'elsewhere the app ends with its last window');
+  const { app, window } = await openApp();
+  try {
+    await drawAPanel(window, { parts: '1' });
+    await quit(app);
+    await window.getByTestId('unsaved-cancel').click();
+    await expect(window.getByTestId('unsaved-dialog')).toBeHidden();
+    const windows = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+    await window.getByTestId('unsaved-discard').click();
+    await expect.poll(windows).toBe(0);
+    // A quit would follow the window at once; this answers only if none did.
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    expect(await windows()).toBe(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('what is changed just before Quit is kept', async () => {
   const env = ownConfig();
   const first = await openApp({ env });

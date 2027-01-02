@@ -67,6 +67,8 @@ export function registerPlatformHandlers(
   onPreferencesChanged: () => void,
   /** Settings is listening for a key (U.12): the window's own keys wait. */
   onKeyCapture: (capturing: boolean) => void,
+  /** The maker kept the window open, so a quit that was closing it is over. */
+  onWindowStays: () => void,
   /** Whether a newer release exists (8.9): the start's answer, or *Check now*. */
   updates: UpdateChecker,
   /** The open projects' files, watched for changes made outside the app (8.12). */
@@ -271,6 +273,8 @@ export function registerPlatformHandlers(
   ipcMain.handle(IPC.setDocumentEdited, (_event, edited: unknown) => {
     getWindow()?.setDocumentEdited(edited === true);
   });
+
+  ipcMain.handle(IPC.windowStays, () => onWindowStays());
 
   ipcMain.handle(IPC.setKeyCapture, (_event, capturing: unknown) => {
     onKeyCapture(capturing === true);
